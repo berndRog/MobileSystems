@@ -24,9 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Car
-import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.entities.TDrive
+import de.rogallab.mobile.domain.readmodels.TDriveListItem
 import de.rogallab.mobile.shared.ui.components.SwipeCard
 import de.rogallab.mobile.ui.common.DateTimeText
 import de.rogallab.mobile.ui.tdrives.list.TDrivesIntent
@@ -43,8 +41,6 @@ fun TDrivesScreen(
 ) {
    TDrivesList(
       tDrives = tDrivesUiState.tDrives,
-      people = tDrivesUiState.people,
-      cars = tDrivesUiState.cars,
       lazyListState = lazyListState,
       onIntent = onIntent,
       modifier = modifier,
@@ -53,9 +49,7 @@ fun TDrivesScreen(
 
 @Composable
 private fun TDrivesList(
-   tDrives: List<TDrive>,
-   people: List<Person>,
-   cars: List<Car>,
+   tDrives: List<TDriveListItem>,
    lazyListState: LazyListState,
    onIntent: (TDrivesIntent) -> Unit,
    modifier: Modifier = Modifier,
@@ -73,7 +67,7 @@ private fun TDrivesList(
       ),
       verticalArrangement = Arrangement.spacedBy(8.dp),
    ) {
-      items(items = tDrives, key = TDrive::id) { tDrive ->
+      items(items = tDrives, key = TDriveListItem::id) { tDrive ->
          SwipeCard(
             onDetail = { onIntent(TDrivesIntent.Detail(tDrive.id)) },
             onDelete = { onIntent(TDrivesIntent.RequestRemove(tDrive.id)) },
@@ -81,19 +75,8 @@ private fun TDrivesList(
             deleteContentDescription = deleteContentDescription,
             modifier = Modifier.animateItem(),
          ) {
-            val personName = people
-               .firstOrNull { it.id == tDrive.personId }
-               ?.fullName
-               ?: stringResource(R.string.value_not_available)
-            val carName = cars
-               .firstOrNull { it.id == tDrive.carId }
-               ?.displayName
-               ?: stringResource(R.string.value_not_available)
-            TDriveCard(
-               tDrive = tDrive,
-               personName = personName,
-               carName = carName
-            )
+            // The projection already contains driver and car names.
+            TDriveCard(tDrive = tDrive)
          }
       }
    }
@@ -101,9 +84,7 @@ private fun TDrivesList(
 
 @Composable
 private fun TDriveCard(
-   tDrive: TDrive,
-   personName: String,
-   carName: String
+   tDrive: TDriveListItem,
 ) {
    Card(
       modifier = Modifier
@@ -115,7 +96,7 @@ private fun TDriveCard(
       //Icon(Icons.Default.Event, contentDescription = null)
       Column(modifier = Modifier.padding(horizontal = 8.dp)) {
          Text(
-            stringResource(R.string.test_drive_card_title, personName, carName),
+            stringResource(R.string.test_drive_card_title, tDrive.driverFullName, tDrive.carDisplayName),
             style = MaterialTheme.typography.bodyMedium,
          )
          Text(

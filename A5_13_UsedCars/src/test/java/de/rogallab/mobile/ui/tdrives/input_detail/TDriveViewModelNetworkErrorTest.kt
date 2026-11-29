@@ -7,7 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.ITDriveRepository
+import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.HttpRequestException
@@ -42,7 +42,7 @@ class TDriveViewModelNetworkErrorTest {
    private val strings = StringProvider(context)
    private val timing = AppTiming(delayRead = 0, delayWrite = 0)
    private val entity = TDrive(id = "t1", personId = "p1", carId = "c1",
-      start = Instant.parse("2026-11-01T10:00:00Z"))
+      start = Instant.parse("2026-11-01T10:00:00Z"), isCompleted = false)
 
    @After fun tearDown() { store.clear() }
 
@@ -72,17 +72,17 @@ class TDriveViewModelNetworkErrorTest {
 
    private fun create(repository: ITDriveRepository, id: String?): TDriveViewModel =
       TDriveViewModel(id, repository, FakePersonRepository(), FakeCarRepository(), strings,
-         TDriveValidator(context), EffectDelegate(), timing).also { store.put("drive", it) }
+         TDriveValidator(context), timing, EffectDelegate()).also { store.put("drive", it) }
 
-   @Test fun loadFailure_emitsExactlyOneLocalizedErrorOrFeatureFallback() =
+   @Test fun loadFailure_isPersistentLocalizedAndHasNoErrorEffect() =
       runTest(dispatcherRule.testDispatcher) {
          for ((failure, resource) in failures(R.string.error_test_drive_load)) {
             val vm = create(repository(readFailure = failure), entity.id)
             vm.effects.test {
                advanceUntilIdle()
-               val effect = awaitItem() as TDriveEffect.ShowError
-               assertEquals(strings.getString(resource), effect.message)
-               assertFalse(effect.message.contains(requireNotNull(failure.message)))
+               val failureState = vm.stateFlow.value.loadFailure as TDriveLoadFailure.Failed
+               assertEquals(strings.getString(resource), failureState.message)
+               assertFalse(failureState.message.contains(requireNotNull(failure.message)))
                assertFalse(vm.stateFlow.value.isLoading)
                // A single failed request must not produce another error or navigation.
                expectNoEvents()

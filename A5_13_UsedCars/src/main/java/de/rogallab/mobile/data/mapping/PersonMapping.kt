@@ -31,3 +31,11 @@ fun Person.toPersonDto(): PersonDto =
  * - imageUrl ist der JSON-Name der API, imagePath bleibt der bekannte Name im
  *   Android-Domainmodell.
  */
+
+fun Person.toPersonListItem() = de.rogallab.mobile.domain.readmodels.PersonListItem(
+   id, fullName, email, phone, imagePath,
+)
+
+fun Person.toPersonSelectItem() = de.rogallab.mobile.domain.readmodels.PersonSelectItem(
+   id, listOf(lastName.trim(), firstName.trim()).filter(String::isNotBlank).joinToString(", "),
+)

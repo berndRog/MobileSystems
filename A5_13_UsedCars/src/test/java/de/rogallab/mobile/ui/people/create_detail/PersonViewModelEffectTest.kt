@@ -17,7 +17,7 @@ import de.rogallab.mobile.shared.ui.images.ImageEdit
 import de.rogallab.mobile.testing.FakeCarRepository
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -52,8 +52,13 @@ class PersonViewModelEffectTest {
          }
          // No image is selected; the real session performs no file operations.
          val storage = ImageFileStorage(context, "effect-test")
+         val edit = ImageEdit(storage)
          val vm = PersonViewModel(null, repository, FakeCarRepository(), strings,
-            PersonValidator(context), storage, ImageEdit(storage), EffectDelegate())
+            PersonValidator(context),
+            de.rogallab.mobile.shared.ui.images.ImageEditDelegate(edit, storage,
+               de.rogallab.mobile.shared.domain.images.ImageSelectionMode.REPLACE, 1),
+            de.rogallab.mobile.domain.usecases.PersonUcCreate(repository, edit, storage),
+            de.rogallab.mobile.domain.usecases.PersonUcUpdate(repository, edit, storage), EffectDelegate())
          val store = ViewModelStore().also { it.put("person", vm) }
          try {
             vm.onIntent(PersonIntent.FirstNameChange("Ada"))

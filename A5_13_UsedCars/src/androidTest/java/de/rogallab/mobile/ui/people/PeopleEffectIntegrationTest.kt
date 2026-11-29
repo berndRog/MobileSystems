@@ -5,7 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.IPersonRepository
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.ServerUnreachableException
@@ -15,6 +15,9 @@ import de.rogallab.mobile.ui.people.list.PeopleEffect
 import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import kotlinx.coroutines.Dispatchers
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.data.mapping.toPersonListItem
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -39,10 +42,20 @@ class PeopleEffectIntegrationTest {
          override suspend fun update(person: Person): Result<Unit> = Result.success(Unit)
          override suspend fun remove(person: Person): Result<Unit> = Result.success(Unit)
       }
+      val readModel = object : IPersonReadModel {
+         override fun observeListItems() = source.map { result ->
+            result.map { people -> people.map { it.toPersonListItem() } }
+         }
+         override fun observeSelectItems() = kotlinx.coroutines.flow.flowOf(
+            Result.success(emptyList<de.rogallab.mobile.domain.readmodels.PersonSelectItem>()))
+      }
       val store = ViewModelStore()
       try {
          val vm = withContext(Dispatchers.Main) {
-            PeopleViewModel(repository, StringProvider(context), EffectDelegate(),
+            PeopleViewModel(readModel,
+               de.rogallab.mobile.domain.usecases.PersonUcDelete(repository,
+                  de.rogallab.mobile.shared.data.local.io.ImageFileStorage(context, "effect-test")),
+               StringProvider(context), EffectDelegate(),
                AppTiming(delayRead = 0, delayWrite = 0)).also {
                store.put("people", it)
                it.onIntent(PeopleIntent.Detail("p1"))
@@ -54,9 +67,10 @@ class PeopleEffectIntegrationTest {
             assertEquals(PeopleEffect.ShowError(context.getString(R.string.error_person_not_found)), vm.effects.first())
             val technicalMessage = "Controlled network error"
             source.value = Result.failure(ServerUnreachableException(technicalMessage))
-            val error = vm.effects.first() as PeopleEffect.ShowError
-            assertEquals(context.getString(SharedR.string.error_server_unreachable), error.message)
-            assertFalse(error.message.contains(technicalMessage))
+            val error = vm.stateFlow.first { it.loadFailure != null }.loadFailure!!
+            assertEquals(context.getString(SharedR.string.error_server_unreachable), error)
+            assertFalse(error.contains(technicalMessage))
+            org.junit.Assert.assertNull(kotlinx.coroutines.withTimeoutOrNull(150) { vm.effects.first() })
          }
       } finally {
          withContext(Dispatchers.Main) { store.clear() }

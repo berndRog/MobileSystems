@@ -22,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -38,18 +39,20 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.domain.readmodels.SellerCarItem
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.shared.ui.images.ImageRenderer
 import de.rogallab.mobile.shared.ui.images.ImageSelection
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import org.koin.compose.koinInject
 
 @Composable
 fun PersonScreen(
    isNew: Boolean,
    isLoading: Boolean,
+   isSaving: Boolean,
+   isEditingImages: Boolean = false,
    firstName: String = "",
    onFirstNameChange: (String) -> Unit = {},
    lastName: String = "",
@@ -63,8 +66,10 @@ fun PersonScreen(
    onSelectPhoto: () -> Unit = {},
    onTakePhoto: () -> Unit = {},
    onRemovePhoto: () -> Unit = {},
-   cars: List<Car> = emptyList(),
+   cars: List<SellerCarItem> = emptyList(),
    isCarsLoading: Boolean = false,
+   carsLoadFailure: String? = null,
+   onRetryCars: () -> Unit = {},
    showCars: Boolean = false,
    onCarsRequested: () -> Unit = {},
    onDismissCars: () -> Unit = {},
@@ -81,6 +86,7 @@ fun PersonScreen(
    val enableSave = firstName.isNotEmpty() && lastName.isNotEmpty()
 
    Column(modifier = modifier) {
+      if (isEditingImages) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
       InputValueString(
          value = firstName,
          onValueChange = onFirstNameChange,
@@ -121,7 +127,7 @@ fun PersonScreen(
       ImageSelection(
          fullName = "$firstName $lastName".trim(),
          imagePath = imagePath,
-         imageActionsEnabled = imageActionsEnabled,
+         imageActionsEnabled = imageActionsEnabled && !isEditingImages && !isSaving,
          height = 200.dp,
          onSelectPhoto = onSelectPhoto,
          onTakePhoto = onTakePhoto,
@@ -135,12 +141,12 @@ fun PersonScreen(
             Alignment.CenterHorizontally,
          ),
       ) {
-         OutlinedButton(onClick = onCancel) {
+         OutlinedButton(onClick = onCancel, enabled = !isSaving && !isEditingImages) {
             Text(text = stringResource(R.string.action_cancel))
          }
          Button(
             onClick = onSave,
-            enabled = enableSave,
+            enabled = enableSave && !isLoading && !isSaving && !isEditingImages,
          ) {
             Text(text = stringResource(R.string.action_save))
          }
@@ -148,8 +154,8 @@ fun PersonScreen(
 
       if (!isNew) {
          OutlinedButton(
-            onClick = onCarsRequested,
-            enabled = !isCarsLoading,
+            onClick = if (carsLoadFailure == null) onCarsRequested else onRetryCars,
+            enabled = !isCarsLoading && !isSaving && !isEditingImages,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
          ) {
             if (isCarsLoading) {
@@ -165,13 +171,16 @@ fun PersonScreen(
                )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = stringResource(R.string.person_offered_cars))
+            Text(text = stringResource(
+               if (carsLoadFailure == null) R.string.person_offered_cars else R.string.action_retry
+            ))
          }
+         carsLoadFailure?.let { Text(text = it, color = MaterialTheme.colorScheme.error) }
       }
 
    }
 
-   if (showCars) {
+   if (showCars && !isSaving && !isEditingImages) {
       CarsBottomSheet(
          cars = cars,
          onDismiss = onDismissCars,
@@ -183,7 +192,7 @@ fun PersonScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CarsBottomSheet(
-   cars: List<Car>,
+   cars: List<SellerCarItem>,
    onDismiss: () -> Unit,
    onCarClick: (String) -> Unit,
 ) {
@@ -204,38 +213,31 @@ private fun CarsBottomSheet(
       }
       else {
          LazyColumn(
-            modifier = Modifier
-               .fillMaxWidth()
-               .heightIn(max = 420.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
          ) {
             items(
                items = cars,
                key = { car -> car.id },
             ) { car ->
                ListItem(
-                  modifier = Modifier.clickable {
-                     onCarClick(car.id)
-                  },
+                  onClick = { onCarClick(car.id) },
                   leadingContent = {
                      ImageRenderer(
-                        modifier = Modifier.size(
-                           width = 96.dp,
-                           height = 64.dp,
-                        ),
+                        modifier = Modifier.size(width = 96.dp, height = 64.dp),
                         imageVector = Icons.Default.DirectionsCar,
                         imagePath = car.primaryImagePath,
                         contentDescription = car.displayName,
                      )
-                  },
-                  headlineContent = {
-                     Text(text = car.displayName)
                   },
                   supportingContent = {
                      car.price?.let { price ->
                         Text(text = stringResource(R.string.car_offer_price, price))
                      }
                   },
-               )
+               ) {
+                  // Headline: formerly headlineContent, now the trailing content lambda.
+                  Text(text = car.displayName)
+               }
             }
          }
       }
@@ -253,6 +255,8 @@ private fun CarsBottomSheet(
  *   eingeblendet. Seine LazyColumn ist vom scrollbaren Personenformular getrennt.
  * - Ein Klick auf ein Fahrzeug wird über onCarClick nach außen delegiert und
  *   kann dadurch in AppNavigation zu CarKey(carId) navigieren.
- * - TopAppBar, Loading-Anzeige und SnackbarHost liegen im PersonAdapter.
+ * - TopAppBar und Ladeanzeige liegen im PersonAdapter; der SnackbarHost
+ *   liegt navigationweit in AppNavigation. Save und Cancel bleiben während
+ *   eines laufenden Speichervorgangs gesperrt.
  * - UI-Aktionen werden ausschließlich über Callback-Funktionen weitergegeben.
  */

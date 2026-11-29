@@ -20,3 +20,7 @@ fun Car.toCarDto(): CarDto = CarDto(
    imageUrls = imagePaths,
    personId = requireNotNull(personId) { "A car requires a seller." },
 )
+
+fun Car.toSellerCarItem() = de.rogallab.mobile.domain.readmodels.SellerCarItem(
+   id, displayName, primaryImagePath, price,
+)

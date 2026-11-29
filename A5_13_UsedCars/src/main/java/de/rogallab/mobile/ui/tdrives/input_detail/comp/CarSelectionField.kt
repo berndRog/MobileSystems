@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.domain.readmodels.CarSelectItem
 import java.util.Locale
 
 @Composable
 fun CarSelectionField(
-   cars: List<Car>,
+   cars: List<CarSelectItem>,
    selectedCarId: String?,
    onCarSelected: (String?) -> Unit,
    modifier: Modifier = Modifier,

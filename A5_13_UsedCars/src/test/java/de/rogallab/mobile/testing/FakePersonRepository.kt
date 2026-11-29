@@ -1,13 +1,17 @@
 package de.rogallab.mobile.testing
 
-import de.rogallab.mobile.domain.IPersonRepository
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
+import kotlinx.coroutines.flow.map
+import de.rogallab.mobile.data.mapping.toPersonListItem
+import de.rogallab.mobile.data.mapping.toPersonSelectItem
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakePersonRepository(
    people: List<Person> = emptyList(),
-) : IPersonRepository {
+) : IPersonRepository, IPersonReadModel {
 
    val peopleFlow = MutableStateFlow(Result.success(people))
 
@@ -22,7 +26,16 @@ class FakePersonRepository(
 
    override fun observeAll(): Flow<Result<List<Person>>> = peopleFlow
 
-   override suspend fun findById(id: String): Result<Person?> = findResult
+   override suspend fun findById(id: String): Result<Person?> =
+      if (findResult.isFailure || findResult.getOrNull() != null) findResult
+      else Result.success(peopleFlow.value.getOrDefault(emptyList()).firstOrNull { it.id == id })
+
+   override fun observeListItems() = peopleFlow.map { result ->
+      result.map { people -> people.map { it.toPersonListItem() } }
+   }
+   override fun observeSelectItems() = peopleFlow.map { result ->
+      result.map { people -> people.map { it.toPersonSelectItem() } }
+   }
 
    override suspend fun create(person: Person): Result<Unit> {
       if (createResult.isSuccess) created += person

@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -69,7 +71,7 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
    var currentPopReason by remember { mutableStateOf(PopReason.CANCEL) }
 
    // The SnackbarHost and navigation bar share a Scaffold, so the snackbar
-   // always appears above the bar.
+   // remains above the bar and the nested list FAB.
    val bottomBar: @Composable () -> Unit = {
       AppBottomNavigationBar(
          navItems = navigationState.navItems,
@@ -210,7 +212,7 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
       snackbarHost = {
          SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.imePadding(),
+            modifier = Modifier.imePadding().padding(bottom = 112.dp),
          )
       },
    ) { innerPadding ->
@@ -244,6 +246,7 @@ private fun AppBottomNavigationBar(
          val selected = item == currentTopLevelNavItem
          val label = stringResource(item.labelResourceId)
          NavigationBarItem(
+            modifier = Modifier.testTag("nav-${item.logLabel}"),
             selected = selected,
             onClick = { onTopLevelSelected(item) },
             icon = {

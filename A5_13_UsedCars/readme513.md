@@ -4,7 +4,9 @@ English | [Deutsch](readme513_ger.md)
 
 ## Purpose
 
-**A5_13 revisits [A5_02_UsedCarsRoom3](../A5_02_UsedCarsRoom3/readme502.md): the UsedCars app now obtains people, cars, and test drives through Retrofit and a `UsedCarsApi` instead of Room.** The same domain concepts make it possible to compare local persistence with a remote data source. The app needs a running API for its data; the repository's in-memory state is not an offline database.
+A5_13 uses the same UI architecture and domain contracts as [A5_02_UsedCarsRoom3](../A5_02_UsedCarsRoom3/readme502.md).
+Room is replaced by Retrofit and the existing UsedCarsApi; persisted person and car images belong to the server.
+[A5_11_PeopleImagesRetrofit](../A5_11_PeopleImagesRetrofit/readme511.md) supplies the reference patterns for uploads, temporary-file cleanup and localized network errors.
 
 ## Relationships and data source
 
@@ -17,11 +19,43 @@ English | [Deutsch](readme513_ger.md)
 
 The **seller** of a car and the **participant** in a test drive are different roles. A person can sell several cars; a person can also test-drive cars sold by someone else. `TDriveDto` has its own `id`, `start: Instant`, and `isCompleted` fields. Its `start` value is serialized as an ISO-8601 string. Unlike A5_02's nullable Room seller column, A5_13's `CarDto.personId` is a required `String`. Room's foreign keys, unique indexes, and JOINs are no longer implemented in this Android client; API-side data integrity depends on the server.
 
-## Request and repository flow
 
-`IPersonWebservice`, `ICarWebservice`, and `ITDriveWebservice` define GET, POST, PUT, and DELETE requests under `usedcarsapi/v1/`. Retrofit maps JSON to `PersonDto`, `CarDto`, and `TDriveDto`; mapping functions convert these into the domain entities. Koin provides the three webservices and repositories. The shared module supplies Retrofit, OkHttp, JSON serialization, and network-error mapping.
+## Forms and responsibilities
 
-The UI still works through `IPersonRepository`, `ICarRepository`, and `ITDriveRepository`. An HTTP GET returns a single snapshot, so each repository uses a `MutableStateFlow` to implement `observeAll()` and updates it after successful writes. A fresh server response is needed to see changes made by another client. `CarRepository.findByPersonId()` calls the seller-specific API route, rather than running a local JOIN.
+PersonForm, CarForm (in `ui/cars/input_detail/comp`) and TDriveForm hold raw, possibly incomplete input.
+Handlers preserve spaces, including the intermediate value `"Anna "`. Save normalizes a copy, places it in UiState,
+validates it, and only then converts it to a domain entity. Price stays text until validation; blank means null,
+negative values and integer overflow are rejected. Date/time uses `dd.MM.yyyy HH:mm`, the local time zone and Instant.
+The REST Instant serializer remains in Data. TDrive requires driver and car IDs; nullable selection belongs only in its form.
+
+Repositories handle JSON, Multipart and image endpoints. Person/Car create and update use cases coordinate persistence,
+temporary-file cleanup and the image-session commit. Delete use cases receive an ID and reload the current entity.
+The client does not implement cascading deletion or duplicate all server integrity rules.
+
+## Snapshots, refresh and read projections
+
+Each concrete repository retains exactly one in-memory inventory StateFlow. ReadModels store no second inventory.
+
+- PersonReadModel supplies PersonListItem and PersonSelectItem.
+- CarReadModel combines car and person snapshots for seller names (LEFT JOIN), supplies CarSelectItem,
+  and uses the existing seller endpoint on demand for SellerCarItem.
+- TDriveReadModel combines test-drive, person and car snapshots. Required missing references produce a failure.
+- combine waits for initial results from all required sources. Compose does not resolve relationships or issue per-row GETs.
+- A local Mutex serializes each repository's HTTP calls and snapshot updates. A late GET cannot overwrite a newer write.
+  Different repositories can still load independently.
+- An attempt counter lets concurrent load callers share the result, including a failure. Further projections reuse a
+  successfully loaded snapshot. A new collection after a failed load retries that source; successful sources are retained.
+- Explicit `refresh()` can reload a populated snapshot. A failed refresh returns its error without replacing the last list.
+  A later successful single-item write therefore preserves unrelated known records.
+
+This intentionally simple repository-specific coordination has a tradeoff: a write can wait for an in-flight GET of the same
+repository. It is not an offline cache, and changes made by other clients require a refresh.
+
+## REST contracts
+
+The shared networkModule remains unchanged. All repositories use NetworkExceptionMapper, preserve classified exceptions,
+status codes and causes, and propagate CancellationException. HTTP 404 on findById remains Result.success(null).
+Serialization failures remain ordinary failures and receive the feature fallback at the UI boundary.
 
 The separate C# `UsedCarsApi` exposes this OpenAPI v1 contract. All routes below start with `/usedcarsapi/v1`:
 
@@ -47,6 +81,7 @@ Route IDs are UUIDs. The API DTOs contain `PersonDto` with one nullable `imageUr
 
 The server also exposes `/people/{id}/test-drive-cars`; the current Android Retrofit interfaces declare the seller-car route but not this test-drive-car route. The image download route is likewise consumed through returned image URLs rather than an explicit Retrofit method.
 
+
 ## Images and sample data
 
 People have one server image (`PersonDto.imageUrl`); cars can have several (`CarDto.imageUrls`). The domain's `imagePath` or `imagePaths` can temporarily contain local picker/seed paths. After upload, they contain server URLs. JSON create/update and image transfer are separate requests:
@@ -58,6 +93,27 @@ People have one server image (`PersonDto.imageUrl`); cars can have several (`Car
 These multi-request operations are not atomic transactions. `SeedApi` runs only when all three API collections are empty. It creates people, then cars, then test drives; uploads their images separately; and removes temporary local files after success. On failure it attempts to delete created test drives, cars, and people in reverse order.
 
 The returned person and car image URLs must be reachable from the Android device. A reachable JSON API alone does not guarantee that images will load if their URLs contain an inaccessible host address.
+
+
+## Editor sessions, effects and retry
+
+Koin binds each repository port to the same concrete singleton used by its ReadModels. The projection dispatcher is injectable.
+Each PersonViewModel or CarViewModel receives one isolated IImageEdit session shared by its ImageEditDelegate and both save use cases.
+Person uses REPLACE/1; Car uses APPEND and the existing image limit. The URL-protected app factory is loaded after imageStorageModule.
+
+HTTP(S) references never reach local file deletion. Local upload files are removed only after the complete repository operation
+succeeds. Failed persistence keeps them available for retry or Cancel. Camera results arriving while saving or closing are rejected
+through the shared delegate. Pickers remain composed while busy/error UI replaces the form.
+
+All six ViewModels expose persistent load failures and retry. Detail failures distinguish NotFound and Failed; selection sources
+have independent loading/failure fields and retry intents. Successful data and edited input survive failures of other sources.
+Retry waits for the old collector using cancelAndJoin. Valid existing selection IDs do not cause a blanket Save lock.
+
+Persistent errors are localized through Shared/UI userMessageOr and logged once with their original Throwable; they do not emit
+an additional error effect. Save/delete/image errors use EffectDispatcher. Success message and navigation remain sequential.
+UiState owns isSaving and isEditingImages; closing guards coordinate Save, Cancel and late outcomes.
+System Back follows the guarded Cancel path. Existing serialized navigation keys are retained.
+A navigation-wide SnackbarHost stays above the bottom bar, keyboard and list FABs.
 
 ## Run and test
 
@@ -86,13 +142,32 @@ The app manifest permits HTTP for this example. From this project directory:
 
 Local unit tests cover DTO mapping, `Instant` serialization, image handling and deletion state in repositories, test-drive loading and sorting, and selected ViewModel behavior. They use fake webservices where needed and do not require a running API. To use the app, check that the API is running and that AVD forwarding or the computer's LAN IP configured in the app matches the selected setup.
 
-## Effect handling
 
-All People, Cars, and TDrives ViewModels use Shared's EffectDispatcher. Network message preparation with userMessageOr remains in the feature: its result and cause are passed to the String overload of showError. Ordinary messages use resource overloads. launch calls start delivery from intents; running network/image operations use suspending delivery. Save messages precede navigation. Image commit, upload cleanup, and its technical logging remain intact. The save guard resets on job completion. TDriveViewModel keeps navigateBack as a feature method because it sets the closing marker before delivery. Device tests use an isolated repository and require no running API.
+## Regression tests
 
-## Suggested learning path
+Unit tests cover forms, raw double-name input, price bounds, time conversion, immutable save snapshots, session isolation,
+URLs and upload cleanup, multi-image operations, persistent load failures, independent retries and cancellation.
+Repository/read-model tests count requests, hold GETs behind deterministic gates, check preservation after refresh failure,
+and verify dependent names after writes. Existing HTTP, image-endpoint, mapping and serializer tests remain.
 
-1. Compare the three Room DAOs in A5_02 with A5_13's three Retrofit interfaces.
-2. Trace a car from its seller ID to `GET /people/{id}/cars`; then trace a test drive through `personId` and `carId`.
-3. Follow create and update with images across JSON, multipart upload, returned URLs, and repository state.
-4. Compare Room's live queries and database constraints with HTTP snapshots and server-owned integrity.
+Instrumented tests cover real resources, local JPEG import and cleanup, list retry, selections, Save/Back coordination,
+navigation and Snackbar placement. The effect integration test checks load failures in UiState. Automated tests need no running API.
+
+## Reference findings and deferred WP6 work
+
+A5_02 is unchanged. Its car deletion resource still expects two arguments while its ViewModel passes displayName once.
+Its offered-car error path stores a persistent error and emits an additional error effect. Those inconsistencies are corrected
+only in A5_13. Its German person-confirmation resource also lacks a space before the verb; that text was not copied.
+Closing checks were added to A5_13 detail/selection callbacks where the reference does not consistently check accepted closing.
+
+WP6 remains separate: existing Create rollback, compensation after partially successful updates/uploads, cancellation during
+those multi-request operations, ignored rollback responses and Seed rollback remain unchanged. A failed multi-request operation
+can leave server data newer than the last published snapshot. Snapshot serialization is not a server transaction.
+
+## Learning path
+
+1. Compare the common forms, projection contracts and ViewModels with A5_02.
+2. Follow the single repository snapshot into list and selection projections; count initial and retry requests.
+3. Trace JSON, image upload, returned URL, local cleanup and session commit.
+4. Compare Room JOIN/constraint behavior with combined REST snapshots and server integrity decisions.
+5. Distinguish UI cancellation safety from the deferred compensation guarantees of WP6.

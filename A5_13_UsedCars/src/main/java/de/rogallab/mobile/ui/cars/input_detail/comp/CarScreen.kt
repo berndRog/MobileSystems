@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Euro
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,17 +56,26 @@ fun CarScreen(
    onTakePhoto: () -> Unit,
    onIntent: (CarIntent) -> Unit,
    modifier: Modifier = Modifier,
+   isCameraBusy: Boolean = false,
 ) {
    var nCount by remember { mutableIntStateOf(0) }
    SideEffect { AppLogger.compose(TAG, "Composition #${nCount++}") }
 
-   val car = carUiState.car ?: return
+   val imageBusy = carUiState.isEditingImages || isCameraBusy
+   val form = carUiState.form
+   if (carUiState.isLoading || carUiState.loadFailure != null) return
+   if (carUiState.isSaving) {
+      Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
+         CircularProgressIndicator()
+      }
+      return
+   }
 
    Column(
       modifier = modifier
    ) {
       InputValueString(
-         value = car.manufacturer,
+         value = form.manufacturer,
          onValueChange = { manufacturer ->
             onIntent(CarIntent.ManufacturerChanged(manufacturer))
          },
@@ -76,7 +86,7 @@ fun CarScreen(
       )
 
       InputValueString(
-         value = car.model,
+         value = form.model,
          onValueChange = { model ->
             onIntent(CarIntent.ModelChanged(model))
          },
@@ -87,7 +97,7 @@ fun CarScreen(
       )
 
       InputValueString(
-         value = carUiState.priceInput,
+         value = form.priceInput,
          onValueChange = { price ->
             onIntent(CarIntent.PriceChanged(price))
          },
@@ -98,20 +108,33 @@ fun CarScreen(
          imeAction = ImeAction.Done,
       )
 
-      PersonSelectionField(
-         people = carUiState.people,
-         selectedPersonId = car.personId,
-         label = stringResource(R.string.car_field_seller),
-         allowNone = false,
-         onPersonSelected = { personId ->
-            onIntent(CarIntent.SellerChanged(personId))
-         },
-         modifier = Modifier.padding(top = 4.dp)
-      )
+      if (carUiState.isPeopleLoading) {
+         CircularProgressIndicator()
+      } else if (carUiState.peopleLoadFailure != null) {
+         Text(text = carUiState.peopleLoadFailure)
+         Button(onClick = { onIntent(CarIntent.RetryPeople) }) {
+            Text(stringResource(R.string.action_retry))
+         }
+      } else {
+         PersonSelectionField(
+            people = carUiState.people,
+            selectedPersonId = form.personId,
+            label = stringResource(R.string.car_field_seller),
+            allowNone = false,
+            onPersonSelected = { personId ->
+               onIntent(CarIntent.SellerChanged(personId))
+            },
+            modifier = Modifier.padding(top = 4.dp)
+         )
+      }
+
+      if (imageBusy) {
+         CircularProgressIndicator(modifier = Modifier.padding(vertical = 8.dp))
+      }
 
       ImageSelectionButtons(
          imagePath = null,
-         enabled = car.imagePaths.size < MAX_CAR_IMAGE_COUNT,
+         enabled = !imageBusy && form.imagePaths.size < MAX_CAR_IMAGE_COUNT,
          onSelectPhoto = onSelectImages,
          onTakePhoto = onTakePhoto,
          onRemovePhoto = {},
@@ -121,7 +144,7 @@ fun CarScreen(
       Text(
          text = stringResource(
             R.string.action_manage_car_images,
-            car.imagePaths.size,
+            form.imagePaths.size,
          ),
          style = MaterialTheme.typography.bodyMedium,
       )
@@ -134,7 +157,7 @@ fun CarScreen(
          style = MaterialTheme.typography.bodySmall,
       )
 
-      if (car.imagePaths.isEmpty()) {
+      if (form.imagePaths.isEmpty()) {
          Text(
             text = stringResource(R.string.car_images_empty),
             style = MaterialTheme.typography.bodyMedium,
@@ -142,7 +165,8 @@ fun CarScreen(
       }
       else {
          CarImagePreviewList(
-            imagePaths = car.imagePaths,
+            imagePaths = form.imagePaths,
+            enabled = !imageBusy,
             onRemoveImage = { imagePath ->
                onIntent(CarIntent.ImageRemoved(imagePath))
             },
@@ -156,11 +180,11 @@ fun CarScreen(
             Alignment.CenterHorizontally,
          ),
       ) {
-         OutlinedButton(onClick = { onIntent(CarIntent.Cancel) }) {
+         OutlinedButton(enabled = !imageBusy, onClick = { onIntent(CarIntent.Cancel) }) {
             Text(text = stringResource(R.string.action_cancel))
          }
 
-         Button(onClick = { onIntent(CarIntent.Save) }) {
+         Button(enabled = !imageBusy, onClick = { onIntent(CarIntent.Save) }) {
             Text(text = stringResource(R.string.action_save))
          }
       }
@@ -170,6 +194,7 @@ fun CarScreen(
 @Composable
 private fun CarImagePreviewList(
    imagePaths: List<String>,
+   enabled: Boolean,
    onRemoveImage: (String) -> Unit,
 ) {
    Column(
@@ -196,6 +221,7 @@ private fun CarImagePreviewList(
             }
 
             IconButton(
+               enabled = enabled,
                modifier = Modifier.align(Alignment.TopEnd),
                onClick = { onRemoveImage(imagePath) },
             ) {

@@ -26,8 +26,8 @@ class CarsViewModelDeleteTest {
    private val strings = FakeStringProvider()
 
    private fun create(repository: FakeCarRepository) = CarsViewModel(
-      _repository = repository,
-      _personRepository = FakePersonRepository(),
+      _readModel = repository,
+      _carUcDelete = de.rogallab.mobile.domain.usecases.CarUcDelete(repository, de.rogallab.mobile.testing.FakeImageFileStorage()),
       _stringProvider = strings,
       _effectDelegate = EffectDelegate(),
    )
@@ -79,7 +79,7 @@ class CarsViewModelDeleteTest {
                   CarsEffect.ShowError(strings.getString(R.string.error_car_delete)), awaitItem())
                assertEquals(if (cancelled) 0 else 1,
                   org.robolectric.shadows.ShadowLog.getLogsForTag("<-CarsViewModel").count { it.type == android.util.Log.ERROR })
-               assertEquals(listOf(golf), vm.stateFlow.value.cars)
+               assertEquals(listOf(de.rogallab.mobile.domain.readmodels.CarListItem(golf.id, golf.displayName, golf.primaryImagePath, golf.price, null)), vm.stateFlow.value.cars)
                expectNoEvents()
             }
             store.clear()

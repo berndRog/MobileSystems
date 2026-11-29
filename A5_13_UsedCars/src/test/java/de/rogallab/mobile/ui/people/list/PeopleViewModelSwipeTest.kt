@@ -28,7 +28,8 @@ class PeopleViewModelSwipeTest {
 
    private fun createViewModel(repository: FakePersonRepository) =
       PeopleViewModel(
-         _repository = repository,
+         _readModel = repository,
+         _personUcDelete = de.rogallab.mobile.domain.usecases.PersonUcDelete(repository, de.rogallab.mobile.testing.FakeImageFileStorage()),
          _stringProvider = stringProvider,
          _effectDelegate = EffectDelegate(),
       )
@@ -49,8 +50,7 @@ class PeopleViewModelSwipeTest {
             assertEquals(
                stringProvider.getString(
                   R.string.message_person_remove_confirm,
-                  ada.firstName,
-                  ada.lastName,
+                  ada.fullName,
                ),
                effect.message,
             )
@@ -59,7 +59,7 @@ class PeopleViewModelSwipeTest {
                effect.actionLabel,
             )
             assertEquals(emptyList<Person>(), repository.removed)
-            assertEquals(listOf(ada, grace), viewModel.stateFlow.value.people)
+            assertEquals(listOf(ada, grace).map { de.rogallab.mobile.domain.readmodels.PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath) }, viewModel.stateFlow.value.listItems)
 
             cancelAndIgnoreRemainingEvents()
          }
@@ -76,7 +76,7 @@ class PeopleViewModelSwipeTest {
          advanceUntilIdle()
 
          assertEquals(listOf(ada), repository.removed)
-         assertEquals(listOf(grace), viewModel.stateFlow.value.people)
+         assertEquals(listOf(grace).map { de.rogallab.mobile.domain.readmodels.PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath) }, viewModel.stateFlow.value.listItems)
       }
 
    @Test
@@ -98,7 +98,7 @@ class PeopleViewModelSwipeTest {
                error.message,
             )
             assertEquals(emptyList<Person>(), repository.removed)
-            assertEquals(listOf(ada, grace), viewModel.stateFlow.value.people)
+            assertEquals(listOf(ada, grace).map { de.rogallab.mobile.domain.readmodels.PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath) }, viewModel.stateFlow.value.listItems)
 
             cancelAndIgnoreRemainingEvents()
          }

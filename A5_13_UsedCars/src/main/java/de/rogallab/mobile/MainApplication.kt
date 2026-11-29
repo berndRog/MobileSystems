@@ -33,10 +33,11 @@ class MainApplication : Application() {
                isDebug = BuildConfig.DEBUG,
             )
          )
-         modules(appModule())
          modules(effectModule())
          modules(utilitiesModule())
          modules(imageStorageModule(Globals.imageDirectoryName))
+         // Override the generic image session with the URL-protected app factory.
+         modules(appModule())
       }
       val seedApi: SeedApi = get()
       appScope.launch { seedApi.seed() }

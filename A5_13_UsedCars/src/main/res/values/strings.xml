@@ -98,8 +98,8 @@
   <string name="message_person_saved">%1$s was saved.</string>
   <string name="message_car_saved">%1$s was saved.</string>
   <string name="message_test_drive_saved">Test drive was saved.</string>
-  <string name="message_person_remove_confirm">Really delete %1$s %2$s?</string>
-  <string name="message_car_remove_confirm">Really delete %1$s %2$s?</string>
+  <string name="message_person_remove_confirm">Really delete %1$s?</string>
+  <string name="message_car_remove_confirm">Really delete %1$s?</string>
   <string name="message_test_drive_remove_confirm">Really delete test drive?</string>
 
   <string name="error_people_load">People could not be loaded.</string>
@@ -140,4 +140,6 @@
   <string name="error_test_drive_person_required">Please select a person.</string>
   <string name="error_test_drive_car_required">Please select a car.</string>
   <string name="error_date_time_format">Date and time must use the format DD.MM.YYYY HH:mm.</string>
+  <string name="action_retry">Try again</string>
+  <string name="message_person_removed">%1$s was deleted.</string>
 </resources>

@@ -27,12 +27,11 @@ class TDrivesViewModelDeleteTest {
       personId = "p1",
       carId = "c1",
       start = Instant.parse("2026-08-30T12:00:00Z"),
-   )
+    isCompleted = false)
 
    private fun create(repository: FakeTDriveRepository) = TDrivesViewModel(
-      _tDriveRepository = repository,
-      _personRepository = FakePersonRepository(),
-      _carRepository = FakeCarRepository(),
+      _readModel = repository,
+      _tDriveUcDelete = de.rogallab.mobile.domain.usecases.TDriveUcDelete(repository),
       _stringProvider = FakeStringProvider(),
       _effectDelegate = EffectDelegate(),
    )

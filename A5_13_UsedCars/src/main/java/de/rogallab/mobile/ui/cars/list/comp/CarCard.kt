@@ -18,13 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.domain.readmodels.CarListItem
 import de.rogallab.mobile.shared.ui.images.ImageRenderer
 
 @Composable
 fun CarCard(
-   car: Car,
-   sellerName: String,
+   car: CarListItem
 ) {
    val notAvailable = stringResource(R.string.value_not_available)
    val price = car.price?.toString() ?: notAvailable
@@ -57,9 +56,9 @@ fun CarCard(
                text = car.displayName,
                style = MaterialTheme.typography.titleMedium,
             )
-            if (sellerName.isNotBlank()) {
+            car.sellerFullName?.let { sellerFullName ->
                Text(
-                  text = sellerName,
+                  text = sellerFullName,
                   style = MaterialTheme.typography.bodyMedium,
                )
             }

@@ -13,8 +13,8 @@ fun TDriveDto.toTestDrive(): TDrive = TDrive(
 
 fun TDrive.toTestDriveDto(): TDriveDto = TDriveDto(
    id = id,
-   personId = requireNotNull(personId) { "A test drive requires a person." },
-   carId = requireNotNull(carId) { "A test drive requires a car." },
+   personId = personId,
+   carId = carId,
    start = start,
    isCompleted = isCompleted,
 )

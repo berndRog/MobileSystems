@@ -1,15 +1,21 @@
 package de.rogallab.mobile.ui.people.list.comp
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -21,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +55,7 @@ fun PeopleAdapter(
 
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
+   val loadFailure = peopleUiState.loadFailure
 
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
@@ -58,19 +66,32 @@ fun PeopleAdapter(
             peopleEffect.actionLabel,
             peopleEffect.personId,
          )
+
          is PeopleEffect.NavigateTo -> onNavigateTo(peopleEffect.personId)
       }
    }
 
+   var activity = LocalActivity.current
+
    Scaffold(
-      modifier = modifier
-         .fillMaxSize()
-         .padding(horizontal = 16.dp),
+      modifier = modifier.fillMaxSize(),
       topBar = {
-         TopAppBar(title = { Text(text = stringResource(R.string.people_list)) })
+         TopAppBar(
+            navigationIcon = {
+               IconButton(onClick = {
+                  Alog.d(tag, "Exit Application")
+                  activity?.finish()
+               }) {
+                  Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                     contentDescription = "Exit")
+               }
+            },
+            title = { Text(text = stringResource(R.string.people_list)) }
+         )
       },
       floatingActionButton = {
          ExtendedFloatingActionButton(
+            modifier = Modifier.testTag("peopleCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
             icon = {
@@ -81,7 +102,7 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
-      if (peopleUiState.isLoading && peopleUiState.people.isEmpty()) {
+      if (peopleUiState.isLoading) {
          Box(
             modifier = Modifier
                .fillMaxSize()
@@ -90,10 +111,20 @@ fun PeopleAdapter(
          ) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
-      }
-      else {
+      } else if (loadFailure != null) {
+         Column(
+            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            Text(text = loadFailure)
+            Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
+               Text(text = stringResource(R.string.action_retry))
+            }
+         }
+      } else {
          PeopleScreen(
-            people = peopleUiState.people,
+            people = peopleUiState.listItems,
             onDetail = { personId ->
                viewModel.onIntent(PeopleIntent.Detail(personId))
             },
@@ -114,10 +145,9 @@ fun PeopleAdapter(
  *
  * - Der PeopleAdapter verbindet PeopleViewModel und PeopleScreen und enthält
  *   wie in A5_01 den Scaffold für diesen Bildschirm.
- * - TopAppBar, FAB und SnackbarHost gehören damit zum stateful Adapter; der
- *   PeopleScreen bleibt zustandslos und enthält nur die eigentliche Liste.
- * - Der SnackbarHostState wird in AppNavigation einmal erzeugt und von allen
- *   Adaptern wiederverwendet.
- * - Die Bottom-Navigation wird als Composable übergeben, damit A5_13 trotz der
- *   drei Top-Level-Bereiche keinen übergeordneten Scaffold benötigt.
+ * - TopAppBar und FAB gehören zum stateful Adapter; der PeopleScreen
+ *   bleibt zustandslos und enthält nur die eigentliche Liste.
+ * - AppNavigation besitzt den einzigen SnackbarHost für alle Ziele.
+ * - Die Bottom-Navigation wird als Composable für alle drei Bereiche übergeben.
+ *   Ladefehler bleiben im State sichtbar und bieten RetryLoad an.
  */

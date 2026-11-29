@@ -1,12 +1,13 @@
 package de.rogallab.mobile.ui.tdrives.list
 
-import de.rogallab.mobile.domain.entities.Car
-import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.entities.TDrive
+import androidx.compose.runtime.Immutable
+import de.rogallab.mobile.domain.readmodels.TDriveListItem
 
+// Driver and car names are part of TDriveListItem;
+// separate people and car lists are no longer needed.
+@Immutable
 data class TDrivesUiState(
-   val tDrives: List<TDrive> = emptyList(),
-   val people: List<Person> = emptyList(),
-   val cars: List<Car> = emptyList(),
+   val tDrives: List<TDriveListItem> = emptyList(),
    val isLoading: Boolean = false,
+   val loadFailure: String? = null,
 )

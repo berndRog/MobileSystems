@@ -6,12 +6,14 @@ import de.rogallab.mobile.data.remote.ICarWebservice
 import de.rogallab.mobile.data.remote.isRemoteImageUrl
 import de.rogallab.mobile.data.remote.toImageRequestPart
 import de.rogallab.mobile.data.remote.dtos.CarDto
-import de.rogallab.mobile.domain.ICarRepository
+import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.domain.entities.Car
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import java.net.URI
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -23,27 +25,63 @@ class CarRepository(
 ) : ICarRepository {
    private val _state = MutableStateFlow<Result<List<Car>>>(Result.success(emptyList()))
 
-   override fun observeAll(): Flow<Result<List<Car>>> = flow {
-      refresh()
+   private val _requests = Mutex()
+   private var _hasLoaded = false
+   @Volatile private var _refreshAttempt = 0L
+   private var _lastRefresh: Result<Unit> = Result.success(Unit)
+
+   fun observeAll(): Flow<Result<List<Car>>> = flow {
+      val result = loadSnapshot(force = false)
+      if (result.isFailure) {
+         emit(Result.failure(result.exceptionOrNull()!!))
+         return@flow
+      }
       emitAll(_state)
    }
 
+   // Explicitly refresh an already populated snapshot.
+   suspend fun refresh(): Result<Unit> = loadSnapshot(force = true)
+
+   private suspend fun loadSnapshot(force: Boolean): Result<Unit> {
+      val observedAttempt = _refreshAttempt
+      return _requests.withLock {
+         // Concurrent callers share the completed attempt, including failures.
+         if (_refreshAttempt != observedAttempt) return@withLock _lastRefresh
+         if (!force && _hasLoaded && _lastRefresh.isSuccess) return@withLock Result.success(Unit)
+         _lastRefresh = try {
+            val loaded = sorted(_webservice.getAll().map(CarDto::toCar))
+            _state.value = Result.success(loaded)
+            _hasLoaded = true
+            Result.success(Unit)
+         } catch (exception: CancellationException) {
+            throw exception
+         } catch (throwable: Throwable) {
+            // Keep the last successful list, including entries unrelated to a later upsert.
+            Result.failure(_networkExceptionMapper.map(throwable))
+         }
+         _refreshAttempt++
+         _lastRefresh
+      }
+   }
+
    override suspend fun findById(id: String): Result<Car?> =
-      try {
-         Result.success(_webservice.getById(id).toCar().also(::upsert))
-      }
-      catch (exception: CancellationException) {
-         throw exception
-      }
-      catch (exception: HttpException) {
-         if (exception.code() == 404) Result.success(null)
-         else Result.failure(_networkExceptionMapper.map(exception))
-      }
-      catch (throwable: Throwable) {
-         Result.failure(_networkExceptionMapper.map(throwable))
+      _requests.withLock {
+         try {
+            Result.success(_webservice.getById(id).toCar().also(::upsert))
+         }
+         catch (exception: CancellationException) {
+            throw exception
+         }
+         catch (exception: HttpException) {
+            if (exception.code() == 404) Result.success(null)
+            else Result.failure(_networkExceptionMapper.map(exception))
+         }
+         catch (throwable: Throwable) {
+            Result.failure(_networkExceptionMapper.map(throwable))
+         }
       }
 
-   override suspend fun findByPersonId(personId: String): Result<List<Car>> = request {
+   suspend fun findByPersonId(personId: String): Result<List<Car>> = request {
       _webservice.getByPersonId(personId).map(CarDto::toCar)
    }
 
@@ -105,11 +143,6 @@ class CarRepository(
       )
    }
 
-   private suspend fun refresh() {
-      _state.value = request {
-         sorted(_webservice.getAll().map(CarDto::toCar))
-      }
-   }
 
    private fun upsert(car: Car) {
       val cars = _state.value.getOrDefault(emptyList()).filterNot { it.id == car.id } + car
@@ -121,13 +154,33 @@ class CarRepository(
    )
 
    private suspend fun <T> request(block: suspend () -> T): Result<T> =
-      try {
-         Result.success(block())
+      _requests.withLock {
+         try {
+            Result.success(block())
+         }
+         catch (exception: CancellationException) {
+            throw exception
+         }
+         catch (throwable: Throwable) {
+            Result.failure(_networkExceptionMapper.map(throwable))
+         }
       }
-      catch (exception: CancellationException) {
-         throw exception
-      }
-      catch (throwable: Throwable) {
-         Result.failure(_networkExceptionMapper.map(throwable))
-      }
+
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * - Dieser Snapshot ist der einzige beobachtbare Car-Bestand.
+ * - ReadModels projizieren oder kombinieren ihn ohne zusätzliche Bestandslisten.
+ * - Der erste Collector lädt; weitere Collector verwenden den geladenen Snapshot.
+ * - Nach einem Ladefehler startet eine neue Collection den Retry nur für diese Quelle.
+ * - Ein lokaler Mutex serialisiert HTTP-Zugriffe und Snapshot-Änderungen. Ein
+ *   verspäteter GET kann dadurch keinen neueren Schreibzustand überschreiben.
+ * - Gleichzeitige Ladeversuche teilen über die Versuchszählung ihr Ergebnis.
+ * - Refresh-Fehler verändern den letzten erfolgreichen Bestand nicht.
+ * - HTTP 404 bleibt bei findById ein erfolgreiches null. Netzwerkfehler behalten
+ *   Status und Ursache; Cancellation bleibt Kontrollfluss.
+ * - Bestehende Upload- und Kompensationsabläufe bleiben erhalten. Ihre
+ *   weitergehende Absicherung gehört zu WP6.
+ */

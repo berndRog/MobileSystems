@@ -1,5 +1,7 @@
 package de.rogallab.mobile.ui.cars.list.comp
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -19,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +43,7 @@ fun CarsAdapter(
 ) {
    val carsUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
    val lazyListState = rememberLazyListState()
+   val loadFailure = carsUiState.loadFailure
 
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
@@ -60,6 +65,7 @@ fun CarsAdapter(
       },
       floatingActionButton = {
          ExtendedFloatingActionButton(
+            modifier = Modifier.testTag("carsCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(CarsIntent.Create) },
             icon = { Icon(Icons.Default.Add, contentDescription = null) },
@@ -67,7 +73,7 @@ fun CarsAdapter(
          )
       },
    ) { innerPadding ->
-      if (carsUiState.isLoading && carsUiState.cars.isEmpty()) {
+      if (carsUiState.isLoading) {
          Box(
             modifier = Modifier
                .fillMaxSize()
@@ -75,6 +81,18 @@ fun CarsAdapter(
             contentAlignment = Alignment.TopCenter,
          ) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
+         }
+      }
+      else if (loadFailure != null) {
+         Column(
+            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            Text(text = loadFailure)
+            Button(onClick = { viewModel.onIntent(CarsIntent.RetryLoad) }) {
+               Text(stringResource(R.string.action_retry))
+            }
          }
       }
       else {
@@ -95,6 +113,6 @@ fun CarsAdapter(
  *
  * - CarsAdapter übernimmt analog zu PeopleAdapter den vollständigen Scaffold.
  * - CarsScreen bleibt auf die Darstellung der Fahrzeugliste beschränkt.
- * - TopAppBar, FAB, SnackbarHost und Bottom-Navigation sind Rahmenaufgaben des
+ * - TopAppBar, FAB und Bottom-Navigation sind Rahmenaufgaben des
  *   Adapters und nicht Bestandteil des zustandslosen Screens.
  */

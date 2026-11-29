@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.people
+package de.rogallab.mobile.ui.people.create_detail
 
 import android.content.Context
 import android.util.Patterns
@@ -60,7 +60,7 @@ class PersonValidator(
    // Validates the complete person in the same order used by the save action.
    // The first validation error is returned; null means that all fields are valid.
    fun validatePerson(
-      person: Person,
+      person: PersonForm,
    ): String? =
       validateFirstName(person.firstName)
          ?: validateLastName(person.lastName)

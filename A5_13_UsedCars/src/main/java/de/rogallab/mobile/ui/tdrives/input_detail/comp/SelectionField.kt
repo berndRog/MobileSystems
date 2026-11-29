@@ -98,11 +98,7 @@ fun <T> SelectionField(
             modifier = Modifier
                .fillMaxWidth()
                .imePadding()
-               .padding(
-                  start = 24.dp,
-                  end = 24.dp,
-                  bottom = 32.dp,
-               ),
+               .padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
          ) {
             Text(
@@ -117,10 +113,7 @@ fun <T> SelectionField(
                singleLine = true,
                label = { Text(searchLabel) },
                leadingIcon = {
-                  Icon(
-                     imageVector = Icons.Default.Search,
-                     contentDescription = null,
-                  )
+                  Icon(imageVector = Icons.Default.Search, contentDescription = null)
                },
             )
 
@@ -142,10 +135,7 @@ fun <T> SelectionField(
                   }
                }
 
-               items(
-                  items = filteredItems,
-                  key = itemId,
-               ) { item ->
+               items(items = filteredItems, key = itemId) { item ->
                   SelectionTextRow(
                      text = itemText(item),
                      onClick = {

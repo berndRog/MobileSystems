@@ -1,28 +1,34 @@
 package de.rogallab.mobile.ui.people.list
 
 import androidx.lifecycle.ViewModel
-import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
-import de.rogallab.mobile.Globals
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.shared.ui.network.userMessageOr
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.domain.usecases.PersonUcDelete
+import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import de.rogallab.mobile.shared.domain.IEffectSource
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 class PeopleViewModel(
-   private val _repository: IPersonRepository,
+   private val _readModel: IPersonReadModel,
+   private val _personUcDelete: PersonUcDelete,
    private val _stringProvider: IStringProvider,
    private val _effectDelegate: EffectDelegate<PeopleEffect>,
    private val _timing: AppTiming = AppTiming(),
@@ -38,62 +44,21 @@ class PeopleViewModel(
       _tag = TAG,
    )
 
-   // Holds the observable UI state of the people screen.
-   private val _stateFlow: MutableStateFlow<PeopleUiState> =
-      MutableStateFlow(PeopleUiState())
-   // Exposes the state as a read-only StateFlow to the UI.
-   val stateFlow: StateFlow<PeopleUiState> =
-      _stateFlow.asStateFlow()
-
-   // Job used to observe changes from the repository.
+   private val _stateFlow = MutableStateFlow(PeopleUiState())
+   val stateFlow: StateFlow<PeopleUiState> = _stateFlow.asStateFlow()
    private var _observeJob: Job? = null
 
    init {
-      Alog.i(TAG, "init: observePeople()")
       observePeople()
    }
 
-   // Observes the repository and publishes its current list as UI state.
-   private fun observePeople() {
-      _observeJob?.cancel()
-
-      _observeJob = viewModelScope.launch {
-
-         // Show the loading indicator until the first result arrives.
-         _stateFlow.update { state: PeopleUiState ->
-            state.copy(isLoading = true)
-         }
-
-         // Simulate a longer loading operation.
-
-         delay(_timing.delayRead)
-
-         _repository.observeAll().collect { result: Result<List<Person>> ->
-            result
-               .onSuccess { people ->
-                  _stateFlow.update { state: PeopleUiState ->
-                     state.copy(people = people, isLoading = false)
-                  }
-               }
-               .onFailure { throwable ->
-                  _stateFlow.update { state: PeopleUiState ->
-                     state.copy(isLoading = false)
-                  }
-
-                  val fallback =
-                     _stringProvider.getString(R.string.error_people_observe)
-                  val error = throwable.userMessageOr(fallback, _stringProvider)
-                  _effects.showError(error, throwable)
-               }
-         }
-      }
-   }
-
-   // Dispatches incoming UI intents to the corresponding action.
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "intent: $intent")
-
       when (intent) {
+         PeopleIntent.RetryLoad ->
+            if (!_stateFlow.value.isLoading && _stateFlow.value.loadFailure != null) {
+               observePeople()
+            }
          PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
          is PeopleIntent.Detail -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
@@ -101,76 +66,91 @@ class PeopleViewModel(
       }
    }
 
+   // Publish failures before cleanup; Retry waits for the previous collector.
+   private fun observePeople() {
+      val previousJob = _observeJob
+      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+      _observeJob = viewModelScope.launch {
+         previousJob?.cancelAndJoin()
+         try {
+            delay(_timing.delayRead)
+            _readModel.observeListItems().collect { result: Result<List<PersonListItem>> ->
+               currentCoroutineContext().ensureActive()
+               result
+                  .onSuccess { items ->
+                     _stateFlow.update {
+                        it.copy(listItems = items, isLoading = false, loadFailure = null)
+                     }
+                  }
+                  .onFailure { throwable ->
+                     if (throwable is CancellationException) throw throwable
+                     Alog.e("<-PeopleViewModel", "Load failed", throwable)
+                     _stateFlow.update {
+                        it.copy(isLoading = false,
+                           loadFailure = throwable.userMessageOr(_stringProvider.getString(R.string.error_people_observe), _stringProvider))
+                     }
+                     currentCoroutineContext().cancel()
+                     currentCoroutineContext().ensureActive()
+                  }
+            }
+         } catch (e: CancellationException) {
+            throw e
+         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            Alog.e("<-PeopleViewModel", "Load failed", e)
+            _stateFlow.update {
+               it.copy(isLoading = false,
+                  loadFailure = e.userMessageOr(_stringProvider.getString(R.string.error_people_observe), _stringProvider))
+            }
+         }
+      }
+   }
 
-   // Requests confirmation before the repository is changed.
+
+   // A swipe asks for confirmation before anything is deleted.
    private fun requestRemove(personId: String) {
-      val person = _stateFlow.value.people.find { person: Person ->
-         person.id == personId
-      }
-
-      if (person == null) {
-         _effects.launchShowError(R.string.error_person_not_found)
-         return
-      }
-
+      val item = findItem(personId) ?: return
       viewModelScope.launch {
          val message = _stringProvider.getString(
             R.string.message_person_remove_confirm,
-            person.firstName,
-            person.lastName,
+            item.fullName,
          )
          val actionLabel = _stringProvider.getString(R.string.action_confirm)
-
-         _effects.emit(PeopleEffect.ConfirmRemove(
-               message = message,
-               actionLabel = actionLabel,
-               personId = person.id,
-            ))
+         _effects.emit(PeopleEffect.ConfirmRemove(message, actionLabel, item.id))
       }
    }
 
-   // Deletes the person only after the confirmation action was selected.
+   // The confirmed action passes only the id; the use case loads the aggregate.
    private fun confirmRemove(personId: String) {
-      val person = _stateFlow.value.people.find { person: Person ->
-         person.id == personId
-      }
-
-      if (person == null) {
-         _effects.launchShowError(R.string.error_person_not_found)
-         return
-      }
-
-      remove(person)
-   }
-
-   // Deletes the confirmed person from the repository.
-   private fun remove(person: Person) {
+      val item = findItem(personId) ?: return
       viewModelScope.launch {
          delay(_timing.delayWrite)
 
-         _repository.remove(person)
-            .onFailure { throwable ->
-               val fallback =
-                  _stringProvider.getString(R.string.error_person_remove)
-               val error = throwable.userMessageOr(fallback, _stringProvider)
-               _effects.showError(error, throwable)
+         _personUcDelete(item.id)
+            .onSuccess {
+               _effects.showMessage(R.string.message_person_removed, item.fullName)
             }
+            .onFailure { throwable ->
+               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_person_remove), _stringProvider), throwable)
+            }
+         // On success the read model flow emits the list without this person.
       }
    }
 
-
-   companion object {
-      private const val TAG = "<-PeopleViewModel"
+   private fun findItem(personId: String): PersonListItem? {
+      val item = _stateFlow.value.listItems.find { it.id == personId }
+      if (item == null) _effects.launchShowError(R.string.error_person_not_found)
+      return item
    }
+
+
+
+   companion object { private const val TAG = "<-PeopleViewModel" }
 }
 
 /*
  * Didaktik und Lernziele
  *
- * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
- *   IStringProvider auf. Technische Exception-Meldungen werden nicht angezeigt;
- *   andere Fehler behalten den fachlichen Fallback dieses Features.
- * - Das ursprüngliche Throwable bleibt für das Logging im EffectDispatcher erhalten.
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
@@ -181,29 +161,4 @@ class PeopleViewModel(
  * Lernziele:
  * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
  * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
- *
- * - A5_13_UsedCars übernimmt den UDF-Ablauf der vorherigen Beispiele
- *   unverändert: Die UI sendet Intents, PeopleViewModel aktualisiert den State
- *   beziehungsweise erzeugt einmalige Effects.
- *
- * - Swipe-to-Delete verwendet weiterhin die einfache Bestätigung aus A4_01.
- *   RequestRemove verändert die Serverdaten noch nicht. Das ViewModel erzeugt
- *   zunächst ConfirmRemove mit Meldung, Action-Label und Person-ID.
- *
- * - Erst wenn die Action der Snackbar gewählt wurde, sendet die UI
- *   PeopleIntent.ConfirmRemove. Danach wird _repository.remove(...) ausgeführt.
- *   Wird die Snackbar verworfen oder läuft sie ab, bleibt die Person erhalten.
- *
- * - Neu ist nicht das ViewModel, sondern die Implementierung hinter
- *   IPersonRepository: PersonRepository greift über Retrofit auf den Server zu.
- *   Dadurch bleibt die UI unabhängig von der konkreten Datenquelle.
- *
- * - Die Löschung verwendet eine Bestätigung ohne Undo. Der gemeinsame
- *   Netzwerkfehlertext wird erst bei einem fehlgeschlagenen Repository-Zugriff aufgelöst.
- *
- * Lernziele:
- *
- * - Eine bestehende UI gegen eine neue Persistenzimplementierung weiterverwenden.
- * - Repository als Grenze zwischen ViewModel und Retrofit verstehen.
- * - Delete-Bestätigung und persistente Löschung klar voneinander trennen.
  */

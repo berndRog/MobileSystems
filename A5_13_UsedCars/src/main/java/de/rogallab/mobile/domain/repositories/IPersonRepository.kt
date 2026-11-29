@@ -1,4 +1,4 @@
-package de.rogallab.mobile.domain
+package de.rogallab.mobile.domain.repositories
 
 import de.rogallab.mobile.domain.entities.Person
 import kotlinx.coroutines.flow.Flow

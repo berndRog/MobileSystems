@@ -12,12 +12,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.readmodels.PersonListItem
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.SwipeCard
 
 @Composable
 fun PeopleScreen(
-   people: List<Person>,
+   people: List<PersonListItem>,
    onDetail: (String) -> Unit,
    onDelete: (String) -> Unit,
    modifier: Modifier = Modifier,
@@ -35,7 +36,7 @@ fun PeopleScreen(
    ) {
       items(
          items = people,
-         key = { person: Person -> person.id },
+         key = { person: PersonListItem -> person.id },
       ) { person ->
 
          SwipeCard(
@@ -46,8 +47,7 @@ fun PeopleScreen(
             modifier = Modifier.animateItem(),
          ) {
             PersonCard(
-               firstName = person.firstName,
-               lastName = person.lastName,
+               fullName = person.fullName,
                email = person.email,
                phone = person.phone,
                imagePath = person.imagePath,
