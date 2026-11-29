@@ -1,7 +1,8 @@
 package de.rogallab.mobile.ui.cars.input_detail.comp
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -17,13 +19,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
@@ -32,6 +40,7 @@ import de.rogallab.mobile.shared.ui.images.CameraPickerHandler
 import de.rogallab.mobile.shared.ui.images.GalleryPickerHandlerMultiple
 import de.rogallab.mobile.shared.ui.images.GalleryPickerHandlerSingle
 import de.rogallab.mobile.ui.cars.input_detail.CarEffect
+import de.rogallab.mobile.ui.cars.input_detail.CarLoadFailure
 import de.rogallab.mobile.ui.cars.input_detail.CarIntent
 import de.rogallab.mobile.ui.cars.input_detail.CarValidator
 import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
@@ -50,6 +59,8 @@ fun CarAdapter(
    imageFileStorage: IImageFileStorage = koinInject(),
 ) {
    val carUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
+   val loadFailure = carUiState.loadFailure
+   val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
 
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
@@ -59,84 +70,113 @@ fun CarAdapter(
       }
    }
 
-   // System back discards the current image edit session before navigation.
-   BackHandler { viewModel.onIntent(CarIntent.Cancel) }
-
-   val imageCount = carUiState.car?.imagePaths?.size ?: 0
+   val imageCount = carUiState.form.imagePaths.size
    val remainingSlots = (MAX_CAR_IMAGE_COUNT - imageCount).coerceAtLeast(1)
    val canAddMoreImages = imageCount < MAX_CAR_IMAGE_COUNT
    val imageSaveError = stringResource(SharedR.string.error_image_save)
 
-   Scaffold(
-      modifier = Modifier.fillMaxSize(),
-      topBar = {
-         TopAppBar(
-            title = {
-               Text(text = stringResource(
-                     if (carUiState.isNew) R.string.car_create_title
-                     else R.string.car_edit_title))
-            },
-            navigationIcon = {
-               IconButton(onClick = { viewModel.onIntent(CarIntent.Save) }) {
-                  Icon(
-                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                     contentDescription = stringResource(R.string.action_save),
+   // Keep launchers composed, including during Save and image processing.
+   GalleryPickerHandlerSingle(
+      onImageSelected = { viewModel.onIntent(CarIntent.GalleryImagesSelected(listOf(it))) },
+   ) { singleGalleryActions ->
+      GalleryPickerHandlerMultiple(
+         maxSelectionCount = remainingSlots.coerceAtLeast(2),
+         onImagesSelected = { viewModel.onIntent(CarIntent.GalleryImagesSelected(it)) },
+      ) { multipleGalleryActions ->
+         CameraPickerHandler(
+            imageFileStorage = imageFileStorage,
+            onPhotoStored = { viewModel.onIntent(CarIntent.CameraImageTaken(it)) },
+            onError = { viewModel.onIntent(CarIntent.ImageFailed(imageSaveError)) },
+         ) { cameraActions ->
+            val imageBusy = carUiState.isEditingImages || cameraActions.isBusy
+
+            // Consume Back while busy; disabling the handler would let NavDisplay pop.
+            NavigationBackHandler(
+               state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+               isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
+               onBackCompleted = {
+                  if (!imageBusy) viewModel.onIntent(CarIntent.Cancel)
+               },
+            )
+
+            Scaffold(
+               modifier = Modifier.fillMaxSize(),
+               topBar = {
+                  TopAppBar(
+                     title = {
+                        Text(stringResource(
+                           if (carUiState.isNew) R.string.car_create_title else R.string.car_edit_title
+                        ))
+                     },
+                     navigationIcon = {
+                        IconButton(
+                           enabled = !carUiState.isLoading && !carUiState.isSaving && !imageBusy,
+                           onClick = {
+                              if (!imageBusy) {
+                                 viewModel.onIntent(
+                                    if (loadFailure == null) CarIntent.Save else CarIntent.Cancel
+                                 )
+                              }
+                           },
+                        ) {
+                           Icon(
+                              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                              contentDescription = stringResource(
+                                 if (loadFailure == null) R.string.action_save else R.string.action_back
+                              ),
+                           )
+                        }
+                     },
                   )
-               }
-            },
-         )
-      },
-   ) { innerPadding ->
-      if (carUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp))
-         }
-      }
-      else {
-         GalleryPickerHandlerSingle(
-            onImageSelected = { sourceUri ->
-               viewModel.onIntent(CarIntent.GalleryImagesSelected(listOf(sourceUri)))
-            },
-         ) { singleGalleryActions ->
-             GalleryPickerHandlerMultiple(
-                maxSelectionCount = remainingSlots.coerceAtLeast(2),
-                onImagesSelected = { sourceUris ->
-                   viewModel.onIntent(CarIntent.GalleryImagesSelected(sourceUris))
-                },
-             ) { multipleGalleryActions ->
-               CameraPickerHandler(
-                  imageFileStorage = imageFileStorage,
-                  onPhotoStored = { imagePath ->
-                     viewModel.onIntent(CarIntent.CameraImageTaken(imagePath))
-                  },
-                  onError = {
-                     viewModel.onIntent(CarIntent.ImageFailed(imageSaveError))
-                  },
-               ) { cameraActions ->
+               },
+            ) { innerPadding ->
+               if (carUiState.isLoading) {
+                  Box(
+                     modifier = Modifier.fillMaxSize().padding(innerPadding),
+                     contentAlignment = Alignment.TopCenter,
+                  ) {
+                     CircularProgressIndicator(modifier = Modifier.size(64.dp))
+                  }
+               } else if (loadFailure != null) {
+                  Column(
+                     modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+                     verticalArrangement = Arrangement.Center,
+                     horizontalAlignment = Alignment.CenterHorizontally,
+                  ) {
+                     Text(text = loadFailure.message)
+                     Button(
+                        enabled = !imageBusy,
+                        onClick = {
+                           viewModel.onIntent(
+                              if (loadFailure is CarLoadFailure.NotFound) CarIntent.Cancel
+                              else CarIntent.RetryLoad
+                           )
+                        },
+                     ) {
+                        Text(stringResource(
+                           if (loadFailure is CarLoadFailure.NotFound) R.string.action_back
+                           else R.string.action_retry
+                        ))
+                     }
+                  }
+               } else {
                   CarScreen(
                      carUiState = carUiState,
                      validator = validator,
+                     isCameraBusy = cameraActions.isBusy,
                      onSelectImages = {
-                        if (canAddMoreImages) {
-                           if (remainingSlots == 1)
-                              singleGalleryActions.selectFromGallery()
-                           else
-                              multipleGalleryActions.selectFromGallery()
+                        if (!imageBusy && canAddMoreImages) {
+                           if (remainingSlots == 1) singleGalleryActions.selectFromGallery()
+                           else multipleGalleryActions.selectFromGallery()
                         }
                      },
-                     onTakePhoto = { if (canAddMoreImages) cameraActions.takePhoto() },
+                     onTakePhoto = {
+                        if (!imageBusy && canAddMoreImages) cameraActions.takePhoto()
+                     },
                      onIntent = viewModel::onIntent,
-                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
+                     modifier = Modifier.fillMaxSize().padding(innerPadding)
                         .padding(horizontal = 16.dp)
-                        .verticalScroll(rememberScrollState())
-                        .imePadding(),
+                        .verticalScroll(rememberScrollState()).imePadding(),
                   )
                }
             }

@@ -2,35 +2,47 @@ package de.rogallab.mobile.ui.cars.input_detail
 
 import android.net.Uri
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.delay
-import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.ICarRepository
-import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.PersonSelectItem
+import de.rogallab.mobile.domain.repositories.ICarRepository
+import de.rogallab.mobile.domain.usecases.CarUcCreate
+import de.rogallab.mobile.domain.usecases.CarUcUpdate
+import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.shared.domain.images.IImageEditDelegate
+import de.rogallab.mobile.shared.domain.images.ImageChange
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import de.rogallab.mobile.shared.domain.IEffectSource
-import de.rogallab.mobile.shared.domain.images.IImageEdit
+import de.rogallab.mobile.ui.cars.input_detail.comp.CarForm
 import de.rogallab.mobile.ui.people.create_detail.BackReason
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.R as SharedR
 
 class CarViewModel(
    val carId: String?,
    private val _carRepository: ICarRepository,
-   private val _personRepository: IPersonRepository,
+   private val _personReadModel: IPersonReadModel,
    private val _stringProvider: IStringProvider,
    private val _validator: CarValidator,
-   private val _imageFileStorage: IImageFileStorage,
-   private val _imageEdit: IImageEdit,
+   private val _images: IImageEditDelegate,
+   private val _carUcCreate: CarUcCreate,
+   private val _carUcUpdate: CarUcUpdate,
    private val _effectDelegate: EffectDelegate<CarEffect>,
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<CarEffect> by _effectDelegate {
@@ -47,46 +59,40 @@ class CarViewModel(
 
    private val _carId = carId?.takeUnless(String::isBlank)
    private val _isNew = _carId == null
-   private var _isSaving = false
+   // Block further actions until navigation handles the closing effect.
+   private var _isClosing = false
+   private var _peopleJob: Job? = null
 
-   private val _stateFlow: MutableStateFlow<CarUiState> = MutableStateFlow(
-      if (_isNew) {
-         CarUiState(
-            car = Car(id = java.util.UUID.randomUUID().toString()),
-            isNew = true,
-         )
-      }
-      else {
-         CarUiState(isNew = false, isLoading = true)
-      }
-   )
+   // A new car starts with an empty form; an existing car is loaded first.
+   private val _initialState =
+      if (_isNew) CarUiState(form = CarForm(), isNew = true)
+      else CarUiState(isNew = false, isLoading = true)
+
+   private val _stateFlow = MutableStateFlow(_initialState)
    val stateFlow: StateFlow<CarUiState> = _stateFlow.asStateFlow()
 
    init {
       observePeople()
-      if (_isNew) {
-         _imageEdit.start(emptyList())
-      }
-      else {
-         loadCar(_carId!!)
-      }
+      if (_isNew) _images.start(emptyList())
+      else loadCar(_carId!!)
    }
 
    fun onIntent(intent: CarIntent) {
+      // Text and selection edits stay available while images are processed.
+      if ((_stateFlow.value.isSaving || _isClosing) &&
+         (intent is CarIntent.ManufacturerChanged ||
+            intent is CarIntent.ModelChanged ||
+            intent is CarIntent.PriceChanged ||
+            intent is CarIntent.SellerChanged)) return
+
       when (intent) {
-         is CarIntent.ManufacturerChanged ->
-            updateCar { car -> car.copy(manufacturer = intent.value) }
+         is CarIntent.ManufacturerChanged -> changeManufacturer(intent.value)
 
-         is CarIntent.ModelChanged ->
-            updateCar { car -> car.copy(model = intent.value) }
+         is CarIntent.ModelChanged -> changeModel(intent.value)
 
-         is CarIntent.PriceChanged ->
-            _stateFlow.update { state: CarUiState ->
-               state.copy(priceInput = intent.value)
-            }
+         is CarIntent.PriceChanged -> changePrice(intent.value)
 
-         is CarIntent.SellerChanged ->
-            updateCar { car -> car.copy(personId = intent.personId) }
+         is CarIntent.SellerChanged -> changeSeller(intent.personId)
 
          is CarIntent.GalleryImagesSelected ->
             storeGalleryImages(intent.sourceUris)
@@ -100,183 +106,227 @@ class CarViewModel(
          is CarIntent.ImageFailed ->
             _effects.launchShowError(intent.message)
 
+         CarIntent.RetryLoad ->
+            if (!_isNew && !_stateFlow.value.isLoading &&
+               _stateFlow.value.loadFailure is CarLoadFailure.Failed) {
+               loadCar(_carId!!)
+            }
+         CarIntent.RetryPeople ->
+            if (!_stateFlow.value.isPeopleLoading && _stateFlow.value.peopleLoadFailure != null) {
+               observePeople()
+            }
          CarIntent.Save -> save()
          CarIntent.Cancel -> cancel()
       }
    }
 
-   private fun observePeople() {
-      viewModelScope.launch {
-         delay(_timing.delayRead)
-
-         _personRepository.observeAll().collect { result ->
-            result
-               .onSuccess { people ->
-                  _stateFlow.update { state: CarUiState ->
-                     state.copy(people = people)
-                  }
-               }
-               .onFailure { throwable ->
-                  _effects.showError(R.string.error_people_load, throwable)
-               }
-         }
-      }
-   }
-
+   // Retry is gated by isLoading; the ViewModel always edits the original id.
    private fun loadCar(id: String) {
+      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
       viewModelScope.launch {
-         delay(_timing.delayRead)
-
-         _carRepository.findById(id)
-            .onSuccess { car ->
-               if (car == null) {
-                  _stateFlow.update { state: CarUiState ->
-                     state.copy(isLoading = false)
-                  }
-                  _effects.showError(R.string.error_car_not_found)
+         try {
+            delay(_timing.delayRead)
+            val car = _carRepository.findById(id).getOrThrow()
+            currentCoroutineContext().ensureActive()
+            if (car == null) {
+               _stateFlow.update {
+                  it.copy(isLoading = false, loadFailure = CarLoadFailure.NotFound(
+                     _stringProvider.getString(R.string.error_car_not_found)))
                }
-               else {
-                  // The shared delegate remembers the persisted images as the
-                  // original selection of this edit session.
-                  _imageEdit.start(car.imagePaths)
-
-                  _stateFlow.update { state: CarUiState ->
-                     state.copy(
-                        car = car,
-                        priceInput = car.price?.toString().orEmpty(),
-                        isLoading = false,
-                     )
-                  }
+            } else {
+               _images.start(car.imagePaths)
+               _stateFlow.update {
+                  it.copy(form = car.toCarForm(),
+                     isLoading = false, loadFailure = null)
                }
             }
-            .onFailure { throwable ->
-               _stateFlow.update { state: CarUiState ->
-                  state.copy(isLoading = false)
-               }
-               _effects.showError(R.string.error_car_load, throwable)
+         } catch (e: CancellationException) {
+            throw e
+         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            _stateFlow.update {
+               it.copy(isLoading = false, loadFailure = CarLoadFailure.Failed(
+                  _stringProvider.getString(R.string.error_car_load)))
             }
-      }
-   }
-
-   private fun updateCar(transform: (Car) -> Car) {
-      _stateFlow.update { state: CarUiState ->
-         val car = state.car ?: return@update state
-         state.copy(car = transform(car))
-      }
-   }
-
-   // Copies Photo Picker Uris with the shared storage service. The UI never
-   // turns external Uris into persistent entity data itself.
-   private fun storeGalleryImages(sourceUris: List<Uri>) {
-      if (sourceUris.isEmpty()) return
-
-      viewModelScope.launch {
-         val imagePaths = mutableListOf<String>()
-         var copyFailed = false
-
-         sourceUris.forEach { sourceUri ->
-            _imageFileStorage
-               .copyImageToAppStorage(sourceUri)
-               .onSuccess { imagePath -> imagePaths += imagePath }
-               .onFailure { copyFailed = true }
-         }
-
-         if (imagePaths.isNotEmpty()) {
-            addImages(imagePaths)
-         }
-
-         if (copyFailed) {
-            _effects.showError(SharedR.string.error_image_save)
          }
       }
    }
 
-   // CameraPickerHandler has already created and confirmed the private file.
-   private fun storeCameraImage(imagePath: String) {
-      viewModelScope.launch {
-         addImages(listOf(imagePath))
-      }
-   }
-
-   // IImageEdit owns the technical edit-session rules. If more images are
-   // returned than the feature allows, replace() also cleans transient overflow.
-   private suspend fun addImages(imagePaths: List<String>) {
-      var images = _imageEdit.add(imagePaths)
-      if (images.size > MAX_CAR_IMAGE_COUNT) {
-         images = _imageEdit.replace(images.take(MAX_CAR_IMAGE_COUNT))
-      }
-
-      updateCar { car ->
-         car.copy(imagePaths = images)
-      }
-   }
-
-   private fun removeImage(imagePath: String) {
-      viewModelScope.launch {
-         val images = _imageEdit.remove(imagePath)
-         updateCar { car ->
-            car.copy(imagePaths = images)
+   // Selection updates must not reload the edited form.
+   private fun observePeople() {
+      val previousJob = _peopleJob
+      // Set loading before launch: repeated Retry intents cannot start another attempt.
+      _stateFlow.update { it.copy(isPeopleLoading = true, peopleLoadFailure = null) }
+      _peopleJob = viewModelScope.launch {
+         previousJob?.cancelAndJoin()
+         try {
+            delay(_timing.delayRead)
+            _personReadModel.observeSelectItems().collect { result: Result<List<PersonSelectItem>> ->
+               currentCoroutineContext().ensureActive()
+               result
+                  .onSuccess { items ->
+                     _stateFlow.update {
+                        it.copy(people = items, isPeopleLoading = false, peopleLoadFailure = null)
+                     }
+                  }
+                  .onFailure { throwable ->
+                     if (throwable is CancellationException) throw throwable
+                     _stateFlow.update {
+                        it.copy(isPeopleLoading = false,
+                           peopleLoadFailure = _stringProvider.getString(R.string.error_people_load))
+                     }
+                     // Stop this collector, not a possibly newer job stored in the field.
+                     currentCoroutineContext().cancel()
+                     currentCoroutineContext().ensureActive()
+                  }
+            }
+         } catch (e: CancellationException) {
+            throw e
+         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            // Also handle a Flow that throws instead of emitting Result.failure.
+            _stateFlow.update {
+               it.copy(isPeopleLoading = false,
+                  peopleLoadFailure = _stringProvider.getString(R.string.error_people_load))
+            }
          }
       }
    }
+
+   // Raw input is stored unchanged; normalization happens on Save.
+   private fun changeManufacturer(manufacturer: String) =
+      _stateFlow.update { state ->
+         state.copy(form = state.form.copy(manufacturer = manufacturer))
+      }
+
+   private fun changeModel(model: String) =
+      _stateFlow.update { state ->
+         state.copy(form = state.form.copy(model = model))
+      }
+
+   private fun changePrice(priceInput: String) =
+      _stateFlow.update { state ->
+         state.copy(form = state.form.copy(priceInput = priceInput))
+      }
+
+   private fun changeSeller(personId: String?) =
+      _stateFlow.update { state ->
+         state.copy(form = state.form.copy(personId = personId))
+      }
+
+   private fun changeImagePaths(imagePaths: List<String>) {
+      if (_stateFlow.value.isSaving || _isClosing) return
+      _stateFlow.update { state ->
+         state.copy(form = state.form.copy(imagePaths = imagePaths))
+      }
+   }
+
+   // All image entry points run on Main, like the other UI intents.
+   private fun beginImageChange(): Boolean {
+      val state = _stateFlow.value
+      if (state.isEditingImages || state.isSaving || state.isLoading ||
+         state.loadFailure != null || _isClosing) return false
+      _stateFlow.update { it.copy(isEditingImages = true) }
+      return true
+   }
+
+   private fun changeImages(operation: suspend () -> Result<ImageChange>) {
+      if (!beginImageChange()) return
+      viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+         try {
+            currentCoroutineContext().ensureActive()
+            operation()
+               .onSuccess { change ->
+                  currentCoroutineContext().ensureActive()
+                  change.paths?.let { paths -> changeImagePaths(paths) }
+                  if (change.failedImports > 0) {
+                     _effects.showError(SharedR.string.error_image_save)
+                  }
+               }
+               .onFailure { error ->
+                  currentCoroutineContext().ensureActive()
+                  if (error is CancellationException) throw error
+                  _effects.showError(SharedR.string.error_image_save, error)
+               }
+         } finally {
+            _stateFlow.update { it.copy(isEditingImages = false) }
+         }
+      }
+   }
+
+   private fun storeGalleryImages(uris: List<Uri>) {
+      if (uris.isNotEmpty()) changeImages { _images.importGallery(uris) }
+   }
+
+   private fun storeCameraImage(path: String) {
+      val state = _stateFlow.value
+      if (state.isEditingImages || state.isSaving || state.isLoading ||
+         state.loadFailure != null || _isClosing) {
+         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            _images.rejectCamera(path).onFailure { error ->
+               if (error is CancellationException) throw error
+               if (!_isClosing) _effects.showError(SharedR.string.error_image_save)
+            }
+         }
+      } else changeImages { _images.acceptCamera(path) }
+   }
+
+   private fun removeImage(path: String) = changeImages { _images.remove(path) }
 
    private fun save() {
-      if (_isSaving) return
-
       val state = _stateFlow.value
-      val car = state.car ?: return
-      val normalized = car.copy(
-         manufacturer = car.manufacturer.trim(),
-         model = car.model.trim(),
-         price = state.priceInput.trim().toIntOrNull(),
-      )
+      if (state.isSaving || state.isEditingImages || _isClosing || state.isLoading || state.loadFailure != null) return
 
-      val error = _validator.validateCar(
-         normalized,
-         state.priceInput,
-      )
+      // This immutable snapshot is the only input to the write operation.
+      val form = state.form.normalized().copy(imagePaths = state.form.imagePaths.toList())
+      _stateFlow.update { it.copy(form = form) }
+      val error = _validator.validateCar(form)
       if (error != null) {
          _effects.launchShowError(error)
          return
       }
+      val car: Car = form.toCar()
 
-      _stateFlow.update { current: CarUiState ->
-         current.copy(car = normalized)
-      }
-      _isSaving = true
+      // Mark the attempt synchronously, before the coroutine can be scheduled.
+      _stateFlow.update { it.copy(isSaving = true) }
+      // Enter try/finally immediately, even if the scope is cancelled before dispatch.
+      viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+         try {
+            delay(_timing.delayWrite)
+            val result =
+               if (_isNew) _carUcCreate(car)
+               else _carUcUpdate(car)
 
-      val job = viewModelScope.launch {
-         delay(_timing.delayWrite)
-
-         val result =
-            if (_isNew) _carRepository.create(normalized)
-            else _carRepository.update(normalized)
-
-         result
-            .onSuccess {
-               // Only a successful database write commits the image selection.
-               _imageEdit.commit()
-               _effects.showMessage(R.string.message_car_saved,
-                        normalized.displayName)
-               _effects.emit(CarEffect.NavigateBack(BackReason.Save))
-            }
-            .onFailure { throwable ->
-               _effects.showError(R.string.error_car_save, throwable)
-            }
-
-
-      }
-      // Reset the existing save guard even when effect delivery is cancelled.
-      job.invokeOnCompletion {
-         _isSaving = false
+            result.getOrThrow()
+            currentCoroutineContext().ensureActive()
+            _isClosing = true
+            _effects.showMessage(R.string.message_car_saved, car.displayName)
+            _effects.emit(CarEffect.NavigateBack(BackReason.Save))
+         } catch (e: CancellationException) {
+            throw e
+         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            _effects.showError(R.string.error_car_save, e)
+         } finally {
+            _stateFlow.update { it.copy(isSaving = false) }
+         }
       }
    }
 
    private fun cancel() {
-      if (_isSaving) return
+      if (_stateFlow.value.isSaving || _stateFlow.value.isEditingImages || _isClosing) return
+      // Once Cancel is accepted, Save must not race the pending navigation.
+      _isClosing = true
       viewModelScope.launch {
-         _imageEdit.discard()
-         _effects.emit(CarEffect.NavigateBack(BackReason.Cancel))
+         try {
+            _images.discard().getOrThrow()
+            _effects.emit(CarEffect.NavigateBack(BackReason.Cancel))
+         } catch (e: CancellationException) {
+            throw e
+         } catch (e: Exception) {
+            _isClosing = false
+            _effects.showError(SharedR.string.error_image_save, e)
+         }
       }
    }
 
@@ -297,17 +347,4 @@ class CarViewModel(
  * Lernziele:
  * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
  * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
- *
- * - A5_02 verwendet für Fahrzeugbilder dieselbe Shared-Infrastruktur wie die
- *   vorherigen ImagePicker-Beispiele. Das Feature implementiert keine eigene
- *   Datei- oder Picker-Schicht.
- *
- * - GalleryPickerHandlerMultiple liefert Content-Uris. Erst das ViewModel kopiert diese
- *   über IImageFileStorage in den privaten App-Speicher.
- *
- * - CameraPickerHandler liefert dagegen bereits einen bestätigten internen
- *   Dateipfad. Beide Wege enden anschließend in derselben IImageEdit-Session.
- *
- * - IImageEdit verwaltet Originalbilder, neue Bilder sowie Save/Cancel. Damit
- *   bleibt die technische Lebensdauer der Dateien aus CarViewModel ausgelagert.
  */

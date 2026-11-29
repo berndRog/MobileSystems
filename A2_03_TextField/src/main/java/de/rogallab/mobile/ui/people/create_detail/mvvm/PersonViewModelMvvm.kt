@@ -19,23 +19,30 @@ class PersonViewModelMvvm(
 
    // Processing events
    fun changeFirstName(firstName: String) {
-      Alog.d(TAG, "changeFirstName: ${firstName.trim()}")
+      Alog.d(TAG, "changeFirstName: $firstName")
       _stateFlow.update { state: PersonUiState ->
 
          val person = state.person
-         state.copy(person = person.copy(firstName = firstName.trim()))
-//       state.copy(person = state.person.copy(firstName = firstName.trim()))
+         state.copy(person = person.copy(firstName = firstName))
+//       state.copy(person = state.person.copy(firstName = firstName))
       }
    }
 
    fun changeLastName(lastName: String) {
       Alog.d(TAG, "changeLastName: $lastName")
       _stateFlow.update { state: PersonUiState ->
-         state.copy(person = state.person.copy(lastName = lastName.trim()))
+         state.copy(person = state.person.copy(lastName = lastName))
       }
    }
 
    fun save() {
+      // Normalize both names only when saving and publish the same values to the UI.
+      _stateFlow.update { state ->
+         state.copy(person = state.person.copy(
+            firstName = state.person.firstName.trim(),
+            lastName = state.person.lastName.trim(),
+         ))
+      }
       Alog.d(TAG, "save: ${_stateFlow.value.person}")
    }
 
@@ -53,3 +60,12 @@ class PersonViewModelMvvm(
    }
 
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * - Namenseingaben bleiben während des Tippens als Rohwerte im UiState.
+ *   Der Zwischenstand "Anna " ist zum Eingeben von "Anna Lena" erforderlich.
+ * - Erst Save entfernt äußere Leerzeichen und aktualisiert den UiState.
+ *   Innere Leerzeichen bleiben erhalten. Die einfache Architektur bleibt bestehen.
+ */

@@ -1,12 +1,13 @@
 package de.rogallab.mobile.ui.people.list
 
 import androidx.compose.runtime.Immutable
-import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.readmodels.PersonListItem
 
 @Immutable
 data class PeopleUiState(
    val isLoading: Boolean = false,
-   val people: List<Person> = emptyList(),
+// val people: List<Person> = emptyList(),
+   val listItems: List<PersonListItem> = emptyList(),
    val loadFailure: String? = null,
 )
 

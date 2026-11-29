@@ -1,18 +1,21 @@
 package de.rogallab.mobile.ui.people.list.comp
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -62,16 +65,28 @@ fun PeopleAdapter(
             peopleEffect.actionLabel,
             peopleEffect.personId,
          )
+
          is PeopleEffect.NavigateTo -> onNavigateTo(peopleEffect.personId)
       }
    }
 
+   var activity = LocalActivity.current
+
    Scaffold(
-      modifier = modifier
-         .fillMaxSize()
-         .padding(horizontal = 16.dp),
+      modifier = modifier.fillMaxSize(),
       topBar = {
-         TopAppBar(title = { Text(text = stringResource(R.string.people_list)) })
+         TopAppBar(
+            navigationIcon = {
+               IconButton(onClick = {
+                  Alog.d(tag, "Exit Application")
+                  activity?.finish()
+               }) {
+                  Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                     contentDescription = "Exit")
+               }
+            },
+            title = { Text(text = stringResource(R.string.people_list)) }
+         )
       },
       floatingActionButton = {
          ExtendedFloatingActionButton(
@@ -94,8 +109,7 @@ fun PeopleAdapter(
          ) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
-      }
-      else if (loadFailure != null) {
+      } else if (loadFailure != null) {
          Column(
             modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
             verticalArrangement = Arrangement.Center,
@@ -106,10 +120,9 @@ fun PeopleAdapter(
                Text(text = stringResource(R.string.action_retry))
             }
          }
-      }
-      else {
+      } else {
          PeopleScreen(
-            people = peopleUiState.people,
+            people = peopleUiState.listItems,
             onDetail = { personId ->
                viewModel.onIntent(PeopleIntent.Detail(personId))
             },

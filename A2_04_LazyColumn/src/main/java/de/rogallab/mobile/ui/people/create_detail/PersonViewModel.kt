@@ -75,18 +75,24 @@ class PersonViewModel(
 
    private fun changeFirstName(firstName: String) =
       _stateFlow.update { state: PersonUiState ->
-         state.copy(person = state.person.copy(firstName = firstName.trim()))
+         state.copy(person = state.person.copy(firstName = firstName))
       }
 
    private fun changeLastName(lastName: String) =
       _stateFlow.update { state: PersonUiState ->
-         state.copy(person = state.person.copy(lastName = lastName.trim()))
+         state.copy(person = state.person.copy(lastName = lastName))
       }
 
    private fun save() {
-      viewModelScope.launch {
-         var person = _stateFlow.value.person
+      // Publish the normalized snapshot before starting the repository write.
+      val current = _stateFlow.value.person
+      val person = current.copy(
+         firstName = current.firstName.trim(),
+         lastName = current.lastName.trim(),
+      )
+      _stateFlow.update { state -> state.copy(person = person) }
 
+      viewModelScope.launch {
          val result =
             if (_isNew) _repository.create(person)
             else _repository.update(person)
@@ -112,3 +118,12 @@ class PersonViewModel(
       private const val TAG = "<-PersonViewModel"
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * - Namenseingaben bleiben während des Tippens als Rohwerte im UiState.
+ *   Der Zwischenstand "Anna " ist zum Eingeben von "Anna Lena" erforderlich.
+ * - Erst Save entfernt äußere Leerzeichen und aktualisiert den UiState.
+ *   Innere Leerzeichen bleiben erhalten. Die einfache Architektur bleibt bestehen.
+ */

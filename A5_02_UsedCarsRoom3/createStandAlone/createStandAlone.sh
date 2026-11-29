@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Eigenständige Kopie dieser App mit app/, Shared/, build-logic/ und gradle/.
 # macOS / Linux: Bash >= 3.2 und rsync. Kein PowerShell erforderlich.
-# Standardziel: A5_02_UseCarsRoom3 neben MobileSystems. Quellen bleiben unverändert.
+# Standardziel: A5_02_UsedCarsRoom3 neben MobileSystems. Quellen bleiben unverändert.
 set -euo pipefail
 
 fail() {
@@ -12,8 +12,8 @@ fail() {
 usage() {
     printf '%s\n' \
         'Aufruf: bash createStandAlone/createStandAlone.sh [--destination ZIELORDNER]' \
-        'Standard: ../A5_02_UseCarsRoom3 neben dem Ordner MobileSystems.' \
-        'Ein alternatives Ziel muss ebenfalls A5_02_UseCarsRoom3 heißen.' \
+        'Standard: ../A5_02_UsedCarsRoom3 neben dem Ordner MobileSystems.' \
+        'Ein alternatives Ziel muss ebenfalls A5_02_UsedCarsRoom3 heißen.' \
         'Relative Ziele beziehen sich auf das aktuelle Arbeitsverzeichnis.' \
         'Bestehende Ziele werden niemals überschrieben.' \
         'Erstellt eine Projektkopie, kein ZIP. Danach den Zielordner in Android Studio öffnen.'
@@ -22,7 +22,7 @@ usage() {
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 project_dir=$(cd -- "$script_dir/.." && pwd -P)
 mobile_dir=$(cd -- "$project_dir/.." && pwd -P)
-project_name=A5_02_UseCarsRoom3
+project_name=A5_02_UsedCarsRoom3
 destination="$(dirname -- "$mobile_dir")/$project_name"
 case "${1:-}" in
     -h|--help) usage; exit 0 ;;
@@ -141,7 +141,7 @@ replace_once() {
 replace_once "$work/settings.gradle.kts" \
     'includeBuild("../build-logic")' 'includeBuild("build-logic")'
 replace_once "$work/settings.gradle.kts" \
-    'rootProject.name = rootDir.name' 'rootProject.name = "A5_02_UseCarsRoom3"'
+    'rootProject.name = rootDir.name' 'rootProject.name = "A5_02_UsedCarsRoom3"'
 replace_once "$work/settings.gradle.kts" \
     'include(":Shared")' 'include(":app", ":Shared")'
 replace_once "$work/settings.gradle.kts" \

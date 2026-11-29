@@ -13,29 +13,87 @@ class PersonViewModelsTest {
    @Before fun setUp() { Alog.set(useAndroidLog = false) }
    @After fun tearDown() { Alog.reset() }
 
-   @Test fun mvvm_trimsInputAndCancelClearsNames() {
+   @Test fun mvvm_preservesRawInputAndCancelClearsNames() {
       val viewModel = PersonViewModelMvvm()
       viewModel.changeFirstName("  Ada  ")
       viewModel.changeLastName("  Lovelace  ")
 
-      assertEquals("Ada", viewModel.stateFlow.value.person.firstName)
-      assertEquals("Lovelace", viewModel.stateFlow.value.person.lastName)
+      assertEquals("  Ada  ", viewModel.stateFlow.value.person.firstName)
+      assertEquals("  Lovelace  ", viewModel.stateFlow.value.person.lastName)
 
       viewModel.cancel()
       assertEquals("", viewModel.stateFlow.value.person.firstName)
       assertEquals("", viewModel.stateFlow.value.person.lastName)
    }
 
-   @Test fun mvi_intentsUpdateStateAndCancelClearsNames() {
+   @Test fun mvi_preservesRawInputAndCancelClearsNames() {
       val viewModel = PersonViewModelMvi()
       viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
       viewModel.onIntent(PersonIntent.LastNameChange("  Lovelace  "))
 
-      assertEquals("Ada", viewModel.stateFlow.value.person.firstName)
-      assertEquals("Lovelace", viewModel.stateFlow.value.person.lastName)
+      assertEquals("  Ada  ", viewModel.stateFlow.value.person.firstName)
+      assertEquals("  Lovelace  ", viewModel.stateFlow.value.person.lastName)
 
       viewModel.onIntent(PersonIntent.Cancel)
       assertEquals("", viewModel.stateFlow.value.person.firstName)
       assertEquals("", viewModel.stateFlow.value.person.lastName)
    }
+   @Test fun mvvm_acceptsEveryPrefixOfDoubleNames() {
+      val viewModel = PersonViewModelMvvm()
+      // Includes the separator-only intermediate values "Anna " and "Meyer ".
+      for (name in listOf("Anna Lena", "Meyer Schmidt", "  Anna  Lena  ")) {
+         for (length in 0..name.length) {
+            val input = name.take(length)
+            viewModel.changeFirstName(input)
+            viewModel.changeLastName(input)
+            assertEquals(input, viewModel.stateFlow.value.person.firstName)
+            assertEquals(input, viewModel.stateFlow.value.person.lastName)
+         }
+      }
+   }
+
+   @Test fun mvi_acceptsEveryPrefixOfDoubleNames() {
+      val viewModel = PersonViewModelMvi()
+      for (name in listOf("Anna Lena", "Meyer Schmidt", "  Anna  Lena  ")) {
+         for (length in 0..name.length) {
+            val input = name.take(length)
+            viewModel.onIntent(PersonIntent.FirstNameChange(input))
+            viewModel.onIntent(PersonIntent.LastNameChange(input))
+            assertEquals(input, viewModel.stateFlow.value.person.firstName)
+            assertEquals(input, viewModel.stateFlow.value.person.lastName)
+         }
+      }
+   }
+
+   @Test fun mvvm_saveTrimsOnlyNameEdgesInUiState() {
+      val viewModel = PersonViewModelMvvm()
+      viewModel.changeFirstName("  Anna  Lena  ")
+      viewModel.changeLastName("  Meyer  Schmidt  ")
+
+      viewModel.save()
+
+      assertEquals("Anna  Lena", viewModel.stateFlow.value.person.firstName)
+      assertEquals("Meyer  Schmidt", viewModel.stateFlow.value.person.lastName)
+   }
+
+   @Test fun mvi_saveTrimsOnlyNameEdgesInUiState() {
+      val viewModel = PersonViewModelMvi()
+      viewModel.onIntent(PersonIntent.FirstNameChange("  Anna  Lena  "))
+      viewModel.onIntent(PersonIntent.LastNameChange("  Meyer  Schmidt  "))
+
+      viewModel.onIntent(PersonIntent.Save)
+
+      assertEquals("Anna  Lena", viewModel.stateFlow.value.person.firstName)
+      assertEquals("Meyer  Schmidt", viewModel.stateFlow.value.person.lastName)
+   }
 }
+
+
+/*
+ * Didaktik und Lernziele
+ *
+ * - Namenseingaben bleiben während des Tippens als Rohwerte im UiState.
+ *   Der Zwischenstand "Anna " ist zum Eingeben von "Anna Lena" erforderlich.
+ * - Erst Save entfernt äußere Leerzeichen und aktualisiert den UiState.
+ *   Innere Leerzeichen bleiben erhalten. Die einfache Architektur bleibt bestehen.
+ */

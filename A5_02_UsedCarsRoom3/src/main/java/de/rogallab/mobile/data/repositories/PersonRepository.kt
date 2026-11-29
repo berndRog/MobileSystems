@@ -4,7 +4,7 @@ import de.rogallab.mobile.data.IPersonDao
 import de.rogallab.mobile.data.local.dtos.PersonDto
 import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonDto
-import de.rogallab.mobile.domain.IPersonRepository
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.data.local.checkInserted
 import de.rogallab.mobile.shared.data.local.checkUpdated

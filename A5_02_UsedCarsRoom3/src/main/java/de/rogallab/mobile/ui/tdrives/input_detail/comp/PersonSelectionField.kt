@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import java.util.Locale
 
 // Selects a person by searching for last name or first name.
@@ -13,7 +13,7 @@ import java.util.Locale
 // seller and interested-person selection and keeps the relation UI compact.
 @Composable
 fun PersonSelectionField(
-   people: List<Person>,
+   people: List<PersonSelectItem>,
    selectedPersonId: String?,
    label: String,
    allowNone: Boolean,
@@ -31,17 +31,11 @@ fun PersonSelectionField(
       noneText = if (allowNone) noneText else null,
       itemId = { person -> person.id },
       itemText = { person -> person.selectionName },
+      // selectionName contains both last and first name.
       matchesQuery = { person, normalizedQuery ->
-         person.lastName.lowercase(Locale.getDefault()).contains(normalizedQuery) ||
-            person.firstName.lowercase(Locale.getDefault()).contains(normalizedQuery) ||
-            person.selectionName.lowercase(Locale.getDefault()).contains(normalizedQuery)
+         person.selectionName.lowercase(Locale.getDefault()).contains(normalizedQuery)
       },
       onSelected = onPersonSelected,
       modifier = modifier,
    )
 }
-
-private val Person.selectionName: String
-   get() = listOf(lastName.trim(), firstName.trim())
-      .filter { namePart -> namePart.isNotBlank() }
-      .joinToString(", ")

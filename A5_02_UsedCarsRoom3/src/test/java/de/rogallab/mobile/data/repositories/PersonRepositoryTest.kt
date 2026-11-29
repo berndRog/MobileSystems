@@ -18,7 +18,7 @@ import org.junit.Before
 import org.junit.Test
 
 import de.rogallab.mobile.data.mapping.toPersonDto
-import de.rogallab.mobile.domain.IPersonRepository
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.di.appModule
 import de.rogallab.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineDispatcher

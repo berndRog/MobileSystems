@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.domain.readmodels.CarListItem
 import de.rogallab.mobile.domain.utilities.AppLogger
 import de.rogallab.mobile.shared.ui.components.SwipeCard
 import de.rogallab.mobile.ui.cars.list.CarsIntent
@@ -46,7 +46,7 @@ fun CarsScreen(
       ),
       verticalArrangement = Arrangement.spacedBy(8.dp),
    ) {
-      items(items = carsUiState.cars, key = Car::id) { car ->
+      items(items = carsUiState.cars, key = CarListItem::id) { car ->
          SwipeCard(
             onDetail = { onIntent(CarsIntent.Detail(car.id)) },
             onDelete = { onIntent(CarsIntent.RequestRemove(car.id)) },
@@ -54,11 +54,7 @@ fun CarsScreen(
             deleteContentDescription = deleteContentDescription,
             modifier = Modifier.animateItem(),
          ) {
-            val sellerName = carsUiState.people
-               .firstOrNull { it.id == car.personId }
-               ?.fullName
-               .orEmpty()
-            CarCard(car = car, sellerName = sellerName)
+            CarCard(car = car)
          }
       }
    }

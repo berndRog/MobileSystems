@@ -2,7 +2,7 @@ package de.rogallab.mobile.ui.cars.input_detail
 
 import android.content.Context
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.ui.cars.input_detail.comp.CarForm
 
 class CarValidator(
    private val context: Context,
@@ -24,17 +24,16 @@ class CarValidator(
       else null
    }
 
-   fun validateCar(
-      car: Car,
-      priceInput: String,
-   ): String? =
-      validateManufacturer(car.manufacturer)
-         ?: validateModel(car.model)
-         ?: validatePrice(priceInput)
-         ?: if (car.personId == null) {
+   // Validates the complete form in the order used by the save action.
+   // The first error is returned; null means that the form is valid.
+   fun validateCar(form: CarForm): String? =
+      validateManufacturer(form.manufacturer)
+         ?: validateModel(form.model)
+         ?: validatePrice(form.priceInput)
+         ?: if (form.personId == null) {
             context.getString(R.string.error_car_seller_required)
          }
-         else if (car.imagePaths.isEmpty()) {
+         else if (form.imagePaths.isEmpty()) {
             context.getString(R.string.error_car_image_required)
          }
          else null

@@ -1,7 +1,6 @@
 package de.rogallab.mobile.domain.usecases
 
-import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
@@ -14,9 +13,12 @@ class PersonUcDelete(
 
    // Deletes the database entry before removing its image file.
    // This order prevents a failed repository call from leaving a broken image reference.
-   suspend operator fun invoke(person: Person): Result<Unit> =
+   suspend operator fun invoke(personId: String): Result<Unit> =
       resultOf(
          block = {
+            val person = _repository.findById(personId).getOrThrow()
+               ?: throw NoSuchElementException("Person $personId not found")
+
             _repository.remove(person).getOrThrow()
 
             // Cleanup must not turn a successful repository deletion into a failure.

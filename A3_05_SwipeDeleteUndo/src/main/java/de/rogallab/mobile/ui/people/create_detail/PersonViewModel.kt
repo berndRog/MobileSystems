@@ -131,12 +131,12 @@ class PersonViewModel(
 
    private fun changeFirstName(firstName: String) =
       _stateFlow.update { state ->
-         state.copy(person = state.person.copy(firstName = firstName.trim()))
+         state.copy(person = state.person.copy(firstName = firstName))
       }
 
    private fun changeLastName(lastName: String) =
       _stateFlow.update { state ->
-         state.copy(person = state.person.copy(lastName = lastName.trim()))
+         state.copy(person = state.person.copy(lastName = lastName))
       }
 
    private fun changeEmail(email: String) {
@@ -223,6 +223,10 @@ class PersonViewModel(
 
 /*
  * Didaktik und Lernziele
+ *
+ * - Namenseingaben bleiben als Rohwerte erhalten, einschließlich des
+ *   Zwischenstands "Anna ". Erst Save entfernt äußere Leerzeichen vor
+ *   Validierung und Persistierung; innere Leerzeichen bleiben erhalten.
  *
  * Dieses ViewModel verwaltet zwei unterschiedliche Informationsarten:
  * dauerhaften UI-State und einmalige UI-Effects.

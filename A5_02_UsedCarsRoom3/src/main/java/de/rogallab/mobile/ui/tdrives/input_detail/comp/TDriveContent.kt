@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,23 +21,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Car
-import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.entities.TDrive
+import de.rogallab.mobile.domain.readmodels.CarSelectItem
+import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import de.rogallab.mobile.domain.utilities.AppLogger
 import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.ui.common.DateTimeText
+import de.rogallab.mobile.ui.tdrives.input_detail.TDriveForm
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveIntent
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveValidator
 
 @Composable
 fun TDriveContent(
-   tDrive: TDrive,
-   startInput: String,
-   people: List<Person>,
-   cars: List<Car>,
+   form: TDriveForm,
+   people: List<PersonSelectItem>,
+   cars: List<CarSelectItem>,
    validator: TDriveValidator,
    onIntent: (TDriveIntent) -> Unit,
+   isPeopleLoading: Boolean = false,
+   peopleLoadFailure: String? = null,
+   isCarsLoading: Boolean = false,
+   carsLoadFailure: String? = null,
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-TDriveContent"
@@ -46,26 +51,44 @@ fun TDriveContent(
       modifier = modifier,
       verticalArrangement = Arrangement.spacedBy(12.dp),
    ) {
-      PersonSelectionField(
-         people = people,
-         selectedPersonId = tDrive.personId,
-         label = stringResource(R.string.person_selection_label),
-         allowNone = false,
-         onPersonSelected = { personId ->
-            onIntent(TDriveIntent.PersonChanged(personId))
-         },
-      )
+      if (isPeopleLoading) {
+         CircularProgressIndicator()
+      } else if (peopleLoadFailure != null) {
+         Text(text = peopleLoadFailure)
+         Button(onClick = { onIntent(TDriveIntent.RetryPeople) }) {
+            Text(stringResource(R.string.action_retry))
+         }
+      } else {
+         PersonSelectionField(
+            people = people,
+            selectedPersonId = form.personId,
+            label = stringResource(R.string.person_selection_label),
+            allowNone = false,
+            onPersonSelected = { personId ->
+               onIntent(TDriveIntent.PersonChanged(personId))
+            },
+         )
+      }
 
-      CarSelectionField(
-         cars = cars,
-         selectedCarId = tDrive.carId,
-         onCarSelected = { carId ->
-            onIntent(TDriveIntent.CarChanged(carId))
-         },
-      )
+      if (isCarsLoading) {
+         CircularProgressIndicator()
+      } else if (carsLoadFailure != null) {
+         Text(text = carsLoadFailure)
+         Button(onClick = { onIntent(TDriveIntent.RetryCars) }) {
+            Text(stringResource(R.string.action_retry))
+         }
+      } else {
+         CarSelectionField(
+            cars = cars,
+            selectedCarId = form.carId,
+            onCarSelected = { carId ->
+               onIntent(TDriveIntent.CarChanged(carId))
+            },
+         )
+      }
 
       InputValueString(
-         value = startInput,
+         value = form.startInput,
          onValueChange = { start ->
             onIntent(TDriveIntent.StartChanged(start))
          },
@@ -83,7 +106,7 @@ fun TDriveContent(
          verticalAlignment = Alignment.CenterVertically,
       ) {
          Checkbox(
-            checked = tDrive.isCompleted,
+            checked = form.isCompleted,
             onCheckedChange = { isCompleted ->
                onIntent(TDriveIntent.CompletedChanged(isCompleted))
             },

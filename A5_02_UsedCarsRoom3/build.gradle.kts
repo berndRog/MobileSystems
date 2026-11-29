@@ -50,3 +50,10 @@ dependencies {
    androidTestImplementation(libs.koin.test.junit4)
    androidTestImplementation(libs.koin.androidx.compose)
 }
+
+// Keep the existing Android app identity when the project directory is renamed.
+android {
+   defaultConfig {
+      applicationId = "de.rogallab.mobile.a502usedcarsroom3"
+   }
+}

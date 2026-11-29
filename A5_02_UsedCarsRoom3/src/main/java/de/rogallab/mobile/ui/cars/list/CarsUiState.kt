@@ -1,10 +1,11 @@
 package de.rogallab.mobile.ui.cars.list
 
-import de.rogallab.mobile.domain.entities.Car
-import de.rogallab.mobile.domain.entities.Person
+import androidx.compose.runtime.Immutable
+import de.rogallab.mobile.domain.readmodels.CarListItem
 
+@Immutable
 data class CarsUiState(
-   val cars: List<Car> = emptyList(),
-   val people: List<Person> = emptyList(),
+   val cars: List<CarListItem> = emptyList(),
    val isLoading: Boolean = false,
+   val loadFailure: String? = null,
 )

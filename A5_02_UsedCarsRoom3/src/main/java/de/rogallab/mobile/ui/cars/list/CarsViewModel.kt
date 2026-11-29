@@ -1,28 +1,33 @@
 package de.rogallab.mobile.ui.cars.list
 
 import androidx.lifecycle.ViewModel
-import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.ICarRepository
-import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.domain.readmodels.CarListItem
+import de.rogallab.mobile.domain.readmodels.ICarReadModel
+import de.rogallab.mobile.domain.usecases.CarUcDelete
+import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import de.rogallab.mobile.shared.domain.IEffectSource
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 class CarsViewModel(
-   private val _repository: ICarRepository,
-   private val _personRepository: IPersonRepository,
+   private val _readModel: ICarReadModel,
+   private val _carUcDelete: CarUcDelete,
    private val _stringProvider: IStringProvider,
    private val _effectDelegate: EffectDelegate<CarsEffect>,
    private val _timing: AppTiming = AppTiming(),
@@ -44,12 +49,15 @@ class CarsViewModel(
 
    init {
       observeCars()
-      observePeople()
    }
 
    fun onIntent(intent: CarsIntent) {
       Alog.d(TAG, "intent: $intent")
       when (intent) {
+         CarsIntent.RetryLoad ->
+            if (!_stateFlow.value.isLoading && _stateFlow.value.loadFailure != null) {
+               observeCars()
+            }
          CarsIntent.Create -> _effects.launchEmit(CarsEffect.NavigateTo(null))
          is CarsIntent.Detail -> _effects.launchEmit(CarsEffect.NavigateTo(intent.carId))
          is CarsIntent.RequestRemove -> requestRemove(intent.carId)
@@ -57,72 +65,77 @@ class CarsViewModel(
       }
    }
 
-
-   private fun requestRemove(carId: String) {
-      val car = _stateFlow.value.cars.find { it.id == carId }
-      if (car == null) {
-         _effects.launchShowError(R.string.error_car_not_found)
-         return
+   // The read model flow emits again whenever Car or Person changes,
+   // so seller names stay current without observing people separately.
+   private fun observeCars() {
+      val previousJob = _observeJob
+      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+      _observeJob = viewModelScope.launch {
+         previousJob?.cancelAndJoin()
+         try {
+            delay(_timing.delayRead)
+            _readModel.observeListItems().collect { result: Result<List<CarListItem>> ->
+               currentCoroutineContext().ensureActive()
+               result
+                  .onSuccess { items ->
+                     _stateFlow.update {
+                        it.copy(cars = items, isLoading = false, loadFailure = null)
+                     }
+                  }
+                  .onFailure { throwable ->
+                     if (throwable is CancellationException) throw throwable
+                     _stateFlow.update {
+                        it.copy(isLoading = false,
+                           loadFailure = _stringProvider.getString(R.string.error_cars_load))
+                     }
+                     currentCoroutineContext().cancel()
+                     currentCoroutineContext().ensureActive()
+                  }
+            }
+         } catch (e: CancellationException) {
+            throw e
+         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            _stateFlow.update {
+               it.copy(isLoading = false,
+                  loadFailure = _stringProvider.getString(R.string.error_cars_load))
+            }
+         }
       }
+   }
+
+
+   // A swipe asks for confirmation before anything is deleted.
+   private fun requestRemove(carId: String) {
+      val item = findItem(carId) ?: return
       viewModelScope.launch {
          val message = _stringProvider.getString(
             R.string.message_car_remove_confirm,
-            car.manufacturer,
-            car.model,
+            item.displayName,
          )
          val actionLabel = _stringProvider.getString(R.string.action_confirm)
-         _effects.emit(CarsEffect.ConfirmRemove(message, actionLabel, car.id))
+         _effects.emit(CarsEffect.ConfirmRemove(message, actionLabel, item.id))
       }
    }
 
+   // The confirmed action passes only the id; the use case loads the aggregate.
    private fun confirmRemove(carId: String) {
-      val car = _stateFlow.value.cars.find { it.id == carId }
-      if (car == null) {
-         _effects.launchShowError(R.string.error_car_not_found)
-         return
-      }
+      val item = findItem(carId) ?: return
       viewModelScope.launch {
          delay(_timing.delayWrite)
 
-         _repository.remove(car)
-            .onFailure { throwable -> _effects.showError(R.string.error_car_delete, throwable) }
+         _carUcDelete(item.id)
+            .onFailure { throwable ->
+               _effects.showError(R.string.error_car_delete, throwable)
+            }
+         // On success the read model flow emits the list without this car.
       }
    }
 
-   private fun observeCars() {
-      _observeJob?.cancel()
-      _observeJob = viewModelScope.launch {
-
-
-         _stateFlow.update { state: CarsUiState -> state.copy(isLoading = true) }
-         delay(_timing.delayRead)
-
-         _repository.observeAll().collect { result: Result<List<Car>> ->
-            result.onSuccess { cars ->
-               _stateFlow.update { state: CarsUiState ->
-                  state.copy(cars = cars, isLoading = false)
-               }
-            }.onFailure { throwable ->
-               _stateFlow.update { state: CarsUiState -> state.copy(isLoading = false) }
-               _effects.showError(R.string.error_cars_load, throwable)
-            }
-         }
-      }
-   }
-
-   private fun observePeople() {
-      viewModelScope.launch {
-
-         delay(_timing.delayRead)
-
-         _personRepository.observeAll().collect { result ->
-            result.onSuccess { people ->
-               _stateFlow.update { state: CarsUiState -> state.copy(people = people) }
-            }.onFailure { throwable ->
-               _effects.showError(R.string.error_people_load, throwable)
-            }
-         }
-      }
+   private fun findItem(carId: String): CarListItem? {
+      val item = _stateFlow.value.cars.find { it.id == carId }
+      if (item == null) _effects.launchShowError(R.string.error_car_not_found)
+      return item
    }
 
 
@@ -143,10 +156,4 @@ class CarsViewModel(
  * Lernziele:
  * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
  * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
- *
- * - CarsViewModel verwendet denselben UDF-Ablauf wie PeopleViewModel.
- * - Swipe-to-Delete entfernt kein Listenelement vorzeitig. Erst die bestätigte
- *   Snackbar-Aktion führt über ConfirmRemove zur Repository-Operation.
- * - Die Verkäuferliste wird separat beobachtet, damit die UI sellerId auf einen
- *   lesbaren Personennamen abbilden kann.
  */

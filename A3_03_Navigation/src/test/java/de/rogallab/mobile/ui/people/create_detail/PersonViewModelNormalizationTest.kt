@@ -81,4 +81,54 @@ class PersonViewModelNormalizationTest {
          advanceUntilIdle()
          assertEquals(snapshot, repository.created.single())
       }
+   @Test fun nameChanges_preserveRawWhitespace() {
+      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+      for (input in listOf(" Anna", "Anna ", "Anna Lena", "  Anna  Lena  ")) {
+         viewModel.onIntent(PersonIntent.FirstNameChange(input))
+         viewModel.onIntent(PersonIntent.LastNameChange(input))
+         assertEquals(input, viewModel.stateFlow.value.person.firstName)
+         assertEquals(input, viewModel.stateFlow.value.person.lastName)
+      }
+   }
+
+   @Test fun nameChanges_acceptEveryPrefixOfDoubleNames() {
+      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+      // Every prefix includes "Anna " before the first letter of the second name.
+      for (name in listOf("Anna Lena", "Meyer Schmidt")) {
+         for (length in 0..name.length) {
+            val input = name.take(length)
+            viewModel.onIntent(PersonIntent.FirstNameChange(input))
+            viewModel.onIntent(PersonIntent.LastNameChange(input))
+            assertEquals(input, viewModel.stateFlow.value.person.firstName)
+            assertEquals(input, viewModel.stateFlow.value.person.lastName)
+         }
+      }
+   }
+
+   @Test fun save_trimsOnlyNameEdgesInUiStateAndPersistence() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+         viewModel.onIntent(PersonIntent.FirstNameChange("  Anna  Lena  "))
+         viewModel.onIntent(PersonIntent.LastNameChange("  Meyer  Schmidt  "))
+
+         viewModel.onIntent(PersonIntent.Save)
+
+         val normalized = viewModel.stateFlow.value.person
+         assertEquals("Anna  Lena", normalized.firstName)
+         assertEquals("Meyer  Schmidt", normalized.lastName)
+         assertTrue(repository.created.isEmpty())
+         advanceUntilIdle()
+         assertEquals(normalized, repository.created.single())
+         assertEquals(normalized, viewModel.stateFlow.value.person)
+      }
 }
+
+
+/*
+ * Didaktik und Lernziele
+ *
+ * - Namenseingaben bleiben während des Tippens als Rohwerte im UiState.
+ *   Der Zwischenstand "Anna " ist zum Eingeben von "Anna Lena" erforderlich.
+ * - Erst Save entfernt äußere Leerzeichen und aktualisiert den UiState.
+ *   Innere Leerzeichen bleiben erhalten. Die einfache Architektur bleibt bestehen.
+ */
