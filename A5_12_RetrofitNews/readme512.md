@@ -55,6 +55,40 @@ Open this directory as an Android Studio project or run from this directory:
 
 The local unit tests use fake webservices and repositories to verify request mapping, saved-article behavior, and ViewModels without making live News API requests. Running the app's search requires internet access and a valid API key.
 
+## Shared network infrastructure
+
+`MainApplication` installs Shared's `networkModule(Globals.baseUrl, isDebug = BuildConfig.DEBUG, additionalInterceptors = ...)`. A5_12 defines only its API-key interceptor, `INewsWebservice`, and repositories. ConnectionChecker, ConnectionInterceptor, NetworkExceptionMapper, OkHttpClient, Json, logging, and Retrofit are singletons supplied by Shared.
+
+The public `https://newsapi.org/` URL selects `ConnectionPolicy.INTERNET`. The active default network must have both INTERNET and VALIDATED capabilities; Wi-Fi and cellular are treated alike. INTERNET and ACCESS_NETWORK_STATE permissions are declared. Passing this check does not guarantee that the server is reachable.
+
+Remote DTOs use Kotlinx Serialization (`@Serializable`) and Shared's Json configuration. Unknown properties are ignored; optional fields retain nullable defaults. JSON names already match Kotlin properties, so no `@SerialName` is needed. `publishedAt` remains an ISO-8601 string, preserving the existing mapping contract. Gson is no longer configured in A5_12.
+
+HTTP failures are classified centrally, retaining status code and original cause. The presentation function `userMessageOr(fallback, stringProvider)` resolves Shared resources, including 400, 401, 403, 429 and 5xx. Serialization errors retain the feature fallback. A response with `status="error"` inside HTTP 200 is rejected rather than treated as an empty successful search. API-specific `code` and `message` remain DTO fields; raw server messages are not displayed or logged. Non-success HTTP bodies remain available through the original HttpException. See [News API errors](https://newsapi.org/docs/errors).
+
+The API key is sent only in `X-Api-Key`, never in a query parameter. Shared uses BASIC logging in debug builds and NONE in release builds. BASIC includes full URLs, so moving the key into the URL would expose it. HEADERS/BODY logging would require additional credential redaction and is not enabled here.
+
+The local Room repository is not passed through the network mapper. Search and local operations retain their existing Result, Flow, state, navigation, and effect behavior. A repeated Search is the existing recovery path; no separate Retry intent is introduced. Cancellation is propagated, including directly thrown repository exceptions.
+
+Tests use fake repositories plus a terminal test interceptor after logging. This exercises the actual Retrofit converter and HTTP-error path without a live server or real API key. Test-only client copies replace the transport; production uses a single shared client.
+
+## Separate live integration test
+
+`NewsApiLiveIntegrationTest` in `src/androidTest` verifies the real NewsAPI contract. It uses the production MainApplication/Koin configuration, Shared network components, Retrofit, Kotlinx Serialization, and NewsRepository without fakes. Local client copies limit `pageSize` to 1; the negative case replaces only the API-key interceptor. Production singletons and key configuration remain unchanged.
+
+The two cases check authenticated access and domain mapping, and HTTP 401 with an invalid key, its original cause, and localized message. Each case starts one search. Headlines and exact result counts are not fixed expectations. No usable articles causes the mapping check to fail rather than pass without exercising mapping.
+
+Run explicitly from this project directory on the Pixel 6:
+
+```bash
+ANDROID_SERIAL=22241FDF600881 ./gradlew :connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=de.rogallab.mobile.data.remote.NewsApiLiveIntegrationTest \
+  -Pandroid.testInstrumentationRunnerArguments.runNewsApiLiveTests=true
+```
+
+Without `runNewsApiLiveTests=true`, the class is skipped even during a general connected-test run. Without validated internet, both cases are skipped. A missing configured key or HTTP 401 for that key skips only the positive case with a reason; the negative case needs no valid key. Unexpected HTTP errors including 429, transport errors, and deserialization errors fail. A skip does not confirm successful API access.
+
+This test depends on an external service, credentials, and quota, so it is separate from deterministic unit tests. Local network integration tests exercise conversion with controlled responses and no external requests. Credentials are sent only in the header; test output contains only HTTP status and failure type. HEADERS/BODY logging is rejected before any live call.
+
 ## Effect handling
 
 News, Article, and Articles ViewModels use Shared's existing EffectDispatcher. News configures only the error factory; no artificial ShowMessage effect is needed. launchShowError and launchEmit start delivery from intents; showError, showMessage, and emit stay in the running search or repository operation. Result callbacks, confirmations, navigation, and state handling remain intact. The dispatcher logs failures with a cause once; cancellation produces neither a message nor an error log. Feature decisions and delete confirmation text/action labels remain local.

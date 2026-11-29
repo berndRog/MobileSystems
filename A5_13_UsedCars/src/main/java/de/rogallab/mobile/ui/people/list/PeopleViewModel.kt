@@ -7,7 +7,7 @@ import de.rogallab.mobile.Globals
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.shared.data.network.userMessageOr
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -82,7 +82,7 @@ class PeopleViewModel(
 
                   val fallback =
                      _stringProvider.getString(R.string.error_people_observe)
-                  val error = throwable.userMessageOr(fallback)
+                  val error = throwable.userMessageOr(fallback, _stringProvider)
                   _effects.showError(error, throwable)
                }
          }
@@ -152,7 +152,7 @@ class PeopleViewModel(
             .onFailure { throwable ->
                val fallback =
                   _stringProvider.getString(R.string.error_person_remove)
-               val error = throwable.userMessageOr(fallback)
+               val error = throwable.userMessageOr(fallback, _stringProvider)
                _effects.showError(error, throwable)
             }
       }
@@ -167,6 +167,10 @@ class PeopleViewModel(
 /*
  * Didaktik und Lernziele
  *
+ * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
+ *   IStringProvider auf. Technische Exception-Meldungen werden nicht angezeigt;
+ *   andere Fehler behalten den fachlichen Fallback dieses Features.
+ * - Das ursprüngliche Throwable bleibt für das Logging im EffectDispatcher erhalten.
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
@@ -178,12 +182,12 @@ class PeopleViewModel(
  * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
  * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
  *
- * - A5_01_PeopleRoom3 übernimmt den UDF-Ablauf der vorherigen Beispiele
+ * - A5_13_UsedCars übernimmt den UDF-Ablauf der vorherigen Beispiele
  *   unverändert: Die UI sendet Intents, PeopleViewModel aktualisiert den State
  *   beziehungsweise erzeugt einmalige Effects.
  *
  * - Swipe-to-Delete verwendet weiterhin die einfache Bestätigung aus A4_01.
- *   RequestRemove verändert die Datenbank noch nicht. Das ViewModel erzeugt
+ *   RequestRemove verändert die Serverdaten noch nicht. Das ViewModel erzeugt
  *   zunächst ConfirmRemove mit Meldung, Action-Label und Person-ID.
  *
  * - Erst wenn die Action der Snackbar gewählt wurde, sendet die UI
@@ -191,11 +195,11 @@ class PeopleViewModel(
  *   Wird die Snackbar verworfen oder läuft sie ab, bleibt die Person erhalten.
  *
  * - Neu ist nicht das ViewModel, sondern die Implementierung hinter
- *   IPersonRepository: PersonRepository greift in A5_01 auf das lokale
- *   konkrete Datenquelle zu. Dadurch bleibt die UI unabhängig von der Persistenztechnik.
+ *   IPersonRepository: PersonRepository greift über Retrofit auf den Server zu.
+ *   Dadurch bleibt die UI unabhängig von der konkreten Datenquelle.
  *
- * - A5_01 verwendet bewusst keinen VisualRemovalDelegate und kein Undo. Die
- *   komplexere Undo-Variante bleibt als eigener Lernschritt in A4_02 sichtbar.
+ * - Die Löschung verwendet eine Bestätigung ohne Undo. Der gemeinsame
+ *   Netzwerkfehlertext wird erst bei einem fehlgeschlagenen Repository-Zugriff aufgelöst.
  *
  * Lernziele:
  *

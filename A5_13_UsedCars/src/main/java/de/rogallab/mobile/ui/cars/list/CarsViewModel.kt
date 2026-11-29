@@ -7,7 +7,7 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.ICarRepository
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Car
-import de.rogallab.mobile.shared.data.network.userMessageOr
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -87,7 +87,7 @@ class CarsViewModel(
 
          _repository.remove(car)
             .onFailure { throwable ->
-               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_car_delete)), throwable)
+               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_car_delete), _stringProvider), throwable)
             }
       }
    }
@@ -107,7 +107,7 @@ class CarsViewModel(
                }
             }.onFailure { throwable ->
                _stateFlow.update { state: CarsUiState -> state.copy(isLoading = false) }
-               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_cars_load)), throwable)
+               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_cars_load), _stringProvider), throwable)
             }
          }
       }
@@ -122,7 +122,7 @@ class CarsViewModel(
             result.onSuccess { people ->
                _stateFlow.update { state: CarsUiState -> state.copy(people = people) }
             }.onFailure { throwable ->
-               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_people_load)), throwable)
+               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_people_load), _stringProvider), throwable)
             }
          }
       }
@@ -136,6 +136,10 @@ class CarsViewModel(
 /*
  * Didaktik und Lernziele
  *
+ * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
+ *   IStringProvider auf. Technische Exception-Meldungen werden nicht angezeigt;
+ *   andere Fehler behalten den fachlichen Fallback dieses Features.
+ * - Das ursprüngliche Throwable bleibt für das Logging im EffectDispatcher erhalten.
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit

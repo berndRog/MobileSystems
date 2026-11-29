@@ -1,7 +1,6 @@
 package de.rogallab.mobile.data.repositories
 
 import android.app.Application
-import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.data.remote.dtos.TDriveDto
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.testing.FakeTDriveWebservice
@@ -33,7 +32,7 @@ class TDriveRepositoryTest {
    }
    private val repository = TDriveRepository(
       _webservice = webservice,
-      _networkExceptionMapper = NetworkExceptionMapper(ApplicationProvider.getApplicationContext()),
+      _networkExceptionMapper = NetworkExceptionMapper(),
    )
 
    @Test fun observeAllLoadsAndSortsOpenDrivesBeforeCompletedDrives() = runTest {

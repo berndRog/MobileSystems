@@ -1,6 +1,7 @@
 package de.rogallab.mobile.data.repositories
 
 import de.rogallab.mobile.Globals
+import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.data.remote.dtos.ArticleRemoteDto
 import de.rogallab.mobile.data.remote.dtos.NewsResponseDto
 import de.rogallab.mobile.data.remote.dtos.SourceDto
@@ -31,7 +32,7 @@ class NewsRepositoryTest {
             )
          )
       }
-      val repository = NewsRepository(webservice)
+      val repository = NewsRepository(webservice, NetworkExceptionMapper())
 
       val result = repository.search("  kotlin  ", page = 2)
 
@@ -57,7 +58,8 @@ class NewsRepositoryTest {
    fun search_webserviceFailure_returnsFailure() = runTest {
       val failure = IllegalStateException("network failed")
       val repository = NewsRepository(
-         FakeNewsWebservice().apply { this.failure = failure }
+         FakeNewsWebservice().apply { this.failure = failure },
+         NetworkExceptionMapper(),
       )
 
       val result = repository.search("kotlin")

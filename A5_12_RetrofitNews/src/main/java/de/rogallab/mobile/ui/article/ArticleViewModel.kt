@@ -8,6 +8,7 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IArticleRepository
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import de.rogallab.mobile.shared.domain.IEffectSource
@@ -48,7 +49,9 @@ class ArticleViewModel(
                _effects.showMessage(R.string.message_article_saved)
             }
             .onFailure { throwable ->
-               _effects.showError(R.string.error_article_save, throwable)
+               val fallback = _stringProvider.getString(R.string.error_article_save)
+               val error = throwable.userMessageOr(fallback, _stringProvider)
+               _effects.showError(error, throwable)
             }
       }
    }
@@ -56,6 +59,10 @@ class ArticleViewModel(
 
 /*
  * Didaktik und Lernziele
+ *
+ * - userMessageOr(...) löst klassifizierte Netzwerkfehler zentral in Shared/UI auf.
+ *   Andere Fehler behalten den fachlichen Fallback. Der Dispatcher erhält das
+ *   ursprüngliche Throwable für Logging; technische Texte gelangen nicht in die UI.
  *
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.

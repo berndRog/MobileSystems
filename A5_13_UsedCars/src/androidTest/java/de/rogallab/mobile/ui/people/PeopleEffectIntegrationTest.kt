@@ -7,6 +7,7 @@ import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.ServerUnreachableException
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -21,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -50,8 +52,11 @@ class PeopleEffectIntegrationTest {
             assertEquals(PeopleEffect.NavigateTo("p1"), vm.effects.first())
             withContext(Dispatchers.Main) { vm.onIntent(PeopleIntent.RequestRemove("missing")) }
             assertEquals(PeopleEffect.ShowError(context.getString(R.string.error_person_not_found)), vm.effects.first())
-            source.value = Result.failure(ServerUnreachableException("Controlled network error"))
-            assertEquals(PeopleEffect.ShowError("Controlled network error"), vm.effects.first())
+            val technicalMessage = "Controlled network error"
+            source.value = Result.failure(ServerUnreachableException(technicalMessage))
+            val error = vm.effects.first() as PeopleEffect.ShowError
+            assertEquals(context.getString(SharedR.string.error_server_unreachable), error.message)
+            assertFalse(error.message.contains(technicalMessage))
          }
       } finally {
          withContext(Dispatchers.Main) { store.clear() }

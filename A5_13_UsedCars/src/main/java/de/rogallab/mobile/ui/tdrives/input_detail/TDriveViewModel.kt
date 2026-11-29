@@ -9,7 +9,7 @@ import de.rogallab.mobile.domain.ICarRepository
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.ITDriveRepository
 import de.rogallab.mobile.domain.entities.TDrive
-import de.rogallab.mobile.shared.data.network.userMessageOr
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.newUuid
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -108,7 +108,7 @@ class TDriveViewModel(
             result.onSuccess { people -> _stateFlow.update { state: TDriveUiState -> state.copy(people = people) } }
                .onFailure { throwable ->
                   val fallback = _stringProvider.getString(R.string.error_people_load)
-                  _effects.showError(throwable.userMessageOr(fallback), throwable)
+                  _effects.showError(throwable.userMessageOr(fallback, _stringProvider), throwable)
                }
          }
       }
@@ -121,7 +121,7 @@ class TDriveViewModel(
             result.onSuccess { cars -> _stateFlow.update { state: TDriveUiState -> state.copy(cars = cars) } }
                .onFailure { throwable ->
                   val fallback = _stringProvider.getString(R.string.error_cars_load)
-                  _effects.showError(throwable.userMessageOr(fallback), throwable)
+                  _effects.showError(throwable.userMessageOr(fallback, _stringProvider), throwable)
                }
          }
       }
@@ -146,7 +146,7 @@ class TDriveViewModel(
          }.onFailure { throwable ->
             _stateFlow.update { state: TDriveUiState -> state.copy(isLoading = false) }
             val fallback = _stringProvider.getString(R.string.error_test_drive_load)
-            _effects.showError(throwable.userMessageOr(fallback), throwable)
+            _effects.showError(throwable.userMessageOr(fallback, _stringProvider), throwable)
          }
       }
    }
@@ -195,7 +195,7 @@ class TDriveViewModel(
             _effects.emit(TDriveEffect.NavigateBack(BackReason.Save))
          }.onFailure { throwable ->
             val fallback = _stringProvider.getString(R.string.error_test_drive_save)
-            _effects.showError(throwable.userMessageOr(fallback), throwable)
+            _effects.showError(throwable.userMessageOr(fallback, _stringProvider), throwable)
          }
 
       }
@@ -218,6 +218,10 @@ class TDriveViewModel(
 /*
  * Didaktik und Lernziele
  *
+ * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
+ *   IStringProvider auf. Technische Exception-Meldungen werden nicht angezeigt;
+ *   andere Fehler behalten den fachlichen Fallback dieses Features.
+ * - Das ursprüngliche Throwable bleibt für das Logging im EffectDispatcher erhalten.
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit

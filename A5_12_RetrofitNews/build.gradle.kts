@@ -35,10 +35,8 @@ dependencies {
 
    // Retrofit and HTTP logging: https://square.github.io/retrofit/
    implementation(libs.retrofit2.core)
-   implementation(libs.retrofit2.gson)
    implementation(libs.retrofit2.kotlinx.serialization)
    implementation(libs.retrofit2.logging)
-   implementation(libs.gson.json)
 
    // Kotlin serialization: https://kotlinlang.org/docs/serialization.html
    implementation(libs.kotlinx.serialization.json)

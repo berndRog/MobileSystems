@@ -20,6 +20,14 @@
    <string name="error_server_unreachable">Der Server ist nicht erreichbar.</string>
    <string name="error_http_request">Anfrage fehlgeschlagen (HTTP %1$d).</string>
    <string name="error_network_request">Netzwerkkommunikation fehlgeschlagen.</string>
+   <string name="error_no_local_network_connection">Eine WLAN- oder Ethernet-Verbindung ist erforderlich.</string>
+   <string name="error_http_bad_request">Die Anfrage ist ungültig.</string>
+   <string name="error_http_unauthorized">Eine Authentifizierung ist erforderlich.</string>
+   <string name="error_http_forbidden">Sie haben keine Berechtigung für diese Aktion.</string>
+   <string name="error_http_not_found">Die angeforderte Ressource wurde nicht gefunden.</string>
+   <string name="error_http_conflict">Die Anfrage steht im Konflikt mit den aktuellen Daten. Bitte neu laden und erneut versuchen.</string>
+   <string name="error_http_too_many_requests">Zu viele Anfragen. Bitte versuchen Sie es später erneut.</string>
+   <string name="error_http_server">Ein Serverfehler ist aufgetreten. Bitte versuchen Sie es später erneut.</string>
 
    <string name="permission_camera_rationale">App braucht die Kamera, um ein Foto aufzunehmen. Ohne Zugriff können Sie weiterhin ein Foto aus der Galerie wählen.</string>
    <string name="permission_camera_settings">Kamerazugriff wurde abgelehnt. Bitte erlauben Sie ihn in den App-Einstellungen.</string>

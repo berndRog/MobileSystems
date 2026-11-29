@@ -8,6 +8,7 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IArticleRepository
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import de.rogallab.mobile.shared.domain.IEffectSource
@@ -67,7 +68,9 @@ class ArticlesViewModel(
                }
             }.onFailure { throwable ->
                _stateFlow.update { state: ArticlesUiState -> state.copy(isLoading = false) }
-               _effects.showError(R.string.error_articles_load, throwable)
+               val fallback = _stringProvider.getString(R.string.error_articles_load)
+               val error = throwable.userMessageOr(fallback, _stringProvider)
+               _effects.showError(error, throwable)
             }
          }
       }
@@ -93,7 +96,9 @@ class ArticlesViewModel(
                _effects.showMessage(R.string.message_article_deleted)
             }
             .onFailure { throwable ->
-               _effects.showError(R.string.error_article_delete, throwable)
+               val fallback = _stringProvider.getString(R.string.error_article_delete)
+               val error = throwable.userMessageOr(fallback, _stringProvider)
+               _effects.showError(error, throwable)
             }
       }
    }
@@ -101,6 +106,10 @@ class ArticlesViewModel(
 
 /*
  * Didaktik und Lernziele
+ *
+ * - userMessageOr(...) löst klassifizierte Netzwerkfehler zentral in Shared/UI auf.
+ *   Andere Fehler behalten den fachlichen Fallback. Der Dispatcher erhält das
+ *   ursprüngliche Throwable für Logging; technische Texte gelangen nicht in die UI.
  *
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.

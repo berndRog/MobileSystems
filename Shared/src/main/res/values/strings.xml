@@ -20,6 +20,14 @@
   <string name="error_server_unreachable">The server is not reachable.</string>
   <string name="error_http_request">Request failed (HTTP %1$d).</string>
   <string name="error_network_request">Network communication failed.</string>
+  <string name="error_no_local_network_connection">A Wi-Fi or Ethernet connection is required.</string>
+  <string name="error_http_bad_request">The request is invalid.</string>
+  <string name="error_http_unauthorized">Authentication is required.</string>
+  <string name="error_http_forbidden">You do not have permission to perform this action.</string>
+  <string name="error_http_not_found">The requested resource was not found.</string>
+  <string name="error_http_conflict">The request conflicts with the current data. Please reload and try again.</string>
+  <string name="error_http_too_many_requests">Too many requests. Please try again later.</string>
+  <string name="error_http_server">A server error occurred. Please try again later.</string>
 
   <string name="permission_camera_rationale">This app needs access to the camera to take a photo for the person. Without this permission you can still choose a photo from the gallery.</string>
   <string name="permission_camera_settings">Camera access has been denied. To use the camera, please allow it in the app settings.</string>

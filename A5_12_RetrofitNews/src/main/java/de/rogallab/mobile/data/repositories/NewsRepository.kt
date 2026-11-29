@@ -1,6 +1,7 @@
 package de.rogallab.mobile.data.repositories
 
 import de.rogallab.mobile.Globals
+import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.data.mapping.toDomainOrNull
 import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.domain.INewsRepository
@@ -9,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 
 class NewsRepository(
    private val _newsWebservice: INewsWebservice,
+   private val _networkExceptionMapper: NetworkExceptionMapper,
 ) : INewsRepository {
 
    override suspend fun search(
@@ -23,6 +25,11 @@ class NewsRepository(
             pageSize = Globals.pageSize,
          )
 
+         // HTTP errors are raised by Retrofit before DTO conversion. An API error
+         // inside a successful HTTP response is not a successful empty search.
+         // Do not log or display the remote message, which may contain request details.
+         check(response.status != "error") { "NewsAPI returned status=error" }
+
          Result.success(
             // Invalid remote records are ignored at the mapping boundary.
             response.articles.mapNotNull { articleDto ->
@@ -32,7 +39,7 @@ class NewsRepository(
       } catch (exception: CancellationException) {
          throw exception
       } catch (throwable: Throwable) {
-         Result.failure(throwable)
+         Result.failure(_networkExceptionMapper.map(throwable))
       }
 }
 
@@ -45,6 +52,9 @@ class NewsRepository(
  * - Unvollständige API-Datensätze ohne URL werden an der Mapping-Grenze
  *   verworfen. Die UI erhält dadurch nur verwendbare Domain-Objekte.
  *
+ * - Shared klassifiziert technische Netzwerkfehler und erhält HTTP-Status und
+ *   Ursache. Serialisierungsfehler bleiben unverändert und verwenden in der UI
+ *   den fachlichen Fallback. HTTP-Fehlertexte werden nicht aus dem Serverbody angezeigt.
  * - CancellationException wird erneut geworfen, damit strukturierte Coroutine-
  *   Cancellation nicht fälschlich als normaler Ladefehler behandelt wird.
  *

@@ -8,10 +8,13 @@ import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.usecases.PersonUcDelete
 import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import de.rogallab.mobile.shared.domain.IEffectSource
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,9 +82,9 @@ class PeopleViewModel(
 
                // Update the UI state with an error message when the repository operation failed.
                .onFailure { throwable ->
-                  val error = _stringProvider.getString(
-                     R.string.error_people_observe
-                  )
+                  currentCoroutineContext().ensureActive()
+                  val fallback = _stringProvider.getString(R.string.error_people_observe)
+                  val error = throwable.userMessageOr(fallback, _stringProvider)
                   Alog.e(TAG, error, throwable)
                   _stateFlow.update { state ->
                      state.copy(isLoading = false, loadFailure = error)
@@ -152,7 +155,9 @@ class PeopleViewModel(
                _effects.showMessage(R.string.message_person_removed, person.fullName)
             }
             .onFailure { throwable ->
-               _effects.showError(R.string.error_person_remove, throwable)
+               val fallback = _stringProvider.getString(R.string.error_person_remove)
+               val error = throwable.userMessageOr(fallback, _stringProvider)
+               _effects.showError(error, throwable)
             }
       }
    }
@@ -164,6 +169,13 @@ class PeopleViewModel(
 
 /*
  * Didaktik und Lernziele
+ *
+ * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
+ *   IStringProvider auf; andere Fehler behalten den fachlichen Fallback.
+ * - Persistente Ladefehler bleiben ausschließlich im UiState und werden dort
+ *   einmal mit der ursprünglichen Ursache protokolliert, ohne zusätzlichen Effect.
+ * - Einmalige Fehler laufen mit lokalisiertem Text und ursprünglichem Throwable
+ *   über EffectDispatcher; am Aufrufer werden sie nicht zusätzlich protokolliert.
  *
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.

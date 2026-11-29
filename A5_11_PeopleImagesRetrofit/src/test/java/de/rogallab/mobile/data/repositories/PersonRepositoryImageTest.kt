@@ -1,7 +1,6 @@
 package de.rogallab.mobile.data.repositories
 
 import android.app.Application
-import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.data.network.ServerUnreachableException
@@ -30,11 +29,9 @@ class PersonRepositoryImageTest {
    val temporaryFolder = TemporaryFolder()
 
    private val webservice = FakePersonWebservice()
-   private val context =
-      ApplicationProvider.getApplicationContext<android.content.Context>()
    private val repository = PersonRepository(
       _webservice = webservice,
-      _networkExceptionMapper = NetworkExceptionMapper(context),
+      _networkExceptionMapper = NetworkExceptionMapper(),
    )
 
    @Test

@@ -3,6 +3,7 @@ package de.rogallab.mobile.ui.people.list
 import app.cash.turbine.test
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.ServerUnreachableException
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakePersonRepository
@@ -106,7 +107,7 @@ class PeopleViewModelSwipeTest {
    @Test
    fun networkFailure_emitsSharedNetworkMessage() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val networkMessage = "Der Server ist nicht erreichbar."
+         val networkMessage = "Technical connection detail"
          val repository = FakePersonRepository(listOf(ada, grace)).apply {
             removeResult = Result.failure(
                ServerUnreachableException(networkMessage)
@@ -120,7 +121,7 @@ class PeopleViewModelSwipeTest {
             advanceUntilIdle()
 
             val error = awaitItem() as PeopleEffect.ShowError
-            assertEquals(networkMessage, error.message)
+            assertEquals(stringProvider.getString(SharedR.string.error_server_unreachable), error.message)
 
             cancelAndIgnoreRemainingEvents()
          }

@@ -55,6 +55,40 @@ NEWS_API_KEY=your_key_here
 
 Die lokalen Unit-Tests verwenden Fake-Webservices und -Repositories. Sie prüfen Request-Mapping, das Verhalten gespeicherter Artikel und die ViewModels ohne echte News-API-Anfragen. Für die Suche in der laufenden App sind Internetzugang und ein gültiger API-Schlüssel erforderlich.
 
+## Gemeinsame Netzwerkinfrastruktur
+
+`MainApplication` registriert das `networkModule(Globals.baseUrl, isDebug = BuildConfig.DEBUG, additionalInterceptors = ...)` aus Shared. A5_12 definiert nur den API-Key-Interceptor, `INewsWebservice` und die Repositories. ConnectionChecker, ConnectionInterceptor, NetworkExceptionMapper, OkHttpClient, Json, Logging und Retrofit kommen als Singletons aus Shared.
+
+Die öffentliche URL `https://newsapi.org/` ergibt `ConnectionPolicy.INTERNET`. Das aktive Standardnetzwerk muss die Fähigkeiten INTERNET und VALIDATED besitzen; WLAN und Mobilfunk werden gleich behandelt. INTERNET und ACCESS_NETWORK_STATE sind im Manifest deklariert. Eine erfolgreiche Prüfung garantiert keine Erreichbarkeit des Servers.
+
+Die Remote-DTOs verwenden Kotlinx Serialization (`@Serializable`) und die Json-Konfiguration von Shared. Unbekannte Eigenschaften werden ignoriert; optionale Felder behalten nullable Default-Werte. JSON- und Kotlin-Feldnamen stimmen überein, deshalb ist kein `@SerialName` nötig. `publishedAt` bleibt ein ISO-8601-String und erhält damit den bestehenden Mapping-Vertrag. A5_12 konfiguriert kein Gson mehr.
+
+HTTP-Fehler werden zentral unter Erhaltung von Statuscode und Ursache klassifiziert. `userMessageOr(fallback, stringProvider)` löst erst in der Präsentationsschicht Shared-Ressourcen auf, unter anderem für 400, 401, 403, 429 und 5xx. Serialisierungsfehler behalten den fachlichen Fallback. Eine Antwort mit `status="error"` innerhalb von HTTP 200 wird nicht als leere erfolgreiche Suche behandelt. API-spezifische `code`- und `message`-Felder bleiben im DTO; rohe Servermeldungen werden weder angezeigt noch protokolliert. Bei HTTP-Fehlern bleibt der Fehlerbody über die ursprüngliche HttpException verfügbar. Siehe [News-API-Fehler](https://newsapi.org/docs/errors).
+
+Der API-Key steht ausschließlich im Header `X-Api-Key`, nie als Query-Parameter. Shared verwendet BASIC-Logging in Debug und NONE in Release. BASIC enthält vollständige URLs; ein Schlüssel in der URL würde deshalb offengelegt. HEADERS/BODY würden zusätzliche Redaktion der Zugangsdaten benötigen und werden hier nicht aktiviert.
+
+Das lokale Room-Repository wird nicht durch den Netzwerkmapper geleitet. Result, Flow, State, Navigation und Effects bleiben erhalten. Erneutes Search ist der bestehende Wiederholungsweg; ein eigener Retry-Intent wird nicht eingeführt. Cancellation wird auch bei direkt geworfenen Repository-Exceptions weitergegeben.
+
+Tests verwenden Fakes sowie einen terminalen Test-Interceptor nach dem Logging. So werden der echte Retrofit-Converter und HTTP-Fehlerpfad ohne echten Server oder gültigen Schlüssel geprüft. Client-Kopien ersetzen ausschließlich im Test die Gegenstelle; die Anwendung verwendet einen gemeinsamen Client.
+
+## Separater Live-Integrationstest
+
+`NewsApiLiveIntegrationTest` unter `src/androidTest` prüft den realen NewsAPI-Vertrag. Die Klasse verwendet die produktive MainApplication/Koin-Konfiguration, Shared-Netzwerkkomponenten, Retrofit, Kotlinx Serialization und NewsRepository ohne Fakes. Lokale Client-Kopien begrenzen `pageSize` auf 1; der Negativtest ersetzt ausschließlich den API-Key-Interceptor. Produktive Singletons und die Schlüsselkonfiguration bleiben unverändert.
+
+Die beiden Testfälle prüfen erfolgreichen Zugriff einschließlich Domain-Mapping sowie HTTP 401 mit ungültigem Schlüssel, Fehlerursache und lokalisierter Meldung. Jeder Fall startet eine Suche. Headlines und feste Ergebnisanzahlen werden nicht erwartet. Ohne verwendbare Artikel schlägt die Mapping-Prüfung fehl, statt ungeprüft erfolgreich zu sein.
+
+Aus diesem Projektverzeichnis gezielt auf dem Pixel 6 ausführen:
+
+```bash
+ANDROID_SERIAL=22241FDF600881 ./gradlew :connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=de.rogallab.mobile.data.remote.NewsApiLiveIntegrationTest \
+  -Pandroid.testInstrumentationRunnerArguments.runNewsApiLiveTests=true
+```
+
+Ohne `runNewsApiLiveTests=true` wird die Klasse übersprungen, auch bei einem allgemeinen Connected-Test-Lauf. Ohne validiertes Internet werden beide Fälle übersprungen. Ohne konfigurierten Schlüssel oder bei HTTP 401 für den konfigurierten Schlüssel wird nur der positive Fall begründet übersprungen; der Negativtest benötigt keinen gültigen Schlüssel. Unerwartete HTTP-Fehler einschließlich 429 sowie Transport- und Deserialisierungsfehler schlagen fehl. Ein Skip bestätigt keinen erfolgreichen API-Zugriff.
+
+Der Test hängt von externem Dienst, Zugangsdaten und Kontingent ab und gehört deshalb nicht zum deterministischen Unit-Test-Lauf. Die lokalen Netzwerkintegrationstests prüfen dieselbe Konvertierung mit kontrollierten Antworten ohne externe Requests. Schlüssel werden ausschließlich im Header übertragen; Testausgaben enthalten nur HTTP-Status und Fehlertyp. HEADERS/BODY-Logging wird vor jedem Live-Aufruf abgewiesen.
+
 ## Effect-Verarbeitung
 
 News-, Article- und Articles-ViewModel verwenden den vorhandenen EffectDispatcher aus Shared. News konfiguriert ausschließlich die Error-Factory; ein künstlicher ShowMessage-Effect ist nicht erforderlich. launchShowError und launchEmit starten Versand aus Intents, showError, showMessage und emit bleiben in der laufenden Suche oder Repository-Operation. Result-Callbacks, Bestätigungen, Navigation und State-Verarbeitung bleiben erhalten. Der Dispatcher protokolliert Fehler mit Ursache einmal; Cancellation erzeugt weder Meldung noch Fehlerlog. Fachliche Entscheidungen und Text/Action-Label der Löschbestätigung bleiben im Feature.

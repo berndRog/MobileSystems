@@ -1,7 +1,6 @@
 package de.rogallab.mobile.data.readmodels
 
 import android.app.Application
-import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonListItem
 import de.rogallab.mobile.data.repositories.PersonRepository
@@ -28,7 +27,7 @@ import retrofit2.Response
 class PersonReadModelTest {
    private val web = FakePersonWebservice()
    private val repository = PersonRepository(
-      web, NetworkExceptionMapper(ApplicationProvider.getApplicationContext())
+      web, NetworkExceptionMapper()
    )
 
    @Test fun dataMapping_preservesProjectionAndServerImageReference() {

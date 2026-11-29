@@ -1,73 +1,69 @@
 package de.rogallab.mobile.shared.data.network
 
-import android.content.Context
-import de.rogallab.mobile.shared.R
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import kotlin.coroutines.cancellation.CancellationException
 import retrofit2.HttpException
 
-class NetworkExceptionMapper(
-   context: Context,
-) {
-
-   private val _context: Context = context.applicationContext
+class NetworkExceptionMapper {
 
    fun map(throwable: Throwable): Throwable =
-      when (throwable) {
-         is NoNetworkConnectionException ->
-            NoNetworkConnectionException(
-               _context.getString(R.string.error_no_network_connection)
-            )
+      when {
+         throwable is CancellationException -> throw throwable
 
-         is NoInternetConnectionException ->
-            NoInternetConnectionException(
-               _context.getString(R.string.error_no_internet_connection)
-            )
+         throwable is NetworkException -> throwable
 
-         is NetworkException ->
-            throwable
-
-         is SocketTimeoutException ->
+         throwable is SocketTimeoutException || throwable.isOkHttpCallTimeout() ->
             NetworkTimeoutException(
-               message = _context.getString(R.string.error_network_timeout),
+               message = "Network timeout",
                cause = throwable,
             )
 
-         is ConnectException,
-         is UnknownHostException ->
+         throwable is ConnectException || throwable is UnknownHostException ->
             ServerUnreachableException(
-               message = _context.getString(R.string.error_server_unreachable),
+               message = "Server unreachable",
                cause = throwable,
             )
 
-         is HttpException ->
+         throwable is HttpException ->
             HttpRequestException(
-               message = _context.getString(
-                  R.string.error_http_request,
-                  throwable.code(),
-               ),
+               code = throwable.code(),
+               message = "HTTP ${throwable.code()}",
                cause = throwable,
             )
 
-         is IOException ->
+         throwable is IOException ->
             NetworkRequestException(
-               message = _context.getString(R.string.error_network_request),
+               message = "Network request failed",
                cause = throwable,
             )
 
          else -> throwable
       }
+
+   // OkHttp 5.5.1 RealCall.timeoutExit creates exactly InterruptedIOException("timeout").
+   // There is no dedicated public call-timeout type. Keep this version-specific
+   // signature narrow: other interruptions and subclasses are not call timeouts.
+   // Recheck this contract and its executable test when upgrading OkHttp.
+   // https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/commonJvmAndroid/kotlin/okhttp3/internal/connection/RealCall.kt
+   private fun Throwable.isOkHttpCallTimeout(): Boolean =
+      javaClass == InterruptedIOException::class.java && message == "timeout"
 }
 
 /*
  * Didaktik und Lernziele
  *
- * - NetworkExceptionMapper übersetzt technische Fehler aus Android, OkHttp und
- *   Retrofit in wenige gemeinsame NetworkException-Typen.
- * - Die zugehörigen Benutzertexte liegen zentral als String-Ressourcen in Shared.
- * - HTTP-Fehler, Timeouts und Verbindungsfehler werden dadurch nicht in jedem
- *   Repository oder ViewModel erneut ausgewertet.
- * - Unbekannte, nicht netzwerkbezogene Fehler werden unverändert weitergereicht.
+ * - Der Mapper klassifiziert technische Fehler ohne Android-Context und
+ *   ohne String-Ressourcen. Benutzermeldungen werden erst in Shared/UI aufgelöst.
+ * - Cancellation ist Kontrollfluss und wird unverändert weitergeworfen.
+ * - Bereits klassifizierte NetworkExceptions bleiben dieselben Instanzen;
+ *   dieser Zweig steht insbesondere vor der allgemeinen IOException-Behandlung.
+ * - cause bewahrt die ursprüngliche technische Exception einschließlich ihrer
+ *   Meldung. Der HTTP-Status wird zusätzlich als unabhängiger Wert übernommen.
+ * - Socket-Timeout und der versionsabhängige OkHttp-Call-Timeout werden erkannt.
+ *   Eine beliebige InterruptedIOException bedeutet dagegen nicht automatisch Timeout.
+ * - Unbekannte Fehler, insbesondere Serialisierungsfehler, bleiben unverändert.
  */

@@ -6,7 +6,9 @@ import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.INewsRepository
+import de.rogallab.mobile.shared.domain.utilities.resultOf
 import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import de.rogallab.mobile.shared.domain.IEffectSource
@@ -66,7 +68,8 @@ class NewsViewModel(
          // This simple read operation delegates directly to one repository.
          delay(_timing.delayRead)
 
-         _newsRepository.search(searchText)
+         // Normalize thrown exceptions and failed Results at the repository boundary.
+         resultOf(block = { _newsRepository.search(searchText).getOrThrow() })
             .onSuccess { articles ->
                _stateFlow.update { state: NewsUiState ->
                   state.copy(articles = articles, isLoading = false)
@@ -74,7 +77,9 @@ class NewsViewModel(
             }
             .onFailure { throwable ->
                _stateFlow.update { state: NewsUiState -> state.copy(isLoading = false) }
-               _effects.showError(R.string.error_news_load, throwable)
+               val fallback = _stringProvider.getString(R.string.error_news_load)
+               val error = throwable.userMessageOr(fallback, _stringProvider)
+               _effects.showError(error, throwable)
             }
       }
    }
@@ -85,6 +90,10 @@ class NewsViewModel(
 
 /*
  * Didaktik und Lernziele
+ *
+ * - userMessageOr(...) löst klassifizierte Netzwerkfehler zentral in Shared/UI auf.
+ *   Andere Fehler behalten den fachlichen Fallback. Der Dispatcher erhält das
+ *   ursprüngliche Throwable für Logging; technische Texte gelangen nicht in die UI.
  *
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.

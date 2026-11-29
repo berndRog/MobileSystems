@@ -28,6 +28,10 @@ class ApiKeyInterceptor(
  *
  * - Der Schlüssel stammt aus BuildConfig und wird nicht fest im Quellcode
  *   hinterlegt. Ein leerer Entwicklungswert verändert den Request nicht.
+ * - Shared fügt diesen Interceptor vor seinem BASIC-Logger ein. Der Schlüssel
+ *   steht ausschließlich im Header, nie in Query-Parametern der geloggten URL.
+ *   Release-Builds verwenden Logging-Level NONE. HEADERS/BODY würden eine
+ *   zusätzliche Header-Redaktion benötigen und werden hier nicht aktiviert.
  *
  * Lernziele:
  *

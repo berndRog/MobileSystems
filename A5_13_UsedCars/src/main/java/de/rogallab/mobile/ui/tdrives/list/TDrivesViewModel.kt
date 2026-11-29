@@ -9,7 +9,7 @@ import de.rogallab.mobile.domain.ICarRepository
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.ITDriveRepository
 import de.rogallab.mobile.domain.entities.TDrive
-import de.rogallab.mobile.shared.data.network.userMessageOr
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
@@ -79,7 +79,7 @@ class TDrivesViewModel(
 
          _tDriveRepository.remove(tDrive)
             .onFailure { throwable ->
-               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_test_drive_delete)), throwable)
+               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_test_drive_delete), _stringProvider), throwable)
             }
       }
    }
@@ -94,7 +94,7 @@ class TDrivesViewModel(
                _stateFlow.update { state: TDrivesUiState -> state.copy(tDrives = drives, isLoading = false) }
             }.onFailure { throwable ->
                _stateFlow.update { state: TDrivesUiState -> state.copy(isLoading = false) }
-               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_test_drives_load)), throwable)
+               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_test_drives_load), _stringProvider), throwable)
             }
          }
       }
@@ -108,7 +108,7 @@ class TDrivesViewModel(
             result.onSuccess { people ->
                _stateFlow.update { state: TDrivesUiState -> state.copy(people = people) }
             }.onFailure { throwable ->
-               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_people_load)), throwable)
+               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_people_load), _stringProvider), throwable)
             }
          }
       }
@@ -122,7 +122,7 @@ class TDrivesViewModel(
             result.onSuccess { cars ->
                _stateFlow.update { state: TDrivesUiState -> state.copy(cars = cars) }
             }.onFailure { throwable ->
-               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_cars_load)), throwable)
+               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_cars_load), _stringProvider), throwable)
             }
          }
       }
@@ -135,6 +135,10 @@ class TDrivesViewModel(
 /*
  * Didaktik und Lernziele
  *
+ * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
+ *   IStringProvider auf. Technische Exception-Meldungen werden nicht angezeigt;
+ *   andere Fehler behalten den fachlichen Fallback dieses Features.
+ * - Das ursprüngliche Throwable bleibt für das Logging im EffectDispatcher erhalten.
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit

@@ -8,7 +8,7 @@ import de.rogallab.mobile.Globals
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.ICarRepository
 import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.shared.data.network.userMessageOr
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
@@ -115,7 +115,7 @@ class PersonViewModel(
                // Repository failures are converted into a localized UI effect.
                val fallback =
                   _stringProvider.getString(R.string.error_person_load)
-               val error = throwable.userMessageOr(fallback)
+               val error = throwable.userMessageOr(fallback, _stringProvider)
                _effects.showError(error, throwable)
 
                _stateFlow.update { state: PersonUiState ->
@@ -210,7 +210,7 @@ class PersonViewModel(
                   state.copy(isCarsLoading = false)
                }
                val fallback = _stringProvider.getString(R.string.error_cars_load)
-               val error = throwable.userMessageOr(fallback)
+               val error = throwable.userMessageOr(fallback, _stringProvider)
                _effects.showError(error, throwable)
             }
       }
@@ -345,7 +345,7 @@ class PersonViewModel(
                // so that the user can retry or cancel the edit operation.
                val fallback =
                   _stringProvider.getString(R.string.error_person_save)
-               val error = throwable.userMessageOr(fallback)
+               val error = throwable.userMessageOr(fallback, _stringProvider)
                _effects.showError(error, throwable)
             }
 
@@ -391,6 +391,10 @@ class PersonViewModel(
 /*
  * Didaktik und Lernziele
  *
+ * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
+ *   IStringProvider auf. Technische Exception-Meldungen werden nicht angezeigt;
+ *   andere Fehler behalten den fachlichen Fallback dieses Features.
+ * - Das ursprüngliche Throwable bleibt für das Logging im EffectDispatcher erhalten.
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
@@ -499,8 +503,8 @@ class PersonViewModel(
  *          -> NavigateBack
  *
  * - commit() wird bewusst erst nach erfolgreichem Repository-Zugriff aufgerufen.
- *   Erst dann ist sichergestellt, dass die neue Bildreferenz dauerhaft in der
- *   Datenbank gespeichert wurde. Jetzt dürfen nicht mehr verwendete Original-
+ *   Erst dann ist sichergestellt, dass die neue Bildreferenz auf dem
+ *   Server gespeichert wurde. Jetzt dürfen nicht mehr verwendete Original-
  *   bilder gelöscht werden.
  *
  * - Schlägt das Speichern fehl, wird commit() nicht ausgeführt. Dadurch bleiben

@@ -3,6 +3,8 @@ package de.rogallab.mobile
 import android.app.Application
 import de.rogallab.mobile.di.appModule
 import de.rogallab.mobile.di.effectModule
+import de.rogallab.mobile.data.remote.network.ApiKeyInterceptor
+import de.rogallab.mobile.shared.di.networkModule
 import de.rogallab.mobile.shared.di.utilitiesModule
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import org.koin.android.ext.koin.androidContext
@@ -25,6 +27,11 @@ class MainApplication : Application() {
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(this@MainApplication)
+         modules(networkModule(
+            baseUrl = Globals.baseUrl,
+            isDebug = BuildConfig.DEBUG,
+            additionalInterceptors = listOf(ApiKeyInterceptor(BuildConfig.NEWS_API_KEY)),
+         ))
          modules(appModule())
          modules(effectModule())
          modules(utilitiesModule())
@@ -37,5 +44,10 @@ class MainApplication : Application() {
  *
  * - MainApplication startet nur die anwendungsweiten Dienste.
  * - Allgemeine Utilities und IStringProvider kommen aus Shared.
- * - Room 3, Retrofit und die Feature-ViewModels bleiben im A5_10-Modul.
+ * - Shared stellt die gemeinsame Netzwerk-Infrastruktur einschließlich Retrofit,
+ *   Kotlinx-Json und Fehlerklassifikation bereit. newsapi.org ergibt automatisch
+ *   ConnectionPolicy.INTERNET: validiertes Internet über WLAN oder Mobilfunk.
+ * - Nur der API-Key-Interceptor ist projektspezifisch. Er ergänzt einen Header;
+ *   es entsteht kein zweiter OkHttpClient und kein API-Key in der Request-URL.
+ * - Room 3, Webservice-Vertrag, Repositories und ViewModels bleiben in A5_12.
  */

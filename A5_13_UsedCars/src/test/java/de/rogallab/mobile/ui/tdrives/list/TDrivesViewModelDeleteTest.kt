@@ -2,6 +2,7 @@ package de.rogallab.mobile.ui.tdrives.list
 
 import app.cash.turbine.test
 import de.rogallab.mobile.domain.entities.TDrive
+import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.ServerUnreachableException
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakeCarRepository
@@ -69,7 +70,7 @@ class TDrivesViewModelDeleteTest {
    @Test
    fun networkFailure_emitsSharedNetworkMessage() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val networkMessage = "Der Server ist nicht erreichbar."
+         val networkMessage = "Technical connection detail"
          val repository = FakeTDriveRepository(listOf(drive)).apply {
             removeResult = Result.failure(
                ServerUnreachableException(networkMessage)
@@ -83,7 +84,7 @@ class TDrivesViewModelDeleteTest {
             advanceUntilIdle()
 
             val error = awaitItem() as TDrivesEffect.ShowError
-            assertEquals(networkMessage, error.message)
+            assertEquals(FakeStringProvider().getString(SharedR.string.error_server_unreachable), error.message)
 
             cancelAndIgnoreRemainingEvents()
          }

@@ -1,7 +1,6 @@
 package de.rogallab.mobile.data.repositories
 
 import android.app.Application
-import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.testing.FakePersonWebservice
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,7 +23,7 @@ class PersonRepositoryDeleteTest {
    private val webservice = FakePersonWebservice()
    private val repository = PersonRepository(
       _webservice = webservice,
-      _networkExceptionMapper = NetworkExceptionMapper(ApplicationProvider.getApplicationContext()),
+      _networkExceptionMapper = NetworkExceptionMapper(),
    )
 
    @Test fun successfulDeleteRemovesPersonFromObservedState() = runTest {

@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.data.local.io.ImageFileStorage
+import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.ServerUnreachableException
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
@@ -66,7 +67,8 @@ class PersonViewModelEffectTest {
                         R.string.message_person_saved, "Ada Lovelace")), awaitItem())
                      assertEquals(PersonEffect.NavigateBack(BackReason.Save), awaitItem())
                   }
-                  "network" -> assertEquals(PersonEffect.ShowError("Controlled network error"), awaitItem())
+                  "network" -> assertEquals(PersonEffect.ShowError(strings.getString(
+                     SharedR.string.error_server_unreachable)), awaitItem())
                   "failure" -> assertEquals(PersonEffect.ShowError(strings.getString(R.string.error_person_save)), awaitItem())
                }
                assertEquals(if (outcome == "failure" || outcome == "network") 1 else 0,

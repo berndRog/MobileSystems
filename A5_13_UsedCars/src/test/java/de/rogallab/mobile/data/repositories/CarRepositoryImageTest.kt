@@ -1,7 +1,6 @@
 package de.rogallab.mobile.data.repositories
 
 import android.app.Application
-import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.domain.entities.Car
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.data.network.ServerUnreachableException
@@ -22,11 +21,9 @@ import org.robolectric.annotation.Config
 class CarRepositoryImageTest {
    @get:Rule val temporaryFolder = TemporaryFolder()
    private val webservice = FakeCarWebservice()
-   private val context =
-      ApplicationProvider.getApplicationContext<android.content.Context>()
    private val repository = CarRepository(
       _webservice = webservice,
-      _networkExceptionMapper = NetworkExceptionMapper(context),
+      _networkExceptionMapper = NetworkExceptionMapper(),
    )
 
    @Test

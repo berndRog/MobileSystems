@@ -11,8 +11,10 @@ import de.rogallab.mobile.domain.usecases.PersonUcCreate
 import de.rogallab.mobile.domain.usecases.PersonUcUpdate
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.images.IImageEditDelegate
 import de.rogallab.mobile.shared.domain.images.ImageChange
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -114,8 +116,7 @@ class PersonViewModel(
             } else {
                _images.start(listOfNotNull(person.imagePath))
                _stateFlow.update {
-                  it.copy(form = person.toPersonForm(),
-                     isLoading = false, loadFailure = null)
+                  it.copy(form = person.toPersonForm(), isLoading = false, loadFailure = null)
                }
             }
          }
@@ -123,9 +124,12 @@ class PersonViewModel(
          catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             if (_isClosing) return@launch
+            val fallback = _stringProvider.getString(R.string.error_person_load)
+            val error = e.userMessageOr(fallback, _stringProvider)
+            // Persistent failures are logged once and do not emit an error effect.
+            Alog.e(TAG, error, e)
             _stateFlow.update {
-               it.copy(isLoading = false, loadFailure = PersonLoadFailure.Failed(
-                  _stringProvider.getString(R.string.error_person_load)))
+               it.copy(isLoading = false, loadFailure = PersonLoadFailure.Failed(error))
             }
          }
       }
@@ -253,7 +257,9 @@ class PersonViewModel(
             throw e
          } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
-            _effects.showError(R.string.error_person_save, e)
+            val fallback = _stringProvider.getString(R.string.error_person_save)
+            val error = e.userMessageOr(fallback, _stringProvider)
+            _effects.showError(error, e)
          } finally {
             _stateFlow.update { it.copy(isSaving = false) }
          }
@@ -284,6 +290,13 @@ class PersonViewModel(
 
 /*
  * Didaktik und Lernziele
+ *
+ * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
+ *   IStringProvider auf; andere Fehler behalten den fachlichen Fallback.
+ * - Persistente Ladefehler bleiben ausschließlich im UiState und werden dort
+ *   einmal mit der ursprünglichen Ursache protokolliert, ohne zusätzlichen Effect.
+ * - Einmalige Fehler laufen mit lokalisiertem Text und ursprünglichem Throwable
+ *   über EffectDispatcher; am Aufrufer werden sie nicht zusätzlich protokolliert.
  *
  * - EffectDispatcher bereitet Meldungen auf; EffectDelegate transportiert die
  *   unveränderten Feature-Effects. Persistente Ladefehler bleiben im UiState.

@@ -9,7 +9,7 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.ICarRepository
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Car
-import de.rogallab.mobile.shared.data.network.userMessageOr
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
@@ -122,7 +122,7 @@ class CarViewModel(
                .onFailure { throwable ->
                   val fallback =
                      _stringProvider.getString(R.string.error_people_load)
-                  _effects.showError(throwable.userMessageOr(fallback), throwable)
+                  _effects.showError(throwable.userMessageOr(fallback, _stringProvider), throwable)
                }
          }
       }
@@ -159,7 +159,7 @@ class CarViewModel(
                   state.copy(isLoading = false)
                }
                val fallback = _stringProvider.getString(R.string.error_car_load)
-               _effects.showError(throwable.userMessageOr(fallback), throwable)
+               _effects.showError(throwable.userMessageOr(fallback, _stringProvider), throwable)
             }
       }
    }
@@ -280,7 +280,7 @@ class CarViewModel(
 
          result
             .onSuccess {
-               // Only a successful database write commits the image selection.
+               // Only a successful server write commits the image selection.
                _imageEdit.commit()
                normalized.imagePaths
                   .filterNot { imagePath -> imagePath.isRemoteImageUrl() }
@@ -292,7 +292,7 @@ class CarViewModel(
             }
             .onFailure { throwable ->
                val fallback = _stringProvider.getString(R.string.error_car_save)
-               _effects.showError(throwable.userMessageOr(fallback), throwable)
+               _effects.showError(throwable.userMessageOr(fallback, _stringProvider), throwable)
             }
 
 
@@ -332,6 +332,10 @@ class CarViewModel(
 /*
  * Didaktik und Lernziele
  *
+ * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
+ *   IStringProvider auf. Technische Exception-Meldungen werden nicht angezeigt;
+ *   andere Fehler behalten den fachlichen Fallback dieses Features.
+ * - Das ursprüngliche Throwable bleibt für das Logging im EffectDispatcher erhalten.
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit

@@ -2,12 +2,14 @@ package de.rogallab.mobile.shared.di
 
 import de.rogallab.mobile.shared.data.network.ConnectionChecker
 import de.rogallab.mobile.shared.data.network.ConnectionInterceptor
+import de.rogallab.mobile.shared.data.network.ConnectionPolicy
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import org.koin.android.ext.koin.androidContext
@@ -19,28 +21,31 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 @OptIn(ExperimentalSerializationApi::class)
 fun networkModule(
    baseUrl: String,
-   isDebug: Boolean,
-
+   isDebug: Boolean = false,
+   connectionPolicy: ConnectionPolicy = ConnectionChecker.policyFor(baseUrl),
+   connectTimeout: Long = 10,
+   rwTimeout: Long = 30,
+   callTimeout: Long = 60,
+   prettyPrintJson: Boolean = false,
+   additionalInterceptors: List<Interceptor> = emptyList(),
 ): Module = module {
 
    val tag = "<-networkModule"
 
-
    Alog.i(tag, "single    -> NetworkExceptionMapper")
    single<NetworkExceptionMapper> {
-      NetworkExceptionMapper(
-         context = androidContext(),
-      )
+      NetworkExceptionMapper()
    }
 
-   Alog.i(tag, "single    -> ConnectionChecker")
+   Alog.i(tag, "single    -> ConnectionChecker ($connectionPolicy)")
    single<ConnectionChecker> {
       ConnectionChecker(
          context = androidContext(),
+         _policy = connectionPolicy,
       )
    }
 
-   Alog.i(tag, "single    -> ConnectionInterceptor")
+   Alog.i(tag, "single    -> ConnectionInterceptor ")
    single<ConnectionInterceptor> {
       ConnectionInterceptor(
          _networkConnectionChecker = get<ConnectionChecker>(),
@@ -52,8 +57,7 @@ fun networkModule(
       HttpLoggingInterceptor().apply {
          level = if (isDebug) {
             HttpLoggingInterceptor.Level.BASIC
-         }
-         else {
+         } else {
             HttpLoggingInterceptor.Level.NONE
          }
       }
@@ -63,28 +67,43 @@ fun networkModule(
    single<OkHttpClient> {
       OkHttpClient.Builder()
          .addInterceptor(get<ConnectionInterceptor>())
+         .apply { additionalInterceptors.forEach { addInterceptor(it) } }
          .addInterceptor(get<HttpLoggingInterceptor>())
-         .connectTimeout(10, TimeUnit.SECONDS)
-         .readTimeout(30, TimeUnit.SECONDS)
-         .writeTimeout(30, TimeUnit.SECONDS)
-         .callTimeout(60, TimeUnit.SECONDS)
+         .connectTimeout(connectTimeout, TimeUnit.SECONDS)
+         .readTimeout(rwTimeout, TimeUnit.SECONDS)
+         .writeTimeout(rwTimeout, TimeUnit.SECONDS)
+         .callTimeout(callTimeout, TimeUnit.SECONDS)
          .build()
    }
 
    Alog.i(tag, "single    -> Json")
    single<Json> {
       Json {
-         ignoreUnknownKeys = true  // JSON enthält evtl. zusätzliche Attribute, die nicht in DTOs abgebildet sind.
-         explicitNulls = false     // JSON enthält evtl. optionale Attribute, die in DTOs als null abgebildet werden.
-         coerceInputValues = true  // JSON enthält evtl. optionale Attribute, die in DTOs als default abgebildet werden.
-         isLenient = false         // JSON erlaubt evtl. zusätzliche Whitespaces, Zeilenumbrüche oder Kommentare.
-         prettyPrint = true        // JSON wird nicht formatiert, sondern kompakt übertragen. Für Debugging-Zwecke kann die Ausgabe in Logcat formatiert werden.
+         // Ignore unknown JSON properties that are not defined in the DTOs.
+         ignoreUnknownKeys = true
+
+         // Omit null properties during serialization.
+         // During deserialization, missing nullable properties without
+         // default values are interpreted as null.
+         explicitNulls = false
+
+         // Treat null values for non-nullable properties and unknown enum
+         // values as missing, allowing default values to be applied.
+         coerceInputValues = true
+
+         // Do not allow relaxed JSON syntax, such as unquoted keys
+         // or unquoted string values.
+         isLenient = false
+
+         // Format serialized JSON with indentation and line breaks
+         // for better readability during debugging.
+         prettyPrint = prettyPrintJson
       }
    }
 
    Alog.i(tag, "single    -> Retrofit")
    single<Retrofit> {
-      val json: Json = get()
+      val json: Json = get<Json>()
 
       Retrofit.Builder()
          .baseUrl(baseUrl)
@@ -102,13 +121,18 @@ fun networkModule(
  * - Die technische Netzwerk-Infrastruktur ist nicht an eine konkrete REST-API
  *   gebunden und kann deshalb von mehreren Vorlesungsprojekten verwendet werden.
  *
- * - HttpLoggingInterceptor protokolliert Requests nur in Debug-Builds.
+ * - Zusätzliche projektspezifische Interceptors werden nach der Verbindungsprüfung
+ *   und vor dem Logging in denselben Client eingefügt. Ohne Parameter bleibt
+ *   das Verhalten der vorhandenen Projekte unverändert.
+ * - HttpLoggingInterceptor protokolliert Requests nur in Debug-Builds (BASIC).
+ *   Zugangsdaten gehören in Header, nicht in geloggte Query-Parameter.
  * - ConnectionChecker prüft das aktive Netzwerk und den von Android
  *   validierten Internetzugang.
  * - ConnectionInterceptor führt diese Prüfung unmittelbar vor jedem
  *   HTTP-Request aus und bricht den Request bei fehlender Verbindung ab.
  * - NetworkExceptionMapper übersetzt technische Netzwerk-, Timeout- und
- *   HTTP-Fehler in zentrale NetworkException-Typen mit Shared-Stringressourcen.
+ *   HTTP-Fehler in technische NetworkException-Typen ohne Ressourcenabhängigkeit.
+ *   Erst userMessageOr(...) in Shared/UI löst lokalisierte Benutzermeldungen auf.
  * - OkHttpClient führt anschließend die eigentliche HTTP-Kommunikation aus.
  *   Connect-, Read-, Write- und Gesamt-Timeout verhindern unbegrenzt wartende
  *   Requests und werden zentral für alle verwendenden Projekte festgelegt.

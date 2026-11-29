@@ -3,6 +3,7 @@ package de.rogallab.mobile.ui.cars.list
 import app.cash.turbine.test
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.ServerUnreachableException
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakeCarRepository
@@ -88,7 +89,7 @@ class CarsViewModelDeleteTest {
    @Test
    fun networkFailure_emitsSharedNetworkMessage() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val networkMessage = "Der Server ist nicht erreichbar."
+         val networkMessage = "Technical connection detail"
          val repository = FakeCarRepository(listOf(golf)).apply {
             removeResult = Result.failure(
                ServerUnreachableException(networkMessage)
@@ -102,7 +103,7 @@ class CarsViewModelDeleteTest {
             advanceUntilIdle()
 
             val error = awaitItem() as CarsEffect.ShowError
-            assertEquals(networkMessage, error.message)
+            assertEquals(strings.getString(SharedR.string.error_server_unreachable), error.message)
 
             cancelAndIgnoreRemainingEvents()
          }

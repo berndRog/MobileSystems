@@ -9,6 +9,7 @@ import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.usecases.PersonUcDelete
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
@@ -94,9 +95,12 @@ class PeopleViewModel(
                   }
                   .onFailure { throwable ->
                      if (throwable is CancellationException) throw throwable
+                     val fallback = _stringProvider.getString(R.string.error_people_observe)
+                     val error = throwable.userMessageOr(fallback, _stringProvider)
+                     // Persistent failures are logged once and do not emit an error effect.
+                     Alog.e(TAG, error, throwable)
                      _stateFlow.update {
-                        it.copy(isLoading = false,
-                           loadFailure = _stringProvider.getString(R.string.error_people_observe))
+                        it.copy(isLoading = false, loadFailure = error)
                      }
                      // Cancel the currently running observation coroutine.
                      currentCoroutineContext().cancel()
@@ -108,9 +112,11 @@ class PeopleViewModel(
 
          catch (e: Exception) {
             currentCoroutineContext().ensureActive()
+            val fallback = _stringProvider.getString(R.string.error_people_observe)
+            val error = e.userMessageOr(fallback, _stringProvider)
+            Alog.e(TAG, error, e)
             _stateFlow.update {
-               it.copy(isLoading = false,
-                  loadFailure = _stringProvider.getString(R.string.error_people_observe))
+               it.copy(isLoading = false, loadFailure = error)
             }
          }
       }
@@ -154,7 +160,9 @@ class PeopleViewModel(
             if (e is CancellationException) throw e
             currentCoroutineContext().ensureActive()
 
-            _effects.showError(R.string.error_person_remove, e)
+            val fallback = _stringProvider.getString(R.string.error_person_remove)
+            val error = e.userMessageOr(fallback, _stringProvider)
+            _effects.showError(error, e)
          }
       }
    }
@@ -172,6 +180,13 @@ class PeopleViewModel(
 
 /*
  * Didaktik und Lernziele
+ *
+ * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
+ *   IStringProvider auf; andere Fehler behalten den fachlichen Fallback.
+ * - Persistente Ladefehler bleiben ausschließlich im UiState und werden dort
+ *   einmal mit der ursprünglichen Ursache protokolliert, ohne zusätzlichen Effect.
+ * - Einmalige Fehler laufen mit lokalisiertem Text und ursprünglichem Throwable
+ *   über EffectDispatcher; am Aufrufer werden sie nicht zusätzlich protokolliert.
  *
  * - EffectDispatcher bereitet Meldungen auf; EffectDelegate transportiert die
  *   unveränderten Feature-Effects. Persistente Ladefehler bleiben im UiState.
