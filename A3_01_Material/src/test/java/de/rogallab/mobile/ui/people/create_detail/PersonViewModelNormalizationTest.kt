@@ -80,4 +80,41 @@ class PersonViewModelNormalizationTest {
          advanceUntilIdle()
          assertEquals(snapshot, repository.created.single())
       }
+
+   @Test
+   fun save_trimsNameEdgesAndPreservesInternalWhitespaceInStateAndRepository() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+         viewModel.onIntent(PersonIntent.FirstNameChange("  Anna  Lena  "))
+         viewModel.onIntent(PersonIntent.LastNameChange("  Meyer  Schmidt  "))
+         val raw = viewModel.stateFlow.value.person
+         assertEquals("  Anna  Lena  ", raw.firstName)
+         assertEquals("  Meyer  Schmidt  ", raw.lastName)
+
+         viewModel.onIntent(PersonIntent.Save)
+
+         // Normalization is visible in the UI before the queued repository write.
+         val normalized = viewModel.stateFlow.value.person
+         assertEquals("Anna  Lena", normalized.firstName)
+         assertEquals("Meyer  Schmidt", normalized.lastName)
+         assertTrue(repository.created.isEmpty())
+
+         advanceUntilIdle()
+
+         assertEquals(normalized, repository.created.single())
+         assertEquals(normalized, viewModel.stateFlow.value.person)
+         assertFalse(viewModel.stateFlow.value.isSaving)
+      }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * - Save normalisiert den vollständigen Datensatz vor Validierung und Persistenz.
+ *   Der normalisierte Snapshot erscheint zugleich im UI-State.
+ * - Nur äußere Leerzeichen werden aus Namen entfernt. Innere Leerzeichen,
+ *   einschließlich mehrerer aufeinanderfolgender Leerzeichen, bleiben erhalten.
+ * - Der vorhandene Test für ungültige Eingaben sichert zusätzlich ab, dass die
+ *   Normalisierung auch bei gescheiterter Validierung sichtbar wird und kein
+ *   Repository-Schreibzugriff erfolgt.
+ */

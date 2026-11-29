@@ -37,12 +37,57 @@ class PersonViewModelTest {
    }
 
    @Test
-   fun firstNameChange_trimsAndUpdatesState() {
+   fun firstNameChange_preservesRawWhitespaceAndUpdatesState() {
       val viewModel = PersonViewModel(null, repository, stringProvider, validator)
 
-      viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
+      for (input in listOf(" Ada", "Ada ", "Anna Lena", "  Anna  Lena  ", "  Ada  ")) {
+         viewModel.onIntent(PersonIntent.FirstNameChange(input))
 
-      assertEquals("Ada", viewModel.stateFlow.value.person.firstName)
+         assertEquals("The first name must preserve the raw input.",
+            input, viewModel.stateFlow.value.person.firstName)
+      }
+   }
+
+   @Test
+   fun lastNameChange_preservesRawWhitespaceAndUpdatesState() {
+      val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+
+      for (input in listOf(" Meyer", "Meyer ", "Meyer Schmidt", "  Meyer  Schmidt  ")) {
+         viewModel.onIntent(PersonIntent.LastNameChange(input))
+
+         assertEquals("The last name must preserve the raw input.",
+            input, viewModel.stateFlow.value.person.lastName)
+      }
+   }
+
+   @Test
+   fun firstNameChange_acceptsEveryPrefixOfADoubleName() {
+      val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+      val name = "Anna Lena"
+
+      // Check every keystroke, including "Anna " before the next letter is typed.
+      for (length in 0..name.length) {
+         val input = name.take(length)
+         viewModel.onIntent(PersonIntent.FirstNameChange(input))
+
+         assertEquals("First-name input after $length characters.",
+            input, viewModel.stateFlow.value.person.firstName)
+      }
+   }
+
+   @Test
+   fun lastNameChange_acceptsEveryPrefixOfADoubleName() {
+      val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+      val name = "Meyer Schmidt"
+
+      // The separator in "Meyer " must survive until the second name is entered.
+      for (length in 0..name.length) {
+         val input = name.take(length)
+         viewModel.onIntent(PersonIntent.LastNameChange(input))
+
+         assertEquals("Last-name input after $length characters.",
+            input, viewModel.stateFlow.value.person.lastName)
+      }
    }
 
    @Test
@@ -69,3 +114,14 @@ class PersonViewModelTest {
       assertFalse(viewModel.stateFlow.value.isLoading)
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * - Eingabe-Intents übernehmen Rohwerte unverändert in den UI-State. Führende,
+ *   nachgestellte und innere Leerzeichen gehören während der Eingabe zum Wert.
+ * - Der Zwischenzustand "Anna " ist notwendig, um danach "Lena" anzuhängen.
+ *   Deshalb prüfen die Tests jeden Präfix eines Doppelvor- und Doppelnachnamens.
+ * - Diese synchronen Eingabetests prüfen keine Normalisierung. Erst Save darf
+ *   die äußeren Leerzeichen entfernen; dafür gibt es separate Save-Tests.
+ */
