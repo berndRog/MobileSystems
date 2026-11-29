@@ -27,7 +27,7 @@ After studying the module, students should be able to:
 | Room re-emits `Flow<List<PersonDto>>` after table changes. | GET returns one server snapshot. `PersonRepository` keeps the latest known list in an in-memory `MutableStateFlow`. |
 | Room annotations define the persistence model. | `@Serializable` defines the JSON transport model; Retrofit annotations define the HTTP contract. |
 
-The UI and use cases still call `IPersonRepository.observeAll()`, `findById()`, `create()`, `update()`, and `remove()`. On observation, the repository fetches a fresh list from the server. After a successful create, update, or delete, it adjusts its in-memory state so active UI collectors receive the change. This state is neither an offline database nor a durable cache. The repository maps technical failures through `NetworkExceptionMapper` and lets `CancellationException` propagate.
+`domain.repositories.IPersonRepository` exposes `findById()`, `create()`, `update()`, and `remove()`. The list UI observes `IPersonReadModel.observeListItems()` and receives immutable `PersonListItem` projections. `data.readmodels.PersonReadModel` maps the concrete repository's existing `observeAll()` stream; it makes no additional HTTP requests and maintains no separate state. On observation, the repository fetches a fresh list from the server. After a successful create, update, or delete, it adjusts its in-memory state so active UI collectors receive the change. This state is neither an offline database nor a durable cache. The repository maps technical failures through `NetworkExceptionMapper` and lets `CancellationException` propagate.
 
 `IPersonWebservice` uses `peopleapi/v1/people` for list, count, and create requests; `peopleapi/v1/people/{id}` addresses one person. `PersonDto.imageUrl` is mapped to and from `Person.imagePath`.
 
@@ -76,11 +76,29 @@ The app's manifest permits the HTTP traffic used by this teaching setup. Open th
 ./gradlew connectedDebugAndroidTest # connected device or emulator required
 ```
 
-The local tests cover DTO mapping, use cases, navigation, ViewModel behavior, image editing, and successful and failed repository deletion with fakes; they do not need a running API. The instrumented test exercises the swipe UI. To investigate a network failure, check that the service is running and that the AVD forwarding or the computer's LAN IP configured in the app matches the selected setup.
+The local tests cover DTO mapping, use cases, navigation, ViewModel behavior, image editing, and successful and failed repository deletion with fakes; they do not need a running API. The instrumented tests exercise swipe, create/save/cancel navigation, system Back, Snackbar placement, and real local gallery-file import. To investigate a network failure, check that the service is running and that the AVD forwarding or the computer's LAN IP configured in the app matches the selected setup.
 
 ## Effect handling
 
-Shared's EffectDispatcher resolves ordinary message resources and delivers the existing Person and People effects. launchShowError and launchEmit start delivery from intents; showError, showMessage, and emit stay in running Retrofit/image operations. Success messages precede back navigation. Network error handling, use cases, the image session, and persistent load failures retain their responsibilities. The save guard also resets when delivery is cancelled. Delete confirmation text and its action label remain in the ViewModel.
+Shared's EffectDispatcher resolves ordinary message resources and delivers the existing Person and People effects. launchShowError and launchEmit start delivery from intents; showError, showMessage, and emit stay in running Retrofit/image operations. Success messages precede back navigation. `userMessageOr(fallback, stringProvider)` resolves network errors centrally in Shared/UI; other errors retain the feature fallback. Persistent load failures are logged once without an additional error effect. Retry waits for the previous list collector with `cancelAndJoin()`. The save guard also resets when delivery is cancelled. Delete confirmation text and its action label remain in the ViewModel.
+
+## Shared UI architecture and local image sessions
+
+A5_01 is the reference for local images; A5_11 is the reference for the Retrofit read projection and ViewModels. A5_10 uses the same `PersonForm`, input mapping, validator, intents, effects, busy state, and navigation. Raw input, including the intermediate trailing space in "Anna ", stays untouched until Save. Save normalizes a copy before validation, updates the form state, and persists that immutable snapshot.
+
+Koin creates one `IImageEdit` session per editor and passes it to `ImageEditDelegate` and both save use cases. Separate editors do not share pending images. `PersonUiState.isSaving` is the only save flag; image processing has its own visible busy flag. Guards reject competing Save/Cancel/image operations and dispose late camera results. Accepted Cancel discards pending files; failed persistence keeps the pending image for retry or Cancel and leaves the original image intact.
+
+Create and Update persist the person first and then commit the local image session. The selected local file remains available after success; it is **not** a temporary upload file. Delete accepts only an ID, reloads the current entity, deletes its server record, and then cleans up its current local image. HTTP 404 on `findById()` remains `Result.success(null)`.
+
+| Concern | A5_01 | A5_10 | A5_11 |
+| --- | --- | --- | --- |
+| Person data | Room/DAO | Retrofit JSON | Retrofit JSON |
+| List projection | Room query projection | Repository snapshot projection | Repository snapshot projection |
+| Image persistence | Local app files | Local app files | Server image endpoints |
+| Save image handling | Local commit | Local commit | Upload and temporary-file cleanup |
+| Form, list state, retry, effects | Common architecture | Common architecture | Common architecture |
+
+Tests also cover normalization and double-name prefixes, projection without repeated GETs, unsuccessful writes without snapshot changes, current-image deletion by ID, immutable save input, concurrent operations, cancellation, retry without overlapping collectors, Koin session isolation, and localized errors with one log entry. Unit and instrumented UI tests use controlled dependencies and require no live PeopleApi.
 
 ## Suggested learning path
 

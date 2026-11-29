@@ -11,7 +11,7 @@ import de.rogallab.mobile.shared.ui.images.ImageEdit
 import de.rogallab.mobile.testing.FakeImageFileStorage
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
@@ -56,7 +56,8 @@ class PersonBackEffectTest {
                }
             }
             val edit = ImageEdit(storage)
-            val vm = PersonViewModel(null, repository, stringProvider, validator, storage, edit,
+            val vm = PersonViewModel(null, repository, stringProvider, validator, de.rogallab.mobile.shared.ui.images.ImageEditDelegate(edit, storage,
+               de.rogallab.mobile.shared.domain.images.ImageSelectionMode.REPLACE, 1),
                PersonUcCreate(repository, edit), PersonUcUpdate(repository, edit), EffectDelegate())
             val store = androidx.lifecycle.ViewModelStore().also { it.put("person", vm) }
             vm.onIntent(PersonIntent.FirstNameChange("Ada"))
@@ -91,8 +92,8 @@ class PersonBackEffectTest {
          _repository = repository,
          _stringProvider = stringProvider,
          _validator = validator,
-         _imageFileStorage = imageFileStorage,
-         _imageEdit = imageEdit,
+         _images = de.rogallab.mobile.shared.ui.images.ImageEditDelegate(imageEdit, imageFileStorage,
+            de.rogallab.mobile.shared.domain.images.ImageSelectionMode.REPLACE, 1),
          _personUcCreate = PersonUcCreate(repository, imageEdit),
          _personUcUpdate = PersonUcUpdate(repository, imageEdit),
          _effectDelegate = EffectDelegate(),

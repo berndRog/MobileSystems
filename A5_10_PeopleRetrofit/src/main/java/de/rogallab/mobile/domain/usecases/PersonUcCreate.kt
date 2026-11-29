@@ -1,6 +1,6 @@
 package de.rogallab.mobile.domain.usecases
 
-import de.rogallab.mobile.domain.IPersonRepository
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 import de.rogallab.mobile.shared.domain.images.IImageEdit
@@ -36,5 +36,5 @@ class PersonUcCreate(
  *
  * - Zusammengesetzte Anwendungslogik aus dem ViewModel auslagern.
  * - Technische Abhängigkeiten über Constructor Injection bereitstellen.
- * - Die Reihenfolge von Datenbankzugriff und Bildverwaltung begründen.
+ * - Die Reihenfolge von Repository-Zugriff und Bildverwaltung begründen.
  */

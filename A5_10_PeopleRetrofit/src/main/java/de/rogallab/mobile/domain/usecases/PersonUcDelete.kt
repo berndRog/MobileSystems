@@ -1,7 +1,6 @@
 package de.rogallab.mobile.domain.usecases
 
-import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
@@ -12,11 +11,14 @@ class PersonUcDelete(
    private val _imageFileStorage: IImageFileStorage,
 ) {
 
-   // Deletes the database entry before removing its image file.
+   // Deletes the person record before removing its image file.
    // This order prevents a failed repository call from leaving a broken image reference.
-   suspend operator fun invoke(person: Person): Result<Unit> =
+   suspend operator fun invoke(personId: String): Result<Unit> =
       resultOf(
          block = {
+            val person = _repository.findById(personId).getOrThrow()
+               ?: throw NoSuchElementException("Person $personId not found")
+
             _repository.remove(person).getOrThrow()
 
             // Cleanup must not turn a successful repository deletion into a failure.
@@ -44,20 +46,9 @@ class PersonUcDelete(
 /*
  * Didaktik und Lernziele
  *
- * - "Person löschen" umfasst auch mit Room zwei Datenquellen: den Datensatz
- *   in der Datenbank und die zugehörige Datei im privaten App-Speicher.
- *
- * - Zuerst wird der Datensatz gelöscht. Würde das Bild zuerst entfernt und der
- *   Repository-Zugriff anschließend fehlschlagen, bliebe eine Person mit einem
- *   ungültigen imagePath zurück.
- *
- * - Schlägt nur das abschließende Aufräumen der Bilddatei fehl, bleibt die
- *   bereits erfolgreiche Personenlöschung das Ergebnis der Hauptoperation.
- *   Der Fehler wird protokolliert, damit die UI keinen falschen Zustand meldet.
- *
- * Lernziele:
- *
- * - Mehrere Datenquellen in einer Anwendungsoperation koordinieren.
- * - Die Reihenfolge nicht-atomarer Schritte anhand möglicher Fehler begründen.
- * - Kritische Operationen von nachgelagertem Best-Effort-Aufräumen trennen.
+ * - Die Liste übergibt nur die ID; der Use Case lädt den aktuellen Datensatz.
+ * - Dadurch wird der aktuelle lokale Bildpfad statt einer veralteten Projektion
+ *   aufgeräumt. Die Sachdaten werden zuerst erfolgreich auf dem Server gelöscht.
+ * - Anschließendes Datei-Cleanup ist bestmöglich; Cancellation bleibt erhalten.
+ * - Lokale Bilddateien benötigen keine zusätzlichen REST-Endpunkte.
  */

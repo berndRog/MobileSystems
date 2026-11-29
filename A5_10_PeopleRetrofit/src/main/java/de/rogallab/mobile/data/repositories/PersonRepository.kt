@@ -4,7 +4,7 @@ import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonDto
 import de.rogallab.mobile.data.remote.IPersonWebservice
 import de.rogallab.mobile.data.remote.dtos.PersonDto
-import de.rogallab.mobile.domain.IPersonRepository
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.Alog
@@ -25,7 +25,7 @@ class PersonRepository(
    private val _peopleStateFlow: MutableStateFlow<Result<List<Person>>> =
       MutableStateFlow(Result.success(emptyList()))
 
-   override fun observeAll(): Flow<Result<List<Person>>> = flow {
+   fun observeAll(): Flow<Result<List<Person>>> = flow {
       // Load a fresh server snapshot before forwarding subsequent state changes.
       refresh()
       Alog.d(TAG, "observeAll: emit observation state")
@@ -150,10 +150,10 @@ class PersonRepository(
 /*
  * Didaktik und Lernziele
  *
- * A5_01 und A5_10 implementieren dieselbe Schnittstelle IPersonRepository.
- * PeopleViewModel und PersonViewModel können deshalb weiterhin observeAll(),
- * findById(), create(), update() und remove() verwenden, obwohl die Datenquelle
- * vollständig ausgetauscht wurde.
+ * IPersonRepository stellt die Schreiboperationen und findById() bereit.
+ * IPersonReadModel liefert davon getrennt PersonListItem-Projektionen für die UI.
+ * PersonReadModel projiziert ausschließlich observeAll() dieses Repositorys;
+ * es speichert keinen zweiten Personenbestand und sendet keine eigenen Requests.
  *
  * In A5_01 liefert Room die Beobachtbarkeit bereits mit:
  *
@@ -169,8 +169,7 @@ class PersonRepository(
  * Request beendet; es existiert kein dauerhafter Flow, der spätere Änderungen
  * automatisch meldet.
  *
- * Damit die aus A5_01 übernommene Repository-Schnittstelle observeAll() trotzdem
- * erhalten bleiben kann, hält A5_10 den aktuell bekannten Serverzustand in
+ * Für den beobachtbaren Datenstrom hält A5_10 den bekannten Serverzustand in
  * _peopleStateFlow. Dieser StateFlow ist keine lokale Datenbank, kein Offline-
  * Speicher und keine zusätzliche Persistenzschicht. Er existiert nur im Speicher
  * der laufenden App und stellt den beobachtbaren Zustand für die UI bereit.
@@ -195,5 +194,7 @@ class PersonRepository(
  * strukturierte Coroutine-Cancellation erhalten bleibt.
  * Alle anderen technischen Netzwerkfehler werden zentral durch den
  * NetworkExceptionMapper aus Shared klassifiziert. Das Repository liefert damit
- * keine Retrofit-, OkHttp- oder java.net-Fehler bis zum ViewModel weiter.
+ * klassifizierte Fehler mit HTTP-Statuscode und ursprünglicher Ursache.
+ * Serialisierungsfehler bleiben unverändert; Benutzermeldungen entstehen erst
+ * in Shared/UI durch userMessageOr(). Lokale Bilddateien werden nicht hochgeladen.
  */

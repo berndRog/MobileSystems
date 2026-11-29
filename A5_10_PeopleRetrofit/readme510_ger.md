@@ -27,7 +27,7 @@ Nach der Bearbeitung können Studierende:
 | Room liefert nach Tabellenänderungen erneut `Flow<List<PersonDto>>`. | GET liefert einen Server-Snapshot. `PersonRepository` hält die zuletzt bekannte Liste in einem `MutableStateFlow` im Arbeitsspeicher. |
 | Room-Annotationen beschreiben das Persistenzmodell. | `@Serializable` beschreibt das JSON-Transportmodell; Retrofit-Annotationen den HTTP-Vertrag. |
 
-UI und Use Cases rufen weiterhin `IPersonRepository.observeAll()`, `findById()`, `create()`, `update()` und `remove()` auf. Beim Beobachten lädt das Repository die Liste vom Server. Nach erfolgreichem Anlegen, Ändern oder Löschen passt es den Zustand im Arbeitsspeicher an, damit aktive UI-Collector die Änderung erhalten. Dieser Zustand ist weder eine Offline-Datenbank noch ein dauerhafter Cache. Technische Fehler werden über `NetworkExceptionMapper` übersetzt; `CancellationException` wird weitergegeben.
+`domain.repositories.IPersonRepository` bietet `findById()`, `create()`, `update()` und `remove()` an. Die Listen-UI beobachtet `IPersonReadModel.observeListItems()` mit unveränderlichen `PersonListItem`-Projektionen. `data.readmodels.PersonReadModel` projiziert ausschließlich den vorhandenen `observeAll()`-Strom des konkreten Repositorys, ohne eigene HTTP-Requests oder zusätzlichen Zustand. Beim Beobachten lädt das Repository die Liste vom Server. Nach erfolgreichem Anlegen, Ändern oder Löschen passt es den Zustand im Arbeitsspeicher an, damit aktive UI-Collector die Änderung erhalten. Dieser Zustand ist weder eine Offline-Datenbank noch ein dauerhafter Cache. Technische Fehler werden über `NetworkExceptionMapper` übersetzt; `CancellationException` wird weitergegeben.
 
 `IPersonWebservice` nutzt `peopleapi/v1/people` für Liste, Anzahl und Anlegen; `peopleapi/v1/people/{id}` adressiert eine Person. `PersonDto.imageUrl` wird zu und von `Person.imagePath` gemappt.
 
@@ -76,11 +76,29 @@ Das Manifest erlaubt den für dieses Lehrbeispiel verwendeten HTTP-Verkehr. Öff
 ./gradlew connectedDebugAndroidTest # Gerät oder Emulator erforderlich
 ```
 
-Die lokalen Tests prüfen DTO-Mapping, Use Cases, Navigation, ViewModel-Verhalten, Bildbearbeitung sowie erfolgreiches und fehlgeschlagenes Löschen im Repository mit Fakes; sie benötigen keine laufende API. Der instrumentierte Test prüft die Swipe-Oberfläche. Bei einem Netzwerkfehler prüfe, ob der Dienst läuft und ob die AVD-Weiterleitung oder die in der App eingetragene Rechner-LAN-IP zur gewählten Variante passt.
+Die lokalen Tests prüfen DTO-Mapping, Use Cases, Navigation, ViewModel-Verhalten, Bildbearbeitung sowie erfolgreiches und fehlgeschlagenes Löschen im Repository mit Fakes; sie benötigen keine laufende API. Die instrumentierten Tests prüfen Swipe, Create/Save/Cancel-Navigation, System-Back, Snackbar-Position und den echten Import einer lokalen Galerie-Bilddatei. Bei einem Netzwerkfehler prüfe, ob der Dienst läuft und ob die AVD-Weiterleitung oder die in der App eingetragene Rechner-LAN-IP zur gewählten Variante passt.
 
 ## Effect-Verarbeitung
 
-Der EffectDispatcher aus Shared löst einfache Meldungsressourcen auf und versendet die vorhandenen Person- und People-Effects. launchShowError und launchEmit starten Versand aus Intents; showError, showMessage und emit bleiben in den laufenden Retrofit-/Bildoperationen. Erfolgsnachricht und Rücknavigation bleiben sequenziell. Netzwerkfehlerbehandlung, Use Cases, Bild-Session und persistente Ladefehler bleiben fachlich unverändert. Die Save-Sperre wird auch bei Cancellation des Versands zurückgesetzt. Text und Action-Label der Löschbestätigung bleiben im ViewModel.
+Der EffectDispatcher aus Shared löst einfache Meldungsressourcen auf und versendet die vorhandenen Person- und People-Effects. launchShowError und launchEmit starten Versand aus Intents; showError, showMessage und emit bleiben in den laufenden Retrofit-/Bildoperationen. Erfolgsnachricht und Rücknavigation bleiben sequenziell. `userMessageOr(fallback, stringProvider)` lokalisiert Netzwerkfehler zentral in Shared/UI; andere Fehler verwenden den fachlichen Fallback. Persistente Ladefehler werden einmal protokolliert und erzeugen keinen zusätzlichen Error-Effect. Retry wartet mit `cancelAndJoin()` auf den bisherigen Listen-Collector. Die Save-Sperre wird auch bei Cancellation des Versands zurückgesetzt. Text und Action-Label der Löschbestätigung bleiben im ViewModel.
+
+## Gemeinsame UI-Architektur und lokale Bild-Sessions
+
+A5_01 ist die Referenz für lokale Bilder; A5_11 liefert die Retrofit-Projektion und ViewModels. A5_10 verwendet dieselben `PersonForm`-, Mapping-, Validator-, Intent-, Effect-, Busy- und Navigationsverträge. Rohwerte einschließlich des Zwischenzustands „Anna “ bleiben bis Save unverändert. Save normalisiert eine Kopie vor der Validierung, übernimmt sie in den Formularzustand und persistiert diesen unveränderlichen Snapshot.
+
+Koin erzeugt pro Editor genau eine `IImageEdit`-Session für `ImageEditDelegate` und beide Save-Use-Cases. Unterschiedliche Editoren teilen keine ausstehenden Bilder. `PersonUiState.isSaving` ist das einzige Save-Flag; Bildbearbeitung besitzt einen eigenen sichtbaren Busy-Zustand. Guards verhindern konkurrierende Save-/Cancel-/Bildoperationen und räumen verspätete Kameraergebnisse auf. Akzeptiertes Cancel verwirft ausstehende Dateien. Fehlgeschlagene Persistierung hält das neue Bild für Retry oder Cancel bereit und erhält das Original.
+
+Create und Update speichern zuerst die Person und committen danach die lokale Bild-Session. Die neue lokale Datei bleibt nach Erfolg bestehen; sie ist **keine** temporäre Upload-Datei. Delete erhält nur die ID, lädt die aktuelle Entität, löscht den Serverdatensatz und räumt anschließend dessen aktuellen lokalen Bildpfad auf. HTTP 404 bei `findById()` bleibt `Result.success(null)`.
+
+| Verantwortung | A5_01 | A5_10 | A5_11 |
+| --- | --- | --- | --- |
+| Sachdaten | Room/DAO | Retrofit JSON | Retrofit JSON |
+| Listenprojektion | Room-Abfrageprojektion | Repository-Snapshot-Projektion | Repository-Snapshot-Projektion |
+| Bildpersistierung | Lokale App-Dateien | Lokale App-Dateien | Serverseitige Bild-Endpunkte |
+| Bildabschluss bei Save | Lokaler Commit | Lokaler Commit | Upload und temporäres Cleanup |
+| Form, Listen-State, Retry, Effects | Gemeinsame Architektur | Gemeinsame Architektur | Gemeinsame Architektur |
+
+Die Tests prüfen zusätzlich Normalisierung und Doppelnamen-Präfixe, Projektion ohne wiederholte GETs, fehlgeschlagene Schreiboperationen ohne Snapshot-Änderung, ID-basiertes Löschen mit aktuellem Bildpfad, unveränderliche Save-Eingaben, konkurrierende Operationen, Cancellation, Retry ohne überlappende Collector, Koin-Session-Isolation sowie lokalisierte Fehler mit einmaligem Logging. Unit- und instrumentierte UI-Tests verwenden kontrollierte Abhängigkeiten und benötigen keine laufende PeopleApi.
 
 ## Vorgeschlagener Lernpfad
 

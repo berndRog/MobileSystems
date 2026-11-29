@@ -38,8 +38,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
-import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
+import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -84,19 +86,28 @@ class NetworkErrorPresentationTest {
       repository: FakePersonRepository,
       id: String?,
       edit: FakeImageEdit = FakeImageEdit(),
-   ) = PersonViewModel(
-      id, repository, strings, PersonValidator(context), FakeImageFileStorage(), edit,
-      PersonUcCreate(repository, edit), PersonUcUpdate(repository, edit), EffectDelegate(), timing,
-   ).also { store.put("person", it) }
+   ): PersonViewModel {
+      val storage = FakeImageFileStorage()
+      return PersonViewModel(
+         id, repository, strings, PersonValidator(context), ImageEditDelegate(edit, storage,
+            de.rogallab.mobile.shared.domain.images.ImageSelectionMode.REPLACE, 1),
+         PersonUcCreate(repository, edit), PersonUcUpdate(repository, edit),
+         EffectDelegate(), timing,
+      ).also { store.put("person", it) }
+   }
 
    private fun createPeople(
       repository: FakePersonRepository,
       results: Flow<Result<List<Person>>>,
    ): PeopleViewModel {
-      val source = object : IPersonRepository by repository {
-         override fun observeAll() = results
+      val readModel = object : IPersonReadModel {
+         override fun observeListItems() = results.map { result ->
+            result.map { people -> people.map {
+               PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath)
+            } }
+         }
       }
-      return PeopleViewModel(source, PersonUcDelete(source, FakeImageFileStorage()),
+      return PeopleViewModel(readModel, PersonUcDelete(repository, FakeImageFileStorage()),
          strings, EffectDelegate(), timing).also { store.put("people", it) }
    }
 
@@ -190,6 +201,22 @@ class NetworkErrorPresentationTest {
                expectNoEvents()
             }
             assertTrue(repository.removed.isEmpty())
+            assertLog("<-PeopleViewModel", failure, resource)
+            store.clear()
+         }
+      }
+
+   @Test fun thrownListFailure_usesTheSamePersistentMessageWithoutAnEffect() =
+      runTest(dispatcherRule.testDispatcher) {
+         for ((failure, resource) in failures(R.string.error_people_observe)) {
+            ShadowLog.clear()
+            val results = kotlinx.coroutines.flow.flow<Result<List<Person>>> { throw failure }
+            val vm = createPeople(FakePersonRepository(), results)
+            vm.effects.test {
+               advanceUntilIdle()
+               assertEquals(resource?.let { expected(failure, it) }, vm.stateFlow.value.loadFailure)
+               expectNoEvents()
+            }
             assertLog("<-PeopleViewModel", failure, resource)
             store.clear()
          }

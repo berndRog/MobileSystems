@@ -1,36 +1,40 @@
 package de.rogallab.mobile.ui.people.list
 
 import androidx.lifecycle.ViewModel
-import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.usecases.PersonUcDelete
+import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import de.rogallab.mobile.shared.domain.IEffectSource
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 class PeopleViewModel(
-   private val _repository: IPersonRepository,
+   private val _readModel: IPersonReadModel,
    private val _personUcDelete: PersonUcDelete,
    private val _stringProvider: IStringProvider,
    private val _effectDelegate: EffectDelegate<PeopleEffect>,
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Prepare messages without changing the operation's coroutine or effect transport.
    private val _effects = EffectDispatcher<PeopleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -40,131 +44,138 @@ class PeopleViewModel(
       _tag = TAG,
    )
 
-   // StateFlow holds the persistent people list and load failure.
    private val _stateFlow = MutableStateFlow(PeopleUiState())
-   val stateFlow = _stateFlow.asStateFlow()
-
-   // Job used to observe changes from the repository.
+   val stateFlow: StateFlow<PeopleUiState> = _stateFlow.asStateFlow()
    private var _observeJob: Job? = null
 
-   // Start the reactive observation pipeline
    init {
-      Alog.i(TAG, "init: observePeople()")
       observePeople()
    }
 
-   // Observes the repository and updates the list state.
-   private fun observePeople() {
-      // Cancel any existing observation job before starting a new one.
-      _observeJob?.cancel()
-
-      // Mark the attempt before launching so repeated retries cannot overlap it.
-      _stateFlow.update { state ->
-         state.copy(isLoading = true, loadFailure = null)
-      }
-
-      _observeJob = viewModelScope.launch {
-
-
-         // Successful repository emissions keep the list current.
-         // Result.failure ends this collector
-         // Only RetryLoad starts a new observation.
-         delay(_timing.delayRead)
-
-         _repository.observeAll().collect { result ->
-            result
-               // Update the UI state with the list of people when the repository operation succeeded.
-               .onSuccess { people ->
-                  _stateFlow.update { state ->
-                     state.copy(people = people, isLoading = false, loadFailure = null)
-                  }
-               }
-
-               // Update the UI state with an error message when the repository operation failed.
-               .onFailure { throwable ->
-                  currentCoroutineContext().ensureActive()
-                  val fallback = _stringProvider.getString(R.string.error_people_observe)
-                  val error = throwable.userMessageOr(fallback, _stringProvider)
-                  Alog.e(TAG, error, throwable)
-                  _stateFlow.update { state ->
-                     state.copy(isLoading = false, loadFailure = error)
-                  }
-                  _observeJob?.cancel()
-               }
-         }
-      }
-   }
-
-   // Dispatches incoming UI intents to the corresponding action.
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "intent: $intent")
-
       when (intent) {
-         PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
-         is PeopleIntent.Detail -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
-         is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
-         is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
          PeopleIntent.RetryLoad ->
             if (!_stateFlow.value.isLoading && _stateFlow.value.loadFailure != null) {
                observePeople()
             }
+         PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
+         is PeopleIntent.Detail -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
+         is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
       }
    }
 
+   // Publish failures before cleanup; Retry waits for the previous collector.
+   private fun observePeople() {
+      val previousJob = _observeJob
 
-   // A swipe asks for confirmation before changing the repository.
+      // Mark the attempt before another Retry intent can arrive.
+      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+
+      _observeJob = viewModelScope.launch {
+
+         // Wait until the previous collector has finished its cleanup
+         previousJob?.cancelAndJoin()
+         currentCoroutineContext().ensureActive()
+
+         try {
+
+            delay(_timing.delayRead)
+
+            _readModel.observeListItems().collect { result: Result<List<PersonListItem>> ->
+               // Ignore emissions received after this collector was cancelled.
+               currentCoroutineContext().ensureActive()
+
+               result
+                  .onSuccess { items: List<PersonListItem> ->
+                     _stateFlow.update {
+                        it.copy(listItems = items, isLoading = false, loadFailure = null)
+                     }
+                  }
+                  .onFailure { throwable ->
+                     if (throwable is CancellationException) throw throwable
+                     val fallback = _stringProvider.getString(R.string.error_people_observe)
+                     val error = throwable.userMessageOr(fallback, _stringProvider)
+                     // Persistent failures are logged once and do not emit an error effect.
+                     Alog.e(TAG, error, throwable)
+                     _stateFlow.update {
+                        it.copy(isLoading = false, loadFailure = error)
+                     }
+                     // Cancel the currently running observation coroutine.
+                     currentCoroutineContext().cancel()
+                     currentCoroutineContext().ensureActive()
+                  }
+            }
+         }
+         catch (e: CancellationException) { throw e }
+
+         catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            val fallback = _stringProvider.getString(R.string.error_people_observe)
+            val error = e.userMessageOr(fallback, _stringProvider)
+            Alog.e(TAG, error, e)
+            _stateFlow.update {
+               it.copy(isLoading = false, loadFailure = error)
+            }
+         }
+      }
+   }
+
+   // A swipe asks for confirmation before anything is deleted.
    private fun requestRemove(personId: String) {
-      val person = _stateFlow.value.people.find { it.id == personId }
-      if (person == null) {
-         viewModelScope.launch {
-            _effects.showError(R.string.error_person_not_found)
-         }
-         return
-      }
-
+      val item = findPerson(personId) ?: return
       viewModelScope.launch {
-         _effects.emit(PeopleEffect.ConfirmRemove(
-            message = _stringProvider.getString(
-               R.string.message_person_remove_confirm, person.firstName, person.lastName
-            ),
-            actionLabel = _stringProvider.getString(R.string.action_confirm),
-            personId = person.id,
-         ))
+         val message = _stringProvider.getString(
+            R.string.message_person_remove_confirm,
+            item.fullName,
+         )
+         val actionLabel = _stringProvider.getString(R.string.action_confirm)
+         _effects.emit(PeopleEffect.ConfirmRemove(message, actionLabel, item.id))
       }
    }
 
-   // The confirmation action performs the repository operation.
+   // The confirmed action passes only the id; the use case reloads the person.
    private fun confirmRemove(personId: String) {
-      val person = _stateFlow.value.people.find { it.id == personId }
-      if (person == null) {
-         viewModelScope.launch {
-            _effects.showError(R.string.error_person_not_found)
-         }
-         return
-      }
-      remove(person)
-   }
-
-   // Removes a person through the image-aware use case.
-   private fun remove(person: Person) {
+      val item = findPerson(personId) ?: return
       viewModelScope.launch {
-         delay(_timing.delayWrite)
 
-         _personUcDelete(person)
-            .onSuccess {
-               _effects.showMessage(R.string.message_person_removed, person.fullName)
-            }
-            .onFailure { throwable ->
-               val fallback = _stringProvider.getString(R.string.error_person_remove)
-               val error = throwable.userMessageOr(fallback, _stringProvider)
-               _effects.showError(error, throwable)
-            }
+         try {
+            delay(_timing.delayWrite)
+
+            _personUcDelete(item.id).getOrThrow()
+
+            // Ensure that the coroutine is still active.
+            currentCoroutineContext().ensureActive()
+
+            // Emit a success message.
+            _effects.showMessage(R.string.message_person_removed, item.fullName)
+         }
+
+         // Preserve cooperative coroutine cancellation.
+         catch(e: CancellationException) { throw e }
+
+         // Handle Result failures and directly thrown exceptions.
+         catch(e: Exception) {
+            if (e is CancellationException) throw e
+            currentCoroutineContext().ensureActive()
+
+            val fallback = _stringProvider.getString(R.string.error_person_remove)
+            val error = e.userMessageOr(fallback, _stringProvider)
+            _effects.showError(error, e)
+         }
       }
    }
 
-   companion object {
-      private const val TAG = "<-PeopleViewModel"
+   private fun findPerson(personId: String): PersonListItem? {
+      val item = _stateFlow.value.listItems.find { it.id == personId }
+      if (item == null) _effects.launchShowMessage(R.string.error_person_not_found)
+      return item
    }
+
+
+
+   companion object { private const val TAG = "<-PeopleViewModel" }
 }
 
 /*
@@ -177,44 +188,16 @@ class PeopleViewModel(
  * - Einmalige Fehler laufen mit lokalisiertem Text und ursprünglichem Throwable
  *   über EffectDispatcher; am Aufrufer werden sie nicht zusätzlich protokolliert.
  *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
+ * - EffectDispatcher bereitet Meldungen auf; EffectDelegate transportiert die
+ *   unveränderten Feature-Effects. Persistente Ladefehler bleiben im UiState.
+ * - launch-Aufrufe starten Versand aus Intents. showError, showMessage und emit
+ *   bleiben innerhalb laufender Operationen in deren Coroutine und Reihenfolge.
+ * - Fachliche Guards, Bild-Session und Persistenz bleiben im ViewModel bzw.
+ *   Use Case. try/catch/finally, getOrThrow und Result-Callbacks bleiben erhalten.
+ * - Fehler mit Ursache werden im Dispatcher einmal protokolliert; bereits
+ *   protokolliertes technisches Cleanup wird ohne Throwable weitergereicht.
  *
  * Lernziele:
  * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
- *
- * - A5_01_PeopleRoom3 übernimmt den UDF-Ablauf der vorherigen Beispiele
- *   unverändert: Die UI sendet Intents, PeopleViewModel aktualisiert den State
- *   beziehungsweise erzeugt einmalige Effects.
- *
- * - Swipe-to-Delete verwendet weiterhin die einfache Bestätigung aus A4_01.
- *   RequestRemove verändert die Datenbank noch nicht. Das ViewModel erzeugt
- *   zunächst ConfirmRemove mit Meldung, Action-Label und Person-ID.
- *
- * - Erst wenn die Action der Snackbar gewählt wurde, sendet die UI
- *   PeopleIntent.ConfirmRemove. Danach wird PersonUcDelete ausgeführt.
- *   Wird die Snackbar verworfen oder läuft sie ab, bleibt die Person erhalten.
- *
- * - PersonUcDelete entfernt zuerst den Room-Datensatz und anschließend die
- *   zugehörige Bilddatei. Das ViewModel koordiniert diese Datenquellen nicht
- *   mehr selbst.
- *
- * - Neu ist nicht das ViewModel, sondern die Implementierung hinter
- *   IPersonRepository: PersonRepository greift in A5_01 auf das lokale
- *   Room-3-DAO zu. Dadurch bleibt die UI unabhängig von der Persistenztechnik.
- *
- * - A5_01 verwendet bewusst keinen VisualRemovalDelegate und kein Undo. Die
- *   komplexere Undo-Variante bleibt als eigener Lernschritt in A4_02 sichtbar.
- *
- * Lernziele:
- *
- * - Eine bestehende UI gegen eine neue Persistenzimplementierung weiterverwenden.
- * - Repository als Grenze zwischen ViewModel und Room verstehen.
- * - Delete-Bestätigung und persistente Löschung klar voneinander trennen.
- * - UI-Interaktion im ViewModel und Anwendungslogik im Use Case trennen.
+ * - Coroutine-Lebensdauer und sequenziellen Effect-Versand erhalten.
  */

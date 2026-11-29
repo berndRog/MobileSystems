@@ -44,6 +44,11 @@ class PersonRepositoryNetworkContractTest {
       assertSame(failure, repository(failure).findById("p1").exceptionOrNull())
    }
 
+   @Test fun findById_serializationFailure_remainsTheSameInstance() = runTest {
+      val failure = kotlinx.serialization.SerializationException("invalid JSON")
+      assertSame(failure, repository(failure).findById("p1").exceptionOrNull())
+   }
+
    @Test fun findById_cancellation_isThrownInsteadOfReturned() = runTest {
       val failure = CancellationException("cancelled")
       try {
