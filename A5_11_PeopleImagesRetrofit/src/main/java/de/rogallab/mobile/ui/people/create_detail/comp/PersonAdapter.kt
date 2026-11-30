@@ -54,6 +54,10 @@ import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import org.koin.compose.koinInject
 import de.rogallab.mobile.shared.R as SharedR
 
+/**
+ * Connects editor state, feature effects and Activity Result pickers to PersonViewModel.
+ * Host callbacks present messages or navigate; the adapter does not persist data or own files.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PersonAdapter(
@@ -68,14 +72,16 @@ fun PersonAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Observe PersonUiState
+   // Collect rendering state while the lifecycle is active. This collection does not
+   // control every coroutine or operation owned by the ViewModel.
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Person data
+   // The editable form contains raw input, independently of the persisted Person.
    val person = personUiState.form
    val loadFailure = personUiState.loadFailure
 
-   // Handle one-time effects separately from the persistent UI state.
+   // EffectHandler collects through LaunchedEffect while composed, separately from
+   // lifecycle-aware state collection. Host callbacks own navigation and Snackbar display.
    EffectHandler(viewModel.effects) { personEffect ->
       when (personEffect) {
          is PersonEffect.ShowMessage -> onMessage(personEffect.message)
@@ -91,7 +97,8 @@ fun PersonAdapter(
 
    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
 
-   // Keep result handlers composed during loading and saving.
+   // Keep Activity Result handlers composed even when loading, failure or saving
+   // changes the visible content. Pending picker results still reach the ViewModel.
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it)) },
    ) { galleryActions ->
@@ -100,8 +107,10 @@ fun PersonAdapter(
          onPhotoStored = { viewModel.onIntent(PersonIntent.CameraImageTaken(it)) },
          onError = { viewModel.onIntent(PersonIntent.ImageFailed(imageSaveError)) },
       ) { cameraActions ->
+         // Include camera-file preparation as well as delegate work in UI guards.
          val imageBusy = personUiState.isEditingImages || cameraActions.isBusy
-         // Consume Back until the current operation can finish safely.
+         // System Back requests Cancel, unlike the toolbar arrow's Save action.
+         // Consume image-busy Back locally; the ViewModel enforces its other closing guards.
          NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
             isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
@@ -117,6 +126,8 @@ fun PersonAdapter(
                   navigationIcon = {
                      IconButton(
                         enabled = !personUiState.isSaving && !personUiState.isLoading && !imageBusy,
+                        // With a usable form the toolbar arrow requests Save; a load
+                        // failure offers Cancel instead. Neither action pops the stack here.
                         onClick = {
                            viewModel.onIntent(if (loadFailure == null) PersonIntent.Save else PersonIntent.Cancel)
                         }) {
@@ -142,7 +153,8 @@ fun PersonAdapter(
                   CircularProgressIndicator(modifier = Modifier.size(64.dp))
                }
             }
-            // load failure screen
+            // Persistent load failures replace the form: NotFound offers leaving,
+            // while Failed offers Retry for the same id, without another error Snackbar.
             else if (loadFailure != null) {
                Column(
                   modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
@@ -168,7 +180,7 @@ fun PersonAdapter(
                   }
                }
             }
-            // Show person form
+            // Forward current values and translate callbacks into typed intents.
             else {
                Box(
                   modifier = Modifier
@@ -190,15 +202,16 @@ fun PersonAdapter(
                      phone = person.phone,
                      onPhoneChange = { viewModel.onIntent(PersonIntent.PhoneChange(it)) },
 
-                     // current image path is provided to the screen for display.
+                     // Display only the current selection; the session owns its file lifetime.
                      imagePath = person.imagePath,
-                     // Disable image actions while a camera file is being prepared
+                     // UI restrictions complement ViewModel guards rather than replacing them.
                      imageActionsEnabled = !personUiState.isSaving && !imageBusy,
                      // Gallery is delegated to its Activity Result handler.
                      onSelectPhoto = galleryActions.selectFromGallery,
                      // Camera is delegated to its Activity Result handler.
                      onTakePhoto = cameraActions.takePhoto,
-                     // Removing an image: a physical file may be deleted.
+                     // Request removal through ViewModel and delegate. The session may delete
+                     // unused local files now; A5_11's session excludes server URLs from local deletion.
                      onRemovePhoto = { viewModel.onIntent(PersonIntent.RemoveImage(null)) },
 
                      // Save/Cancel actions remain ViewModel intents.
@@ -210,6 +223,8 @@ fun PersonAdapter(
                         .verticalScroll(rememberScrollState()).imePadding()
                   )
 
+                  // Consume form interaction while showing progress; picker handlers
+                  // outside this content branch remain composed.
                   if (personUiState.isSaving) {
                      Box(
                         modifier = Modifier
@@ -233,3 +248,22 @@ fun PersonAdapter(
       }
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * PersonAdapter ist die zustandsbehaftete Verbindung zwischen Editor und Compose.
+ * UiState wird lebenszyklusbezogen beobachtet; Effects werden separat gesammelt
+ * und über Host-Callbacks an Navigation oder Snackbar weitergereicht.
+ *
+ * Loading, NotFound und Failed bestimmen, ob ein Formular verfügbar ist.
+ * Die Picker bleiben auch bei diesen Ersatzdarstellungen komponiert.
+ * Kamera-Busy und ViewModel-Bildarbeit bilden gemeinsam den UI-Sperrzustand.
+ *
+ * Formularaktionen werden zu Intents. System-Back fordert Cancel an; der
+ * Toolbar-Pfeil fordert bei verfügbarem Formular Save an. Erst ein Effect nach
+ * der Verarbeitung löst die Navigation aus.
+ *
+ * Delegate, Bildsession und Use Cases verwalten Dateien und Persistenz.
+ * Der Adapter kennt Bildpfade zur Darstellung, führt aber keine Dateioperationen aus.
+ */

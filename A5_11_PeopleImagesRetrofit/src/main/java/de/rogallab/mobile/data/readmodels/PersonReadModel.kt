@@ -11,7 +11,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
-// Retrofit's in-memory observation state is updated after successful HTTP writes.
+/**
+ * Projects the shared repository snapshot without maintaining a second inventory.
+ * Each collection reaches observeAll(), which refreshes the list once via HTTP.
+ * flowOn applies the injected dispatcher upstream; cancellation propagates.
+ */
 class PersonReadModel(
    private val _repository: PersonRepository,
    private val _dispatcherIo: CoroutineDispatcher,

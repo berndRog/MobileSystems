@@ -36,6 +36,11 @@ import org.koin.compose.koinInject
 
 private const val TAG = "<-AppNavigation"
 
+/**
+ * Owns the saveable back stack and the single Snackbar host above all destinations.
+ * Feature adapters request host actions through callbacks; NavEntry decorators
+ * preserve entry state and supply a separate ViewModelStore for each entry.
+ */
 @Composable
 fun AppNavigation(
    timing: AppTiming = koinInject()
@@ -99,7 +104,8 @@ fun AppNavigation(
             .consumeWindowInsets(innerPadding),
          backStack = backStack,
 
-         // Handles system back navigation as a cancel operation.
+         // Fallback for unhandled Back: remove the top destination with Cancel animation.
+         // The editor's NavigationBackHandler normally routes Back through its Cancel intent.
          onBack = {
             currentPopReason = PopReason.Cancel
             remove(backStack)
@@ -113,7 +119,7 @@ fun AppNavigation(
             rememberViewModelStoreNavEntryDecorator(),
          ),
 
-         // Keeps the visible navigation animations from the previous project.
+         // Direction and the completed Save/Cancel reason select the visual transition.
          transitionSpec = navigationAnimations.enterTransitionSpec,
          popTransitionSpec =
             navigationAnimations.popTransitionSpec(currentPopReason),
@@ -125,6 +131,7 @@ fun AppNavigation(
    }
 }
 
+/** Leave room for either the list FAB or the IME, without counting system insets twice. */
 @Composable
 private fun calculateSnackbarBottomPadding(showListFab: Boolean): Dp {
    val listFabSnackbarClearance = 88.dp // 56 dp FAB + 16 dp edge + 16 dp gap
@@ -145,42 +152,22 @@ private fun calculateSnackbarBottomPadding(showListFab: Boolean): Dp {
 /*
  * Didaktik und Lernziele
  *
- * - Die Navigation ist wie in A3_03 auf drei Dateien verteilt:
- *   AppNavigation hält Backstack und UI-Rahmen, AppNavEntryProvider ordnet
- *   NavKeys den Screens zu, BackStackOperations enthält add/remove und Logging.
- *   Zusätzliche Screen-Aktionen werden als Callback an den Provider übergeben.
+ * AppNavigation hält den Backstack und den einzigen SnackbarHost oberhalb
+ * der Ziele. AppNavEntryProvider verbindet Ziele mit Adaptern;
+ * BackStackOperations verändert die Liste der NavKeys.
  *
- * - A5_10 verwendet dieselbe Navigation wie A5_01 und A5_11. Retrofit persistiert
- *   die Sachdaten; Bilder bleiben lokale App-Dateien ohne Upload-Endpunkte.
+ * Save und Cancel sind fachliche Aktionen des Editors. Erst NavigateBack
+ * führt nach ihrer Verarbeitung zum Pop. Der Back-Fallback von NavDisplay
+ * ist davon zu unterscheiden: Er führt selbst keinen Bild-Discard aus.
  *
- * - Ein navigationweit lebender SnackbarHost mit Abstand zu Tastatur und FAB zeigt Meldungen
- *   auch nach einem Wechsel des Navigation-3-Backstacks weiter an.
- *   Save und Cancel behalten unterschiedliche Pop-Animationen.
+ * Der SnackbarController besitzt einen Scope oberhalb von NavDisplay.
+ * Eine gestartete Meldung kann deshalb nach dem Zielwechsel sichtbar bleiben.
+ * Abstände berücksichtigen Systemleisten, Tastatur und den Listen-FAB.
  *
- * - Navigation und Meldungsausgabe bleiben getrennt:
+ * Beim Löschen fordert das ViewModel eine Action-Snackbar an. Nur die bestätigte
+ * Action sendet ConfirmRemove; Ablauf und Dismiss löschen keinen Datensatz.
+ * Es gibt keinen vorgezogenen Listen-Remove und keinen Undo-Zwischenbestand.
  *
- *      NavigateTo / NavigateBack -> Navigation-3-Back-Stack
- *      ShowMessage / ShowError   -> SnackbarController
- *      ConfirmRemove             -> Action-Snackbar
- *
- * - Swipe-to-Delete verändert die sichtbare Liste nicht vorzeitig. Das ViewModel
- *   erzeugt ConfirmRemove; nur die Action der Snackbar führt anschließend zu
- *   PeopleIntent.ConfirmRemove und damit zur Repository-Operation.
- *
- * - Wird die Snackbar verworfen oder läuft sie ab, bleibt das Repository
- *   unverändert. Deshalb werden weder VisualRemovalDelegate noch pending
- *   Removals oder ein Restore-State benötigt.
- *
- * - PeopleViewModel lebt im PeopleKey-Eintrag. Ein temporärer Undo- oder
- *   Removal-State außerhalb dieses Navigationseintrags ist nicht erforderlich.
- *
- * - Der Person-Screen ergänzt unabhängig davon Gallery/Camera und temporäre
- *   Bilddateien. Save bestätigt die Edit-Session, Cancel und System-Back
- *   verwerfen sie.
- *
- * Lernziele:
- *
- * - ImagePicker und Swipe-to-Delete ohne Undo-Komplexität kombinieren.
- * - Eine destruktive Aktion mit einer Action-Snackbar bestätigen.
- * - Delete-Bestätigung und Undo als unterschiedliche Ausbaustufen verstehen.
+ * Saveable-State- und ViewModelStore-Decorator ordnen Zustand einem NavEntry zu.
+ * Animationsfunktionen beschreiben die Darstellung, nicht die Persistenzoperation.
  */

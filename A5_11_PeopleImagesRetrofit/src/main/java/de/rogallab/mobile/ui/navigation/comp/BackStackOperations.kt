@@ -5,12 +5,12 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 
 private const val TAG = "<-AppNavigation"
 
-// Adds a destination to the standard Navigation 3 back stack.
+// Append a key to make it the current destination; the entry provider creates its UI.
 internal fun add(
    destination: NavKey,
    backStack: MutableList<NavKey>,
 ) {
-   // put at the end of the list, so that it becomes the current destination.
+   // The back stack stores destination keys rather than screens or domain objects.
    backStack.add(destination)
 
    logNavigationOperation("add", destination, backStack)
@@ -21,7 +21,7 @@ internal fun remove(
    backStack: MutableList<NavKey>,
 ) {
    if (backStack.size > 1) {
-      // remove the last destination, so that the previous one becomes the current destination.
+      // Returning to the previous key must never remove the root list destination.
       val removedDestination = backStack.removeLastOrNull()
       logNavigationOperation("pop", removedDestination, backStack)
    } else {
@@ -48,3 +48,12 @@ internal fun logNavigationOperation(
       "$operation: $destinationText | stack(${backStack.size}) = $stackText",
    )
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Navigation 3 verwendet eine veränderbare Liste von NavKeys als Backstack.
+ * Diese Funktionen kapseln Hinzufügen, Entfernen und Protokollieren.
+ * Fachliches Save oder Cancel muss vor dem angeforderten Pop verarbeitet sein;
+ * die Backstack-Funktionen führen keine Persistenz oder Bildbereinigung aus.
+ */

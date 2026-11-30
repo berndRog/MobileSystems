@@ -8,6 +8,10 @@ import de.rogallab.mobile.shared.domain.images.IImageEdit
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
+/**
+ * Awaits person creation and any upload before cleaning up the local transport file.
+ * Ordinary cleanup errors are logged; cancellation propagates. Commit closes the session.
+ */
 class PersonUcCreate(
    private val _repository: IPersonRepository,
    private val _imageEdit: IImageEdit,

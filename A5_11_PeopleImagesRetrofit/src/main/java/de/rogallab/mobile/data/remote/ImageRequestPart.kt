@@ -5,6 +5,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 
+// Classifies a reference by HTTP(S) prefix; it does not validate reachability.
 internal fun String.isRemoteImageUrl(): Boolean =
    startsWith("http://", ignoreCase = true) ||
       startsWith("https://", ignoreCase = true)

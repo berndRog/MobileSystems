@@ -26,6 +26,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
+/**
+ * Observes list projections and coordinates Retry and confirmed deletion.
+ * Retry joins the old collector before a new subscription triggers a fresh list GET.
+ * Persistent load errors stay in UiState and are logged here; transient failures
+ * use EffectDispatcher. Only confirmation starts deletion through the use case.
+ */
 class PeopleViewModel(
    private val _readModel: IPersonReadModel,
    private val _personUcDelete: PersonUcDelete,

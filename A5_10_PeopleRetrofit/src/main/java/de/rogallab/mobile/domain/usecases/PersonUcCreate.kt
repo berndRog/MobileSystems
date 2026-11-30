@@ -5,6 +5,10 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 import de.rogallab.mobile.shared.domain.images.IImageEdit
 
+/**
+ * Persists the new person before committing the editor's local image session.
+ * Failed persistence leaves the selection available for Retry or Cancel.
+ */
 class PersonUcCreate(
    private val _repository: IPersonRepository,
    private val _imageEdit: IImageEdit,

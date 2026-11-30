@@ -21,7 +21,8 @@ class PersonUcDelete(
 
             _repository.remove(person).getOrThrow()
 
-            // Cleanup must not turn a successful repository deletion into a failure.
+            // Ordinary cleanup failures are logged after successful server deletion.
+            // Coroutine cancellation still propagates, including during cleanup.
             try {
                _imageFileStorage.deleteImageFromAppStorage(person.imagePath)
                   .onFailure { throwable ->

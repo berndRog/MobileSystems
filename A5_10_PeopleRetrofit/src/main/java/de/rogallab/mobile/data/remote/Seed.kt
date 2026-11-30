@@ -12,6 +12,12 @@ import org.koin.core.component.KoinComponent
 import java.util.Locale
 import kotlin.random.Random
 
+/**
+ * Builds deterministic sample people and local image files for client-side seeding.
+ * createPeopleList is blocking because it bridges image creation with runBlocking;
+ * MainApplication calls it through SeedApi from its application IO coroutine.
+ * This implementation appends to people and creates images unconditionally.
+ */
 class Seed(
    private val _imageFileStorage: IImageFileStorage,
    private val _withImages: Boolean = true

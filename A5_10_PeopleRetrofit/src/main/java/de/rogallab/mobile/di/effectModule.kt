@@ -11,6 +11,7 @@ val peopleEffectQualifier = named("peopleEffect")
 
 /**
  * Provides a separate EffectDelegate for every feature ViewModel instance.
+ * Qualifiers distinguish feature bindings whose generic types are erased on the JVM.
  */
 fun effectModule() = module {
 

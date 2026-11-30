@@ -15,6 +15,11 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import retrofit2.HttpException
 
+/**
+ * Implements person requests and shares their latest known results with list observers.
+ * A new collection performs one initial list GET; successful writes update the snapshot.
+ * This in-memory state has no polling, server push or offline persistence.
+ */
 class PersonRepository(
    private val _webservice: IPersonWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
@@ -26,7 +31,7 @@ class PersonRepository(
       MutableStateFlow(Result.success(emptyList()))
 
    fun observeAll(): Flow<Result<List<Person>>> = flow {
-      // Load a fresh server snapshot before forwarding subsequent state changes.
+      // Each new collection performs a fresh GET before observing snapshot changes.
       refresh()
       Alog.d(TAG, "observeAll: emit observation state")
       emitAll(_peopleStateFlow)
@@ -135,7 +140,7 @@ class PersonRepository(
       )
    }
 
-   // Keep the same visible order as the server and the Room example.
+   // Sort the local snapshot by lowercase last name, then first name.
    private fun sorted(people: List<Person>): List<Person> =
       people.sortedWith(
          compareBy<Person> { person -> person.lastName.lowercase() }
@@ -179,7 +184,8 @@ class PersonRepository(
  * Person mit upsertPerson() in den Zustand übernommen. DELETE liefert keinen
  * Person-Body; deshalb entfernt removePersonFromState() die gelöschte Person nach
  * erfolgreicher Serverantwort. Laufende Collector von observeAll() erhalten so
- * unmittelbar den neuen Zustand.
+ * den neuen Zustand. Neue Collections führen erneut den initialen GET aus;
+ * Änderungen anderer Clients werden ohne erneutes Laden nicht automatisch erkannt.
  *
  * Create und Update bilden die Domain-Entität zunächst mit toPersonDto() auf den
  * JSON-Vertrag ab. imagePath wird als imageUrl und nullable String gesendet.

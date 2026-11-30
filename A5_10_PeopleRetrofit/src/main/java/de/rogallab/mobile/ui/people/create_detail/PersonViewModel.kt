@@ -29,6 +29,12 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.R as SharedR
 
+/**
+ * Owns raw form input, persistent load outcomes and coordinated Save/Cancel actions.
+ * Save normalizes and validates one snapshot before invoking a use case.
+ * Busy and closing guards serialize editor actions; late camera files are rejected.
+ * Network errors are localized with userMessageOr; cancellation propagates.
+ */
 class PersonViewModel(
    val personId: String?,
    private val _repository: IPersonRepository,

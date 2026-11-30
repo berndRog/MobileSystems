@@ -1,6 +1,7 @@
 package de.rogallab.mobile.domain.usecases
 
-// Returns true only for a file path owned by the Android app.
+// Treat every nonblank, non-HTTP(S) value as local in this example.
+// This classification does not verify that a file exists or belongs to the app.
 internal fun String?.isLocalImagePath(): Boolean =
    !isNullOrBlank() &&
       !startsWith("http://", ignoreCase = true) &&

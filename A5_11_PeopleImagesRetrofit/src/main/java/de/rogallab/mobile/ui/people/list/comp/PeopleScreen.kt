@@ -15,6 +15,10 @@ import de.rogallab.mobile.domain.readmodels.PersonListItem
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.SwipeCard
 
+/**
+ * Displays PersonListItem projections and returns row ids through callbacks.
+ * Loading and failure branches belong to the adapter; this screen owns no observation job.
+ */
 @Composable
 fun PeopleScreen(
    people: List<PersonListItem>,
@@ -35,6 +39,7 @@ fun PeopleScreen(
    ) {
       items(
          items = people,
+         // Preserve item identity when a name edit changes the list sort order.
          key = { person: PersonListItem -> person.id },
       ) { person ->
 
@@ -58,7 +63,12 @@ fun PeopleScreen(
 }
 
 /*
- * The stateless list displays PersonListItem projections.
- * Stable IDs preserve item identity when the read model emits a changed list.
- * SwipeCard requests details or deletion; confirmation belongs to the adapter.
+ * Didaktik und Lernziele
+ *
+ * - LazyColumn zeigt PersonListItem-Projektionen; stabile IDs erhalten die
+ *   Identität der Zeilen bei Änderungen und neuer Sortierung.
+ * - SwipeCard meldet Aktionen, entfernt aber keinen Datensatz.
+ * - Der Adapter erzeugt daraus Intents. Das ViewModel fordert eine Bestätigung
+ *   an, die der Host als Action-Snackbar darstellt.
+ * - Nur deren Action sendet ConfirmRemove; ohne Bestätigung bleibt die Liste bestehen.
  */

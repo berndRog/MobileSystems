@@ -56,7 +56,7 @@ class PersonValidator(
       _context.getString(R.string.error_phone)
    }
 
-   // Validates the complete person in the same order used by the save action.
+   // Validate the normalized form in field order; the first error stops Save.
    // The first validation error is returned; null means that all fields are valid.
    fun validatePerson(
       form: PersonForm,
@@ -97,7 +97,7 @@ class PersonValidator(
    }
 
    // Empty email addresses are allowed because the domain property is nullable.
-   // Validation is intentionally independent of the input filter used by the UI.
+   // Validation does not rely on an earlier UI input filter.
    fun validateEmail(
       email: String,
    ): String? {
@@ -109,7 +109,7 @@ class PersonValidator(
       if (value.isBlank())
          return null
 
-      // validate the sanitized email address ä,ö,ü-> ae,oe,ue etc.
+      // Validate a sanitized local copy; the caller owns changes to the form.
       val sanitizedEmail = sanitizeEmailInput(email)
 
       // Use Android's predefined email pattern to validate the complete address.
@@ -120,7 +120,7 @@ class PersonValidator(
    }
 
    // Empty phone numbers are allowed because the domain property is nullable.
-   // Validation is intentionally independent of the input filter used by the UI.
+   // Validation checks a local value without rewriting the text field.
    fun validatePhone(
       phone: String,
    ): String? {
@@ -177,43 +177,20 @@ class PersonValidator(
 }
 
 /*
- * Didaktik / Lernziele:
+ * Didaktik und Lernziele
  *
- * - PersonValidator bündelt alle Validierungsregeln für eine Person an einer
- *   zentralen Stelle. Dadurch können dieselben Regeln sowohl in der UI als
- *   auch im ViewModel vor dem Speichern verwendet werden.
+ * PersonValidator bündelt Feldregeln und lokalisierte Fehlermeldungen.
+ * Die UI nutzt dieselben Regeln für Feldhinweise; Save prüft die gesamte
+ * normalisierte Form und verwendet den ersten Fehler als Abbruchgrund.
  *
- * - Der Validator erhält einen Context nur zum Zugriff auf Android-Ressourcen.
- *   Intern wird der applicationContext gespeichert, damit keine Activity oder
- *   andere kurzlebige UI-Komponente festgehalten wird.
+ * null bedeutet gültig, ein String enthält den Fehlertext. Der Elvis-Operator
+ * verknüpft die Prüfungen in einer nachvollziehbaren Reihenfolge.
  *
- * - Grenzwerte und Fehlermeldungen werden aus Ressourcen gelesen. Dadurch
- *   bleiben konfigurierbare Werte und lokalisierte Texte außerhalb des Codes.
+ * Eingabe-Handler übernehmen Rohwerte. normalized() bereitet die Form erst beim
+ * Speichern auf; interne Prüfwerte des Validators verändern den UiState nicht.
+ * Optionale Kontaktfelder dürfen leer sein. Bei Telefonnummern zählen für die
+ * Längenprüfung nur Ziffern, während erlaubte Formatierungszeichen sichtbar bleiben.
  *
- * - Die Validatoren verwenden ein einheitliches Rückgabekonzept:
- *   null   -> Eingabe ist gültig
- *   String -> Eingabe ist ungültig; der String enthält die Fehlermeldung.
- *
- * - validatePerson() kombiniert die einzelnen Prüfungen mit dem Elvis-Operator
- *   ?: und liefert die erste gefundene Fehlermeldung zurück.
- *
- * - Sanitizing und Validierung bleiben bewusst getrennte Aufgaben.
- *   sanitizeEmailInput() und sanitizePhoneInput() verändern bzw. filtern
- *   Benutzereingaben bereits in der UI.
- *
- * - validateEmail() und validatePhone() prüfen dagegen den tatsächlich
- *   vorhandenen Wert erneut und verlassen sich nicht darauf, dass zuvor
- *   ein Sanitizer verwendet wurde. Dadurch bleiben die Validatoren auch für
- *   Werte aus Datenbanken, Tests, Importen oder anderen Eingabequellen nutzbar.
- *
- * - Optionale Werte wie E-Mail-Adresse und Telefonnummer dürfen leer sein.
- *   Ein leerer String wird deshalb als gültig behandelt.
- *
- * - Bei Telefonnummern werden Formatierungszeichen zugelassen, für die
- *   Längenprüfung zählen jedoch ausschließlich die enthaltenen Ziffern.
- *
- * - Die Klasse zeigt außerdem, wann eine eigene Validator-Komponente sinnvoll
- *   ist: wenn dieselbe Validierungslogik einschließlich lokalisierter
- *   Fehlermeldungen von mehreren Schichten wiederverwendet werden soll.
+ * Der Application-Context liefert Ressourcen, ohne eine Activity festzuhalten.
+ * Grenzwerte und Meldungen werden hier bei der ersten Verwendung lazy gelesen.
  */
-

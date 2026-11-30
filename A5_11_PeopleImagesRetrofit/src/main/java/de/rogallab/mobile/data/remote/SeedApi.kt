@@ -80,7 +80,11 @@ class SeedApi(
  * - Erst wenn alle Personen und Bilder erfolgreich gespeichert sind, werden die
  *   temporären Seed-Dateien auf Android gelöscht.
  * - Schlägt ein Request fehl, entfernt rollback() die in diesem Lauf bereits
- *   angelegten Personen. Der komplette Seed-Vorgang bleibt dadurch wiederholbar.
+ *   angelegten Personen bestmöglich. Ein fehlgeschlagener Rollback kann Restdaten
+ *   hinterlassen; countAll ist keine atomare Sperre gegen paralleles Seeding.
+ * - Rollback läuft im aktuellen Coroutine-Kontext; bei Cancellation ist sein
+ *   Abschluss nicht garantiert. Nicht erfolgreiche DELETE-Statuscodes werden
+ *   hier nicht gesondert geprüft.
  * - CancellationException wird nicht verschluckt, damit Coroutine-Cancellation
  *   weiterhin korrekt funktioniert.
  */

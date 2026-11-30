@@ -11,7 +11,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
-// Project the repository's single snapshot; do not issue additional HTTP requests.
+/**
+ * Projects the repository's shared snapshot without a second stored inventory.
+ * Each collection subscribes to observeAll(), whose initial refresh performs a GET.
+ * Mapping adds no HTTP requests; successful writes update the repository snapshot.
+ */
 class PersonReadModel(
    private val _repository: PersonRepository,
    private val _dispatcherIo: CoroutineDispatcher,

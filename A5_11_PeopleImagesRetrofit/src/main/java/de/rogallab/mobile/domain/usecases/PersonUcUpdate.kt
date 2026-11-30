@@ -8,6 +8,11 @@ import de.rogallab.mobile.shared.domain.images.IImageEdit
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
+/**
+ * Awaits JSON and image requests before attempting local transport-file cleanup.
+ * The repository owns server resources; the session's storage wrapper ignores remote URLs.
+ * Failed server operations leave the selected local file available for Retry or Cancel.
+ */
 class PersonUcUpdate(
    private val _repository: IPersonRepository,
    private val _imageEdit: IImageEdit,

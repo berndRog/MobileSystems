@@ -39,6 +39,10 @@ import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
+/**
+ * Connects list rendering state and typed effects to the screen and host callbacks.
+ * The host owns navigation and the shared Snackbar; persistence stays in the ViewModel/use case.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleAdapter(
@@ -53,14 +57,19 @@ fun PeopleAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
+   // Pause this state collection with the lifecycle; the ViewModel retains its
+   // state and independently owns the list observation job.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
+   // Collect transient effects through LaunchedEffect while composed. Forward them
+   // to the host instead of storing navigation or Snackbar requests in UiState.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
          is PeopleEffect.ShowError -> onError(peopleEffect.message)
+         // The host shows the action Snackbar; only its action sends ConfirmRemove back.
          is PeopleEffect.ConfirmRemove -> onConfirmRemove(
             peopleEffect.message,
             peopleEffect.actionLabel,
@@ -101,6 +110,8 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
+      // Render one durable state branch. Load errors offer Retry rather than
+      // generating an additional one-time error Snackbar.
       if (peopleUiState.isLoading) {
          Box(
             modifier = Modifier
@@ -124,6 +135,7 @@ fun PeopleAdapter(
          }
       }
       else {
+         // The stateless list emits ids; translate them to intents, not database calls.
          PeopleScreen(
             people = peopleUiState.listItems,
             onDetail = { personId ->
@@ -145,9 +157,14 @@ fun PeopleAdapter(
  * Didaktik und Lernziele
  *
  * - Der PeopleAdapter verbindet PeopleViewModel und PeopleScreen und enthält
- *   wie in A5_01 den Scaffold für diesen Bildschirm.
+ *   den Scaffold für diesen Bildschirm.
  * - TopAppBar und FAB gehören zum stateful Adapter; der PeopleScreen
  *   bleibt zustandslos und enthält nur die eigentliche Liste.
  * - AppNavigation besitzt den einzigen SnackbarHost für alle Ziele.
  * - Ladefehler bleiben im State sichtbar und bieten RetryLoad an.
+ * - Lifecycle-bezogene State-Collection und komponierter EffectHandler haben
+ *   unterschiedliche Aufgaben und steuern nicht pauschal alle ViewModel-Jobs.
+ * - Intents transportieren Benutzeraktionen zurück zum ViewModel. Eine
+ *   Löschbestätigung durchläuft ViewModel, Adapter, Host-Snackbar und deren
+ *   Action-Callback, bevor ConfirmRemove die eigentliche Löschung startet.
  */

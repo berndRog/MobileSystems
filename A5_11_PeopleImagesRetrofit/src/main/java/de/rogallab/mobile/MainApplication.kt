@@ -18,6 +18,11 @@ import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
+/**
+ * Application composition root: registers shared infrastructure and feature services.
+ * API seeding runs in an application IO scope, independently of screen ViewModels.
+ * SupervisorJob isolates sibling jobs; SeedApi handles seeding failures.
+ */
 class MainApplication : Application() {
 
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

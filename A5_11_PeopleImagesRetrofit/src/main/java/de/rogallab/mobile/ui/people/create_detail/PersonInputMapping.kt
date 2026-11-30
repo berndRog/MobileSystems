@@ -4,16 +4,13 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 import de.rogallab.mobile.shared.domain.utilities.sanitizePhoneInput
 
-// Maps an empty text-field value to the nullable domain representation.
-// fun String.toNullableInput(): String? {
-//    val value = trim()
-//    return if (value.isEmpty()) null else value
-// }
-// Kotlin idiomatic
+// Trim optional text and return null when takeUnless receives a true predicate.
+// String::isEmpty tests the value; takeUnless performs the nullable conversion.
 fun String.toNullableInput(): String? =
-   trim().takeUnless(String::isEmpty) // String::isEmpty gives null
+   trim().takeUnless(String::isEmpty) // Blank optional input has no domain value.
 
-// Normalizes all user-editable values before the final save validation.
+// Produce a new form for Save validation; input handlers do not call this function.
+// Name trimming preserves inner spaces, including double names.
 fun PersonForm.normalized(): PersonForm = copy(
       firstName = firstName.trim(),
       lastName = lastName.trim(),
@@ -21,7 +18,7 @@ fun PersonForm.normalized(): PersonForm = copy(
       phone = sanitizePhoneInput(phone.trim()),
    )
 
-// Domain → Formular: null wird zu "", damit TextFields einen String haben.
+// Domain to form: represent absent optional values as empty TextField strings.
 fun Person.toPersonForm(): PersonForm = PersonForm(
    id = id,
    firstName = firstName,
@@ -31,8 +28,8 @@ fun Person.toPersonForm(): PersonForm = PersonForm(
    imagePath = imagePath,
 )
 
-// Formular → Domain: erst nach erfolgreicher Validierung aufrufen.
-// "" wird zu null, die Person ist danach gültig.
+// Form to domain: the caller must normalize and validate before invoking this mapper.
+// Optional contact values become null; mapping itself does not establish validity.
 fun PersonForm.toPerson(): Person = Person(
    id = id,
    firstName = firstName,
@@ -41,3 +38,13 @@ fun PersonForm.toPerson(): Person = Person(
    phone = phone.toNullableInput(),
    imagePath = imagePath,
 )
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Die Mapper verbinden Formular und Domain, ohne Persistenz auszuführen.
+ * normalized() erzeugt den normalisierten Wert für den UiState und die Prüfung.
+ * Erst nach erfolgreicher Validierung entsteht der Domain-Snapshot für Save.
+ * takeUnless zeigt die Trennung zwischen einem Boolean-Prädikat und dem
+ * nullable Ergebnis einer Kotlin-Standardfunktion.
+ */

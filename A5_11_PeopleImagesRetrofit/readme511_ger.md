@@ -59,6 +59,18 @@ Der Bild-Download-Endpunkt steht nicht in `IPersonWebservice`: Die App zeigt die
 
 `SeedApi` prüft zuerst `countAll()`. Bei leerer API legt es Beispielpersonen per JSON an und lädt ihre erzeugten Bilder getrennt hoch. Nach Erfolg aller Anfragen löscht es die lokalen Seed-Dateien. Bei einem Fehler versucht es, die in diesem Seed-Lauf angelegten Personen wieder zu entfernen.
 
+## Collections, Sessions und Teilfehler
+
+Jede neue Collection von `observeAll()` führt einen initialen Listen-GET aus. `PersonReadModel` projiziert den Repository-Snapshot auf seinem injizierten Dispatcher in `PersonListItem`-Werte, ohne eigene Requests oder zweiten Bestand. Erfolgreiche Operationen veröffentlichen das vollständige Serverergebnis ohne weiteren Listen-GET. Polling und Server-Push gibt es nicht. Retry wartet auf den bisherigen Collector und startet eine neue Collection.
+
+Koin teilt eine Repository-Instanz zwischen konkreter Bindung, Domain-Port und ReadModel. Pro Editor erhalten Delegate und beide Save-Use-Cases dieselbe Bildsession. A5_11 umhüllt deren Dateispeicher, damit HTTP(S)-URLs niemals lokal gelöscht werden. Importierte Dateien sind lokaler Transportzustand. Nach erfolgreichen Serveroperationen versucht der Use Case die Bereinigung und committet die Session. Gewöhnliche Cleanup-Fehler werden protokolliert; Cancellation wird weitergegeben.
+
+Create-Rollback ist bestmöglich: Er nutzt den aktuellen Coroutine-Kontext. Cancellation oder ein fehlgeschlagenes DELETE können die neue Person auf dem Server zurücklassen. Seed-Rollback hat dieselbe Abbruchgrenze und prüft nicht erfolgreiche DELETE-Statuscodes nicht gesondert. Ein positiver Count verhindert dann erneutes automatisches Seeding. Update besitzt keinen kompensierenden Rollback: JSON-Felder können bereits gespeichert sein, wenn Upload oder Bildlöschung scheitern. Der Snapshot ändert sich erst nach vollständigem Erfolg und kann deshalb vom teilweise geänderten Serverbestand abweichen. Diese Requests bilden keine atomare Transaktion.
+
+`findById()` behandelt HTTP 404 als erfolgreiches Fehlen. Andere Netzwerkfehler behalten über `NetworkExceptionMapper` Ursache und HTTP-Status. `userMessageOr` löst Benutzertexte aus Shared-Ressourcen auf. Persistente Ladefehler bleiben im UiState und werden dort protokolliert; einmalige Fehler laufen über EffectDispatcher. Cancellation wird weitergegeben statt angezeigt.
+
+System-Back fordert Cancel an; der Toolbar-Pfeil fordert bei verfügbarem Formular Save an. Erst der Closing-Effect nach der Verarbeitung löst Navigation aus. Der gemeinsame SnackbarHost liegt oberhalb der Ziele. Nur die Action der Löschbestätigung sendet ConfirmRemove; Verwerfen löscht keine Person. State-Collection und Effect-Verarbeitung besitzen getrennte Lebenszyklen.
+
 ## Ausführen und prüfen
 
 Starte das separate C#-Projekt `PeopleImages` auf dem Rechner mit der Bind-Adresse **`0.0.0.0:5081`**. `0.0.0.0` beschreibt, worauf der Server lauscht; diese Adresse gehört nicht in den Android-Client. Prüfe die API am Rechner mit `curl http://127.0.0.1:5081/peopleapi/v1/people/count`.

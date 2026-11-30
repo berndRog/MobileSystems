@@ -36,6 +36,11 @@ import org.koin.dsl.module
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 
+/**
+ * Wires the feature webservice to Shared's Retrofit and network error mapper.
+ * Repository and read model share one in-memory snapshot through the same singleton.
+ * Each editor passes one image session to its delegate and both save use cases.
+ */
 fun appModule(
    dispatcherIo: CoroutineContext = Dispatchers.IO
 ): Module = module {

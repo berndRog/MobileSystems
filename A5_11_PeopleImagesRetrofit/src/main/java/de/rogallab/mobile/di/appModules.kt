@@ -37,6 +37,11 @@ import org.koin.dsl.module
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 
+/**
+ * Wires the feature webservice to Shared's Retrofit and network error mapper.
+ * Repository and read model share one in-memory snapshot through the same singleton.
+ * Each editor passes one image session to its delegate and both save use cases.
+ */
 fun appModule(
    dispatcherIo: CoroutineContext = Dispatchers.IO
 ): Module = module {
@@ -92,7 +97,9 @@ fun appModule(
       )
    }
 
-   // Server URLs are owned by the REST API, never by local file storage.
+   // This feature factory overrides the image-session factory registered by Shared.
+   // Its storage wrapper ignores remote URLs during replace, commit and discard.
+   // Each editor still receives its own session; server deletion stays in the repository.
    factory<IImageEdit> {
       val storage = get<IImageFileStorage>()
       de.rogallab.mobile.shared.ui.images.ImageEdit(

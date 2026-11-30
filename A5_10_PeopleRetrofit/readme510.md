@@ -50,6 +50,14 @@ Images selected from the gallery or camera, and images created for seed data, re
 
 The create/update use cases commit the local image edit only after the person request succeeds. On delete, the server record is removed first; local file cleanup follows as a best-effort operation. `SeedApi` calls `countAll()` and creates example people only when the API is empty. Their locally generated image paths are sent through the same JSON person endpoint.
 
+## Request and resource boundaries
+
+Each new collection of `observeAll()` performs an initial list GET before observing the shared repository snapshot. The read model only projects that stream. Successful writes update the snapshot without another list GET. There is no polling or server push; another client's changes require a fresh collection, such as Retry. Retry joins the previous collector before subscribing again.
+
+The adapters separate lifecycle-aware state collection from effect handling. System Back requests Cancel, while the toolbar arrow requests Save when the form is available. Navigation follows the ViewModel's closing effect. The navigation host owns the shared Snackbar; only the action of the delete-confirmation Snackbar sends ConfirmRemove. Dismissal leaves the person intact.
+
+HTTP persistence and local image commit are separate steps. Save preserves the selected local file; obsolete originals can be cleaned up during commit. Ordinary file-cleanup failures are logged, and cancellation propagates. The server stores a path string and cannot provide that private file to other devices. Seeding and list loading run independently; the initial list GET is not guaranteed to wait for seeding.
+
 ## Run and inspect
 
 Start the separate C# `PeopleApi` on the computer, listening on **`0.0.0.0:5080`**. `0.0.0.0` is the server's bind address, not an address to enter in the Android client. On the computer, check the API with `curl http://127.0.0.1:5080/peopleapi/v1/people/count`.

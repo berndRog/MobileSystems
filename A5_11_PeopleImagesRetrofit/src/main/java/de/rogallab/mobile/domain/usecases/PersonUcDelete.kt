@@ -7,6 +7,11 @@ import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
+/**
+ * Reloads the current entity by id, then deletes it through the repository.
+ * Only a remaining local path is cleaned up here; server images belong to the API.
+ * Ordinary cleanup errors are logged after deletion; cancellation still propagates.
+ */
 class PersonUcDelete(
    private val _repository: IPersonRepository,
    private val _imageFileStorage: IImageFileStorage,
@@ -22,7 +27,7 @@ class PersonUcDelete(
 
             // Remote URLs belong to the server; only clean up local files.
             if (person.imagePath.isLocalImagePath()) {
-               // Cleanup must not turn a successful repository deletion into a failure.
+               // Ordinary cleanup failures are logged; cancellation still propagates.
                try {
                   _imageFileStorage.deleteImageFromAppStorage(person.imagePath)
                      .onFailure { throwable ->

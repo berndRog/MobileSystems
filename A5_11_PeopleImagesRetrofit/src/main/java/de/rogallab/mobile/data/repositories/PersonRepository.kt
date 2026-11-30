@@ -17,6 +17,11 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import retrofit2.HttpException
 
+/**
+ * Coordinates JSON and image requests and publishes the completed server result.
+ * The shared in-memory snapshot is refreshed once per new collection, without polling.
+ * Person and image requests are separate operations, so partial server changes can occur.
+ */
 class PersonRepository(
    private val _webservice: IPersonWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
@@ -129,7 +134,9 @@ class PersonRepository(
       }
 
    // POST Person and POST Image are two independent HTTP operations. If the
-   // second request fails, remove the newly created Person so Save can be retried.
+   // second request fails, attempt to remove the newly created Person before Retry.
+   // This best-effort compensation runs in the current coroutine, including on cancellation;
+   // cancellation or a failing DELETE can leave the server resource in place.
    private suspend fun rollbackCreate(id: String) {
       try {
          val response = _webservice.delete(id)
@@ -191,7 +198,7 @@ class PersonRepository(
       )
    }
 
-   // Keep the same visible order as the server and the Room example.
+   // Sort the local snapshot by lowercase last name, then first name.
    private fun sorted(people: List<Person>): List<Person> =
       people.sortedWith(
          compareBy<Person> { person -> person.lastName.lowercase() }
@@ -202,3 +209,22 @@ class PersonRepository(
       private const val TAG = "<-PersonRepository"
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Personendaten werden als JSON übertragen, lokale Bilder als separater Multipart-Part.
+ * Die Antwort des letzten erfolgreichen Schritts liefert die maßgebliche Server-URL.
+ * Update unterscheidet fehlendes Bild, vorhandene HTTP(S)-URL und lokale Ersatzdatei.
+ * Erst das vollständige Ergebnis aktualisiert den gemeinsamen Listen-Snapshot.
+ *
+ * HTTP-Schritte bilden keine gemeinsame Transaktion. Ein gescheiterter Bildrequest
+ * kann bereits gespeicherte Personendaten zurücklassen. Create versucht dann einen
+ * kompensierenden DELETE; Update besitzt keinen Rollback. Auch Kompensation kann scheitern.
+ * Ein Fehler verändert den Snapshot nicht zwingend entsprechend den Server-Teilschritten.
+ *
+ * Jede neue Collection startet mit einem GET. Danach liefert StateFlow lokale
+ * Snapshot-Änderungen, aber keine automatischen Änderungen anderer Clients.
+ * NetworkExceptionMapper erhält technische Ursachen; Benutzertexte entstehen erst
+ * über userMessageOr in Shared/UI. Coroutine-Cancellation bleibt Kontrollfluss.
+ */

@@ -59,6 +59,18 @@ The image download route is not declared in `IPersonWebservice`: the app display
 
 `SeedApi` first checks `countAll()`. If the API is empty, it creates example people as JSON and uploads their generated images separately. After all requests succeed, it removes the local seed files. On failure, it tries to remove people created during that seed run.
 
+## Collections, sessions and partial failures
+
+Each new collection of `observeAll()` performs one initial list GET. `PersonReadModel` maps the repository snapshot into `PersonListItem` values on its injected dispatcher; it makes no additional requests and stores no second inventory. Successful operations publish the completed server response without another list GET. There is no polling or server push. Retry waits for the old collector before subscribing again.
+
+Koin shares one repository instance between its concrete binding, domain port and read model. Each editor receives one image session shared with its delegate and both save use cases. A5_11 wraps session storage so HTTP(S) URLs are never deleted as local files. Imported files are local transport state; after successful server operations the use case attempts cleanup and commits the session. Ordinary cleanup failures are logged; cancellation propagates.
+
+Create compensation is best effort: rollback uses the current coroutine, so cancellation or a failing DELETE can leave the newly created person on the server. Seed rollback has the same cancellation limit and does not explicitly inspect unsuccessful DELETE statuses. A nonempty count then prevents another automatic seed. Update has no compensating rollback: JSON fields may already be saved when upload or image deletion fails. The in-memory snapshot changes only after the full operation succeeds; it may therefore differ from partially changed server state. These requests do not form an atomic transaction.
+
+`findById()` translates HTTP 404 into successful absence. Other network failures retain their technical cause and HTTP status through `NetworkExceptionMapper`; `userMessageOr` resolves user text through Shared resources. Persistent load errors stay in UiState and are logged there. Transient errors use EffectDispatcher. Cancellation is propagated instead of displayed.
+
+System Back requests Cancel; the toolbar arrow requests Save when the form is available. Navigation follows the closing effect after processing. The shared Snackbar host lives above destinations. Only its delete-confirmation action sends ConfirmRemove; dismissal does not delete a person. State collection and effect handling have separate lifecycles.
+
 ## Run and inspect
 
 Start the separate C# project `PeopleImages` on the computer, listening on **`0.0.0.0:5081`**. `0.0.0.0` is the server's bind address, not an Android client URL. On the computer, check the API with `curl http://127.0.0.1:5081/peopleapi/v1/people/count`.

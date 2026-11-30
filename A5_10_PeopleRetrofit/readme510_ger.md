@@ -50,6 +50,14 @@ Bilder aus Galerie oder Kamera und für Seed-Daten erzeugte Bilder bleiben Datei
 
 Die Create-/Update-Use-Cases übernehmen die lokale Bildbearbeitung erst nach erfolgreicher Personenanfrage. Beim Löschen wird zuerst der Serverdatensatz entfernt; die lokale Datei wird danach bestmöglich aufgeräumt. `SeedApi` fragt `countAll()` ab und legt Beispieldaten nur bei leerer API an. Die lokal erzeugten Bildpfade werden über denselben JSON-Personenendpunkt gesendet.
 
+## Request- und Ressourcengrenzen
+
+Jede neue Collection von `observeAll()` führt zunächst einen Listen-GET aus und beobachtet danach den gemeinsamen Repository-Snapshot. Das ReadModel projiziert nur diesen Strom. Erfolgreiche Schreiboperationen aktualisieren den Snapshot ohne zusätzlichen Listen-GET. Polling und Server-Push gibt es nicht; Änderungen anderer Clients benötigen erneutes Laden, etwa durch Retry. Retry wartet auf das Ende des bisherigen Collectors.
+
+Die Adapter trennen lebenszyklusbezogene State-Collection und Effect-Verarbeitung. System-Back fordert Cancel an; der Toolbar-Pfeil fordert bei verfügbarem Formular Save an. Erst der Closing-Effect löst die Navigation aus. Der Navigation-Host hält die gemeinsame Snackbar. Nur die Action der Löschbestätigung sendet ConfirmRemove; Verwerfen erhält die Person.
+
+HTTP-Persistierung und lokaler Bild-Commit sind getrennte Schritte. Save erhält die ausgewählte lokale Datei; beim Commit können überholte Originale aufgeräumt werden. Gewöhnliche Cleanup-Fehler werden protokolliert, Cancellation wird weitergegeben. Der Server speichert einen Pfad-String und kann die private Datei anderen Geräten nicht bereitstellen. Seeding und Listenladen laufen unabhängig; der initiale Listen-GET wartet nicht garantiert auf das Seeding.
+
 ## Ausführen und prüfen
 
 Starte das separate C#-Projekt `PeopleApi` auf dem Rechner mit der Bind-Adresse **`0.0.0.0:5080`**. `0.0.0.0` bezeichnet, worauf der Server lauscht; diese Adresse gehört nicht in den Android-Client. Prüfe die API am Rechner mit `curl http://127.0.0.1:5080/peopleapi/v1/people/count`.
