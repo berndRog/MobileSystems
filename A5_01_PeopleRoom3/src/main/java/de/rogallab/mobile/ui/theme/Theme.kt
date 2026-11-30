@@ -14,6 +14,11 @@ import androidx.compose.ui.platform.LocalContext
 private val LightColorScheme: ColorScheme = lightColorScheme()
 private val DarkColorScheme: ColorScheme = darkColorScheme()
 
+/**
+ * Selects system light/dark appearance and optional Android 12+ dynamic colors.
+ * The active MaterialTheme uses default typography; the alternatives in Type.kt
+ * are not connected to this theme.
+ */
 @Composable
 fun AppTheme(
    darkTheme: Boolean = isSystemInDarkTheme(),
@@ -36,3 +41,11 @@ fun AppTheme(
       content = content
    )
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Das Theme stellt Material-3-Farben für den Compose-Unterbaum bereit.
+ * Dynamic Color nutzt unterstützte Systemfarben; sonst gelten die statischen
+ * hellen oder dunklen Farbschemata. Diese Auswahl verändert keinen Feature-State.
+ */

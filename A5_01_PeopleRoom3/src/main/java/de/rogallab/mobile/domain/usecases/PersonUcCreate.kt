@@ -5,6 +5,10 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 import de.rogallab.mobile.shared.domain.images.IImageEdit
 
+/**
+ * Persists a validated new person, then commits this editor's image session.
+ * A failed repository result prevents commit; the caller can retry or discard.
+ */
 class PersonUcCreate(
    private val _repository: IPersonRepository,
    private val _imageEdit: IImageEdit,

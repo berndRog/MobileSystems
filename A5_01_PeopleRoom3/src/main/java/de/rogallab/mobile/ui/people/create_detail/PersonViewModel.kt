@@ -27,6 +27,11 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.R as SharedR
 
+/**
+ * Owns one person's editable form, load outcome and coordinated Save/Cancel actions.
+ * The adapter sends intents; use cases persist snapshots and commit the shared image session.
+ * Persistent load failures stay in UiState, while transient feedback uses typed effects.
+ */
 class PersonViewModel(
    val personId: String?,
    private val _repository: IPersonRepository,
@@ -48,11 +53,11 @@ class PersonViewModel(
       _messageEffect = { PersonEffect.ShowMessage(it) },
       _tag = TAG,
    )
+   // Block further actions until navigation handles the closing effect.
+   private var _isClosing = false
 
    private val _personId = personId?.toNullableInput()
    private val _isNew = _personId == null
-   // Block further actions until navigation handles the closing effect.
-   private var _isClosing = false
 
    // A new person starts with an empty form; an existing person is loaded first.
    private val _initialState =
@@ -62,11 +67,14 @@ class PersonViewModel(
    private val _stateFlow = MutableStateFlow(_initialState)
    val stateFlow: StateFlow<PersonUiState> = _stateFlow.asStateFlow()
 
+
+
    init {
       if (_isNew) _images.start(emptyList())
       else loadPerson(_personId!!)
    }
 
+   // UI callbacks and picker handlers enter through this single feature action boundary.
    fun onIntent(intent: PersonIntent) {
       // Text and selection edits stay available while images are processed.
       if ((_stateFlow.value.isSaving || _isClosing) &&
@@ -94,7 +102,8 @@ class PersonViewModel(
       }
    }
 
-   // Retry is gated by isLoading; the ViewModel always edits the original id.
+   // Set the loading guard before launching so repeated Retry intents cannot overlap.
+   // A missing row becomes NotFound; an exception becomes Failed, with no error effect.
    private fun loadPerson(id: String) {
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
 
@@ -102,6 +111,8 @@ class PersonViewModel(
          try {
             delay(_timing.delayRead)
             val person = _repository.findById(id).getOrThrow()
+
+            // Ignore emissions received after this collector was cancelled.
             currentCoroutineContext().ensureActive()
             if (_isClosing) return@launch
             if (person == null) {
@@ -119,6 +130,7 @@ class PersonViewModel(
          }
          catch (e: CancellationException) { throw e }
          catch (e: Exception) {
+            // Ensure that the coroutine is still active
             currentCoroutineContext().ensureActive()
             if (_isClosing) return@launch
             _stateFlow.update {
@@ -166,6 +178,8 @@ class PersonViewModel(
       return true
    }
 
+   // The delegate owns file adoption and selection changes; publish only the returned paths.
+   // UNDISPATCHED enters try/finally immediately so the busy flag is always released.
    private fun changeImages(
       operation: suspend () -> Result<ImageChange>
    ) {
@@ -195,6 +209,8 @@ class PersonViewModel(
    private fun storeGalleryImage(uri: Uri) =
       changeImages { _images.importGallery(listOf(uri)) }
 
+   // A camera result may arrive after Save, Cancel or another image operation.
+   // Reject through the delegate so an unadopted file is cleaned without changing the form.
    private fun storeCameraImage(path: String) {
       val state = _stateFlow.value
       if (state.isEditingImages || state.isSaving || state.isLoading ||
@@ -210,6 +226,7 @@ class PersonViewModel(
       } else changeImages { _images.acceptCamera(path) }
    }
 
+   // Removing an original changes selection now; its physical deletion awaits commit.
    private fun removeImage(path: String?) {
       val imagePath = path ?: _stateFlow.value.form.imagePath ?: return
       changeImages { _images.remove(imagePath) }
@@ -219,7 +236,8 @@ class PersonViewModel(
       val state = _stateFlow.value
       if (state.isSaving || state.isEditingImages || _isClosing || state.isLoading || state.loadFailure != null) return
 
-      // This immutable snapshot is the only input to the write operation.
+      // Normalize into UiState first, validate that value, then map to a domain snapshot.
+      // Later operations use this snapshot rather than reading mutable editor state again.
       val form = state.form.normalized()
       _stateFlow.update { it.copy(form = form) }
       val error = _validator.validatePerson(form)
@@ -257,6 +275,8 @@ class PersonViewModel(
       }
    }
 
+   // Discard newly selected files before requesting navigation; originals belong to storage.
+   // An accepted close blocks further actions while its navigation effect is being handled.
    private fun cancel() {
       if (_stateFlow.value.isSaving || _stateFlow.value.isEditingImages || _isClosing) return
       // Once Cancel is accepted, Save must not race the pending navigation.
@@ -282,16 +302,23 @@ class PersonViewModel(
 /*
  * Didaktik und Lernziele
  *
- * - EffectDispatcher bereitet Meldungen auf; EffectDelegate transportiert die
- *   unveränderten Feature-Effects. Persistente Ladefehler bleiben im UiState.
- * - launch-Aufrufe starten Versand aus Intents. showError, showMessage und emit
- *   bleiben innerhalb laufender Operationen in deren Coroutine und Reihenfolge.
- * - Fachliche Guards, Bild-Session und Persistenz bleiben im ViewModel bzw.
- *   Use Case. try/catch/finally, getOrThrow und Result-Callbacks bleiben erhalten.
- * - Fehler mit Ursache werden im Dispatcher einmal protokolliert; bereits
- *   protokolliertes technisches Cleanup wird ohne Throwable weitergereicht.
+ * PersonViewModel verbindet Intents mit Formularzustand und Anwendungsoperationen.
+ * Rohwerte bleiben während der Eingabe erhalten, etwa der Zwischenstand "Anna ".
+ * Save übernimmt die normalisierte Form in den UiState, validiert sie und erstellt
+ * erst danach den unveränderlichen Domain-Snapshot für Create oder Update.
  *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Effect-Versand erhalten.
+ * Die Bildsession merkt sich Originale und aktuelle Auswahl. Das Delegate
+ * koordiniert Import und Kameraergebnisse; der Use Case persistiert vor Commit.
+ * Cancel verwirft die Session vor dem NavigateBack-Effect.
+ *
+ * isSaving und isEditingImages machen Arbeit sichtbar und sperren konkurrierende
+ * Aktionen. Der Closing-Guard schützt den Übergang zur Navigation. Ein verspätetes
+ * Kameraergebnis wird über das Delegate abgewiesen statt ins Formular übernommen.
+ *
+ * NotFound und Failed sind persistente Ladezustände. Retry lädt dieselbe ID;
+ * eine neue Person startet ohne Datenbank-Lesezugriff.
+ *
+ * EffectDispatcher löst Meldungen auf und protokolliert übergebene Ursachen.
+ * Save sendet Erfolgsmeldung und Navigation nacheinander. Cancellation wird
+ * weitergegeben; ensureActive prüft Abbruch vor Zustands- und Erfolgsverarbeitung.
  */

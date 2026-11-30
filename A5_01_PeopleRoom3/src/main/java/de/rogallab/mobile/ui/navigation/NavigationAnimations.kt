@@ -13,6 +13,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
+/**
+ * Supplies NavDisplay transitions from navigation direction and the completed action.
+ * Choosing an animation does not perform Save, Cancel or a back-stack mutation.
+ */
 class NavigationAnimations(private val animationDuration: Int) {
 
    // Forward navigation:

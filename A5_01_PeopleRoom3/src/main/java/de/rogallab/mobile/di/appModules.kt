@@ -38,6 +38,11 @@ import org.koin.dsl.module
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 
+/**
+ * Assembles Room services and feature dependencies using constructor injection.
+ * dispatcherIo supplies Room's query context and the read model's Flow dispatcher.
+ * Shared registers image storage and the image-session factory.
+ */
 fun appModule(
    dispatcherIo: CoroutineContext = Dispatchers.IO
 ): Module = module {
@@ -45,6 +50,7 @@ fun appModule(
    val tag = "<-appModule"
 
    Alog.i(tag, "single    -> CoroutineContext mit Dispatcher.IO")
+   // One timing configuration supports demonstrations and deterministic test overrides.
    single { AppTiming() }
 
    Alog.i(tag, "single    -> CoroutineContext mit Dispatcher.IO")
@@ -58,7 +64,8 @@ fun appModule(
       ) { "dispatcherIo must contain a CoroutineDispatcher" }
    }
 
-   // Room-3 infrastructure belongs to A5_01 itself.
+   // Database and DAO are singletons: repositories and read models use the same table.
+   // The creation callback receives the connection owned by Room.
    Alog.i(tag, "single    -> AppDatabase")
    single<AppDatabase> {
       Room.databaseBuilder<AppDatabase>(
@@ -89,6 +96,7 @@ fun appModule(
       )
    }
 
+   // Separate ports expose display observation and domain writes without leaking Room.
    Alog.i(tag, "single    -> PersonReadModel: IPersonReadModel")
    single<IPersonReadModel> {
       PersonReadModel(
@@ -111,6 +119,7 @@ fun appModule(
       )
    }
 
+   // Parameterized factories receive the editor's session, not another factory instance.
    Alog.i(tag, "factory   -> PersonUcCreate")
    factory<PersonUcCreate> { parameters ->
       PersonUcCreate(
@@ -129,7 +138,8 @@ fun appModule(
 
    Alog.i(tag, "viewModel -> PersonViewModel")
    viewModel { parameters ->
-      // Both save use cases must share the ViewModel's image edit session.
+      // Resolve exactly one image session for this editor. Pass that same instance
+      // to the delegate and both save use cases; another editor resolves its own session.
       val imageEdit = get<IImageEdit>()
 
       PersonViewModel(
@@ -162,6 +172,7 @@ fun appModule(
       )
    }
 
+   // List observation uses the read port; deletion is delegated to a use case.
    Alog.i(tag, "viewModel -> PeopleViewModel")
    viewModel {
       PeopleViewModel(
@@ -173,3 +184,14 @@ fun appModule(
       )
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Koin ist der Composition Root für Room und die fachlichen Komponenten.
+ * single teilt Datenbank, DAO und Ports; factory erzeugt Use Cases nach Bedarf.
+ * viewModel bindet einen Editor an seinen ViewModelStore. parametersOf übergibt
+ * dessen Bildsession explizit an Create und Update, statt weitere Sessions zu erzeugen.
+ * Der benannte CoroutineContext dient Room; sein Dispatcher wird für flowOn genutzt.
+ * Shared liefert Bild- und Hilfsdienste, A5_01 definiert die konkrete Verdrahtung.
+ */

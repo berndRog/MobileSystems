@@ -5,6 +5,10 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 import de.rogallab.mobile.shared.domain.images.IImageEdit
 
+/**
+ * Persists the edited snapshot before committing image selection changes.
+ * Both save use cases and the editor delegate must receive the same image session.
+ */
 class PersonUcUpdate(
    private val _repository: IPersonRepository,
    private val _imageEdit: IImageEdit,

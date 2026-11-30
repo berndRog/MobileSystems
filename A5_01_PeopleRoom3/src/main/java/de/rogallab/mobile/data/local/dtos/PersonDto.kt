@@ -3,6 +3,10 @@ package de.rogallab.mobile.data.local.dtos
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
+/**
+ * Persistent row representation. Nullable columns model absent contact or image references.
+ * imagePath stores a reference to an app file, not the image bytes.
+ */
 @Entity(tableName = "Person")
 data class PersonDto(
    @PrimaryKey

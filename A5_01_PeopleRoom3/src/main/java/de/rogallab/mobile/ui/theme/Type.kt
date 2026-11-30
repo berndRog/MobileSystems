@@ -5,7 +5,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import de.rogallab.mobile.R
 
-// a certificate is required to use Google Fonts
+// Inactive teaching alternatives below: font-provider and custom typography examples.
+// They are commented out and are not applied by AppTheme.
+// A downloadable Google Fonts provider requires certificate configuration.
 //val provider = GoogleFont.Provider(
 //   providerAuthority = "com.google.android.gms.fonts",
 //   providerPackage = "com.google.android.gms",
@@ -27,7 +29,8 @@ import de.rogallab.mobile.R
 //   )
 //)
 
-// Default Material 3 typography values
+// The active baseline value illustrates default Material 3 typography.
+// AppTheme currently does not pass a custom typography instance.
 val baseline = Typography()
 
 //val AppTypography = Typography(
@@ -172,4 +175,13 @@ val Typography = Typography(
    )
 )
 
+ */
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Die Datei enthält eine aktive Material-3-Baseline und auskommentierte Varianten
+ * für Schriftfamilien und Textstile. AppTheme verwendet keine dieser angepassten
+ * Varianten. Beispiele für Erweiterungen sind vom tatsächlich ausgeführten
+ * Theme-Verhalten zu unterscheiden.
  */

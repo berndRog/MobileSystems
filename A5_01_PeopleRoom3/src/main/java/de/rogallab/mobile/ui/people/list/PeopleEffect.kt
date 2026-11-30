@@ -1,11 +1,15 @@
 package de.rogallab.mobile.ui.people.list
 
+/**
+ * Transient UI requests, collected by the adapter and forwarded to host callbacks.
+ * Emission requests handling; it does not acknowledge that the UI has completed it.
+ */
 sealed interface PeopleEffect {
 
    // Shows a short informational message in the UI.
    data class ShowMessage(val message: String) : PeopleEffect
 
-   // Shows an error message that must be acknowledged by the user.
+   // Requests a timed error Snackbar that the user may dismiss early.
    data class ShowError(val message: String) : PeopleEffect
 
    // Requests a confirmation Snackbar before deleting an existing person.
@@ -20,3 +24,11 @@ sealed interface PeopleEffect {
       val personId: String? = null,
    ) : PeopleEffect
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * ConfirmRemove transportiert Text, Action-Label und ID zur Action-Snackbar.
+ * Erst deren bestätigte Aktion sendet PeopleIntent.ConfirmRemove zurück.
+ * Ein Ablauf oder Verwerfen der Snackbar löscht keinen Datensatz.
+ */

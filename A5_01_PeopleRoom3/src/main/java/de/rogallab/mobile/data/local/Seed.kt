@@ -10,10 +10,15 @@ import org.koin.core.component.KoinComponent
 import java.util.Locale
 import kotlin.random.Random
 
+/**
+ * Builds initial example rows and their separate app-storage image files.
+ * Called by SeedDatabase during first creation; it does not decide when seeding runs.
+ */
 class Seed(
    private val _imageFileStorage: IImageFileStorage
 ) : KoinComponent {
 
+   // Fixed ids and a seeded random generator make the example data reproducible.
    suspend fun createPersonDtos(): List<PersonDto> {
 
       var personDtos: MutableList<PersonDto> = mutableListOf<PersonDto>()
@@ -47,7 +52,7 @@ class Seed(
          val firstName = firstNames[index]
          val lastName = lastNames[index]
 
-         val provider = emailProvider[index % emailProvider.size]   // rotiert bei Überlauf wieder von vorne
+         val provider = emailProvider[index % emailProvider.size]   // Cycle through the available providers.
          val email = sanitizeEmailInput(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
                "${lastName.lowercase(locale = Locale.ROOT)}@$provider")
@@ -60,6 +65,8 @@ class Seed(
          val uuidString = String.format(
             Locale.ROOT, "%02d000000-0000-0000-0000-000000000000", index + 1)
 
+         // Persist the drawable separately; only its resulting path enters the row.
+         // A storage failure aborts seed generation instead of inserting a broken reference.
          val imagePath = _imageFileStorage.saveDrawableToAppStorage(
             drawableResId = drawableId,
             fileName = uuidString,
@@ -86,3 +93,12 @@ class Seed(
    }
 
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Seed erzeugt nachvollziehbare Beispieldaten und Bildreferenzen.
+ * Der Zeitpunkt der Initialisierung gehört dem Room-Erstellungs-Callback.
+ * Datenbankzeilen und Bilddateien sind unterschiedliche Speicherressourcen:
+ * die SQL-Transaktion erfasst keine lokalen Dateioperationen.
+ */

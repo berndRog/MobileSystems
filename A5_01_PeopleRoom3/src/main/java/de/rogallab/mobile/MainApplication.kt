@@ -19,12 +19,20 @@ import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
+/**
+ * Application composition root: starts Koin and schedules the initial Room open.
+ * Screen ViewModels receive dependencies from Koin rather than constructing storage.
+ */
 class MainApplication : Application() {
+   // Application-wide IO work is independent of a screen's viewModelScope.
+   // SupervisorJob isolates sibling jobs; it does not suppress exceptions by itself.
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
       super.onCreate()
       Alog.set(true, true, true, true, false)
+      // Registrations supply database services, feature effects and Shared utilities/images.
+      // Definitions are resolved when needed, including the editor's parameterized factories.
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(this@MainApplication)
@@ -40,8 +48,18 @@ class MainApplication : Application() {
                get<AppDatabase>().useReaderConnection { }
             }
          ).onFailure { throwable ->
+            // resultOf creates the Result; this callback performs the error logging.
             Alog.e("<-MainApplication", "Database initialization failed; opening can be retried", throwable)
          }
       }
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * MainApplication verbindet die technischen Module am Anwendungseinstieg.
+ * Das asynchrone Öffnen stößt bei einer neuen Datenbank auch das Seeding an.
+ * Ein Fehler wird hier protokolliert; spätere DAO-Zugriffe können erneut öffnen.
+ * Application-Scope und ViewModel-Scope haben unterschiedliche Lebensdauern.
+ */

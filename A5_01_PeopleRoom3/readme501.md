@@ -2,97 +2,122 @@
 
 ## Purpose and prerequisites
 
-**A5_01 builds on A4_01_ImagePicker and makes Room with one table the teaching focus.** The complete persistence layer now belongs to the example module: database, DAO, persistence model, mapping, and repository. Students can follow local storage without depending on a database module hidden in `Shared`.
+This teaching project persists people in a local Room 3 database. The list and editor illustrate unidirectional data flow, separate display/form models, image editing and typed effects. The persistence implementation belongs to this module; Shared supplies image storage, image-session coordination, effect transport and presentation utilities.
 
-The list (`PeopleAdapter`/`PeopleScreen`), form (`PersonAdapter`/`PersonScreen`), gallery/camera workflow, Domain use cases, navigation, and confirmed swipe-to-delete provide the familiar application context. Prerequisites are Kotlin data classes, basic SQL, coroutines/`Flow`, and the architecture introduced in A4_01.
+Prerequisites are Kotlin data classes and nullability, basic SQL, coroutines and Flow, Compose state hoisting, and constructor injection with Koin.
 
 ## Learning objectives
 
-After studying the module, students should be able to:
+Students can:
 
-- Define one Room table using `@Entity` and `@PrimaryKey`, including nullable columns.
-- Implement a DAO contract with `@Query`, `@Insert`, `@Update`, and `@Delete`.
-- Distinguish reactive observation through `Flow` from individual `suspend` operations.
-- Explain how `AppDatabase` declares entities and exposes the DAO, and how Room generates implementations through KSP.
-- Map between the persistence model `PersonDto` and Domain entity `Person`.
-- Connect database, DAO, and repository through Koin while keeping UI and Domain use cases independent of Room-specific types.
-- Explain `single`, `get<T>()`, constructor injection, and container startup; trace how the same registered database supplies DAO, repository, and seeding.
+- Define a Room entity and DAO, and explain generated database access through KSP.
+- Separate editable input, domain entities, persistent rows and display projections.
+- Trace a user action through Intent, ViewModel, UiState and Compose.
+- Distinguish persistent load failures from transient message/navigation effects.
+- Explain normalization, validation and an immutable Save snapshot.
+- Coordinate database persistence with a separately managed image session.
+- Trace dependency lifetimes and the session shared by one editor and its use cases.
 
-## One table: Person
+## Components and model boundaries
 
-`data/local/dtos/PersonDto.kt` declares `@Entity(tableName = "Person")`:
+| Component | Responsibility |
+| --- | --- |
+| `MainApplication` | Starts Koin and opens Room asynchronously |
+| `di/appModules.kt` | Connects database, DAO, ports, use cases and ViewModels |
+| `PersonForm` | Holds editable raw text and the current image selection |
+| `PersonValidator` | Returns null for valid input or a localized error string |
+| `Person` | Domain entity used by repository operations and use cases |
+| `PersonDto` | Room-annotated representation of one table row |
+| `PersonListItem` | Read-only values needed by the list |
+| `PersonRepository` | Maps domain/DTO values, performs writes and single-person lookup |
+| `PersonReadModel` | Projects observed rows directly to list items |
+| `PersonViewModel` | Coordinates the form, Save/Cancel and image actions |
+| `PeopleViewModel` | Observes list items, retries loads and requests confirmed deletion |
+| Adapters and screens | Connect feature state/actions to rendering and host callbacks |
+| `AppNavigation` | Owns the saveable back stack and the shared Snackbar host |
+
+These models are explicit boundaries, not interchangeable copies. `PersonInputMapping.kt` maps form/domain values; `data/mapping/mappings.kt` maps DTO, domain and projection values. Mapping itself does not establish validity.
+
+## Room schema and operation contracts
+
+`PersonDto` defines `@Entity(tableName = "Person")`:
 
 | Column | Kotlin type | Meaning |
 | --- | --- | --- |
-| `id` | `String` | Primary key |
+| `id` | `String` | Primary-key identity |
 | `firstName`, `lastName` | `String` | Required name values |
 | `email`, `phone` | `String?` | Optional contact values |
-| `imagePath` | `String?` | Optional path to the separately stored image |
+| `imagePath` | `String?` | Reference to a separately stored app image |
 
-The table stores an image reference; the image file remains in app storage. This keeps the image lifecycle from A4_01 relevant while focusing on a single-table database.
+`AppDatabase` registers this entity and exposes `IPersonDao`. Koin configures `people51.db`, schema version 1, `BundledSQLiteDriver`, the query coroutine context and the creation callback. Room generates the database and DAO implementations through KSP.
 
-## Concrete Room data flow
+The DAO sorts observations by last name and first name. Inserts use `OnConflictStrategy.ABORT`; update and delete return affected-row counts. The repository checks write results and uses `resultOf()` to convert operation exceptions to `Result.failure`. Cancellation is rethrown.
 
-**Write:** form → Intent → ViewModel → create/update use case → `IPersonRepository` → `PersonRepository` → `Person.toPersonDto()` → DAO → Room.
+`findById()` returning `Result.success(null)` means that the row is absent. It differs from a failed lookup. Reactive list observation belongs to `IPersonReadModel`, not the repository write port.
 
-**Observe:** Room → `IPersonDao.observeAll()` → `Flow<List<PersonDto>>` → `PersonReadModel` projection mapping → `Flow<Result<List<PersonListItem>>>` → `PeopleViewModel` state → adapter → list.
+## Input, Save and observation
 
-The repository loads individual Domain entities through `findById()` and performs writes. The read model observes display projections through `IPersonReadModel.observeListItems()`.
+**Input:** TextField callback → adapter → change Intent → ViewModel → updated form in UiState → rendering.
 
-`observeAll()` selects all people ordered by `lastName, firstName`. Writes to the table feed subsequent query results into the existing observation path; the adapter collects UI state lifecycle-aware.
+Input handlers retain raw values, including leading/trailing spaces and the intermediate double-name value `"Anna "`. Field validation provides hints without rewriting those values.
 
-The DAO also provides `findById()`, `count()`, inserts for one person or a list, update, and delete. Inserts use `OnConflictStrategy.ABORT`. The repository converts database failures into `Result.failure`, while coroutine cancellation continues to propagate.
+**Save:** normalize form → publish normalized form in UiState → validate → map to a domain snapshot → create/update use case → repository → DTO mapping → DAO → Room → image-session commit.
 
-## Didactic approach
+Only a valid form is mapped for persistence. Blank optional contact fields become null; normalization trims name edges without removing inner spaces. The write operation uses its captured snapshot rather than rereading the editor state.
 
-Keep the application workflow familiar and expose the persistence boundary. Compare A4_01's shared DAO/database infrastructure with the module-owned classes in A5_01. Room annotations remain on `PersonDto`; the Domain entity `Person` remains free of them. Mapping functions make this boundary explicit.
+**Observe:** Room invalidation → DAO Flow → `PersonReadModel` projection → `Flow<Result<List<PersonListItem>>>` → `PeopleViewModel` → UiState → adapter → list.
 
-`AppDatabase` registers only `PersonDto` and exposes `personDao()`. In `di/appModules.kt`, Koin builds the database using `Room.databaseBuilder`, `BundledSQLiteDriver`, and a query coroutine context defaulting to `Dispatchers.IO`. The configured database is `people51.db`, version 1. It then supplies the DAO to `PersonRepository` and `PersonReadModel`; only the read model needs the dispatcher for observation.
+The read model has no separate inventory. `map` projects rows, `flowOn` selects the upstream dispatcher, and `catch` emits a failed result while preserving cancellation. Stable list-item ids preserve row identity when changed names affect ordering.
 
-The Domain use cases introduced in A4_01 retain their role: coordinate person persistence and image-session commit or cleanup. They call `IPersonRepository`; the concrete Room access belongs to the Data layer.
+## Load outcomes and retry
 
-`SeedDatabase` is a suspending Room 3 `onCreate(connection)` callback. It uses the supplied connection, existing converters, and bound SQL parameters within the database creation transaction. It runs only when the database is first created. Existing databases, including deliberately emptied ones, are not seeded again on reopening. `MainApplication` opens the database asynchronously in a controlled operation; `resultOf()` logs failures. Initial values match A4 without overwriting existing databases.
+The list adapter renders loading, persistent failure or list content. Retry sets a synchronous loading guard, waits for the preceding collector with `cancelAndJoin()`, and then starts a new observation. Load failures do not also generate error Snackbars.
 
-## DI container for database access
+The editor distinguishes `NotFound` from `Failed`. An absent person offers leaving the editor; a technical load failure offers retrying the original id. Create mode starts with an empty form and no person lookup.
 
-Koin assembles the database dependencies in `di/appModules.kt`. `MainApplication` starts the container with `startKoin`, supplies `androidContext`, and loads the module through `modules(appModule())`. Database configuration therefore belongs to A5_01's composition root.
+`collectAsStateWithLifecycle()` controls the adapter's state collection. It does not automatically stop all ViewModel work. `EffectHandler` separately collects through `LaunchedEffect` while composed. Coroutine cancellation is control flow, not a user-visible failure.
 
-| Koin registration | Construction and dependency |
-| --- | --- |
-| `single<AppDatabase>` | `Room.databaseBuilder` with `androidContext()`, `Globals.databaseName`, `BundledSQLiteDriver`, and the query coroutine context |
-| `single<IPersonDao>` | `get<AppDatabase>().personDao()` obtains the DAO from that database |
-| `single<IPersonReadModel>` | `PersonReadModel` receives the DAO and the qualified IO dispatcher to observe display projections |
-| `single<IPersonRepository>` | `PersonRepository(_personDao = get<IPersonDao>())` binds the Domain interface to the concrete implementation |
+## Images and dependency lifetimes
 
-`single` retains one instance per registration in the container; `get<T>()` resolves a registered dependency. This creates the chain **AppDatabase → IPersonDao → PersonRepository**, shared by the consuming objects. Koin invokes the configured builders and supplies dependencies; Room generates the concrete database/DAO implementations.
+Image files remain in app storage; Room stores their paths. Each editor resolves one `IImageEdit` session. Its delegate and both parameterized Save-use-case factories receive that same instance through `parametersOf(imageEdit)`. Different editor instances receive separate sessions. Person image selection uses `REPLACE` with a limit of one image.
 
-The `viewModel` definitions supply `IPersonReadModel` to `PeopleViewModel`. `PersonViewModel` and the person use cases receive `IPersonRepository` from `domain.repositories`. `SeedDatabase` receives the seed data provider and is registered as the Room creation callback. `MainApplication` opens a reader connection to trigger creation. Shared continues to provide image storage and ImageEdit.
+Gallery and camera handlers deliver results to the ViewModel. `ImageEditDelegate` handles adoption/import and selection limits; the session tracks original and currently selected paths. Replacing or removing an unused new image can clean it immediately. Persisted originals are protected until a successful Save commits the session. Cancel discards new session files and preserves originals.
 
-## Extensions beyond A4_01
+The delete use case receives an id, reloads the current person, deletes its row, then performs best-effort image cleanup. Ordinary cleanup failures are logged; cancellation still propagates. Room transactions and local file operations are separate resources, not one atomic operation.
 
-Four models have separate responsibilities: `PersonForm` retains raw user input, `Person` represents the domain entity, `PersonListItem` is the display projection, and `PersonDto` holds persistence data. `PersonInputMapping.kt` maps form and domain values; `data/mapping/mappings.kt` contains DTO/projection mappings. An immutable snapshot is normalized and validated before saving. The repository loads domain entities and performs writes; only the read model observes the list. Ordering by last name and first name remains a deliberate A5 difference.
+Picker handlers stay composed when loading or failure replaces the form and when Save overlays it. Camera preparation and ViewModel image work form the combined image-busy state. UI restrictions supplement the ViewModel's Save, image and closing guards.
 
-Chapter 5 introduces `try/catch/finally`, `getOrThrow()`, and `resultOf()`. One-shot loading and saving use `getOrThrow()` when Result failures and thrown exceptions share an error path. Flows still use `.onSuccess`/`.onFailure`. Cancellation is rethrown. `finally` replaces A4's completion handlers for Save/image state; `ensureActive()`, `cancelAndJoin()`, and `_isClosing` remain necessary for coordination and late results. This deliberately extends A4's handling of unexpected exceptions.
+Koin singletons share database/DAO services and feature ports. Factories provide use cases and qualified EffectDelegates. Navigation-entry ViewModelStores scope editor state independently of singleton infrastructure. The injected IO context serves Room; its dispatcher serves read-model processing. `AppTiming` supplies demonstration delays that tests can override.
 
-Image processing and UI remain familiar: `ImageEditDelegate` with `REPLACE` and one image, a session shared by the delegate and create/update use cases, persistence before commit, and cleanup only after successful deletion. Create/update are parameterized Koin factories resolved with `parametersOf(imageEdit)`; delete remains a standalone factory and loads the current person by ID. Picker handlers stay composed; the Save overlay, image progress, Back guards, and Snackbar clearance match A4.
+## Effects, deletion confirmation and navigation
 
-## Tests
+**Effect:** ViewModel → EffectDelegate → adapter's EffectHandler → host callback → navigation or Snackbar.
 
-Common behavior tests cover cancellation, Retry, Save/Cancel, Discard, image actions, and session sharing. Navigation and gallery integration tests carry forward A4 coverage with form/read-model adaptations. Delete confirmation uses the real StringProvider in English and German. Additional A5 tests cover form mapping, read models, repository, DAO return values, unexpected exceptions, database creation, reopening emptied databases, and rollback. Shared's technical image tests are not duplicated.
+EffectDispatcher resolves strings through `IStringProvider` and logs supplied causes. It does not own persistent load state. Suspend methods stay in the caller's coroutine; only launch-prefixed methods start a new coroutine. Save sends its confirmation and navigation requests sequentially; sending is not an acknowledgement of completed UI handling.
 
-## Effect handling
+**Confirmed deletion:** swipe → RequestRemove → ConfirmRemove effect → adapter → host action Snackbar → action callback → ConfirmRemove intent → delete use case. Timeout or dismissal leaves the row untouched. The list changes through the subsequent Room observation, not an optimistic removal.
 
-Both ViewModels use Shared's EffectDispatcher as in A3_02 and A4_01. launchShowError, launchShowMessage, and launchEmit start delivery from intents; showError, showMessage, and emit stay in running operations. Save confirmation and navigation are sent sequentially. Load failures remain in UiState; delete confirmation retains its text, action label, and ID. The image session, guards, UNDISPATCHED starts, and try/catch/finally remain intact. Camera cleanup failures already logged by Shared are forwarded without a Throwable. PersonForm, PersonListItem, and UI flows match the Room/Retrofit reference; persistence remains project-specific.
+Error Snackbars are timed and may be dismissed early; they do not require acknowledgement. `AppNavigation` owns one Snackbar host/controller above destinations, allowing a started message to remain visible after navigation. Insets and extra clearance account for system bars, IME and the list FAB.
 
-## Suggested learning path
+System Back in the editor requests Cancel and respects its guards. The toolbar arrow requests Save when a form is available, or Cancel on load failure. `NavDisplay.onBack` is a back-stack fallback; it does not itself discard an image session. Save/Cancel effects determine the pop animation. Serializable NavKeys describe destinations; decorators associate saveable state and ViewModels with entries.
 
-1. **Read the schema:** Assign each `PersonDto` property to a column; explain primary-key identity, nullability, and the image-path reference.
-2. **Read the DAO:** Relate each annotation and SQL query to the corresponding user operation.
-3. **Trace a write and observation:** Change a name and follow mapping, update, and the reordered list result.
-4. **Check persistence:** Save a changed person, restart the app, and compare the loaded values. Read the creation callback and explain why a deliberately emptied database remains empty.
-5. **Trace DI:** Follow `startKoin` → `appModule()` → database → DAO → repository → ViewModel/use case. Explain which objects are registered as `single` and why consumers do not create a database themselves.
-6. **Inspect boundaries and failures:** Read `PersonRepositoryTest`, which uses a fake DAO to check failure/success results for update and delete. Distinguish these repository tests from testing real Room queries.
+## Initialization and error boundaries
 
-As a learning outcome, annotate one complete write/read cycle and explain why DTO, Domain entity, DAO, repository, and use case have separate responsibilities. The chapter focuses on one table; relationships and joins are outside this learning step.
+`SeedDatabase.onCreate(connection)` runs on first database creation, not on every open or when an existing table is empty. It uses Room's supplied connection, bound SQL parameters and explicit SQL NULL values instead of recursively opening a DAO. Schema, seed rows and database version are part of the creation transaction. Image-file side effects are not part of that SQL transaction.
 
-Source basis: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A5_01_PeopleRoom3).
+`MainApplication` opens a reader connection in an application-owned IO scope to trigger creation. `resultOf()` returns operation failures and rethrows cancellation; the application's `onFailure` callback performs logging. Later DAO access can try opening the database again.
+
+## Tests and learning path
+
+Existing tests cover form mapping, repository/DAO result contracts, read-model projection, use cases, image sessions, coordination, retry, cancellation, navigation and resources. Seed tests distinguish first creation from reopening an intentionally emptied database. Unit tests with fake DAOs differ from tests of real Room queries; gallery/navigation instrumentation covers Android integration.
+
+1. Read the four models and identify who creates and consumes each one.
+2. Trace one name change from TextField to UiState, including `"Anna "`.
+3. Follow Save through normalization, validation, mapping and persistence.
+4. Observe the reordered list after a successful update.
+5. Trace one shared editor image session through commit and discard.
+6. Follow swipe confirmation through the Snackbar action before deletion.
+7. Explain retry, cancellation and the different lifetimes of Activity, ViewModel, collection and application work.
+8. Read the creation callback and explain why reopening an emptied database does not reseed it.
+
+Historical source reference, not a specification of the current implementation: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A5_01_PeopleRoom3).

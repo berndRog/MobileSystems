@@ -24,6 +24,10 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.images.ImageRenderer
 
+/**
+ * Presents one projection's display values and forwards a detail click.
+ * Optional contact fields are omitted when null; ImageRenderer handles the image/fallback.
+ */
 @Composable
 fun PersonCard(
    fullName: String,
@@ -82,3 +86,11 @@ fun PersonCard(
       }
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Die Karte ist eine darstellende Komponente ohne Repository- oder ViewModel-Zugriff.
+ * Nullable Kontaktwerte bestimmen die sichtbaren Zeilen. Der Bildpfad wird an
+ * Shareds ImageRenderer weitergegeben; der Callback meldet die Detailaktion.
+ */

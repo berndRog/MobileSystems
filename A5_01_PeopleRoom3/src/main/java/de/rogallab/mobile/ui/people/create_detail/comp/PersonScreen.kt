@@ -30,6 +30,11 @@ import de.rogallab.mobile.shared.ui.images.ImageSelection
 import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import org.koin.compose.koinInject
 
+/**
+ * Renders supplied form values and emits editing, image and Save/Cancel callbacks.
+ * Field hints use the injected validator; final normalization and validation belong
+ * to the ViewModel. This screen neither persists a person nor changes the back stack.
+ */
 @Composable
 fun PersonScreen(
    isNew: Boolean,
@@ -58,6 +63,7 @@ fun PersonScreen(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
+   // This coarse button condition is not final validation of the complete form.
    val enableSave = firstName.isNotEmpty() && lastName.isNotEmpty()
 
    Column(modifier = modifier) {
@@ -99,6 +105,7 @@ fun PersonScreen(
          imeAction = ImeAction.Done,
       )
 
+      // Render the selected path and delegate picker/removal requests to the adapter.
       ImageSelection(
          fullName = "$firstName $lastName".trim(),
          imagePath = imagePath,
@@ -129,3 +136,13 @@ fun PersonScreen(
 
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * PersonScreen zeigt Werte und Feldhinweise, ohne einen eigenen Formularbestand
+ * zu führen. Callbacks geben Rohwerte und Aktionen an den Adapter zurück.
+ * Die Feldprüfung liefert frühe Hinweise; die abschließende Prüfung erfolgt bei Save.
+ * Fortschritt und Buttons reagieren auf übergebene Busy-Flags. Persistenz,
+ * Dateiverwaltung und Navigation gehören nicht zum Screen.
+ */

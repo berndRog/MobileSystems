@@ -25,6 +25,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
+/**
+ * Observes display projections and coordinates retry and confirmed deletion.
+ * The read model owns the query projection; the delete use case owns row and file cleanup.
+ * List failures are persistent state, not transient error effects.
+ */
 class PeopleViewModel(
    private val _readModel: IPersonReadModel,
    private val _personUcDelete: PersonUcDelete,
@@ -51,6 +56,7 @@ class PeopleViewModel(
       observePeople()
    }
 
+   // Turn list actions into observation, confirmation or navigation requests.
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "intent: $intent")
       when (intent) {
@@ -65,7 +71,8 @@ class PeopleViewModel(
       }
    }
 
-   // Publish failures before cleanup; Retry waits for the previous collector.
+   // Publish a load failure before cancelling its collector. Retry first waits
+   // for the old collector's cleanup, so two Room observations do not overlap.
    private fun observePeople() {
       val previousJob = _observeJob
 
@@ -98,7 +105,8 @@ class PeopleViewModel(
                         it.copy(isLoading = false,
                            loadFailure = _stringProvider.getString(R.string.error_people_observe))
                      }
-                     // Cancel the currently running observation coroutine.
+                     // End this failed observation. Retained items are not removed;
+                     // Retry creates a new collection after cancelAndJoin completes.
                      currentCoroutineContext().cancel()
                      currentCoroutineContext().ensureActive()
                   }
@@ -107,6 +115,7 @@ class PeopleViewModel(
          catch (e: CancellationException) { throw e }
 
          catch (e: Exception) {
+            // Ensure that the coroutine is still active
             currentCoroutineContext().ensureActive()
             _stateFlow.update {
                it.copy(isLoading = false,
@@ -116,7 +125,8 @@ class PeopleViewModel(
       }
    }
 
-   // A swipe asks for confirmation before anything is deleted.
+   // Resolve display text from the projection, then request an action Snackbar.
+   // Its host callback sends ConfirmRemove only when the user chooses the action.
    private fun requestRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -129,7 +139,8 @@ class PeopleViewModel(
       }
    }
 
-   // The confirmed action passes only the id; the use case reloads the person.
+   // Keep the projection's name for feedback, but pass only the id for deletion.
+   // The use case reloads the current row and image path before removing it.
    private fun confirmRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -159,6 +170,7 @@ class PeopleViewModel(
       }
    }
 
+   // A row action may outlive its list item; report absence instead of deleting blindly.
    private fun findPerson(personId: String): PersonListItem? {
       val item = _stateFlow.value.listItems.find { it.id == personId }
       if (item == null) _effects.launchShowMessage(R.string.error_person_not_found)
@@ -173,16 +185,20 @@ class PeopleViewModel(
 /*
  * Didaktik und Lernziele
  *
- * - EffectDispatcher bereitet Meldungen auf; EffectDelegate transportiert die
- *   unveränderten Feature-Effects. Persistente Ladefehler bleiben im UiState.
- * - launch-Aufrufe starten Versand aus Intents. showError, showMessage und emit
- *   bleiben innerhalb laufender Operationen in deren Coroutine und Reihenfolge.
- * - Fachliche Guards, Bild-Session und Persistenz bleiben im ViewModel bzw.
- *   Use Case. try/catch/finally, getOrThrow und Result-Callbacks bleiben erhalten.
- * - Fehler mit Ursache werden im Dispatcher einmal protokolliert; bereits
- *   protokolliertes technisches Cleanup wird ohne Throwable weitergereicht.
+ * PeopleViewModel beobachtet PersonListItem-Projektionen statt Formularen.
+ * Room-Änderungen werden über das ReadModel in neue Listenwerte überführt.
+ * Der UiState unterscheidet Laden, persistenten Fehler und verfügbaren Inhalt.
  *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Effect-Versand erhalten.
+ * Retry setzt den Ladeguard synchron und wartet mit cancelAndJoin auf das Ende
+ * der vorherigen Collection. Result.failure und direkt geworfene Exceptions
+ * führen zur Fehlerdarstellung; Cancellation wird weitergegeben.
+ *
+ * Swipe fordert zunächst ConfirmRemove an. Adapter und Navigation reichen die
+ * Anforderung zur Snackbar. Nur deren Action löst den Bestätigungs-Intent aus.
+ * Der Delete-Use-Case erhält eine ID und lädt den aktuellen Datensatz nach.
+ * Die nächste Room-Emission aktualisiert die Liste nach erfolgreicher Löschung.
+ *
+ * EffectDispatcher versendet Meldungen und Navigation. Übergebene Fehlerursachen
+ * werden dort protokolliert; persistente Ladefehler werden hier nur im State abgebildet.
+ * Dieses ViewModel besitzt keine Formular- oder Bildbearbeitungssession.
  */
