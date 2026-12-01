@@ -49,6 +49,14 @@ Das zum Datenmodell passende Datenbankmodul wählen, statt überlappende Datenba
 
 Das Netzwerkmodul verwendet Kotlin Serialization, ignoriert unbekannte JSON-Felder und setzt Timeouts von 10 Sekunden für Verbindungsaufbau, jeweils 30 Sekunden für Lesen/Schreiben und 60 Sekunden für den gesamten Aufruf. HTTP-Logging ist im Debug-Modus BASIC und sonst NONE.
 
+## Lokalisierte Netzwerkfehler
+
+`NetworkExceptionMapper` und `ConnectionChecker` klassifizieren technische Fehler. Ihre englischen Diagnosemeldungen, ursprünglichen Ursachen und HTTP-Statuscodes bleiben für Logging erhalten. Der Mapper kennt weder Android-Ressourcen noch `IStringProvider`; Coroutine-Cancellation wird unverändert weitergegeben.
+
+An der Präsentationsgrenze ordnet [Throwable.userMessageOr](src/main/java/de/rogallab/mobile/shared/ui/network/userMessageOr.kt) die sieben klassifizierten Exception-Typen über `IStringProvider` den bestehenden `error_*`-Ressourcen zu. [values/strings.xml](src/main/res/values/strings.xml) enthält englische Standardtexte, [values-de/strings.xml](src/main/res/values-de/strings.xml) die deutschen Übersetzungen. HTTP 400, 401, 403, 404, 409, 429 und 5xx behalten spezifische Meldungen. Andere HTTP-Statuscodes verwenden `error_http_request` mit dem numerischen Formatargument `%1$d`. Unbekannte Exceptions behalten den lokalisierten fachlichen Fallback des Aufrufers. Technische Exception-Meldungen dienen nie als Benutzertext; Cancellation wird nie zu einer Meldung.
+
+Die People-, News- und UsedCars-Retrofit-Apps verwenden denselben Resolver für persistente UiState-Fehler und einmalige Effects. Fachliche Fallbacks bleiben in den Apps. `EffectDispatcher` erhält den aufgelösten Text und das ursprüngliche Throwable für Logging. Fake-String-Provider prüfen die Ressourcenauswahl; Locale-Tests mit dem echten `StringProvider` prüfen englische/deutsche Texte, HTTP-Formatierung, Sprach-Fallback und den Erhalt der Diagnoseinformationen.
+
 ## Bilder, Kamera und Video
 
 Galerie-Picker liefern ausgewählte Content-URIs. `CameraPickerHandler` startet dagegen eine **externe Kamera-App** über `ActivityResultContracts.TakePicture`. Er bereitet eine app-interne Zieldatei vor, übergibt der Kamera eine FileProvider-URI und liefert über `onPhotoStored` den bestätigten internen Dateipfad zurück. Bei Abbruch/Fehler wird die vorläufige Datei aufgeräumt; Fehler werden über `onError` weitergegeben. Die Oberfläche erhält `CameraPickerActions` mit `takePhoto` und `isBusy`.

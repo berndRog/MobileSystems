@@ -49,6 +49,14 @@ Choose the database module appropriate to the app's model rather than registerin
 
 The network module uses Kotlin serialization, ignores unknown JSON keys, and configures timeouts of 10 seconds for connection, 30 seconds each for reads/writes, and 60 seconds for a complete call. HTTP logging is BASIC in debug mode and NONE otherwise.
 
+## Localized network errors
+
+`NetworkExceptionMapper` and `ConnectionChecker` classify technical failures. Their English diagnostic messages, original causes and HTTP status codes remain available for logging. The mapper has no dependency on Android resources or `IStringProvider`; coroutine cancellation propagates unchanged.
+
+At the presentation boundary, [Throwable.userMessageOr](src/main/java/de/rogallab/mobile/shared/ui/network/userMessageOr.kt) maps the seven classified exception types to existing `error_*` resources through `IStringProvider`. [values/strings.xml](src/main/res/values/strings.xml) supplies default English texts; [values-de/strings.xml](src/main/res/values-de/strings.xml) supplies German translations. HTTP 400, 401, 403, 404, 409, 429 and 5xx retain specific messages. Other HTTP statuses use `error_http_request` with the numeric `%1$d` argument. Unknown exceptions retain the caller's localized feature fallback. Technical exception messages are never used as user text, and cancellation is never turned into a message.
+
+The People, News and UsedCars Retrofit apps use this same resolver for persistent UiState failures and transient effects. Their feature-specific fallbacks stay in the apps. `EffectDispatcher` receives the resolved message and the original throwable for logging. Fake string providers test resource selection; real `StringProvider` locale tests verify English/German texts, HTTP formatting, language fallback and preservation of diagnostic information.
+
 ## Images, camera, and video
 
 Gallery pickers return selected content URIs. `CameraPickerHandler` instead launches an **external camera app** through `ActivityResultContracts.TakePicture`. It prepares an app-private destination file, gives the camera a FileProvider URI, and returns the confirmed internal file path through `onPhotoStored`. Cancellation/failure triggers cleanup of the provisional file; errors are forwarded through `onError`. The UI receives `CameraPickerActions` with `takePhoto` and `isBusy`.

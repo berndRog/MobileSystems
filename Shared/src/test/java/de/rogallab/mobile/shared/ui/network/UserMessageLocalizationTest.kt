@@ -39,12 +39,12 @@ class UserMessageLocalizationTest {
    @Test @Config(qualifiers = "en")
    fun englishResources_coverEveryTypeAndHttpCategory() {
       assertEquals(listOf(
-         "No network connection.",
-         "A Wi-Fi or Ethernet connection is required.",
-         "No internet connection.",
-         "The server did not respond in time.",
-         "The server is not reachable.",
-         "Network communication failed.",
+         "No network connection",
+         "No local network connection",
+         "No internet connection",
+         "Network timeout",
+         "Server unreachable",
+         "Network request failed",
          "The request is invalid.",
          "Authentication is required.",
          "You do not have permission to perform this action.",
@@ -54,19 +54,19 @@ class UserMessageLocalizationTest {
          "A server error occurred. Please try again later.",
          "A server error occurred. Please try again later.",
          "A server error occurred. Please try again later.",
-         "Request failed (HTTP 418).",
+         "HTTP error (418)",
       ), messages())
    }
 
    @Test @Config(qualifiers = "de")
    fun germanResources_coverEveryTypeAndHttpCategory() {
       assertEquals(listOf(
-         "Keine Netzwerkverbindung.",
-         "Eine WLAN- oder Ethernet-Verbindung ist erforderlich.",
-         "Keine Internetverbindung.",
-         "Der Server hat nicht rechtzeitig geantwortet.",
-         "Der Server ist nicht erreichbar.",
-         "Netzwerkkommunikation fehlgeschlagen.",
+         "Keine Netzwerkverbindung",
+         "Keine lokale Netzwerkverbindung",
+         "Keine Internetverbindung",
+         "Zeitüberschreitung der Netzwerkverbindung",
+         "Server nicht erreichbar",
+         "Netzwerkanfrage fehlgeschlagen",
          "Die Anfrage ist ungültig.",
          "Eine Authentifizierung ist erforderlich.",
          "Sie haben keine Berechtigung für diese Aktion.",
@@ -76,7 +76,7 @@ class UserMessageLocalizationTest {
          "Ein Serverfehler ist aufgetreten. Bitte versuchen Sie es später erneut.",
          "Ein Serverfehler ist aufgetreten. Bitte versuchen Sie es später erneut.",
          "Ein Serverfehler ist aufgetreten. Bitte versuchen Sie es später erneut.",
-         "Anfrage fehlgeschlagen (HTTP 418).",
+         "HTTP-Fehler (418)",
       ), messages())
    }
 }

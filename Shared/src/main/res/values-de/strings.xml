@@ -14,13 +14,13 @@
    <string name="action_select_other_video">Anderes Video auswählen</string>
 
    <string name="error_image_save">Foto konnte nicht lokal gespeichert werden.</string>
-   <string name="error_no_network_connection">Keine Netzwerkverbindung.</string>
-   <string name="error_no_internet_connection">Keine Internetverbindung.</string>
-   <string name="error_network_timeout">Der Server hat nicht rechtzeitig geantwortet.</string>
-   <string name="error_server_unreachable">Der Server ist nicht erreichbar.</string>
-   <string name="error_http_request">Anfrage fehlgeschlagen (HTTP %1$d).</string>
-   <string name="error_network_request">Netzwerkkommunikation fehlgeschlagen.</string>
-   <string name="error_no_local_network_connection">Eine WLAN- oder Ethernet-Verbindung ist erforderlich.</string>
+   <string name="error_no_network_connection">Keine Netzwerkverbindung</string>
+   <string name="error_no_internet_connection">Keine Internetverbindung</string>
+   <string name="error_network_timeout">Zeitüberschreitung der Netzwerkverbindung</string>
+   <string name="error_server_unreachable">Server nicht erreichbar</string>
+   <string name="error_http_request">HTTP-Fehler (%1$d)</string>
+   <string name="error_network_request">Netzwerkanfrage fehlgeschlagen</string>
+   <string name="error_no_local_network_connection">Keine lokale Netzwerkverbindung</string>
    <string name="error_http_bad_request">Die Anfrage ist ungültig.</string>
    <string name="error_http_unauthorized">Eine Authentifizierung ist erforderlich.</string>
    <string name="error_http_forbidden">Sie haben keine Berechtigung für diese Aktion.</string>

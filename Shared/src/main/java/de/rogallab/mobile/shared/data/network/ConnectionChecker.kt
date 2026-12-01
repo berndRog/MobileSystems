@@ -134,8 +134,9 @@ class ConnectionChecker(
  * Fehlerbehandlung
  * - NoNetworkConnectionException signalisiert ein fehlendes aktives
  *   Netzwerk oder fehlende Informationen über dessen Fähigkeiten.
- * - IOException signalisiert, dass das aktive Netzwerk die Anforderungen
- *   der LOCAL_NETWORK-Policy nicht erfüllt.
+ * - NoLocalNetworkException signalisiert, dass das aktive Netzwerk die Anforderungen
+ *   der LOCAL_NETWORK-Policy nicht erfüllt. Die technische englische Meldung dient
+ *   der Diagnose; userMessageOr löst den Benutzertext erst in Shared/UI lokalisiert auf.
  * - NoInternetConnectionException signalisiert einen fehlenden oder
  *   nicht bestätigten Internetzugang.
  * - Durch die Vorabprüfung können ungeeignete Netzwerkverbindungen

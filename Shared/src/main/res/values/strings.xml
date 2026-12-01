@@ -14,13 +14,13 @@
   <string name="action_select_other_video">Select another video</string>
 
   <string name="error_image_save">Photo could not be saved locally.</string>
-  <string name="error_no_network_connection">No network connection.</string>
-  <string name="error_no_internet_connection">No internet connection.</string>
-  <string name="error_network_timeout">The server did not respond in time.</string>
-  <string name="error_server_unreachable">The server is not reachable.</string>
-  <string name="error_http_request">Request failed (HTTP %1$d).</string>
-  <string name="error_network_request">Network communication failed.</string>
-  <string name="error_no_local_network_connection">A Wi-Fi or Ethernet connection is required.</string>
+  <string name="error_no_network_connection">No network connection</string>
+  <string name="error_no_internet_connection">No internet connection</string>
+  <string name="error_network_timeout">Network timeout</string>
+  <string name="error_server_unreachable">Server unreachable</string>
+  <string name="error_http_request">HTTP error (%1$d)</string>
+  <string name="error_network_request">Network request failed</string>
+  <string name="error_no_local_network_connection">No local network connection</string>
   <string name="error_http_bad_request">The request is invalid.</string>
   <string name="error_http_unauthorized">Authentication is required.</string>
   <string name="error_http_forbidden">You do not have permission to perform this action.</string>
