@@ -4,34 +4,28 @@ English | [Deutsch](readme510_ger.md)
 
 ## Purpose and prerequisites
 
-**A5_10 continues [A5_01_PeopleRoom3](../A5_01_PeopleRoom3/readme501.md) with a different data source.** The people list, form, navigation, image picker, use cases, and `IPersonRepository` contract remain familiar. A5_01 implements the contract with a local Room database and DAO; A5_10 implements it with Retrofit calls to a remote `PeopleApi`. The focus is the boundary between domain logic and HTTP, not a second Room database.
+**A5_10 continues [A5_01_PeopleRoom3](../A5_01_PeopleRoom3/readme501.md) with a Web API and server-managed images.** The UI, use cases, and `IPersonRepository` contract remain familiar. Person data is transferred as JSON; dedicated `PeopleImagesApi` endpoints upload and delete images. The server stores each image and returns its URL.
 
-Students should know the repository and dependency-injection structure from A5_01, Kotlin coroutines/`Flow`, and basic JSON and HTTP methods.
+Students should understand repositories and dependency injection from A5_01, Kotlin coroutines/Flow, HTTP and JSON basics, and A5_01's local image-editing workflow.
 
 ## Learning objectives
 
 After studying the module, students should be able to:
 
-- Translate GET, POST, PUT, and DELETE operations into a Retrofit interface using `@Path` and `@Body`.
-- Separate the JSON transport model `PersonDto` from the domain entity `Person` through mapping functions.
-- Explain why a one-shot HTTP response cannot replace Room's observable `Flow` directly.
-- Trace how Koin connects the shared Retrofit/OkHttp infrastructure, `IPersonWebservice`, and `PersonRepository`.
-- Distinguish a local image file from the path string stored by `PeopleApi`.
-- Preserve coroutine cancellation and map network failures before they reach the ViewModel.
+- Explain why a device-local path cannot serve as a durable image resource for other clients.
+- Keep person JSON requests separate from multipart image uploads and image deletion.
+- Distinguish a temporary local image path from a server-owned HTTP(S) image URL.
+- Trace the create, update, and delete flows across client files and server resources.
+- Explain rollback after a failed second request and why local files are cleaned up only after success.
+- Test image behavior through the repository and use cases without a live server.
 
-## From Room to the Web API
+## Person data and observable state
 
-| A5_01 | A5_10 |
-| --- | --- |
-| `IPersonDao` queries the local Room table. | `IPersonWebservice` sends requests to `PeopleApi`. |
-| Room re-emits `Flow<List<PersonDto>>` after table changes. | GET returns one server snapshot. `PersonRepository` keeps the latest known list in an in-memory `MutableStateFlow`. |
-| Room annotations define the persistence model. | `@Serializable` defines the JSON transport model; Retrofit annotations define the HTTP contract. |
+In A5_10, `IPersonWebservice` uses Retrofit for GET, POST, PUT, and DELETE on `peopleapi/v1/people`. `PersonDto` maps the JSON contract to the domain `Person`. The UI uses `IPersonRepository` for individual reads and writes and `IPersonReadModel` for list projections. Unlike Room, HTTP GET returns one snapshot. `PersonReadModel` loads it into the shared in-memory `PersonSnapshotStore`; successful repository operations update that same store. It is not offline persistence.
 
-`domain.repositories.IPersonRepository` exposes `findById()`, `create()`, `update()`, and `remove()`. The list UI observes `IPersonReadModel.observeListItems()` and receives immutable `PersonListItem` projections. `data.readmodels.PersonReadModel` maps the concrete repository's existing `observeAll()` stream; it makes no additional HTTP requests and maintains no separate state. On observation, the repository fetches a fresh list from the server. After a successful create, update, or delete, it adjusts its in-memory state so active UI collectors receive the change. This state is neither an offline database nor a durable cache. The repository maps technical failures through `NetworkExceptionMapper` and lets `CancellationException` propagate.
+Koin supplies the project-specific `IPersonWebservice` and repository while `Shared` supplies Retrofit, OkHttp, JSON conversion, and `NetworkExceptionMapper`. Network errors are mapped to domain-facing results; coroutine cancellation propagates.
 
-`IPersonWebservice` uses `peopleapi/v1/people` for list, count, and create requests; `peopleapi/v1/people/{id}` addresses one person. `PersonDto.imageUrl` is mapped to and from `Person.imagePath`.
-
-The separate C# `PeopleApi` exposes this JSON-only OpenAPI v1 contract:
+The separate C# project `PeopleImages` exposes the `PeopleImagesApi` OpenAPI v1 contract:
 
 | Method and path | Purpose | Success status |
 | --- | --- | --- |
@@ -39,44 +33,63 @@ The separate C# `PeopleApi` exposes this JSON-only OpenAPI v1 contract:
 | `GET /peopleapi/v1/people/count` | Return the number of people | `200` |
 | `GET /peopleapi/v1/people/{id}` | Return one person by UUID | `200` |
 | `POST /peopleapi/v1/people` | Create a person from JSON | `201` |
-| `PUT /peopleapi/v1/people/{id}` | Replace editable fields using JSON | `200` |
+| `PUT /peopleapi/v1/people/{id}` | Update editable fields using JSON | `200` |
 | `DELETE /peopleapi/v1/people/{id}` | Delete one person | `204` |
+| `POST /peopleapi/v1/people/{id}/image` | Upload or replace one image as multipart `file` | `200` |
+| `DELETE /peopleapi/v1/people/{id}/image` | Remove the person's image | `200` |
+| `GET /peopleapi/v1/images/{fileName}` | Download stored image bytes | `200` |
 
-The route ID is a UUID. The JSON `PersonDto` has `id`, `firstName`, `lastName`, `email`, `phone`, and nullable `imageUrl`. The API may return `ProblemDetails` on errors such as invalid input (`400`), missing people (`404`), conflicts on create (`409`), or server failures (`500`). `imageUrl` is stored as a string; the API has no endpoint that receives or serves image files.
+The route ID is a UUID. JSON `PersonDto` requires nonempty `firstName` and `lastName`; `email`, `phone`, and `imageUrl` can be null. JSON create ignores a supplied `imageUrl`, while JSON update preserves the current server image URL. Upload can fail with `400` for an empty, oversized, or unsupported file; requests for missing people or images return `404`. Other validation or create conflicts can return `400` or `409`, with `ProblemDetails` in the error response.
 
-## Image boundary in A5_10
+## Image lifecycle in A5_10
 
-Images selected from the gallery or camera, and images created for seed data, remain files in the app's private Android storage (`people510`). The JSON request contains **only their local path as a nullable `imageUrl` string**. `PeopleApi` stores that string; it receives no image bytes and has no image-upload or image-delete endpoint in this module. A path from one device is therefore not a portable image URL for another client.
+The person and image are separate server resources. `IPersonWebservice` adds `POST peopleapi/v1/people/{id}/image` with a multipart `file` part and `DELETE peopleapi/v1/people/{id}/image`. Both image operations return an updated `PersonDto`. The server controls `imageUrl`; create and update JSON requests do not set it directly. Mapping places the returned URL in `Person.imagePath`, so the same domain property can temporarily hold a local path before upload and a server URL afterward.
 
-The create/update use cases commit the local image edit only after the person request succeeds. On delete, the server record is removed first; local file cleanup follows as a best-effort operation. `SeedApi` calls `countAll()` and creates example people only when the API is empty. Their locally generated image paths are sent through the same JSON person endpoint.
+The image download route is not declared in `IPersonWebservice`: the app displays the returned URL through its image loader. That URL must be reachable from the Android device, not only from the computer running the API.
 
-## Request and resource boundaries
+| Operation | Sequence |
+| --- | --- |
+| Create with an image | Create the person with JSON, then upload the selected local file. If upload fails, the repository tries to delete the newly created person. The local file remains available for retry. |
+| Update with a new local image | Update person fields with JSON, then upload the replacement file. Delete the local temporary file only after the complete operation succeeds. |
+| Update with an existing server URL | Update person fields; keep the current server image without uploading the URL as a file. |
+| Update without an image | Update person fields, then call the image-delete endpoint. |
+| Delete a person | Delete the person on the server; the server owns its stored image. Only an exceptional local temporary file is cleaned up on Android. |
 
-Each new collection of `observeAll()` performs an initial list GET before observing the shared repository snapshot. The read model only projects that stream. Successful writes update the snapshot without another list GET. There is no polling or server push; another client's changes require a fresh collection, such as Retry. Retry joins the previous collector before subscribing again.
+`ImageRequestPart` verifies that a local file exists, chooses a media type, and builds the multipart part. It rejects HTTP(S) URLs. `PersonUcCreate` and `PersonUcUpdate` remove a temporary picker file after success; an error preserves it for retry. These steps span independent HTTP operations, so a failed update may require another attempt rather than an atomic transaction.
 
-The adapters separate lifecycle-aware state collection from effect handling. System Back requests Cancel, while the toolbar arrow requests Save when the form is available. Navigation follows the ViewModel's closing effect. The navigation host owns the shared Snackbar; only the action of the delete-confirmation Snackbar sends ConfirmRemove. Dismissal leaves the person intact.
+`SeedApi` first checks `countAll()`. If the API is empty, it creates example people as JSON and uploads their generated images separately. After all requests succeed, it removes the local seed files. On failure, it tries to remove people created during that seed run.
 
-HTTP persistence and local image commit are separate steps. Save preserves the selected local file; obsolete originals can be cleaned up during commit. Ordinary file-cleanup failures are logged, and cancellation propagates. The server stores a path string and cannot provide that private file to other devices. Seeding and list loading run independently; the initial list GET is not guaranteed to wait for seeding.
+## Collections, sessions and partial failures
+
+Each new collection of `observeListItems()` performs one initial list GET in `PersonReadModel`. The read model replaces the shared store snapshot, observes its StateFlow and maps it into `PersonListItem` values on its injected dispatcher. Successful repository operations publish their server result through the same store without another list GET. There is no polling or server push. Retry waits for the old collector before subscribing again.
+
+Koin supplies one shared `PersonSnapshotStore` to the repository and read model. Each editor receives one image session shared with its delegate and both save use cases. A5_10 wraps session storage so HTTP(S) URLs are never deleted as local files. Imported files are local transport state; after successful server operations the use case attempts cleanup and commits the session. Ordinary cleanup failures are logged; cancellation propagates.
+
+Create compensation is best effort: rollback uses the current coroutine, so cancellation or a failing DELETE can leave the newly created person on the server. Seed rollback has the same cancellation limit and does not explicitly inspect unsuccessful DELETE statuses. A nonempty count then prevents another automatic seed. Update has no compensating rollback: JSON fields may already be saved when upload or image deletion fails. The in-memory snapshot changes only after the full operation succeeds; it may therefore differ from partially changed server state. These requests do not form an atomic transaction.
+
+`findById()` translates HTTP 404 into successful absence. Other network failures retain their technical cause and HTTP status through `NetworkExceptionMapper`; `userMessageOr` resolves user text through Shared resources. Persistent load errors stay in UiState and are logged there. Transient errors use EffectDispatcher. Cancellation is propagated instead of displayed.
+
+System Back requests Cancel; the toolbar arrow requests Save when the form is available. Navigation follows the closing effect after processing. The shared Snackbar host lives above destinations. Only its delete-confirmation action sends ConfirmRemove; dismissal does not delete a person. State collection and effect handling have separate lifecycles.
 
 ## Run and inspect
 
-Start the separate C# `PeopleApi` on the computer, listening on **`0.0.0.0:5080`**. `0.0.0.0` is the server's bind address, not an address to enter in the Android client. On the computer, check the API with `curl http://127.0.0.1:5080/peopleapi/v1/people/count`.
+Start the separate C# project `PeopleImages` on the computer, listening on **`0.0.0.0:5081`**. `0.0.0.0` is the server's bind address, not an Android client URL. On the computer, check the API with `curl http://127.0.0.1:5081/peopleapi/v1/people/count`.
 
 ### Android Virtual Device (AVD)
 
 Forward the emulator's port to the computer with ADB:
 
 ```bash
-adb reverse tcp:5080 tcp:5080
+adb reverse tcp:5081 tcp:5081
 ```
 
-Keep `Globals.baseUrl` at `http://127.0.0.1:5080/`. Through `adb reverse`, this address reaches the API on the computer. Reapply the forwarding rule after reconnecting or restarting the emulator if necessary.
+Keep `Globals.baseUrl` at `http://127.0.0.1:5081/`. Through `adb reverse`, this address reaches the API on the computer. Reapply the forwarding rule after reconnecting or restarting the emulator if necessary.
 
 ### Physical test phone on the same Wi-Fi network
 
-Find the computer's **LAN IP address** on that Wi-Fi network, for example `192.168.1.25`. Change `Globals.baseUrl` to `http://192.168.1.25:5080/`, then rebuild and reinstall the app. The phone's own `127.0.0.1` does not refer to the computer. No `adb reverse` rule is needed for this Wi-Fi route. Allow incoming TCP port 5080 through the computer's firewall and ensure the Wi-Fi network does not isolate devices; test the URL from the phone's browser if the app cannot connect. Replace the example IP with the actual address.
+Find the computer's **LAN IP address** on that Wi-Fi network, for example `192.168.1.25`. Change `Globals.baseUrl` to `http://192.168.1.25:5081/`, then rebuild and reinstall the app. The phone's `127.0.0.1` refers to the phone itself. No `adb reverse` rule is needed for this Wi-Fi route. Allow incoming TCP port 5081 through the computer's firewall and ensure the Wi-Fi network does not isolate devices. Replace the example IP with the actual address.
 
-The app's manifest permits the HTTP traffic used by this teaching setup. Open this directory as an independent Android Studio project, or run its wrapper here:
+Check the returned `imageUrl` as well: if it contains a host name or address that the phone cannot reach, the person data may load while the image does not. The image URL must point to the API using an address reachable from the phone, such as the computer's LAN IP. The app's manifest permits the HTTP traffic used by this teaching setup. Open this directory as an independent Android Studio project, or run its wrapper here:
 
 ```bash
 ./gradlew assembleDebug
@@ -84,34 +97,16 @@ The app's manifest permits the HTTP traffic used by this teaching setup. Open th
 ./gradlew connectedDebugAndroidTest # connected device or emulator required
 ```
 
-The local tests cover DTO mapping, use cases, navigation, ViewModel behavior, image editing, and successful and failed repository deletion with fakes; they do not need a running API. The instrumented tests exercise swipe, create/save/cancel navigation, system Back, Snackbar placement, and real local gallery-file import. To investigate a network failure, check that the service is running and that the AVD forwarding or the computer's LAN IP configured in the app matches the selected setup.
+`PersonRepositoryImageTest` uses a fake web service to cover create/upload, rollback, reuse of server URLs, replacement upload, and image deletion. Other local tests cover mapping, use cases, ViewModel behavior, navigation, and successful and failed repository deletion. They do not need a running API. The instrumented test exercises the swipe UI. To investigate a network failure, check that the service is running and that AVD forwarding or the computer's LAN IP configured in the app matches the selected setup.
 
 ## Effect handling
 
-Shared's EffectDispatcher resolves ordinary message resources and delivers the existing Person and People effects. launchShowError and launchEmit start delivery from intents; showError, showMessage, and emit stay in running Retrofit/image operations. Success messages precede back navigation. `userMessageOr(fallback, stringProvider)` resolves network errors centrally in Shared/UI; other errors retain the feature fallback. Persistent load failures are logged once without an additional error effect. Retry waits for the previous list collector with `cancelAndJoin()`. The save guard also resets when delivery is cancelled. Delete confirmation text and its action label remain in the ViewModel.
-
-## Shared UI architecture and local image sessions
-
-A5_01 is the reference for local images; A5_11 is the reference for the Retrofit read projection and ViewModels. A5_10 uses the same `PersonForm`, input mapping, validator, intents, effects, busy state, and navigation. Raw input, including the intermediate trailing space in "Anna ", stays untouched until Save. Save normalizes a copy before validation, updates the form state, and persists that immutable snapshot.
-
-Koin creates one `IImageEdit` session per editor and passes it to `ImageEditDelegate` and both save use cases. Separate editors do not share pending images. `PersonUiState.isSaving` is the only save flag; image processing has its own visible busy flag. Guards reject competing Save/Cancel/image operations and dispose late camera results. Accepted Cancel discards pending files; failed persistence keeps the pending image for retry or Cancel and leaves the original image intact.
-
-Create and Update persist the person first and then commit the local image session. The selected local file remains available after success; it is **not** a temporary upload file. Delete accepts only an ID, reloads the current entity, deletes its server record, and then cleans up its current local image. HTTP 404 on `findById()` remains `Result.success(null)`.
-
-| Concern | A5_01 | A5_10 | A5_11 |
-| --- | --- | --- | --- |
-| Person data | Room/DAO | Retrofit JSON | Retrofit JSON |
-| List projection | Room query projection | Repository snapshot projection | Repository snapshot projection |
-| Image persistence | Local app files | Local app files | Server image endpoints |
-| Save image handling | Local commit | Local commit | Upload and temporary-file cleanup |
-| Form, list state, retry, effects | Common architecture | Common architecture | Common architecture |
-
-Tests also cover normalization and double-name prefixes, projection without repeated GETs, unsuccessful writes without snapshot changes, current-image deletion by ID, immutable save input, concurrent operations, cancellation, retry without overlapping collectors, Koin session isolation, and localized errors with one log entry. Unit and instrumented UI tests use controlled dependencies and require no live PeopleApi.
+Both ViewModels use Shared's EffectDispatcher as in A3_02 and A4_01. launchShowError, launchShowMessage, and launchEmit start delivery from intents; showError, showMessage, and emit stay in running operations. Save confirmation and navigation are sent sequentially. Load failures remain in UiState; delete confirmation retains its text, action label, and ID. The image session, guards, UNDISPATCHED starts, and try/catch/finally remain intact. Camera cleanup failures already logged by Shared are forwarded without a Throwable. PersonForm, PersonListItem, and UI flows match the Room/Retrofit reference; persistence remains project-specific.
 
 ## Suggested learning path
 
-1. Compare `IPersonDao` in A5_01 with `IPersonWebservice` here. Match each repository operation to an HTTP method and endpoint.
-2. Follow one `Person` through `toPersonDto()`, the JSON request, the response, and `toPerson()`.
-3. Change a person's name and trace the server response into the repository's `MutableStateFlow` and the visible list.
-4. Select an image and identify which component owns the file and what the server actually stores. Explain why the resulting path works only in the client's storage context.
-5. Disconnect the API and inspect how `NetworkExceptionMapper` and the UI handle the failure without replacing coroutine cancellation.
+1. Compare A5_01's `IPersonDao` with `IPersonWebservice`. Identify the person JSON endpoints and the separate image upload and deletion endpoints.
+2. Follow a selected local file through `ImageRequestPart`, multipart upload, the returned `PersonDto.imageUrl`, and the UI image.
+3. Trace create with a failed upload and explain the repository's rollback and retention of the local file.
+4. Compare update with a local path, a server URL, and no image. Predict the HTTP requests for each case.
+5. Explain which side owns each resource after a successful upload and why deleting a server URL as a local file would be wrong.

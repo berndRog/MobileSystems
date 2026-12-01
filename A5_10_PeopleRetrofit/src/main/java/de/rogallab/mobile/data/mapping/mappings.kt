@@ -3,7 +3,7 @@ package de.rogallab.mobile.data.mapping
 import de.rogallab.mobile.data.remote.dtos.PersonDto
 import de.rogallab.mobile.domain.entities.Person
 
-/** Map JSON values to the domain; imageUrl is only a local path string in A5_10. */
+/** Map the server's imageUrl into the domain's shared image reference property. */
 fun PersonDto.toPerson(): Person =
    Person(
       firstName = firstName,
@@ -14,7 +14,7 @@ fun PersonDto.toPerson(): Person =
       id = id,
    )
 
-/** Copy values into the transport model without reading or uploading image bytes. */
+/** Copy values to JSON; repository writes clear imagePath for server-managed images. */
 fun Person.toPersonDto(): PersonDto =
    PersonDto(
       id = id,
@@ -25,7 +25,7 @@ fun Person.toPersonDto(): PersonDto =
       imageUrl = imagePath,
    )
 
-/** Build display values from the repository snapshot without another HTTP request. */
+/** Project the current domain snapshot for display without another request. */
 fun Person.toPersonListItem(): de.rogallab.mobile.domain.readmodels.PersonListItem =
    de.rogallab.mobile.domain.readmodels.PersonListItem(
       id = id,

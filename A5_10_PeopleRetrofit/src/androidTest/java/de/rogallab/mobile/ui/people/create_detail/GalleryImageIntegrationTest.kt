@@ -52,8 +52,8 @@ class GalleryImageIntegrationTest {
             _stringProvider = StringProvider(context),
             _validator = PersonValidator(context),
             _images = ImageEditDelegate(imageEdit, storage, ImageSelectionMode.REPLACE, 1),
-            _personUcCreate = PersonUcCreate(repository, imageEdit),
-            _personUcUpdate = PersonUcUpdate(repository, imageEdit),
+            _personUcCreate = PersonUcCreate(repository, imageEdit, _imageFileStorage = storage),
+            _personUcUpdate = PersonUcUpdate(repository, imageEdit, _imageFileStorage = storage),
             _effectDelegate = EffectDelegate(),
             _timing = AppTiming(delayRead = 10L, delayWrite = 10L, animationDuration = 10),
          )

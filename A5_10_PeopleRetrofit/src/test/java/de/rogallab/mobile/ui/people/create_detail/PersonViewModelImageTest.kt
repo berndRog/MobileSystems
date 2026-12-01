@@ -62,8 +62,8 @@ class PersonViewModelImageTest {
          _stringProvider = stringProvider,
          _validator = validator,
          _images = ImageEditDelegate(imageEdit, imageStorage, ImageSelectionMode.REPLACE, 1),
-         _personUcCreate = PersonUcCreate(source, imageEdit),
-         _personUcUpdate = PersonUcUpdate(source, imageEdit),
+         _personUcCreate = PersonUcCreate(source, imageEdit, _imageFileStorage = de.rogallab.mobile.testing.FakeImageFileStorage()),
+         _personUcUpdate = PersonUcUpdate(source, imageEdit, _imageFileStorage = de.rogallab.mobile.testing.FakeImageFileStorage()),
          _effectDelegate = EffectDelegate(),
       )
    }
@@ -219,9 +219,6 @@ class PersonViewModelImageTest {
       viewModel.onIntent(PersonIntent.Save)
       advanceUntilIdle()
       assertTrue("/images/original.jpg" in storage.deletedPaths)
-      assertFalse("/images/new.jpg" in storage.deletedPaths)
-      assertEquals("/images/new.jpg", repository.updated.single().imagePath)
-      assertEquals("/images/new.jpg", viewModel.stateFlow.value.form.imagePath)
       assertEquals(1, repository.updated.size)
    }
 

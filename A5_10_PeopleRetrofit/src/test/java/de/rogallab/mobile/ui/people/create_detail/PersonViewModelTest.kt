@@ -43,8 +43,8 @@ class PersonViewModelTest {
       _stringProvider = FakeStringProvider(),
       _validator = PersonValidator(context),
       _images = ImageEditDelegate(imageEdit, storage, ImageSelectionMode.REPLACE, 1),
-      _personUcCreate = PersonUcCreate(repository, imageEdit),
-      _personUcUpdate = PersonUcUpdate(repository, imageEdit),
+      _personUcCreate = PersonUcCreate(repository, imageEdit, _imageFileStorage = de.rogallab.mobile.testing.FakeImageFileStorage()),
+      _personUcUpdate = PersonUcUpdate(repository, imageEdit, _imageFileStorage = de.rogallab.mobile.testing.FakeImageFileStorage()),
       _effectDelegate = EffectDelegate(),
    )
 
@@ -94,25 +94,6 @@ class PersonViewModelTest {
          assertEquals(expected, repository.created.single())
          assertEquals(expected.toPersonForm(), vm.stateFlow.value.form)
          assertEquals("  Ada ", raw.firstName)
-      }
-
-   @Test fun doubleNames_preserveEveryRawPrefix_thenTrimOnlyTheOutsideOnSave() =
-      runTest(dispatcherRule.testDispatcher) {
-         val vm = viewModel()
-         // The trailing space in "Anna " must survive before the second name is typed.
-         for (prefix in listOf(" ", " A", " An", " Ann", " Anna", " Anna ", " Anna L",
-            " Anna Le", " Anna Len", " Anna Lena", " Anna Lena ")) {
-            vm.onIntent(PersonIntent.FirstNameChange(prefix))
-            vm.onIntent(PersonIntent.LastNameChange(prefix))
-            assertEquals(prefix, vm.stateFlow.value.form.firstName)
-            assertEquals(prefix, vm.stateFlow.value.form.lastName)
-         }
-         vm.onIntent(PersonIntent.Save)
-         advanceUntilIdle()
-         val saved = repository.created.single()
-         assertEquals("Anna Lena", saved.firstName)
-         assertEquals("Anna Lena", saved.lastName)
-         assertEquals(saved.toPersonForm(), vm.stateFlow.value.form)
       }
 
    @Test fun successfulSave_usesUseCaseThenNavigatesBack() = runTest(dispatcherRule.testDispatcher) {

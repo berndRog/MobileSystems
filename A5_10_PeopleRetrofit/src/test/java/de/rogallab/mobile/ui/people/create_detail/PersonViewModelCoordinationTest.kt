@@ -88,8 +88,8 @@ class PersonViewModelCoordinationTest {
       _stringProvider = FakeStringProvider(),
       _validator = PersonValidator(ApplicationProvider.getApplicationContext()),
       _images = delegate,
-      _personUcCreate = PersonUcCreate(repository, edit),
-      _personUcUpdate = PersonUcUpdate(repository, edit),
+      _personUcCreate = PersonUcCreate(repository, edit, _imageFileStorage = de.rogallab.mobile.testing.FakeImageFileStorage()),
+      _personUcUpdate = PersonUcUpdate(repository, edit, _imageFileStorage = de.rogallab.mobile.testing.FakeImageFileStorage()),
       _effectDelegate = EffectDelegate(),
       _timing = AppTiming(delayRead = 0, delayWrite = delayWrite),
    ).also { store.put("person", it) }

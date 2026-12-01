@@ -4,34 +4,28 @@
 
 ## Zielsetzung und Voraussetzungen
 
-**A5_10 führt [A5_01_PeopleRoom3](../A5_01_PeopleRoom3/readme501_ger.md) mit einer anderen Datenquelle fort.** Personenliste, Formular, Navigation, Bildauswahl, Use Cases und die Schnittstelle `IPersonRepository` bleiben vertraut. A5_01 implementiert sie mit einer lokalen Room-Datenbank und einem DAO; A5_10 verwendet Retrofit-Aufrufe an eine entfernte `PeopleApi`. Im Mittelpunkt steht die Grenze zwischen Domain-Logik und HTTP, nicht eine zweite Room-Datenbank.
+**A5_10 führt [A5_01_PeopleRoom3](../A5_01_PeopleRoom3/readme501_ger.md) mit einer Web-API und serverseitiger Bildverwaltung fort.** UI, Use Cases und die Schnittstelle `IPersonRepository` bleiben vertraut. Personendaten werden als JSON übertragen; eigene Endpunkte der `PeopleImagesApi` übernehmen Bild-Upload und Bildlöschung. Der Server speichert das Bild und liefert seine URL zurück.
 
-Vorausgesetzt werden Repository und Dependency Injection aus A5_01, Kotlin-Coroutines/`Flow` sowie Grundlagen von JSON und HTTP-Methoden.
+Vorausgesetzt werden Repository und Dependency Injection aus A5_01, Kotlin-Coroutines/Flow, Grundlagen von HTTP und JSON sowie die lokale Bildbearbeitung aus A5_01.
 
 ## Lernziele
 
 Nach der Bearbeitung können Studierende:
 
-- GET, POST, PUT und DELETE mit `@Path` und `@Body` in einer Retrofit-Schnittstelle abbilden.
-- Das JSON-Transportmodell `PersonDto` durch Mapping-Funktionen von der Domain-Entity `Person` trennen.
-- Erklären, warum eine einzelne HTTP-Antwort den beobachtbaren Room-`Flow` nicht direkt ersetzt.
-- Nachvollziehen, wie Koin die gemeinsame Retrofit-/OkHttp-Infrastruktur, `IPersonWebservice` und `PersonRepository` verbindet.
-- Eine lokale Bilddatei von dem in der `PeopleApi` gespeicherten Pfad-String unterscheiden.
-- Coroutine-Cancellation erhalten und Netzwerkfehler vor dem ViewModel übersetzen.
+- Erklären, warum ein lokaler Gerätepfad keine dauerhaft nutzbare Bildressource für andere Clients ist.
+- JSON-Anfragen für Personendaten von Multipart-Uploads und Bildlöschung trennen.
+- Einen temporären lokalen Bildpfad von einer HTTP(S)-URL eines Serverbilds unterscheiden.
+- Create-, Update- und Delete-Abläufe über Client-Dateien und Serverressourcen verfolgen.
+- Rollback nach einer fehlgeschlagenen zweiten Anfrage erklären und lokale Dateien erst nach Erfolg aufräumen.
+- Bildverhalten im Repository und in Use Cases ohne laufenden Server testen.
 
-## Von Room zur Web-API
+## Personendaten und beobachtbarer Zustand
 
-| A5_01 | A5_10 |
-| --- | --- |
-| `IPersonDao` fragt die lokale Room-Tabelle ab. | `IPersonWebservice` sendet Anfragen an `PeopleApi`. |
-| Room liefert nach Tabellenänderungen erneut `Flow<List<PersonDto>>`. | GET liefert einen Server-Snapshot. `PersonRepository` hält die zuletzt bekannte Liste in einem `MutableStateFlow` im Arbeitsspeicher. |
-| Room-Annotationen beschreiben das Persistenzmodell. | `@Serializable` beschreibt das JSON-Transportmodell; Retrofit-Annotationen den HTTP-Vertrag. |
+In A5_10 nutzt `IPersonWebservice` Retrofit für GET, POST, PUT und DELETE auf `peopleapi/v1/people`. `PersonDto` bildet den JSON-Vertrag auf die Domain-Entity `Person` ab. Die UI verwendet `IPersonRepository` für Einzelabrufe und Schreiboperationen sowie `IPersonReadModel` für Listenprojektionen. Anders als Room liefert ein HTTP-GET einen einzelnen Snapshot. `PersonReadModel` lädt ihn in den gemeinsamen `PersonSnapshotStore` im Arbeitsspeicher; erfolgreiche Repository-Operationen aktualisieren denselben Store. Er ist kein Offline-Speicher.
 
-`domain.repositories.IPersonRepository` bietet `findById()`, `create()`, `update()` und `remove()` an. Die Listen-UI beobachtet `IPersonReadModel.observeListItems()` mit unveränderlichen `PersonListItem`-Projektionen. `data.readmodels.PersonReadModel` projiziert ausschließlich den vorhandenen `observeAll()`-Strom des konkreten Repositorys, ohne eigene HTTP-Requests oder zusätzlichen Zustand. Beim Beobachten lädt das Repository die Liste vom Server. Nach erfolgreichem Anlegen, Ändern oder Löschen passt es den Zustand im Arbeitsspeicher an, damit aktive UI-Collector die Änderung erhalten. Dieser Zustand ist weder eine Offline-Datenbank noch ein dauerhafter Cache. Technische Fehler werden über `NetworkExceptionMapper` übersetzt; `CancellationException` wird weitergegeben.
+Koin stellt die projektspezifische Schnittstelle `IPersonWebservice` und das Repository bereit. `Shared` liefert Retrofit, OkHttp, JSON-Konvertierung und `NetworkExceptionMapper`. Netzwerkfehler werden in Ergebnisse für die Domain übersetzt; Coroutine-Cancellation wird weitergegeben.
 
-`IPersonWebservice` nutzt `peopleapi/v1/people` für Liste, Anzahl und Anlegen; `peopleapi/v1/people/{id}` adressiert eine Person. `PersonDto.imageUrl` wird zu und von `Person.imagePath` gemappt.
-
-Das separate C#-Projekt `PeopleApi` stellt folgenden ausschließlich JSON-basierten OpenAPI-v1-Vertrag bereit:
+Das separate C#-Projekt `PeopleImages` stellt den OpenAPI-v1-Vertrag der `PeopleImagesApi` bereit:
 
 | Methode und Pfad | Zweck | Erfolgsstatus |
 | --- | --- | --- |
@@ -39,44 +33,63 @@ Das separate C#-Projekt `PeopleApi` stellt folgenden ausschließlich JSON-basier
 | `GET /peopleapi/v1/people/count` | Anzahl der Personen liefern | `200` |
 | `GET /peopleapi/v1/people/{id}` | Eine Person anhand ihrer UUID liefern | `200` |
 | `POST /peopleapi/v1/people` | Eine Person aus JSON anlegen | `201` |
-| `PUT /peopleapi/v1/people/{id}` | Bearbeitbare Felder per JSON ersetzen | `200` |
+| `PUT /peopleapi/v1/people/{id}` | Bearbeitbare Felder per JSON ändern | `200` |
 | `DELETE /peopleapi/v1/people/{id}` | Eine Person löschen | `204` |
+| `POST /peopleapi/v1/people/{id}/image` | Ein Bild als Multipart-Feld `file` hochladen oder ersetzen | `200` |
+| `DELETE /peopleapi/v1/people/{id}/image` | Das Bild einer Person entfernen | `200` |
+| `GET /peopleapi/v1/images/{fileName}` | Gespeicherte Bilddaten herunterladen | `200` |
 
-Die ID im Pfad ist eine UUID. Das JSON-`PersonDto` enthält `id`, `firstName`, `lastName`, `email`, `phone` und das nullable Feld `imageUrl`. Bei Fehlern kann die API `ProblemDetails` liefern, etwa bei ungültigen Eingaben (`400`), fehlenden Personen (`404`), Konflikten beim Anlegen (`409`) oder Serverfehlern (`500`). `imageUrl` wird nur als String gespeichert; die API bietet keinen Endpunkt für das Übertragen oder Ausliefern von Bilddateien.
+Die ID im Pfad ist eine UUID. Das JSON-`PersonDto` verlangt nicht leere Werte für `firstName` und `lastName`; `email`, `phone` und `imageUrl` dürfen null sein. JSON-Create ignoriert ein mitgesendetes `imageUrl`; JSON-Update erhält die vorhandene Server-Bild-URL. Ein Upload kann bei leerer, zu großer oder nicht unterstützter Datei mit `400` scheitern; fehlende Personen oder Bilder führen zu `404`. Weitere ungültige Eingaben oder Konflikte beim Anlegen können `400` oder `409` mit `ProblemDetails` als Fehlerantwort ergeben.
 
-## Bildgrenze in A5_10
+## Bildlebenszyklus in A5_10
 
-Bilder aus Galerie oder Kamera und für Seed-Daten erzeugte Bilder bleiben Dateien im privaten Android-App-Speicher (`people510`). Die JSON-Anfrage enthält **nur ihren lokalen Pfad als nullable `imageUrl`-String**. Die `PeopleApi` speichert diesen String; sie erhält keine Bilddaten und bietet in diesem Modul keinen Bild-Upload- oder Bild-Löschendpunkt. Ein Pfad von einem Gerät ist daher keine auf andere Clients übertragbare Bild-URL.
+Person und Bild sind getrennte Serverressourcen. `IPersonWebservice` ergänzt `POST peopleapi/v1/people/{id}/image` mit einem Multipart-Part namens `file` und `DELETE peopleapi/v1/people/{id}/image`. Beide Bildoperationen liefern ein aktualisiertes `PersonDto`. Der Server verwaltet `imageUrl`; Create- und Update-JSON-Anfragen setzen diesen Wert nicht direkt. Beim Mapping landet die zurückgegebene URL in `Person.imagePath`. Dieselbe Domain-Eigenschaft kann daher vor dem Upload vorübergehend einen lokalen Pfad und danach eine Server-URL enthalten.
 
-Die Create-/Update-Use-Cases übernehmen die lokale Bildbearbeitung erst nach erfolgreicher Personenanfrage. Beim Löschen wird zuerst der Serverdatensatz entfernt; die lokale Datei wird danach bestmöglich aufgeräumt. `SeedApi` fragt `countAll()` ab und legt Beispieldaten nur bei leerer API an. Die lokal erzeugten Bildpfade werden über denselben JSON-Personenendpunkt gesendet.
+Der Bild-Download-Endpunkt steht nicht in `IPersonWebservice`: Die App zeigt die zurückgegebene URL über ihren Bildlader an. Diese URL muss vom Android-Gerät aus erreichbar sein, nicht nur vom Rechner mit der API.
 
-## Request- und Ressourcengrenzen
+| Operation | Ablauf |
+| --- | --- |
+| Anlegen mit Bild | Person per JSON anlegen, danach die ausgewählte lokale Datei hochladen. Bei fehlgeschlagenem Upload versucht das Repository, die neu angelegte Person zu löschen. Die lokale Datei bleibt für einen erneuten Versuch erhalten. |
+| Ändern mit neuem lokalem Bild | Personendaten per JSON ändern, danach die Ersatzdatei hochladen. Die lokale temporäre Datei erst nach vollständigem Erfolg entfernen. |
+| Ändern mit vorhandener Server-URL | Personendaten ändern; das Serverbild beibehalten, ohne die URL als Datei hochzuladen. |
+| Ändern ohne Bild | Personendaten ändern, danach den Bild-Löschendpunkt aufrufen. |
+| Person löschen | Die Person auf dem Server löschen; das gespeicherte Bild gehört dem Server. Nur eine ausnahmsweise noch lokale temporäre Datei wird auf Android aufgeräumt. |
 
-Jede neue Collection von `observeAll()` führt zunächst einen Listen-GET aus und beobachtet danach den gemeinsamen Repository-Snapshot. Das ReadModel projiziert nur diesen Strom. Erfolgreiche Schreiboperationen aktualisieren den Snapshot ohne zusätzlichen Listen-GET. Polling und Server-Push gibt es nicht; Änderungen anderer Clients benötigen erneutes Laden, etwa durch Retry. Retry wartet auf das Ende des bisherigen Collectors.
+`ImageRequestPart` prüft, ob die lokale Datei existiert, bestimmt den Medientyp und erzeugt den Multipart-Part. HTTP(S)-URLs werden abgewiesen. `PersonUcCreate` und `PersonUcUpdate` löschen eine temporäre Picker-Datei erst nach Erfolg; bei einem Fehler bleibt sie für einen erneuten Versuch bestehen. Die Schritte bestehen aus unabhängigen HTTP-Anfragen. Ein fehlgeschlagenes Update kann deshalb einen erneuten Versuch erfordern und ist keine atomare Transaktion.
 
-Die Adapter trennen lebenszyklusbezogene State-Collection und Effect-Verarbeitung. System-Back fordert Cancel an; der Toolbar-Pfeil fordert bei verfügbarem Formular Save an. Erst der Closing-Effect löst die Navigation aus. Der Navigation-Host hält die gemeinsame Snackbar. Nur die Action der Löschbestätigung sendet ConfirmRemove; Verwerfen erhält die Person.
+`SeedApi` prüft zuerst `countAll()`. Bei leerer API legt es Beispielpersonen per JSON an und lädt ihre erzeugten Bilder getrennt hoch. Nach Erfolg aller Anfragen löscht es die lokalen Seed-Dateien. Bei einem Fehler versucht es, die in diesem Seed-Lauf angelegten Personen wieder zu entfernen.
 
-HTTP-Persistierung und lokaler Bild-Commit sind getrennte Schritte. Save erhält die ausgewählte lokale Datei; beim Commit können überholte Originale aufgeräumt werden. Gewöhnliche Cleanup-Fehler werden protokolliert, Cancellation wird weitergegeben. Der Server speichert einen Pfad-String und kann die private Datei anderen Geräten nicht bereitstellen. Seeding und Listenladen laufen unabhängig; der initiale Listen-GET wartet nicht garantiert auf das Seeding.
+## Collections, Sessions und Teilfehler
+
+Jede neue Collection von `observeListItems()` führt im `PersonReadModel` einen initialen Listen-GET aus. Das ReadModel ersetzt den gemeinsamen Store-Snapshot, beobachtet dessen StateFlow und projiziert ihn auf seinem injizierten Dispatcher in `PersonListItem`-Werte. Erfolgreiche Repository-Operationen veröffentlichen ihr Serverergebnis über denselben Store ohne weiteren Listen-GET. Polling und Server-Push gibt es nicht. Retry wartet auf den bisherigen Collector und startet eine neue Collection.
+
+Koin stellt Repository und ReadModel denselben `PersonSnapshotStore` bereit. Pro Editor erhalten Delegate und beide Save-Use-Cases dieselbe Bildsession. A5_10 umhüllt deren Dateispeicher, damit HTTP(S)-URLs niemals lokal gelöscht werden. Importierte Dateien sind lokaler Transportzustand. Nach erfolgreichen Serveroperationen versucht der Use Case die Bereinigung und committet die Session. Gewöhnliche Cleanup-Fehler werden protokolliert; Cancellation wird weitergegeben.
+
+Create-Rollback ist bestmöglich: Er nutzt den aktuellen Coroutine-Kontext. Cancellation oder ein fehlgeschlagenes DELETE können die neue Person auf dem Server zurücklassen. Seed-Rollback hat dieselbe Abbruchgrenze und prüft nicht erfolgreiche DELETE-Statuscodes nicht gesondert. Ein positiver Count verhindert dann erneutes automatisches Seeding. Update besitzt keinen kompensierenden Rollback: JSON-Felder können bereits gespeichert sein, wenn Upload oder Bildlöschung scheitern. Der Snapshot ändert sich erst nach vollständigem Erfolg und kann deshalb vom teilweise geänderten Serverbestand abweichen. Diese Requests bilden keine atomare Transaktion.
+
+`findById()` behandelt HTTP 404 als erfolgreiches Fehlen. Andere Netzwerkfehler behalten über `NetworkExceptionMapper` Ursache und HTTP-Status. `userMessageOr` löst Benutzertexte aus Shared-Ressourcen auf. Persistente Ladefehler bleiben im UiState und werden dort protokolliert; einmalige Fehler laufen über EffectDispatcher. Cancellation wird weitergegeben statt angezeigt.
+
+System-Back fordert Cancel an; der Toolbar-Pfeil fordert bei verfügbarem Formular Save an. Erst der Closing-Effect nach der Verarbeitung löst Navigation aus. Der gemeinsame SnackbarHost liegt oberhalb der Ziele. Nur die Action der Löschbestätigung sendet ConfirmRemove; Verwerfen löscht keine Person. State-Collection und Effect-Verarbeitung besitzen getrennte Lebenszyklen.
 
 ## Ausführen und prüfen
 
-Starte das separate C#-Projekt `PeopleApi` auf dem Rechner mit der Bind-Adresse **`0.0.0.0:5080`**. `0.0.0.0` bezeichnet, worauf der Server lauscht; diese Adresse gehört nicht in den Android-Client. Prüfe die API am Rechner mit `curl http://127.0.0.1:5080/peopleapi/v1/people/count`.
+Starte das separate C#-Projekt `PeopleImages` auf dem Rechner mit der Bind-Adresse **`0.0.0.0:5081`**. `0.0.0.0` beschreibt, worauf der Server lauscht; diese Adresse gehört nicht in den Android-Client. Prüfe die API am Rechner mit `curl http://127.0.0.1:5081/peopleapi/v1/people/count`.
 
 ### Android Virtual Device (AVD)
 
 Leite den Port des Emulators mit ADB zum Rechner weiter:
 
 ```bash
-adb reverse tcp:5080 tcp:5080
+adb reverse tcp:5081 tcp:5081
 ```
 
-Belasse `Globals.baseUrl` bei `http://127.0.0.1:5080/`. Durch `adb reverse` erreicht diese Adresse die API auf dem Rechner. Nach einem Neustart oder erneuten Verbinden des Emulators muss die Weiterleitung gegebenenfalls erneut eingerichtet werden.
+Belasse `Globals.baseUrl` bei `http://127.0.0.1:5081/`. Durch `adb reverse` erreicht diese Adresse die API auf dem Rechner. Nach einem Neustart oder erneuten Verbinden des Emulators muss die Weiterleitung gegebenenfalls erneut eingerichtet werden.
 
 ### Testhandy im selben WLAN
 
-Ermittle die **LAN-IP-Adresse des Rechners** in diesem WLAN, zum Beispiel `192.168.1.25`. Ändere `Globals.baseUrl` zu `http://192.168.1.25:5080/` und baue und installiere die App erneut. `127.0.0.1` auf dem Handy bezeichnet das Handy selbst, nicht den Rechner. Für diesen WLAN-Zugriff ist kein `adb reverse` nötig. Erlaube eingehende Verbindungen auf TCP-Port 5080 in der Rechner-Firewall und prüfe, ob das WLAN Geräte voneinander isoliert; bei Verbindungsproblemen kann die URL im Handy-Browser getestet werden. Ersetze die Beispiel-IP durch die tatsächliche Adresse.
+Ermittle die **LAN-IP-Adresse des Rechners** in diesem WLAN, zum Beispiel `192.168.1.25`. Ändere `Globals.baseUrl` zu `http://192.168.1.25:5081/` und baue und installiere die App erneut. `127.0.0.1` auf dem Handy bezeichnet das Handy selbst. Für diesen WLAN-Zugriff ist kein `adb reverse` nötig. Erlaube eingehende Verbindungen auf TCP-Port 5081 in der Rechner-Firewall und prüfe, ob das WLAN Geräte voneinander isoliert. Ersetze die Beispiel-IP durch die tatsächliche Adresse.
 
-Das Manifest erlaubt den für dieses Lehrbeispiel verwendeten HTTP-Verkehr. Öffne diesen Ordner als eigenständiges Android-Studio-Projekt oder führe hier den Wrapper aus:
+Prüfe auch die zurückgegebene `imageUrl`: Enthält sie einen vom Handy nicht erreichbaren Hostnamen oder eine solche Adresse, können die Personendaten geladen werden, während das Bild fehlt. Die Bild-URL muss auf die API unter einer vom Handy erreichbaren Adresse zeigen, zum Beispiel der Rechner-LAN-IP. Das Manifest erlaubt den für dieses Lehrbeispiel verwendeten HTTP-Verkehr. Öffne diesen Ordner als eigenständiges Android-Studio-Projekt oder führe hier den Wrapper aus:
 
 ```bash
 ./gradlew assembleDebug
@@ -84,34 +97,16 @@ Das Manifest erlaubt den für dieses Lehrbeispiel verwendeten HTTP-Verkehr. Öff
 ./gradlew connectedDebugAndroidTest # Gerät oder Emulator erforderlich
 ```
 
-Die lokalen Tests prüfen DTO-Mapping, Use Cases, Navigation, ViewModel-Verhalten, Bildbearbeitung sowie erfolgreiches und fehlgeschlagenes Löschen im Repository mit Fakes; sie benötigen keine laufende API. Die instrumentierten Tests prüfen Swipe, Create/Save/Cancel-Navigation, System-Back, Snackbar-Position und den echten Import einer lokalen Galerie-Bilddatei. Bei einem Netzwerkfehler prüfe, ob der Dienst läuft und ob die AVD-Weiterleitung oder die in der App eingetragene Rechner-LAN-IP zur gewählten Variante passt.
+`PersonRepositoryImageTest` verwendet einen Fake-Webservice und prüft Create/Upload, Rollback, Wiederverwendung von Server-URLs, Ersatz-Upload und Bildlöschung. Weitere lokale Tests prüfen Mapping, Use Cases, ViewModel-Verhalten, Navigation sowie erfolgreiches und fehlgeschlagenes Löschen im Repository. Sie benötigen keine laufende API. Der instrumentierte Test prüft die Swipe-Oberfläche. Bei einem Netzwerkfehler prüfe, ob der Dienst läuft und ob die AVD-Weiterleitung oder die in der App eingetragene Rechner-LAN-IP zur gewählten Variante passt.
 
 ## Effect-Verarbeitung
 
-Der EffectDispatcher aus Shared löst einfache Meldungsressourcen auf und versendet die vorhandenen Person- und People-Effects. launchShowError und launchEmit starten Versand aus Intents; showError, showMessage und emit bleiben in den laufenden Retrofit-/Bildoperationen. Erfolgsnachricht und Rücknavigation bleiben sequenziell. `userMessageOr(fallback, stringProvider)` lokalisiert Netzwerkfehler zentral in Shared/UI; andere Fehler verwenden den fachlichen Fallback. Persistente Ladefehler werden einmal protokolliert und erzeugen keinen zusätzlichen Error-Effect. Retry wartet mit `cancelAndJoin()` auf den bisherigen Listen-Collector. Die Save-Sperre wird auch bei Cancellation des Versands zurückgesetzt. Text und Action-Label der Löschbestätigung bleiben im ViewModel.
-
-## Gemeinsame UI-Architektur und lokale Bild-Sessions
-
-A5_01 ist die Referenz für lokale Bilder; A5_11 liefert die Retrofit-Projektion und ViewModels. A5_10 verwendet dieselben `PersonForm`-, Mapping-, Validator-, Intent-, Effect-, Busy- und Navigationsverträge. Rohwerte einschließlich des Zwischenzustands „Anna “ bleiben bis Save unverändert. Save normalisiert eine Kopie vor der Validierung, übernimmt sie in den Formularzustand und persistiert diesen unveränderlichen Snapshot.
-
-Koin erzeugt pro Editor genau eine `IImageEdit`-Session für `ImageEditDelegate` und beide Save-Use-Cases. Unterschiedliche Editoren teilen keine ausstehenden Bilder. `PersonUiState.isSaving` ist das einzige Save-Flag; Bildbearbeitung besitzt einen eigenen sichtbaren Busy-Zustand. Guards verhindern konkurrierende Save-/Cancel-/Bildoperationen und räumen verspätete Kameraergebnisse auf. Akzeptiertes Cancel verwirft ausstehende Dateien. Fehlgeschlagene Persistierung hält das neue Bild für Retry oder Cancel bereit und erhält das Original.
-
-Create und Update speichern zuerst die Person und committen danach die lokale Bild-Session. Die neue lokale Datei bleibt nach Erfolg bestehen; sie ist **keine** temporäre Upload-Datei. Delete erhält nur die ID, lädt die aktuelle Entität, löscht den Serverdatensatz und räumt anschließend dessen aktuellen lokalen Bildpfad auf. HTTP 404 bei `findById()` bleibt `Result.success(null)`.
-
-| Verantwortung | A5_01 | A5_10 | A5_11 |
-| --- | --- | --- | --- |
-| Sachdaten | Room/DAO | Retrofit JSON | Retrofit JSON |
-| Listenprojektion | Room-Abfrageprojektion | Repository-Snapshot-Projektion | Repository-Snapshot-Projektion |
-| Bildpersistierung | Lokale App-Dateien | Lokale App-Dateien | Serverseitige Bild-Endpunkte |
-| Bildabschluss bei Save | Lokaler Commit | Lokaler Commit | Upload und temporäres Cleanup |
-| Form, Listen-State, Retry, Effects | Gemeinsame Architektur | Gemeinsame Architektur | Gemeinsame Architektur |
-
-Die Tests prüfen zusätzlich Normalisierung und Doppelnamen-Präfixe, Projektion ohne wiederholte GETs, fehlgeschlagene Schreiboperationen ohne Snapshot-Änderung, ID-basiertes Löschen mit aktuellem Bildpfad, unveränderliche Save-Eingaben, konkurrierende Operationen, Cancellation, Retry ohne überlappende Collector, Koin-Session-Isolation sowie lokalisierte Fehler mit einmaligem Logging. Unit- und instrumentierte UI-Tests verwenden kontrollierte Abhängigkeiten und benötigen keine laufende PeopleApi.
+Beide ViewModels verwenden den EffectDispatcher aus Shared wie A3_02 und A4_01. launchShowError, launchShowMessage und launchEmit starten Versand aus Intents; showError, showMessage und emit bleiben in laufenden Operationen. Speicherbestätigung und Navigation werden sequenziell gesendet. Ladefehler bleiben im UiState, die Löschbestätigung behält Text, Action-Label und ID. Bild-Session, Guards, UNDISPATCHED-Starts und try/catch/finally bleiben erhalten. Bereits in Shared protokollierte Camera-Cleanup-Fehler werden ohne Throwable weitergereicht. PersonForm und PersonListItem sowie die UI-Abläufe stimmen mit der Room-/Retrofit-Referenz überein; die Persistenz bleibt projektspezifisch.
 
 ## Vorgeschlagener Lernpfad
 
-1. `IPersonDao` aus A5_01 mit `IPersonWebservice` vergleichen. Jede Repository-Operation einer HTTP-Methode und einem Endpunkt zuordnen.
-2. Eine `Person` über `toPersonDto()`, die JSON-Anfrage, die Antwort und `toPerson()` verfolgen.
-3. Einen Namen ändern und die Serverantwort bis zum `MutableStateFlow` des Repositorys und zur sichtbaren Liste verfolgen.
-4. Ein Bild auswählen und bestimmen, wem die Datei gehört und was der Server tatsächlich speichert. Erklären, warum der Pfad nur im Speicherbereich dieses Clients nutzbar ist.
-5. Die API trennen und untersuchen, wie `NetworkExceptionMapper` und die UI den Fehler behandeln, ohne Coroutine-Cancellation zu verändern.
+1. `IPersonDao` aus A5_01 mit `IPersonWebservice` vergleichen. JSON-Endpunkte für Personendaten und getrennte Endpunkte für Bild-Upload und Bildlöschung zuordnen.
+2. Eine ausgewählte lokale Datei über `ImageRequestPart`, Multipart-Upload, das zurückgegebene `PersonDto.imageUrl` und das UI-Bild verfolgen.
+3. Create mit fehlgeschlagenem Upload verfolgen und Rollback sowie Erhalt der lokalen Datei erklären.
+4. Update mit lokalem Pfad, Server-URL und ohne Bild vergleichen. Die HTTP-Anfragen für jeden Fall vorhersagen.
+5. Erklären, wem nach erfolgreichem Upload welche Ressource gehört und warum eine Server-URL nicht als lokale Datei gelöscht werden darf.

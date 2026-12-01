@@ -32,6 +32,7 @@ class PersonRepositoryImageTest {
    private val repository = PersonRepository(
       _webservice = webservice,
       _networkExceptionMapper = NetworkExceptionMapper(),
+      _snapshotStore = PersonSnapshotStore(),
    )
 
    @Test

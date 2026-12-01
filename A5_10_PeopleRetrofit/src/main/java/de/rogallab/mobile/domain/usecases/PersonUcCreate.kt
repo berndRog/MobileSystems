@@ -3,15 +3,19 @@ package de.rogallab.mobile.domain.usecases
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.resultOf
+import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.domain.images.IImageEdit
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Persists the new person before committing the editor's local image session.
- * Failed persistence leaves the selection available for Retry or Cancel.
+ * Awaits person creation and any upload before cleaning up the local transport file.
+ * Ordinary cleanup errors are logged; cancellation propagates. Commit closes the session.
  */
 class PersonUcCreate(
    private val _repository: IPersonRepository,
    private val _imageEdit: IImageEdit,
+   private val _imageFileStorage: IImageFileStorage,
 ) {
 
    suspend operator fun invoke(person: Person): Result<Unit> =
@@ -19,26 +23,46 @@ class PersonUcCreate(
          block = {
             _repository.create(person).getOrThrow()
 
-            // Commit the image edit session only after successful persistence.
+            // Remove local transport state only after all server requests succeed.
+            deleteLocalImageQuietly(person.imagePath)
             _imageEdit.commit()
          },
          onFinally = {}
       )
+
+   private suspend fun deleteLocalImageQuietly(imagePath: String?) {
+      if (!imagePath.isLocalImagePath()) return
+
+      try {
+         _imageFileStorage.deleteImageFromAppStorage(imagePath)
+            .onFailure { throwable ->
+               if (throwable is CancellationException) throw throwable
+               Alog.e(TAG, "delete temporary image failed: ${throwable.message}")
+            }
+      } catch (e: CancellationException) {
+         throw e
+      } catch (e: Exception) {
+         Alog.e(TAG, "delete temporary image failed: ${e.message}")
+      }
+   }
+
+   companion object {
+      private const val TAG = "<-PersonUcCreate"
+   }
 }
 
 /*
  * Didaktik und Lernziele
  *
- * - Der Use Case beschreibt die vollständige Anwendungsoperation
- *   "Person mit Bild anlegen" und koordiniert dafür Repository und ImageEdit.
+ * - Der Use Case umfasst das Anlegen der Person, einen möglichen Multipart-
+ *   Upload im Repository und das anschließende Aufräumen der lokalen Datei.
  *
- * - Die Bild-Session wird erst nach einem erfolgreichen Repository-Zugriff
- *   übernommen. Bei einem Fehler kann der Benutzer den Speichervorgang erneut
- *   versuchen oder die Bearbeitung abbrechen.
+ * - Erst nach dem vollständigen Erfolg besitzt PeopleImagesApi eine dauerhafte
+ *   Bildkopie. Bei einem Fehler bleibt die lokale Datei für einen Retry erhalten.
  *
  * Lernziele:
  *
- * - Zusammengesetzte Anwendungslogik aus dem ViewModel auslagern.
- * - Technische Abhängigkeiten über Constructor Injection bereitstellen.
- * - Die Reihenfolge von Repository-Zugriff und Bildverwaltung begründen.
+ * - Eine Anwendungsoperation über Server- und Dateigrenzen hinweg koordinieren.
+ * - Persistente Serverbilder von temporärem lokalem Transportzustand trennen.
+ * - Fehlerpfade gezielt und unabhängig vom ViewModel testen.
  */

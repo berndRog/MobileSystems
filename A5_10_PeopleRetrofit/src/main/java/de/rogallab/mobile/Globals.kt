@@ -3,10 +3,10 @@ package de.rogallab.mobile
 object Globals {
    const val delayRead = 1000L
    const val delayWrite = 2000L
-   // adb reverse tcp:5080 tcp:5080 forwards this emulator loopback port to the Mac.
-   const val baseUrl = "http://127.0.0.1:5080/"
+   // adb reverse tcp:5081 tcp:5081 forwards this emulator loopback port to the Mac.
+   const val baseUrl = "http://127.0.0.1:5081/"
 
-   // Person.imagePath refers to files in this private Android directory.
+   // New picker images remain here only until PeopleImagesApi has stored them.
    const val imageDirectoryName = "people510"
 
    const val animationDuration = 1000
@@ -17,7 +17,7 @@ object Globals {
  *
  * - Retrofit benötigt eine Base-URL, die mit '/' endet.
  * - A5_10 verwendet adb reverse. Dadurch kann der Android-Client die lokale
- *   PeopleApi über 127.0.0.1:5080 ansprechen, obwohl die API auf dem Mac läuft.
- * - Das lokale Bildverzeichnis enthält persistente Picker- und Seed-Dateien.
- *   PeopleApi speichert nur deren Pfad als String und kennt die Dateien nicht.
+ *   PeopleImagesApi über 127.0.0.1:5081 ansprechen, obwohl sie auf dem Mac läuft.
+ * - Das lokale Bildverzeichnis enthält nur temporäre Picker- und Seed-Dateien.
+ *   Nach dem Upload liefert PeopleImagesApi eine dauerhaft erreichbare ImageUrl.
  */

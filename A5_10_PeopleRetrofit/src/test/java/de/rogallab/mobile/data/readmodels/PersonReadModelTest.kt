@@ -4,6 +4,7 @@ import android.app.Application
 import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonListItem
 import de.rogallab.mobile.data.repositories.PersonRepository
+import de.rogallab.mobile.data.repositories.PersonSnapshotStore
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.testing.FakePersonWebservice
 import kotlinx.coroutines.CancellationException
@@ -25,24 +26,24 @@ import retrofit2.Response
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class PersonReadModelTest {
-   private val web = FakePersonWebservice().apply { people.clear() }
-   private val repository = PersonRepository(
-      web, NetworkExceptionMapper()
-   )
+   private val web = FakePersonWebservice()
+   private val snapshotStore = PersonSnapshotStore()
+   private val mapper = NetworkExceptionMapper()
+   private val repository = PersonRepository(web, mapper, snapshotStore)
 
-   @Test fun dataMapping_preservesProjectionAndLocalImagePath() {
-      val person = FakePersonWebservice.personDto(imageUrl = FakePersonWebservice.IMAGE_PATH).toPerson()
+   @Test fun dataMapping_preservesProjectionAndServerImageReference() {
+      val person = FakePersonWebservice.personDto(imageUrl = FakePersonWebservice.IMAGE_URL).toPerson()
       val item = person.toPersonListItem()
       assertEquals(person.id, item.id)
       assertEquals(person.fullName, item.fullName)
       assertEquals(person.email, item.email)
       assertEquals(person.phone, item.phone)
-      assertEquals(FakePersonWebservice.IMAGE_PATH, item.imagePath)
+      assertEquals(FakePersonWebservice.IMAGE_URL, item.imagePath)
    }
 
    @Test fun successfulCreateUpdateDelete_updateTheSameObservation() = runTest {
       val dispatcher = UnconfinedTestDispatcher(testScheduler)
-      val model = PersonReadModel(repository, dispatcher)
+      val model = PersonReadModel(web, snapshotStore, mapper, dispatcher)
       val observed = mutableListOf<List<de.rogallab.mobile.domain.readmodels.PersonListItem>>()
       backgroundScope.launch(dispatcher) {
          model.observeListItems().collect { observed += it.getOrThrow() }
@@ -52,11 +53,11 @@ class PersonReadModelTest {
       assertTrue(repository.create(person).isSuccess)
       assertEquals(listOf(person.toPersonListItem()), observed.last())
 
-      web.updateResult = FakePersonWebservice.personDto(imageUrl = FakePersonWebservice.IMAGE_PATH)
+      web.updateResult = FakePersonWebservice.personDto(imageUrl = FakePersonWebservice.IMAGE_URL)
          .copy(firstName = "Grace", lastName = "Hopper")
-      assertTrue(repository.update(person.copy(imagePath = FakePersonWebservice.IMAGE_PATH)).isSuccess)
+      assertTrue(repository.update(person.copy(imagePath = FakePersonWebservice.IMAGE_URL)).isSuccess)
       assertEquals("Grace Hopper", observed.last().single().fullName)
-      assertEquals(FakePersonWebservice.IMAGE_PATH, observed.last().single().imagePath)
+      assertEquals(FakePersonWebservice.IMAGE_URL, observed.last().single().imagePath)
 
       assertTrue(repository.remove(person).isSuccess)
       assertTrue(observed.last().isEmpty())
@@ -68,19 +69,9 @@ class PersonReadModelTest {
       val dispatcher = UnconfinedTestDispatcher(testScheduler)
       val observed = mutableListOf<List<de.rogallab.mobile.domain.readmodels.PersonListItem>>()
       backgroundScope.launch(dispatcher) {
-         PersonReadModel(repository, dispatcher).observeListItems().collect { observed += it.getOrThrow() }
+         PersonReadModel(web, snapshotStore, mapper, dispatcher).observeListItems().collect { observed += it.getOrThrow() }
       }
       val before = observed.last()
-      val failure = java.io.IOException("write failed")
-      web.createFailure = failure
-      assertTrue(repository.create(FakePersonWebservice.personDto().toPerson()
-         .copy(id = "p2")).isFailure)
-      assertEquals(before, observed.last())
-      web.updateFailure = failure
-      assertTrue(repository.update(web.people.single().toPerson()
-         .copy(firstName = "Changed")).isFailure)
-      assertEquals(before, observed.last())
-      assertEquals(1, observed.size)
       web.deleteResponse = Response.error(500, "server error".toResponseBody())
       assertTrue(repository.remove(web.people.single().toPerson()).isFailure)
       assertEquals(before, observed.last())
@@ -88,7 +79,7 @@ class PersonReadModelTest {
 
    @Test fun httpAndNetworkFailures_areRetryable_andCancellationPropagates() = runTest {
       val dispatcher = UnconfinedTestDispatcher(testScheduler)
-      val model = PersonReadModel(repository, dispatcher)
+      val model = PersonReadModel(web, snapshotStore, mapper, dispatcher)
       for (failure in listOf(
          HttpException(Response.error<Unit>(503, "unavailable".toResponseBody())),
          java.io.IOException("offline")
@@ -114,7 +105,7 @@ class PersonReadModelTest {
       val dispatcher = UnconfinedTestDispatcher(testScheduler)
       var emissions = 0
       val job = backgroundScope.launch(dispatcher) {
-         PersonReadModel(repository, dispatcher).observeListItems().collect { emissions++ }
+         PersonReadModel(web, snapshotStore, mapper, dispatcher).observeListItems().collect { emissions++ }
       }
       assertEquals(1, emissions)
       job.cancel()

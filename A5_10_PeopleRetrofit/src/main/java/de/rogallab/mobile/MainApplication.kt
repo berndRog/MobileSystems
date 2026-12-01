@@ -52,16 +52,16 @@ class MainApplication : Application() {
             )
          )
 
-         // A5_10 provides the People-specific webservice client and repository.
-         modules(appModule())
+         // A5_10 provides the PeopleImages-specific webservice client and repository.
          modules(effectModule())
 
          // Shared utilities and local image storage.
          modules(utilitiesModule())
          modules(imageStorageModule(Globals.imageDirectoryName))
+         modules(appModule())
       }
 
-      // Seed PeopleApi only when its People table is empty.
+      // Seed PeopleImagesApi only when its People table is empty.
       val seedApi: SeedApi = get()
       appScope.launch {
          seedApi.seedPerson()
@@ -76,8 +76,8 @@ class MainApplication : Application() {
 /*
  * Didaktik und Lernziele
  *
- * - A5_10_PeopleRetrofit übernimmt UI, Navigation und UDF aus A5_01, ersetzt
- *   aber die lokale Room-Persistenz vollständig durch PeopleApi und Retrofit.
+ * - A5_10_PeopleRetrofit übernimmt UI, Navigation und UDF aus A5_01 und
+ *   ergänzt PeopleImagesApi sowie die getrennte Übertragung von Bilddateien.
  *
  * - networkModule() aus Shared stellt HttpLoggingInterceptor, OkHttpClient, Json
  *   und Retrofit bereit. Base-URL und Debug-Status kommen aus der konkreten App.
@@ -85,11 +85,10 @@ class MainApplication : Application() {
  * - appModule() ergänzt darauf die projektspezifische Schnittstelle
  *   IPersonWebservice. Retrofit erzeugt daraus den Client für den Webservice.
  *
- * - Die Beispieldaten werden ebenfalls vom Android-Client initialisiert:
- *   SeedApi prüft zunächst GET /people/count und sendet die 26 Personen nur an
- *   einen leeren Server. Die WebAPI selbst benötigt damit kein automatisches Seed.
+ * - Die Beispieldaten werden vom Android-Client initialisiert: SeedApi prüft
+ *   zunächst GET /people/count und sendet die Personen nur an einen leeren Server.
  *
- * - imageStorageModule() bleibt erhalten, weil Galerie, Kamera und Seed private
- *   lokale Dateien liefern. Über Retrofit wird nur der Pfad als nullable JSON-
- *   String übertragen.
+ * - imageStorageModule() bleibt erhalten, weil Galerie, Kamera und Seed zunächst
+ *   private lokale Dateien liefern. Nach dem getrennten Upload werden diese
+ *   temporären Dateien gelöscht; dauerhaft bleibt die Server-URL erhalten.
  */

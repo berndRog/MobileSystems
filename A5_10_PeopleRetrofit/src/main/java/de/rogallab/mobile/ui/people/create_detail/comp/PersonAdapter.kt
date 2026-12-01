@@ -211,7 +211,7 @@ fun PersonAdapter(
                      // Camera is delegated to its Activity Result handler.
                      onTakePhoto = cameraActions.takePhoto,
                      // Request removal through ViewModel and delegate. The session may delete
-                     // unused new files now; persisted originals await successful commit.
+                     // unused local files now; A5_10's session excludes server URLs from local deletion.
                      onRemovePhoto = { viewModel.onIntent(PersonIntent.RemoveImage(null)) },
 
                      // Save/Cancel actions remain ViewModel intents.

@@ -91,7 +91,7 @@ class NetworkErrorPresentationTest {
       return PersonViewModel(
          id, repository, strings, PersonValidator(context), ImageEditDelegate(edit, storage,
             de.rogallab.mobile.shared.domain.images.ImageSelectionMode.REPLACE, 1),
-         PersonUcCreate(repository, edit), PersonUcUpdate(repository, edit),
+         PersonUcCreate(repository, edit, storage), PersonUcUpdate(repository, edit, storage),
          EffectDelegate(), timing,
       ).also { store.put("person", it) }
    }

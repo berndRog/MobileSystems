@@ -1,4 +1,4 @@
-A5_11 an A5_01 angeglichen
+A5_10 an A5_01 angeglichen
 Stand: 27.11.2026
 
 ERGEBNIS
@@ -33,7 +33,7 @@ VERBLEIBENDE UI-UNTERSCHIEDE (VOLLSTÄNDIG)
 Unter ui/: keine.
 Die beiden strings.xml entsprechen ebenfalls der Referenz, mit genau einer
 beabsichtigten Abweichung je Sprachdatei:
-  app_name = "A5_11 PeopleImagesRetrofit" statt "A5_01 PeopleRoom3".
+  app_name = "A5_10 PeopleRetrofit" statt "A5_01 PeopleRoom3".
 Es gibt keine REST-Sonderbehandlung in einem ViewModel, Adapter oder Screen.
 
 VERBLEIBENDE DOMAIN-UNTERSCHIEDE (VOLLSTÄNDIG)

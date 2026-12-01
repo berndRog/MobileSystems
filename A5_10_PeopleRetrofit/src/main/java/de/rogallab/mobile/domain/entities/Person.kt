@@ -3,9 +3,9 @@ package de.rogallab.mobile.domain.entities
 import de.rogallab.mobile.shared.domain.utilities.newUuid
 
 /**
- * Domain value used by repository operations and use cases, without transport annotations.
- * The id identifies the same person across edits; imagePath references a separate file.
- * Empty name defaults permit construction but do not replace form validation.
+ * Domain value independent of Retrofit and JSON annotations.
+ * imagePath holds a local file while editing or a server-owned HTTP(S) URL after loading.
+ * The stable id connects the form, repository operations and list projection.
  */
 data class Person(
    val firstName: String = "",
@@ -19,11 +19,3 @@ data class Person(
       get() = "$firstName $lastName".trim()
 
 }
-
-/*
- * Didaktik und Lernziele
- *
- * Die Domain-Entität beschreibt die Person unabhängig von HTTP und Compose.
- * PersonForm hält Eingaben, PersonDto den JSON-Vertrag und PersonListItem die
- * Listenanzeige. Mapping verbindet diese Modelle, ohne ihre Aufgaben zu vermischen.
- */

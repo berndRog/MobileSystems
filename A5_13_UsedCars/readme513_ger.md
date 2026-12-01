@@ -7,7 +7,7 @@
 A5_13 verwendet dieselbe UI-Architektur und dieselben Domain-Verträge wie
 [A5_02_UsedCarsRoom3](../A5_02_UsedCarsRoom3/readme502_ger.md). Retrofit und die bestehende UsedCarsApi ersetzen Room;
 persistierte Personen- und Fahrzeugbilder gehören dem Server.
-[A5_11_PeopleImagesRetrofit](../A5_11_PeopleImagesRetrofit/readme511_ger.md) liefert die Referenz für Uploads,
+[A5_10_PeopleRetrofit](../A5_10_PeopleRetrofit/readme510_ger.md) liefert die Referenz für Uploads,
 temporäres Dateicleanup und lokalisierte Netzwerkfehler.
 
 ## Beziehungen und Datenquelle

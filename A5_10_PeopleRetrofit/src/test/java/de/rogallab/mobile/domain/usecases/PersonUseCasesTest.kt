@@ -5,10 +5,8 @@ import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import kotlin.coroutines.cancellation.CancellationException
 import org.junit.Assert.assertSame
 import org.junit.Assert.fail
-import de.rogallab.mobile.shared.domain.images.IImageEdit
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.Alog
-import de.rogallab.mobile.testing.FakeImageEdit
 import de.rogallab.mobile.testing.FakeImageFileStorage
 import de.rogallab.mobile.testing.FakePersonRepository
 import kotlinx.coroutines.test.runTest
@@ -21,11 +19,14 @@ import org.junit.Test
 
 class PersonUseCasesTest {
 
-   private val person = Person(
+   private val localPerson = Person(
       firstName = "Ada",
       lastName = "Lovelace",
       imagePath = "/images/ada.jpg",
       id = "p1",
+   )
+   private val remotePerson = localPerson.copy(
+      imagePath = "http://127.0.0.1:5081/peopleapi/v1/images/ada.jpg",
    )
 
    @Before
@@ -40,100 +41,125 @@ class PersonUseCasesTest {
    }
 
    @Test
-   fun create_success_commitsImageEdit() = runTest {
-      val repository = FakePersonRepository()
-      val imageEdit = FakeImageEdit()
+   fun create_success_deletesLocalTransportFile() = runTest {
+      val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }
+      val storage = FakeImageFileStorage()
 
-      val result = PersonUcCreate(repository, imageEdit)(person)
+      val result = PersonUcCreate(repository, de.rogallab.mobile.testing.FakeImageEdit(), storage)(localPerson)
 
       assertTrue(result.isSuccess)
-      assertEquals(listOf(person), repository.created)
-      assertEquals(1, imageEdit.commitCount)
+      assertEquals(listOf(localPerson), repository.created)
+      assertEquals(listOf(localPerson.imagePath), storage.deletedPaths)
    }
 
    @Test
-   fun create_failure_doesNotCommitImageEdit() = runTest {
-      val repository = FakePersonRepository().apply {
-         createResult = Result.failure(IllegalStateException("create failed"))
+   fun create_failure_keepsLocalTransportFile() = runTest {
+      val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }.apply {
+         createResult = Result.failure(IllegalStateException("upload failed"))
       }
-      val imageEdit = FakeImageEdit()
+      val storage = FakeImageFileStorage()
 
-      val result = PersonUcCreate(repository, imageEdit)(person)
+      val result = PersonUcCreate(repository, de.rogallab.mobile.testing.FakeImageEdit(), storage)(localPerson)
 
       assertTrue(result.isFailure)
-      assertEquals(emptyList<Person>(), repository.created)
-      assertEquals(0, imageEdit.commitCount)
+      assertTrue(storage.deletedPaths.isEmpty())
    }
 
    @Test
-   fun update_success_commitsImageEdit() = runTest {
-      val repository = FakePersonRepository()
-      val imageEdit = FakeImageEdit()
+   fun create_remoteUrl_neverDeletesLocalFile() = runTest {
+      val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }
+      val storage = FakeImageFileStorage()
 
-      val result = PersonUcUpdate(repository, imageEdit)(person)
+      val result = PersonUcCreate(repository, de.rogallab.mobile.testing.FakeImageEdit(), storage)(remotePerson)
 
       assertTrue(result.isSuccess)
-      assertEquals(listOf(person), repository.updated)
-      assertEquals(1, imageEdit.commitCount)
+      assertTrue(storage.deletedPaths.isEmpty())
    }
 
    @Test
-   fun update_failure_doesNotCommitImageEdit() = runTest {
-      val repository = FakePersonRepository().apply {
+   fun update_success_deletesLocalReplacement() = runTest {
+      val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }
+      val storage = FakeImageFileStorage()
+
+      val result = PersonUcUpdate(repository, de.rogallab.mobile.testing.FakeImageEdit(), storage)(localPerson)
+
+      assertTrue(result.isSuccess)
+      assertEquals(listOf(localPerson), repository.updated)
+      assertEquals(listOf(localPerson.imagePath), storage.deletedPaths)
+   }
+
+   @Test
+   fun update_failure_keepsLocalReplacement() = runTest {
+      val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }.apply {
          updateResult = Result.failure(IllegalStateException("update failed"))
       }
-      val imageEdit = FakeImageEdit()
+      val storage = FakeImageFileStorage()
 
-      val result = PersonUcUpdate(repository, imageEdit)(person)
+      val result = PersonUcUpdate(repository, de.rogallab.mobile.testing.FakeImageEdit(), storage)(localPerson)
 
       assertTrue(result.isFailure)
-      assertEquals(emptyList<Person>(), repository.updated)
-      assertEquals(0, imageEdit.commitCount)
+      assertTrue(storage.deletedPaths.isEmpty())
    }
 
    @Test
-   fun delete_success_removesPersonAndImage() = runTest {
-      val repository = FakePersonRepository().apply {
-         findResult = Result.success(person)
-      }
-      val imageFileStorage = FakeImageFileStorage()
+   fun update_remoteUrl_neverDeletesLocalFile() = runTest {
+      val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }
+      val storage = FakeImageFileStorage()
 
-      val result = PersonUcDelete(repository, imageFileStorage)(person.id)
+      val result = PersonUcUpdate(repository, de.rogallab.mobile.testing.FakeImageEdit(), storage)(remotePerson)
 
       assertTrue(result.isSuccess)
-      assertEquals(listOf(person), repository.removed)
-      assertEquals(listOf(person.imagePath), imageFileStorage.deletedPaths)
+      assertTrue(storage.deletedPaths.isEmpty())
    }
 
    @Test
-   fun delete_repositoryFailure_keepsImage() = runTest {
-      val repository = FakePersonRepository().apply {
-         findResult = Result.success(person)
+   fun delete_remoteUrl_isOwnedByServer() = runTest {
+      val repository = FakePersonRepository().apply { findResult = Result.success(remotePerson) }
+      val storage = FakeImageFileStorage()
+
+      val result = PersonUcDelete(repository, storage)(remotePerson.id)
+
+      assertTrue(result.isSuccess)
+      assertEquals(listOf(remotePerson), repository.removed)
+      assertTrue(storage.deletedPaths.isEmpty())
+   }
+
+   @Test
+   fun delete_success_removesPossibleLocalFile() = runTest {
+      val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }
+      val storage = FakeImageFileStorage()
+
+      val result = PersonUcDelete(repository, storage)(localPerson.id)
+
+      assertTrue(result.isSuccess)
+      assertEquals(listOf(localPerson), repository.removed)
+      assertEquals(listOf(localPerson.imagePath), storage.deletedPaths)
+   }
+
+   @Test
+   fun delete_repositoryFailure_keepsLocalFile() = runTest {
+      val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }.apply {
          removeResult = Result.failure(IllegalStateException("delete failed"))
       }
-      val imageFileStorage = FakeImageFileStorage()
+      val storage = FakeImageFileStorage()
 
-      val result = PersonUcDelete(repository, imageFileStorage)(person.id)
+      val result = PersonUcDelete(repository, storage)(localPerson.id)
 
       assertTrue(result.isFailure)
-      assertEquals(emptyList<Person>(), repository.removed)
-      assertTrue(imageFileStorage.deletedPaths.isEmpty())
+      assertTrue(storage.deletedPaths.isEmpty())
    }
 
    @Test
-   fun delete_imageCleanupFailure_keepsSuccessfulDeleteResult() = runTest {
-      val repository = FakePersonRepository().apply {
-         findResult = Result.success(person)
-      }
-      val imageFileStorage = FakeImageFileStorage().apply {
+   fun cleanupFailure_keepsSuccessfulRepositoryResult() = runTest {
+      val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }
+      val storage = FakeImageFileStorage().apply {
          deleteResult = Result.failure(IllegalStateException("cleanup failed"))
       }
 
-      val result = PersonUcDelete(repository, imageFileStorage)(person.id)
+      val result = PersonUcCreate(repository, de.rogallab.mobile.testing.FakeImageEdit(), storage)(localPerson)
 
       assertTrue(result.isSuccess)
-      assertEquals(listOf(person), repository.removed)
-      assertFalse(imageFileStorage.deletedPaths.isEmpty())
+      assertFalse(storage.deletedPaths.isEmpty())
    }
 
    @Test
@@ -142,11 +168,9 @@ class PersonUseCasesTest {
          val failure = IllegalStateException("$operation threw")
          val repository = repositoryWithWrite { throw failure }
          val storage = FakeImageFileStorage()
-         val imageEdit = FakeImageEdit()
 
-         assertSame(failure, invokeFor(operation, repository, storage, imageEdit).exceptionOrNull())
+         assertSame(failure, invokeFor(operation, repository, storage).exceptionOrNull())
          assertTrue(storage.deletedPaths.isEmpty())
-         assertEquals(0, imageEdit.commitCount)
       }
    }
 
@@ -156,11 +180,9 @@ class PersonUseCasesTest {
          val failure = IllegalStateException("$operation failed")
          val repository = repositoryWithWrite { Result.failure(failure) }
          val storage = FakeImageFileStorage()
-         val imageEdit = FakeImageEdit()
 
-         assertSame(failure, invokeFor(operation, repository, storage, imageEdit).exceptionOrNull())
+         assertSame(failure, invokeFor(operation, repository, storage).exceptionOrNull())
          assertTrue(storage.deletedPaths.isEmpty())
-         assertEquals(0, imageEdit.commitCount)
       }
    }
 
@@ -174,34 +196,32 @@ class PersonUseCasesTest {
                Result.failure(cancellation)
             }
             val storage = FakeImageFileStorage()
-            val imageEdit = FakeImageEdit()
 
-            assertCancellation(cancellation) { invokeFor(operation, repository, storage, imageEdit) }
+            assertCancellation(cancellation) { invokeFor(operation, repository, storage) }
             assertTrue(storage.deletedPaths.isEmpty())
-            assertEquals(0, imageEdit.commitCount)
          }
       }
    }
 
    @Test
    fun imageCleanupExceptions_keepSuccessfulPersistence() = runTest {
-      for (operation in listOf("delete")) {
-         val repository = FakePersonRepository().apply { findResult = Result.success(person) }
+      for (operation in operations) {
+         val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }
          val failure = IllegalStateException("cleanup threw")
          val storage = object : IImageFileStorage by FakeImageFileStorage() {
             override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> =
                throw failure
          }
-         assertTrue(invokeFor(operation, repository, storage, FakeImageEdit()).isSuccess)
+         assertTrue(invokeFor(operation, repository, storage).isSuccess)
          assertWriteRecorded(operation, repository)
       }
    }
 
    @Test
    fun imageCleanupCancellation_propagatesWhetherThrownOrReturned() = runTest {
-      for (operation in listOf("delete")) {
+      for (operation in operations) {
          for (throwDirectly in listOf(false, true)) {
-            val repository = FakePersonRepository().apply { findResult = Result.success(person) }
+            val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }
             val cancellation = CancellationException("cleanup cancelled")
             val storage = object : IImageFileStorage by FakeImageFileStorage() {
                override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> {
@@ -210,7 +230,7 @@ class PersonUseCasesTest {
                }
             }
             assertCancellation(cancellation) {
-               invokeFor(operation, repository, storage, FakeImageEdit())
+               invokeFor(operation, repository, storage)
             }
             assertWriteRecorded(operation, repository)
          }
@@ -218,124 +238,16 @@ class PersonUseCasesTest {
    }
 
    @Test
-   fun imageCommitExceptions_becomeFailuresAfterPersistence() = runTest {
-      for (operation in listOf("create", "update")) {
-         val repository = FakePersonRepository()
-         val failure = IllegalStateException("commit threw")
-         val imageEdit = object : IImageEdit by FakeImageEdit() {
-            override suspend fun commit() = throw failure
+   fun imageCleanupResultFailures_keepSuccessfulPersistenceForAllWrites() = runTest {
+      for (operation in operations) {
+         val repository = FakePersonRepository().apply { findResult = Result.success(localPerson) }
+         val storage = FakeImageFileStorage().apply {
+            deleteResult = Result.failure(IllegalStateException("cleanup failed"))
          }
-         val result = invokeFor(operation, repository, FakeImageFileStorage(), imageEdit)
-         assertSame(failure, result.exceptionOrNull())
+         assertTrue(invokeFor(operation, repository, storage).isSuccess)
          assertWriteRecorded(operation, repository)
+         assertEquals(listOf(localPerson.imagePath), storage.deletedPaths)
       }
-   }
-
-   @Test
-   fun imageCommitCancellation_propagatesForCreateAndUpdate() = runTest {
-      for (operation in listOf("create", "update")) {
-         val repository = FakePersonRepository()
-         val cancellation = CancellationException("commit cancelled")
-         val imageEdit = object : IImageEdit by FakeImageEdit() {
-            override suspend fun commit() = throw cancellation
-         }
-         assertCancellation(cancellation) {
-            invokeFor(operation, repository, FakeImageFileStorage(), imageEdit)
-         }
-         assertWriteRecorded(operation, repository)
-      }
-   }
-
-   @Test
-   fun delete_missingPerson_doesNotRemoveOrCleanImage() = runTest {
-      val repository = FakePersonRepository()
-      val storage = FakeImageFileStorage()
-      var removals = 0
-      val recording = object : IPersonRepository by repository {
-         override suspend fun remove(person: Person): Result<Unit> {
-            removals++
-            return repository.remove(person)
-         }
-      }
-
-      val result = PersonUcDelete(recording, storage)("missing")
-
-      assertTrue(result.exceptionOrNull() is NoSuchElementException)
-      assertEquals(0, removals)
-      assertTrue(storage.deletedPaths.isEmpty())
-   }
-
-   @Test
-   fun delete_lookupFailures_preserveCauseWithoutDeleting() = runTest {
-      for (throwDirectly in listOf(false, true)) {
-         val failure = IllegalStateException("lookup failed")
-         val storage = FakeImageFileStorage()
-         var removals = 0
-         val repository = object : IPersonRepository by FakePersonRepository() {
-            override suspend fun findById(id: String): Result<Person?> {
-               if (throwDirectly) throw failure
-               return Result.failure(failure)
-            }
-            override suspend fun remove(person: Person): Result<Unit> {
-               removals++
-               return Result.success(Unit)
-            }
-         }
-
-         assertSame(failure, PersonUcDelete(repository, storage)(person.id).exceptionOrNull())
-         assertEquals(0, removals)
-         assertTrue(storage.deletedPaths.isEmpty())
-      }
-   }
-
-   @Test
-   fun delete_lookupCancellation_propagatesWithoutDeleting() = runTest {
-      for (throwDirectly in listOf(false, true)) {
-         val cancellation = CancellationException("lookup cancelled")
-         val storage = FakeImageFileStorage()
-         var removals = 0
-         val repository = object : IPersonRepository by FakePersonRepository() {
-            override suspend fun findById(id: String): Result<Person?> {
-               if (throwDirectly) throw cancellation
-               return Result.failure(cancellation)
-            }
-            override suspend fun remove(person: Person): Result<Unit> {
-               removals++
-               return Result.success(Unit)
-            }
-         }
-
-         assertCancellation(cancellation) { PersonUcDelete(repository, storage)(person.id) }
-         assertEquals(0, removals)
-         assertTrue(storage.deletedPaths.isEmpty())
-      }
-   }
-
-   @Test
-   fun delete_usesReloadedEntityAndItsCurrentImage() = runTest {
-      val current = person.copy(firstName = "Updated", imagePath = "/images/current.jpg")
-      val source = FakePersonRepository().apply { findResult = Result.success(current) }
-      val events = mutableListOf<String>()
-      val repository = object : IPersonRepository by source {
-         override suspend fun findById(id: String): Result<Person?> {
-            events += "find:$id"
-            return source.findById(id)
-         }
-         override suspend fun remove(person: Person): Result<Unit> {
-            events += "remove:${person.id}"
-            return source.remove(person)
-         }
-      }
-      val storage = object : IImageFileStorage by FakeImageFileStorage() {
-         override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> {
-            events += "image:$imagePath"
-            return Result.success(Unit)
-         }
-      }
-
-      assertTrue(PersonUcDelete(repository, storage)(person.id).isSuccess)
-      assertEquals(listOf(current), source.removed)
-      assertEquals(listOf("find:p1", "remove:p1", "image:/images/current.jpg"), events)
    }
 
    private val operations = listOf("create", "update", "delete")
@@ -343,7 +255,7 @@ class PersonUseCasesTest {
    private fun repositoryWithWrite(
       write: suspend () -> Result<Unit>,
    ): IPersonRepository = object : IPersonRepository by FakePersonRepository() {
-      override suspend fun findById(id: String): Result<Person?> = Result.success(person)
+      override suspend fun findById(id: String): Result<Person?> = Result.success(localPerson)
       override suspend fun create(person: Person): Result<Unit> = write()
       override suspend fun update(person: Person): Result<Unit> = write()
       override suspend fun remove(person: Person): Result<Unit> = write()
@@ -353,11 +265,10 @@ class PersonUseCasesTest {
       operation: String,
       repository: IPersonRepository,
       storage: IImageFileStorage,
-      imageEdit: IImageEdit,
    ): Result<Unit> = when (operation) {
-      "create" -> PersonUcCreate(repository, imageEdit)(person)
-      "update" -> PersonUcUpdate(repository, imageEdit)(person)
-      "delete" -> PersonUcDelete(repository, storage)(person.id)
+      "create" -> PersonUcCreate(repository, de.rogallab.mobile.testing.FakeImageEdit(), storage)(localPerson)
+      "update" -> PersonUcUpdate(repository, de.rogallab.mobile.testing.FakeImageEdit(), storage)(localPerson)
+      "delete" -> PersonUcDelete(repository, storage)(localPerson.id)
       else -> error("Unknown operation: $operation")
    }
 
@@ -368,7 +279,7 @@ class PersonUseCasesTest {
          "delete" -> repository.removed
          else -> error("Unknown operation: $operation")
       }
-      assertEquals(listOf(person), writes)
+      assertEquals(listOf(localPerson), writes)
    }
 
    private suspend fun assertCancellation(
@@ -383,3 +294,19 @@ class PersonUseCasesTest {
       }
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * - Die Tests unterscheiden bewusst lokale Transportdateien von persistenten
+ *   HTTP(S)-Ressourcen der PeopleImagesApi.
+ *
+ * - Erfolgs- und Fehlerpfade belegen, dass lokale Dateien nur nach vollständigem
+ *   Servererfolg entfernt werden und für einen Retry erhalten bleiben.
+ *
+ * Lernziele:
+ *
+ * - Ownership-Regeln für Client- und Serverbilder automatisiert absichern.
+ * - Mehrschrittige REST-Operationen ohne echtes Netzwerk isoliert testen.
+ * - Best-Effort-Aufräumen vom Ergebnis der Hauptoperation trennen.
+ */

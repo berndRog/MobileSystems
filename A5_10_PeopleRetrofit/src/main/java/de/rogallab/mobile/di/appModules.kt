@@ -2,6 +2,7 @@ package de.rogallab.mobile.di
 
 import retrofit2.Retrofit
 import de.rogallab.mobile.data.remote.IPersonWebservice
+import de.rogallab.mobile.data.remote.isRemoteImageUrl
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.data.remote.Seed
@@ -18,6 +19,7 @@ import de.rogallab.mobile.shared.domain.images.IImageEdit
 import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
 import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
 import de.rogallab.mobile.data.readmodels.PersonReadModel
+import de.rogallab.mobile.data.repositories.PersonSnapshotStore
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.ui.people.create_detail.PersonValidator
@@ -71,23 +73,38 @@ fun appModule(
          _imageFileStorage = get<IImageFileStorage>(),
       )
    }
+   Alog.i(tag, "single    -> SeedApi")
    single<SeedApi> {
       SeedApi(_personWeb = get(), _seed = get())
+   }
+
+   Alog.i(tag, "single    -> PersonSnapshotStore")
+   single { PersonSnapshotStore() }
+
+   single<IPersonRepository> {
+      PersonRepository(get(), get(), get())
    }
 
    Alog.i(tag, "single    -> PersonReadModel: IPersonReadModel")
    single<IPersonReadModel> {
       PersonReadModel(
-         _repository = get<PersonRepository>(),
+         _webservice = get< IPersonWebservice>(),
+         _snapshotStore = get<PersonSnapshotStore>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
          _dispatcherIo = get(named("dispatcherIo")),
       )
    }
 
    Alog.i(tag, "single    -> PersonRepository: IPersonRepository")
    single<PersonRepository> {
-      PersonRepository(_webservice = get(), _networkExceptionMapper = get<NetworkExceptionMapper>())
+      PersonRepository(
+         _webservice = get<IPersonWebservice>(),
+         _snapshotStore = get<PersonSnapshotStore>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
+
+      )
    }
-   single<IPersonRepository> { get<PersonRepository>() }
+
 
    Alog.i(tag, "single    -> PersonValidator")
    single<PersonValidator> {
@@ -96,11 +113,26 @@ fun appModule(
       )
    }
 
+   // This feature factory overrides the image-session factory registered by Shared.
+   // Its storage wrapper ignores remote URLs during replace, commit and discard.
+   // Each editor still receives its own session; server deletion stays in the repository.
+   factory<IImageEdit> {
+      val storage = get<IImageFileStorage>()
+      de.rogallab.mobile.shared.ui.images.ImageEdit(
+         object : IImageFileStorage by storage {
+            override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> =
+               if (imagePath?.isRemoteImageUrl() == true) Result.success(Unit)
+               else storage.deleteImageFromAppStorage(imagePath)
+         }
+      )
+   }
+
    Alog.i(tag, "factory   -> PersonUcCreate")
    factory<PersonUcCreate> { parameters ->
       PersonUcCreate(
          _repository = get<IPersonRepository>(),
          _imageEdit = parameters.get<IImageEdit>(),
+         _imageFileStorage = get<IImageFileStorage>(),
       )
    }
 
@@ -109,12 +141,13 @@ fun appModule(
       PersonUcUpdate(
          _repository = get<IPersonRepository>(),
          _imageEdit = parameters.get<IImageEdit>(),
+         _imageFileStorage = get<IImageFileStorage>(),
       )
    }
 
    Alog.i(tag, "viewModel -> PersonViewModel")
    viewModel { parameters ->
-      // One local image session per editor; share it with both save use cases.
+      // Both save use cases must share the ViewModel's image edit session.
       val imageEdit = get<IImageEdit>()
 
       PersonViewModel(
@@ -158,14 +191,3 @@ fun appModule(
       )
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Repository und ReadModel verwenden denselben Singleton und Snapshot.
- * - IImageEdit bleibt die lokale Factory aus Shared/imageStorageModule.
- * - Jede PersonViewModel-Instanz erhält eine eigene Session; Delegate und beide
- *   Save-Use-Cases teilen genau diese Session durch parametersOf(imageEdit).
- * - Nach erfolgreichem Save bleiben lokale Bilder erhalten. Die für A5_11 nötige
- *   Behandlung temporärer Upload-Dateien gehört nicht zu A5_10.
- */

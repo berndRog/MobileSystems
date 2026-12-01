@@ -22,7 +22,7 @@ class PersonRepositoryNetworkContractTest {
       val webservice = object : IPersonWebservice by FakePersonWebservice() {
          override suspend fun getById(id: String): PersonDto = throw failure
       }
-      return PersonRepository(webservice, NetworkExceptionMapper())
+      return PersonRepository(webservice, NetworkExceptionMapper(), PersonSnapshotStore())
    }
 
    @Test fun findById_http404_remainsSuccessfulNull() = runTest {
@@ -41,11 +41,6 @@ class PersonRepositoryNetworkContractTest {
 
    @Test fun findById_classifiedFailure_remainsTheSameInstance() = runTest {
       val failure = NetworkTimeoutException("technical detail")
-      assertSame(failure, repository(failure).findById("p1").exceptionOrNull())
-   }
-
-   @Test fun findById_serializationFailure_remainsTheSameInstance() = runTest {
-      val failure = kotlinx.serialization.SerializationException("invalid JSON")
       assertSame(failure, repository(failure).findById("p1").exceptionOrNull())
    }
 

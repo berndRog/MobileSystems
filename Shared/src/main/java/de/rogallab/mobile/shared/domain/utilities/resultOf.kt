@@ -5,6 +5,7 @@ import kotlin.coroutines.cancellation.CancellationException
 suspend inline fun <T> resultOf(
    crossinline block: suspend () -> T,       // try { block }
    crossinline onFinally: () -> Unit = {},   // finally { onFinally }
+   crossinline mapException: (Throwable) -> Throwable = { it },
 ): Result<T> =
 
    try {
@@ -17,8 +18,8 @@ suspend inline fun <T> resultOf(
    }
 
    // Convert unexpected exceptions to Result.failure.
-   catch (e: Exception) {
-      Result.failure(e)
+   catch (throwable: Throwable) {
+      Result.failure(mapException(throwable))
    }
 
    // Always executed, including return and exception.

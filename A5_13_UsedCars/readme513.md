@@ -6,7 +6,7 @@ English | [Deutsch](readme513_ger.md)
 
 A5_13 uses the same UI architecture and domain contracts as [A5_02_UsedCarsRoom3](../A5_02_UsedCarsRoom3/readme502.md).
 Room is replaced by Retrofit and the existing UsedCarsApi; persisted person and car images belong to the server.
-[A5_11_PeopleImagesRetrofit](../A5_11_PeopleImagesRetrofit/readme511.md) supplies the reference patterns for uploads, temporary-file cleanup and localized network errors.
+[A5_10_PeopleRetrofit](../A5_10_PeopleRetrofit/readme510.md) supplies the reference patterns for uploads, temporary-file cleanup and localized network errors.
 
 ## Relationships and data source
 
