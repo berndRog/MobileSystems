@@ -33,8 +33,17 @@ The projects build on one another. Each step adds one main concept to the previo
 - `A5_01_PeopleRoom3`: persist people in Room 3 behind a repository.
 - `A5_02_UsedCarsRoom3`: model sellers, cars, and test drives with Room relationships.
 - `A5_10_PeopleRetrofit`: add API-managed image upload and deletion.
-- `A5_12_RetrofitNews`: combine read-only News API search with locally saved Room articles.
-- `A5_13_UsedCars`: move the people, cars, and test-drive model from Room to Retrofit.
+- `A5_11_RetrofitNews`: combine read-only News API search with locally saved Room articles.
+- `A5_12_UsedCarsRetrofit`: move the people, cars, and test-drive model from Room to Retrofit.
+
+The persistence examples form these pairs:
+
+| Room 3 | Retrofit |
+| --- | --- |
+| `A5_01_PeopleRoom3` | `A5_10_PeopleRetrofit` |
+| `A5_02_UsedCarsRoom3` | `A5_12_UsedCarsRetrofit` |
+
+`A5_11_RetrofitNews` combines a REST API with local Room persistence.
 
 ## Project guides
 
@@ -55,8 +64,8 @@ Each app project and the `Shared` library have an English and a German guide. Fo
 | `A5_01_PeopleRoom3` | People stored in Room 3 | [English](A5_01_PeopleRoom3/readme501.md) · [Deutsch](A5_01_PeopleRoom3/readme501_ger.md) |
 | `A5_02_UsedCarsRoom3` | Sellers, cars, and test drives with Room relationships | [English](A5_02_UsedCarsRoom3/readme502.md) · [Deutsch](A5_02_UsedCarsRoom3/readme502_ger.md) |
 | `A5_10_PeopleRetrofit` | People API with separate image upload and deletion endpoints | [English](A5_10_PeopleRetrofit/readme510.md) · [Deutsch](A5_10_PeopleRetrofit/readme510_ger.md) |
-| `A5_12_RetrofitNews` | Read-only News API search; selected articles saved locally in Room | [English](A5_12_RetrofitNews/readme512.md) · [Deutsch](A5_12_RetrofitNews/readme512_ger.md) |
-| `A5_13_UsedCars` | A5_02's people, cars, and test drives through Retrofit | [English](A5_13_UsedCars/readme513.md) · [Deutsch](A5_13_UsedCars/readme513_ger.md) |
+| `A5_11_RetrofitNews` | Read-only News API search; selected articles saved locally in Room | [English](A5_11_RetrofitNews/readme511.md) · [Deutsch](A5_11_RetrofitNews/readme511_ger.md) |
+| `A5_12_UsedCarsRetrofit` | A5_02's people, cars, and test drives through Retrofit | [English](A5_12_UsedCarsRetrofit/readme512.md) · [Deutsch](A5_12_UsedCarsRetrofit/readme512_ger.md) |
 | `Shared` (library) | Reusable UI, image, Room, network, and DI components | [English](Shared/readme.md) · [Deutsch](Shared/readme_ger.md) |
 
 ## Test layout
@@ -76,8 +85,8 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 - `A5_01_PeopleRoom3`: repository, use-case, image, ViewModel, and swipe behavior.
 - `A5_02_UsedCarsRoom3`: Room DAO and relationship tests, converters, repository behavior, and deletion flows.
 - `A5_10_PeopleRetrofit`: image upload and deletion, repository deletion state, mapping, use cases, and UI behavior.
-- `A5_12_RetrofitNews`: both repositories and three feature ViewModels; the Android test is a starter example.
-- `A5_13_UsedCars`: remote mapping, `Instant` serialization, image handling, repository deletion state, test-drive loading and sorting, and list ViewModels; there are currently no `src/androidTest` tests.
+- `A5_11_RetrofitNews`: both repositories and three feature ViewModels; the Android test is a starter example.
+- `A5_12_UsedCarsRetrofit`: remote mapping, `Instant` serialization, image handling, repository deletion state, test-drive loading and sorting, and list ViewModels; there are currently no `src/androidTest` tests.
 - `Shared`: local tests cover utilities, storage, image editing, `SnackbarController`, `EffectDelegate`, and visual removal. Instrumented tests cover Android-backed storage, database integration, image picking, and Compose components.
 
 The apps target Android API 37. Android-related local tests using Robolectric 4.16.1 select supported test API 35 with `@Config(sdk = [35])`; this does not change the production target. `MainDispatcherRule` switches `Alog` to non-Android output so pure JVM tests do not call `android.util.Log`.
@@ -154,6 +163,6 @@ The `projects` output should show this app as the root project and only `:Shared
 
 All apps use the common `gradle/libs.versions.toml` catalog and Kotlin convention plugins in `build-logic`: `mobile.android.application` for apps and `mobile.android.library` for `Shared`. Sync already open app projects after changing either. Put app-specific dependencies and BuildConfig fields in that app's `build.gradle.kts`.
 
-`A5_12_RetrofitNews` accepts `NEWS_API_KEY` as a Gradle property or in its own `local.properties`; a root `local.properties` is a fallback. Without a key, its `BuildConfig.NEWS_API_KEY` is empty. Keep keys out of Git.
+`A5_11_RetrofitNews` accepts `NEWS_API_KEY` as a Gradle property or in its own `local.properties`; a root `local.properties` is a fallback. Without a key, its `BuildConfig.NEWS_API_KEY` is empty. Keep keys out of Git.
 
 Commit new project files and the versioned Gradle symlinks. `local.properties` and links with that name stay local. On Windows, Git and Windows must support symbolic links for the shared wrapper and Gradle files.
