@@ -40,22 +40,30 @@ fun appModule(): Module = module {
          .setQueryCoroutineContext(Dispatchers.IO)
          .build()
    }
-   single<IArticleDao> { get<AppDatabase>().createArticleDao() }
-   single<IArticleRepository> { ArticleRepository(get()) }
+   single<IArticleDao> {
+      get<AppDatabase>().createArticleDao()
+   }
+   single<IArticleRepository> {
+      ArticleRepository(get<IArticleDao>())
+   }
 
    // Remote news access ------------------------------------------------------
    // Retrofit and the technical error mapper are provided by Shared.networkModule.
    single<INewsWebservice> {
       get<Retrofit>().create(INewsWebservice::class.java)
    }
-   single<INewsRepository> { NewsRepository(get(), get<NetworkExceptionMapper>()) }
+   single<INewsRepository> {
+      NewsRepository(
+         _newsWebservice = get<INewsWebservice>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>())
+   }
 
    // Presentation layer ------------------------------------------------------
    viewModel {
       NewsViewModel(
          _newsRepository = get<INewsRepository>(),
          _stringProvider = get<IStringProvider>(),
-         _timing = get(),
+         _timing = get<AppTiming>(),
          _effectDelegate = get<EffectDelegate<NewsEffect>>(newsEffectQualifier),
       )
    }
@@ -63,7 +71,7 @@ fun appModule(): Module = module {
       ArticlesViewModel(
          _articleRepository = get<IArticleRepository>(),
          _stringProvider = get<IStringProvider>(),
-         _timing = get(),
+         _timing = get<AppTiming>(),
          _effectDelegate = get<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier),
       )
    }

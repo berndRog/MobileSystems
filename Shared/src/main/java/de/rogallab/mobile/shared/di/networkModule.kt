@@ -21,7 +21,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 @OptIn(ExperimentalSerializationApi::class)
 fun networkModule(
    baseUrl: String,
-   isDebug: Boolean = false,
+   isDebug: Boolean = true,
    connectionPolicy: ConnectionPolicy = ConnectionChecker.policyFor(baseUrl),
    connectTimeout: Long = 10,
    rwTimeout: Long = 30,
@@ -56,8 +56,11 @@ fun networkModule(
    single<HttpLoggingInterceptor> {
       HttpLoggingInterceptor().apply {
          level = if (isDebug) {
-            HttpLoggingInterceptor.Level.BASIC
+//          HttpLoggingInterceptor.Level.HEADERS
+            HttpLoggingInterceptor.Level.BODY
          } else {
+            redactHeader("Authorization")
+            redactHeader("Cookie")
             HttpLoggingInterceptor.Level.NONE
          }
       }
@@ -67,7 +70,9 @@ fun networkModule(
    single<OkHttpClient> {
       OkHttpClient.Builder()
          .addInterceptor(get<ConnectionInterceptor>())
-         .apply { additionalInterceptors.forEach { addInterceptor(it) } }
+         .apply { additionalInterceptors.forEach {
+            addInterceptor(it) }
+         }
          .addInterceptor(get<HttpLoggingInterceptor>())
          .connectTimeout(connectTimeout, TimeUnit.SECONDS)
          .readTimeout(rwTimeout, TimeUnit.SECONDS)

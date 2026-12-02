@@ -3,8 +3,18 @@ package de.rogallab.mobile
 object Globals {
    const val delayRead = 1000L
    const val delayWrite = 2000L
+
+   // Show devices adb devices -l
+
    // adb reverse tcp:5081 tcp:5081 forwards this emulator loopback port to the Mac.
-   const val baseUrl = "http://127.0.0.1:5081/"
+   // localhost via ADB Reverse
+   const val baseUrl = "http://127.0.0.1:5081/"      // ConnectionPolicy.NONE
+   // AVD direct
+   // const val baseUrl = "http://10.0.2.2:5081/"    // ConnectionPolicy.NONE
+   // Local WiFi (WLAN)
+   // const val baseUrl = "http://192.168.178.57:5081/"  // ConnectionPolicy.LOCAL_NETWORK
+   // Internet
+   // const val baseUrl = "http:www....:5081/"           // ConnectionPolicy.INTERNET
 
    // New picker images remain here only until PeopleImagesApi has stored them.
    const val imageDirectoryName = "people510"
