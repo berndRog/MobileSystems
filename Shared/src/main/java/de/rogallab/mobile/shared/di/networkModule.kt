@@ -55,12 +55,15 @@ fun networkModule(
    Alog.i(tag, "single    -> HttpLoggingInterceptor")
    single<HttpLoggingInterceptor> {
       HttpLoggingInterceptor().apply {
+         // Mask credential values regardless of the configured logging level.
+         redactHeader("Authorization")
+         redactHeader("Cookie")
+         redactHeader("Set-Cookie")
+         redactHeader("X-Api-Key")
          level = if (isDebug) {
 //          HttpLoggingInterceptor.Level.HEADERS
             HttpLoggingInterceptor.Level.BODY
          } else {
-            redactHeader("Authorization")
-            redactHeader("Cookie")
             HttpLoggingInterceptor.Level.NONE
          }
       }
@@ -129,8 +132,11 @@ fun networkModule(
  * - Zusätzliche projektspezifische Interceptors werden nach der Verbindungsprüfung
  *   und vor dem Logging in denselben Client eingefügt. Ohne Parameter bleibt
  *   das Verhalten der vorhandenen Projekte unverändert.
- * - HttpLoggingInterceptor protokolliert Requests nur in Debug-Builds (BASIC).
- *   Zugangsdaten gehören in Header, nicht in geloggte Query-Parameter.
+ * - HttpLoggingInterceptor verwendet BODY bei isDebug=true und sonst NONE.
+ *   Authorization, Cookie, Set-Cookie und X-Api-Key werden unabhängig von der
+ *   Stufe maskiert. Übertragene Header bleiben dabei unverändert.
+ *   Headernamen dürfen im Log erscheinen, ihre Zugangsdaten nicht. Die Redaktion
+ *   betrifft keine vertraulichen Werte in URLs oder Request-/Response-Bodies.
  * - ConnectionChecker prüft das aktive Netzwerk und den von Android
  *   validierten Internetzugang.
  * - ConnectionInterceptor führt diese Prüfung unmittelbar vor jedem

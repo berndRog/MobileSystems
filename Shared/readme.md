@@ -47,7 +47,7 @@ The [di](src/main/java/de/rogallab/mobile/shared/di/) modules are opt-in. Config
 
 Choose the database module appropriate to the app's model rather than registering overlapping database definitions. API interfaces and their Retrofit service bindings belong in the app.
 
-The network module uses Kotlin serialization, ignores unknown JSON keys, and configures timeouts of 10 seconds for connection, 30 seconds each for reads/writes, and 60 seconds for a complete call. HTTP logging is BASIC in debug mode and NONE otherwise.
+The network module uses Kotlin serialization, ignores unknown JSON keys, and configures timeouts of 10 seconds for connection, 30 seconds each for reads/writes, and 60 seconds for a complete call. HTTP logging uses BODY when `isDebug` is true and NONE otherwise. The logger masks Authorization, Cookie, Set-Cookie and X-Api-Key values without modifying transmitted headers. This redaction does not sanitize URLs or request/response bodies.
 
 ## Localized network errors
 

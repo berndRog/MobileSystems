@@ -47,7 +47,7 @@ Die Module unter [di](src/main/java/de/rogallab/mobile/shared/di/) werden geziel
 
 Das zum Datenmodell passende Datenbankmodul wählen, statt überlappende Datenbankdefinitionen zu registrieren. API-Schnittstellen und deren Retrofit-Service-Bindings gehören in die App.
 
-Das Netzwerkmodul verwendet Kotlin Serialization, ignoriert unbekannte JSON-Felder und setzt Timeouts von 10 Sekunden für Verbindungsaufbau, jeweils 30 Sekunden für Lesen/Schreiben und 60 Sekunden für den gesamten Aufruf. HTTP-Logging ist im Debug-Modus BASIC und sonst NONE.
+Das Netzwerkmodul verwendet Kotlin Serialization, ignoriert unbekannte JSON-Felder und setzt Timeouts von 10 Sekunden für Verbindungsaufbau, jeweils 30 Sekunden für Lesen/Schreiben und 60 Sekunden für den gesamten Aufruf. HTTP-Logging verwendet BODY bei `isDebug=true` und sonst NONE. Der Logger maskiert Werte von Authorization, Cookie, Set-Cookie und X-Api-Key, ohne übertragene Header zu verändern. Diese Redaktion bereinigt keine URLs oder Request-/Response-Bodies.
 
 ## Lokalisierte Netzwerkfehler
 
