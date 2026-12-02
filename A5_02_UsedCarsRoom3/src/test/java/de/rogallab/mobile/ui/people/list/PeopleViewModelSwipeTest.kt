@@ -91,7 +91,7 @@ class PeopleViewModelSwipeTest {
    @Test
    fun requestRemove_dismissedConfirmationKeepsPerson() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository(listOf(ada, grace)).apply {
+         val repository = FakePersonRepository().apply {
             findResult = Result.success(ada)
          }
          val readModel = FakePersonReadModel(listOf(adaItem, graceItem))
@@ -129,7 +129,7 @@ class PeopleViewModelSwipeTest {
    @Test
    fun confirmRemove_deletesPersonAndUpdatesState() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository(listOf(ada, grace)).apply {
+         val repository = FakePersonRepository().apply {
             findResult = Result.success(ada)
          }
          val readModel = FakePersonReadModel(listOf(adaItem, graceItem))
@@ -160,7 +160,7 @@ class PeopleViewModelSwipeTest {
    @Test
    fun failedConfirmRemove_emitsErrorAndKeepsPerson() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository(listOf(ada, grace)).apply {
+         val repository = FakePersonRepository().apply {
             findResult = Result.success(ada)
             removeResult = Result.failure(IllegalStateException("delete failed"))
          }

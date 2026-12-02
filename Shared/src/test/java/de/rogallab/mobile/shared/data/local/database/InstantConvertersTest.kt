@@ -10,14 +10,14 @@ class InstantConvertersTest {
    @Test
    fun instantToIsoString_nullReturnsNull() {
       assertNull(
-         InstantConverters.instantToIsoString(null)
+         InstantIsoStringConverters.instantToIsoString(null)
       )
    }
 
    @Test
    fun isoStringToInstant_nullReturnsNull() {
       assertNull(
-         InstantConverters.isoStringToInstant(null)
+         InstantIsoStringConverters.isoStringToInstant(null)
       )
    }
 
@@ -27,10 +27,10 @@ class InstantConvertersTest {
          Instant.parse("2026-02-14T12:30:45Z")
 
       val isoString =
-         InstantConverters.instantToIsoString(instant)
+         InstantIsoStringConverters.instantToIsoString(instant)
 
       val result =
-         InstantConverters.isoStringToInstant(isoString)
+         InstantIsoStringConverters.isoStringToInstant(isoString)
 
       assertEquals(instant, result)
    }
@@ -42,7 +42,7 @@ class InstantConvertersTest {
 
       assertEquals(
          "2026-01-15T10:00:00Z",
-         InstantConverters.instantToIsoString(instant),
+         InstantIsoStringConverters.instantToIsoString(instant),
       )
    }
 }

@@ -15,7 +15,7 @@ import de.rogallab.mobile.shared.data.local.dtos.PersonDto
 )
 
 @ColumnTypeConverters(
-   InstantConverters::class
+   InstantIsoStringConverters::class
 )
 abstract class AppDatabasePerson : RoomDatabase() {
    abstract fun createPersonDao(): IPersonDao

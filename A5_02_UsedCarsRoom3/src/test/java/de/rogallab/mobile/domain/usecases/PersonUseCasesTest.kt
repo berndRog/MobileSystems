@@ -93,7 +93,7 @@ class PersonUseCasesTest {
 
    @Test
    fun delete_success_removesPersonAndImage() = runTest {
-      val repository = FakePersonRepository(listOf(person)).apply {
+      val repository = FakePersonRepository().apply {
          findResult = Result.success(person)
       }
       val imageFileStorage = FakeImageFileStorage()
@@ -107,7 +107,7 @@ class PersonUseCasesTest {
 
    @Test
    fun delete_restrictedByRelation_keepsImage() = runTest {
-      val repository = FakePersonRepository(listOf(person)).apply {
+      val repository = FakePersonRepository().apply {
          findResult = Result.success(person)
          removeResult = Result.failure(IllegalStateException("foreign key restricted"))
       }
@@ -122,7 +122,7 @@ class PersonUseCasesTest {
 
    @Test
    fun delete_imageCleanupFailure_keepsSuccessfulDeleteResult() = runTest {
-      val repository = FakePersonRepository(listOf(person)).apply {
+      val repository = FakePersonRepository().apply {
          findResult = Result.success(person)
       }
       val imageFileStorage = FakeImageFileStorage().apply {

@@ -4,7 +4,7 @@ import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import de.rogallab.mobile.data.local.Seed
-import de.rogallab.mobile.shared.data.local.database.InstantConverters
+import de.rogallab.mobile.shared.data.local.database.InstantEpochConverters
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 
@@ -53,7 +53,7 @@ class SeedDatabase(
             statement.bindText(1, tDrive.id)
             statement.bindText(2, tDrive.personId)
             statement.bindText(3, tDrive.carId)
-            statement.bindText(4, requireNotNull(InstantConverters.instantToIsoString(tDrive.start)))
+            statement.bindLong(4, requireNotNull(InstantEpochConverters.instantToEpoch(tDrive.start)))
             statement.bindLong(5, if (tDrive.isCompleted) 1L else 0L)
             statement.step()
             statement.reset()

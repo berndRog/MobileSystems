@@ -10,7 +10,6 @@ import de.rogallab.mobile.data.ITDriveDao
 import de.rogallab.mobile.data.local.Seed
 import de.rogallab.mobile.data.local.database.AppDatabase
 import de.rogallab.mobile.data.local.database.SeedDatabase
-import de.rogallab.mobile.data.local.database.migration1To2
 import de.rogallab.mobile.data.readmodels.CarReadModel
 import de.rogallab.mobile.data.readmodels.PersonReadModel
 import de.rogallab.mobile.data.readmodels.TDriveReadModel
@@ -89,7 +88,6 @@ fun appModule(
       )
          .setDriver(BundledSQLiteDriver())
          .setQueryCoroutineContext(dispatcherIo)
-         .addMigrations(migration1To2)
          .addCallback(get<SeedDatabase>())
          .build()
    }
@@ -121,7 +119,6 @@ fun appModule(
    single<IPersonRepository> {
       PersonRepository(
          _personDao = get<IPersonDao>(),
-         _dispatcherIo = get<CoroutineDispatcher>(named("dispatcherIo"))
       )
    }
    Alog.i(tag, "single    -> ICarReadModel")
