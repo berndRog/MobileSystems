@@ -1,0 +1,122 @@
+package de.rogallab.mobile.data.remote
+
+import androidx.paging.PagingConfig
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
+import androidx.paging.testing.asSnapshot
+import de.rogallab.mobile.Globals
+import de.rogallab.mobile.data.remote.dtos.ArticleRemoteDto
+import de.rogallab.mobile.data.remote.dtos.NewsResponseDto
+import de.rogallab.mobile.data.repositories.NewsRepository
+import de.rogallab.mobile.domain.entities.Article
+import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
+import de.rogallab.mobile.shared.data.network.NetworkTimeoutException
+import de.rogallab.mobile.testing.FakeNewsWebservice
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.*
+import org.junit.Test
+import java.net.SocketTimeoutException
+
+class NewsPagingSourceTest {
+   private fun source(web: INewsWebservice) = NewsPagingSource(web, "  kotlin  ", NetworkExceptionMapper())
+   private fun refresh(key: Int? = null, size: Int = 150) =
+      PagingSource.LoadParams.Refresh<Int>(key, size, false)
+   private fun response(count: Int, total: Int) = NewsResponseDto(
+      status = "ok", totalResults = total,
+      articles = List(count) { ArticleRemoteDto(url = "https://example.test/$it", title = "News $it") },
+   )
+
+   @Test fun initialLoad_usesFixedPageSizeDespiteLargerLoadHint() = runTest {
+      val web = FakeNewsWebservice().apply { response = response(50, 120) }
+      val page = source(web).load(refresh()) as PagingSource.LoadResult.Page
+      assertEquals(FakeNewsWebservice.Request("kotlin", 1, Globals.pageSize, "publishedAt"), web.requests.single())
+      assertEquals(50, page.data.size)
+      assertNull(page.prevKey)
+      assertEquals(2, page.nextKey)
+   }
+
+   @Test fun append_usesNextPageAndStopsAtTotal() = runTest {
+      val web = FakeNewsWebservice().apply { response = response(20, 120) }
+      val page = source(web).load(PagingSource.LoadParams.Append(3, 50, false)) as PagingSource.LoadResult.Page
+      assertEquals(3, web.requests.single().page)
+      assertEquals(2, page.prevKey)
+      assertNull(page.nextKey)
+   }
+
+   @Test fun filteringInvalidRecords_doesNotStopPagination() = runTest {
+      val web = FakeNewsWebservice().apply {
+         response = NewsResponseDto(status = "ok", totalResults = 100,
+            articles = List(50) { ArticleRemoteDto(url = null) })
+      }
+      val page = source(web).load(refresh()) as PagingSource.LoadResult.Page
+      assertTrue(page.data.isEmpty())
+      assertEquals(2, page.nextKey)
+   }
+
+   @Test fun emptyResponse_stopsEvenWhenTotalIsStale() = runTest {
+      val web = FakeNewsWebservice().apply { response = response(0, 1000) }
+      val page = source(web).load(refresh()) as PagingSource.LoadResult.Page
+      assertNull(page.nextKey)
+   }
+
+   @Test fun networkFailure_preservesCause_andSamePageCanBeRetried() = runTest {
+      val original = SocketTimeoutException("controlled timeout")
+      val web = FakeNewsWebservice().apply { failure = original }
+      val source = source(web)
+      val error = source.load(refresh(2)) as PagingSource.LoadResult.Error
+      assertTrue(error.throwable is NetworkTimeoutException)
+      assertSame(original, error.throwable.cause)
+      web.failure = null
+      web.response = response(5, 55)
+      val page = source.load(refresh(2)) as PagingSource.LoadResult.Page
+      assertEquals(5, page.data.size)
+      assertEquals(2, web.requests.single().page)
+      assertNull(page.nextKey)
+   }
+
+   @Test fun apiError_isNotAnEmptySuccess() = runTest {
+      val web = FakeNewsWebservice().apply { response = NewsResponseDto(status = "error") }
+      val error = source(web).load(refresh()) as PagingSource.LoadResult.Error
+      assertTrue(error.throwable is IllegalStateException)
+   }
+
+   @Test fun cancellation_propagatesUnchanged() = runTest {
+      val cancelled = CancellationException("cancelled")
+      val web = FakeNewsWebservice().apply { failure = cancelled }
+      try {
+         source(web).load(refresh())
+         fail("Cancellation must propagate")
+      } catch (actual: CancellationException) { assertSame(cancelled, actual) }
+   }
+
+   @Test fun refreshKey_usesAnchorPage() {
+      val page = PagingSource.LoadResult.Page<Int, Article>(
+         listOf(Article(url = "https://example.test/a")), 1, 3,
+      )
+      val state = PagingState(listOf(page), 0, PagingConfig(50), 0)
+      assertEquals(2, source(FakeNewsWebservice()).getRefreshKey(state))
+      assertNull(source(FakeNewsWebservice()).getRefreshKey(
+         PagingState(emptyList(), null, PagingConfig(50), 0)))
+   }
+
+   @Test fun pager_scrollLoadsAllPagesInOrder() = runTest {
+      val pages = mutableListOf<Int>()
+      val web = object : INewsWebservice {
+         override suspend fun getEverything(searchText: String, page: Int, pageSize: Int, sortBy: String): NewsResponseDto {
+            pages += page
+            val start = (page - 1) * pageSize
+            return NewsResponseDto(status = "ok", totalResults = 105,
+               articles = (start until minOf(start + pageSize, 105)).map {
+                  ArticleRemoteDto(url = "https://example.test/$it", title = "News $it")
+               })
+         }
+      }
+      val items = NewsRepository(web, NetworkExceptionMapper()).searchPaged("kotlin").asSnapshot {
+         appendScrollWhile { true }
+      }
+      assertEquals(105, items.size)
+      assertEquals(105, items.map { it.url }.distinct().size)
+      assertEquals(listOf(1, 2, 3), pages)
+   }
+}
