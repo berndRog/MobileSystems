@@ -9,44 +9,37 @@ import kotlinx.coroutines.flow.update
  * Maintains the shared in-memory snapshot of all persons.
  *
  * Simulates the observable data source provided by Room.
- * Repository operations update the snapshot explicitly.
+ * Repository operations update the snapshot after successful requests.
  * Read models observe the snapshot and derive projections.
+ *
+ * Request failures do not change the snapshot.
+ * Loading states and error messages are managed outside this store.
  */
 class PersonSnapshotStore {
 
-   private val _stateFlow =
-      MutableStateFlow<Result<List<Person>>>(Result.success(emptyList()))
+   private val _stateFlow = MutableStateFlow<List<Person>>(emptyList())
    val stateFlow = _stateFlow.asStateFlow()
 
-   // Replace the complete snapshot after a GET request.
+   // Replace and sort the complete snapshot after a successful GET request.
    fun replace(people: List<Person>) {
-      _stateFlow.value = Result.success(sortedByName(people))
+      _stateFlow.value = sortedByName(people)
    }
 
-   // Publish a failure of the observation pipeline.
-   fun fail(throwable: Throwable) {
-      _stateFlow.value = Result.failure(throwable)
-   }
-
-   // Insert or replace a person after a successful request.
+   // Insert or replace a person by ID after a successful request.
    fun upsert(person: Person) {
-      _stateFlow.update { result ->
-         result.map { people ->
-            val updatedPeople =  people        // List<PersonDto>
-               .filter { it.id != person.id }
-               .toMutableList()                // MutableList<PersonDto>
-               .apply { add(person) }          //    .add(...)
-            sortedByName(updatedPeople)
-         }
+      _stateFlow.update { people ->
+         val updatedPeople = people        // List<Person>
+            .filter { it.id != person.id } // Remove any existing entry.
+            .toMutableList()               // MutableList<Person>
+            .apply { add(person) }         // Add the current person.
+         sortedByName(updatedPeople)
       }
    }
 
-   // Remove a person after a successful DELETE request.
+   // Remove a person by ID after a successful DELETE request.
    fun remove(id: String) {
-      _stateFlow.update { result ->
-         result.map { people ->
-            people.filter { it.id != id }
-         }
+      _stateFlow.update { people ->
+         people.filter { it.id != id }
       }
    }
 
@@ -61,27 +54,35 @@ class PersonSnapshotStore {
 /*
  * Didaktik und Lernziele
  *
- * Der PersonSnapshotStore verwaltet einen gemeinsamen
+ * Der PersonSnapshotStore verwaltet einen gemeinsamen,
  * reaktiven Personenbestand im Arbeitsspeicher.
+ * Der Anfangszustand ist eine leere Liste.
  *
  * Das Repository aktualisiert den Bestand nach erfolgreichen
- * HTTP-Operationen. Das ReadModel beobachtet den Bestand.
+ * HTTP-Operationen. ReadModels beobachten den Bestand und
+ * leiten daraus ihre jeweiligen Projektionen ab.
  *
- * replace() ersetzt den vollständigen Personenbestand.
- * upsert() fügt eine Person ein oder ersetzt sie.
- * remove() entfernt eine Person.
- * fail() veröffentlicht einen Fehlerzustand.
+ * replace() ersetzt und sortiert den vollständigen Bestand.
+ * upsert() fügt eine Person ein oder ersetzt sie anhand ihrer ID.
+ * remove() entfernt eine Person anhand ihrer ID.
  *
- * StateFlow.update() ermöglicht atomare Zustandsänderungen.
- * Result.map() verarbeitet ausschließlich erfolgreiche Ergebnisse
- * und erhält einen vorhandenen Fehlerzustand.
+ * Fehlgeschlagene HTTP-Aufrufe verändern den Bestand nicht.
+ * Der zuletzt bekannte Personenbestand bleibt erhalten.
+ * Fehler werden über die jeweiligen Repository-Aufrufe gemeldet.
+ * Ladezustand und Fehlermeldungen verwaltet das ReadModel.
+ *
+ * MutableStateFlow.update() ermöglicht atomare
+ * Zustandsänderungen für upsert() und remove().
+ * Die vorhandene Liste wird dabei nicht verändert,
+ * sondern durch eine neu erzeugte Liste ersetzt.
  *
  * Der MutableStateFlow bleibt privat. Nach außen wird nur
  * ein lesbarer StateFlow bereitgestellt.
  *
- * Damit wird die reaktive Datenquelle von Room für eine
- * REST-basierte Persistenz im Arbeitsspeicher nachgebildet.
+ * Damit wird ein beobachtbarer lokaler Bestand ähnlich wie
+ * bei Room bereitgestellt, hier jedoch nur im Arbeitsspeicher.
+ * Die dauerhafte Speicherung erfolgt über die REST-API.
  *
- * Änderungen anderer REST-Clients werden nicht automatisch
- * erkannt.
+ * Änderungen anderer REST-Clients werden erst durch erneutes
+ * Laden vom Server sichtbar.
  */
