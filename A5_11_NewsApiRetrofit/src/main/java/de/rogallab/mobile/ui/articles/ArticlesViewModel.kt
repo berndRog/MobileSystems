@@ -6,7 +6,6 @@ import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IArticleRepository
-import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate

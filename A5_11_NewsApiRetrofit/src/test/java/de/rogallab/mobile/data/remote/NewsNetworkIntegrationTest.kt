@@ -5,7 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.mapping.toDomainOrNull
 import de.rogallab.mobile.data.remote.dtos.NewsResponseDto
-import de.rogallab.mobile.data.repositories.NewsRepository
+import de.rogallab.mobile.data.readmodels.NewsReadModel
 import de.rogallab.mobile.shared.data.network.*
 import de.rogallab.mobile.shared.di.networkModule
 import kotlinx.coroutines.test.runTest
@@ -151,12 +151,13 @@ class NewsNetworkIntegrationTest {
          for (level in HttpLoggingInterceptor.Level.entries) {
             // Conversion and authentication must work independently of logging.
             logger.level = level
-            val repository = NewsRepository(service(body = """{
+            val readModel = NewsReadModel(service(body = """{
                "status":"ok","articles":[{"url":"https://example.test/story","title":"News"}]
             }"""), app.koin.get())
-            assertEquals("News", repository.search("kotlin").getOrThrow().single().title)
+            assertEquals("News", readModel.search("kotlin").getOrThrow().single().title)
             assertEquals(credential, captured!!.header("X-Api-Key"))
             assertEquals("kotlin", captured!!.url.queryParameter("q"))
+            assertEquals("de", captured!!.url.queryParameter("language"))
             assertNull(captured!!.url.queryParameter("apiKey"))
             assertFalse(captured!!.url.toString().contains(credential))
          }
@@ -218,17 +219,17 @@ class NewsNetworkIntegrationTest {
 
    @Test fun http401And429Bodies_areClassifiedBeforeDtoConversion() = runTest {
       for (code in listOf(401, 429, 503)) {
-         val repository = NewsRepository(service(code, """{
+         val readModel = NewsReadModel(service(code, """{
             "status":"error","code":"fixture","message":"remote technical detail"
          }"""), app.koin.get())
-         val failure = repository.search("kotlin").exceptionOrNull() as HttpRequestException
+         val failure = readModel.search("kotlin").exceptionOrNull() as HttpRequestException
          assertEquals(code, failure.code)
          assertTrue(failure.cause is retrofit2.HttpException)
       }
    }
 
    @Test fun invalidSuccessJson_remainsASerializationFailure() = runTest {
-      val failure = NewsRepository(service(body = """{"articles":["""), app.koin.get())
+      val failure = NewsReadModel(service(body = """{"articles":["""), app.koin.get())
          .search("kotlin").exceptionOrNull()
       assertTrue(failure is SerializationException)
       assertFalse(failure is NetworkException)
@@ -255,7 +256,7 @@ class NewsNetworkIntegrationTest {
                }.build()
                val web = release.koin.get<Retrofit>().newBuilder().client(testClient).build()
                   .create(INewsWebservice::class.java)
-               val failure = NewsRepository(web, release.koin.get()).search("kotlin").exceptionOrNull()
+               val failure = NewsReadModel(web, release.koin.get()).search("kotlin").exceptionOrNull()
                assertEquals(401, (failure as HttpRequestException).code)
                assertNull(captured!!.header("X-Api-Key"))
             }

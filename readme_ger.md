@@ -34,6 +34,7 @@ Die Projekte bauen aufeinander auf. Jeder Schritt ergänzt einen fachlichen Schw
 - `A5_02_UsedCarsRoom3`: Verkäufer, Autos und Probefahrten mit Room-Beziehungen modellieren.
 - `A5_10_PeopleRetrofit`: Bild-Upload und -Löschung über eigene API-Endpunkte ergänzen.
 - `A5_11_NewsApiRetrofit`: lesende News-API-Suche mit lokal gespeicherten Room-Artikeln verbinden.
+- `A5_12_NewsApiPagingRetrofit`: denselben REST-Lesepfad mit PagingData und Flow statt eines Einzelaufrufs verwenden.
 - `A5_12_UsedCarsRetrofit`: das Personen-, Auto- und Probefahrtmodell von Room auf Retrofit umstellen.
 
 Die Persistenzbeispiele bilden folgende Paare:
@@ -65,6 +66,7 @@ Zu jedem App-Projekt und zur Library `Shared` gibt es eine englische und eine de
 | `A5_02_UsedCarsRoom3` | Verkäufer, Autos und Probefahrten mit Room-Beziehungen | [English](A5_02_UsedCarsRoom3/readme502.md) · [Deutsch](A5_02_UsedCarsRoom3/readme502_ger.md) |
 | `A5_10_PeopleRetrofit` | Personen-API mit eigenen Endpunkten für Bild-Upload und -Löschung | [English](A5_10_PeopleRetrofit/readme510.md) · [Deutsch](A5_10_PeopleRetrofit/readme510_ger.md) |
 | `A5_11_NewsApiRetrofit` | Lesende News-API-Suche; ausgewählte Artikel lokal in Room gespeichert | [English](A5_11_NewsApiRetrofit/readme511.md) · [Deutsch](A5_11_NewsApiRetrofit/readme511_ger.md) |
+| `A5_12_NewsApiPagingRetrofit` | News-ReadModel mit Paging, deutschem Sprachfilter und Coil-Cache | [English](A5_12_NewsApiPagingRetrofit/readme512.md) · [Deutsch](A5_12_NewsApiPagingRetrofit/readme512_ger.md) |
 | `A5_12_UsedCarsRetrofit` | Personen, Autos und Probefahrten aus A5_02 über Retrofit | [English](A5_12_UsedCarsRetrofit/readme512.md) · [Deutsch](A5_12_UsedCarsRetrofit/readme512_ger.md) |
 | `Shared` (Library) | Wiederverwendbare UI-, Bild-, Room-, Netzwerk- und DI-Bausteine | [English](Shared/readme.md) · [Deutsch](Shared/readme_ger.md) |
 
@@ -85,7 +87,8 @@ Die Tests verwenden die üblichen Android-Source-Sets: `src/test/java` für loka
 - `A5_01_PeopleRoom3`: Repository-, Use-Case-, Bild-, ViewModel- und Swipe-Verhalten.
 - `A5_02_UsedCarsRoom3`: Room-DAO- und Beziehungstests, Converter, Repository-Verhalten und Löschabläufe.
 - `A5_10_PeopleRetrofit`: Bild-Upload und -Löschung, Repository-Zustand beim Löschen, Mapping, Use Cases und UI-Verhalten.
-- `A5_11_NewsApiRetrofit`: beide Repositories und drei Feature-ViewModels; der Android-Test ist ein Startbeispiel.
+- `A5_11_NewsApiRetrofit`: REST-ReadModel, lokales Artikel-Repository, drei Feature-ViewModels und Koin-Verdrahtung; Android-Tests prüfen Effects und optional den Live-API-Vertrag.
+- `A5_12_NewsApiPagingRetrofit`: Paging-Seiten, Refresh und Retry einschließlich Sprache/Sortierung, Coil-Caches, ReadModel und Koin; Android-Tests prüfen Effects und den optionalen Live-API-Vertrag.
 - `A5_12_UsedCarsRetrofit`: Remote-Mapping, `Instant`-Serialisierung, Bildverarbeitung, Repository-Zustand beim Löschen, Laden und Sortieren der Testfahrten sowie Listen-ViewModels; derzeit gibt es keine Tests unter `src/androidTest`.
 - `Shared`: lokale Tests prüfen Hilfsfunktionen, Speicherung, Bildbearbeitung, `SnackbarController`, `EffectDelegate` und visuelles Entfernen. Instrumentierte Tests prüfen Android-Speicherung, Datenbankintegration, Bildauswahl und Compose-Komponenten.
 

@@ -1,0 +1,89 @@
+# A5_12_NewsApiPagingRetrofit
+
+[English](readme512.md) | Deutsch
+
+## Zielsetzung
+
+Dieses eigenständige Beispiel ergänzt [A5_11_NewsApiRetrofit](../A5_11_NewsApiRetrofit/readme511_ger.md) um Jetpack Paging 3 und einen ausdrücklich konfigurierten Coil-Bildcache. Beide News-Beispiele verwenden einen ReadModel-Lesepfad; diese Variante ergänzt Paging. Suche, Detailansicht, Navigation, Öffnen von URLs und das Speichern/Löschen ausgewählter Artikel in Room behalten ihre bisherigen Verantwortlichkeiten.
+
+Diesen Ordner direkt in Android Studio öffnen. Application-ID: `de.rogallab.mobile.a512newapipaggingretrofit`. Packages bleiben `de.rogallab.mobile`. Die App verwendet ihre eigene Datenbank `news512paging.db`.
+
+## ReadModel und lokale Persistenz
+
+Die REST-Suche folgt Screen → ViewModel → INewsReadModel → NewsReadModel → Retrofit-Webservice. NewsReadModel greift direkt auf INewsWebservice zu. DTO-Mapping, Eingabetrimmen und Fehlerklassifikation liegen an dieser Lesegrenze; Article enthält bereits alle benötigten Anzeigefelder. Ein zusätzlicher ListItem-Typ oder SnapshotStore ist hier nicht erforderlich.
+
+ArticleRepository und IArticleRepository bleiben für die lokale Room-Sammlung mit save/remove erhalten. Die REST-Suche greift dagegen direkt über das ReadModel auf INewsWebservice zu und benötigt keine Repository-Zwischenschicht, keinen zusätzlichen ListItem-Typ und keinen SnapshotStore.
+
+| Modul | Lesender REST-Zugriff |
+| --- | --- |
+| A5_10_PeopleRetrofit | ReadModel mit beobachtbarem SnapshotStore |
+| A5_11_NewsApiRetrofit | ReadModel mit suspendierendem Einzelaufruf |
+| A5_12_NewsApiPagingRetrofit | ReadModel mit PagingData und Flow |
+
+**Didaktisches Leitprinzip:** Gleiche Architekturprinzipien bedeuten nicht zwangsläufig identische Implementierungen.
+
+resultOf und NetworkExceptionMapper klassifizieren Fehler einmal an der Data-Grenze; Cancellation wird weitergegeben. ViewModels lokalisieren Meldungen über Shared. PagingSource behält LoadResult.Error und die vorhandenen Retry-/Refresh-Regeln. ConnectionPolicy, Authentifizierung, UiState, Intents, Effects und Coil-Caching bleiben bestehen.
+
+Das Webservice-Interface setzt `language = "de"` und `sortBy = "publishedAt"` als Standardwerte. A5_12 erhält diese Parameter bei Initial Load, Append, Refresh und Retry. Shared konfiguriert die Maskierung von Authorization, Cookie, Set-Cookie und X-Api-Key unabhängig vom Logging-Level. Die tatsächlich übertragenen Header bleiben unverändert. Die bestehenden Sicherheitstests prüfen Maskierung und Übertragung getrennt.
+
+## Paging-Datenfluss
+
+`Search → NewsViewModel → INewsReadModel.searchPaged → Pager → NewsPagingSource → INewsWebservice`
+
+Nur Suchen-Button oder IME-Aktion starten eine Suche. Änderungen am Eingabetext allein erzeugen keine Anfrage. Eine neue Suche beendet mit `flatMapLatest` den vorherigen Suchdatenstrom. Derselbe Begriff kann erneut abgeschickt werden und erzeugt eine neue Generation. `cachedIn(viewModelScope)` erhält geladene Seiten während der ViewModel-Lebensdauer, auch beim Wechsel zur Detailansicht und zurück.
+
+Der Retrofit-Endpunkt bleibt `GET https://newsapi.org/v2/everything` mit `q`, `page`, `pageSize=50` und `sortBy=publishedAt`. Paging beginnt bei Seite 1 und lädt beim Annähern an das Listenende weitere Seiten. initialLoadSize und HTTP-pageSize sind beide 50. Ein größerer Paging-Load-Hinweis darf die Seitenversätze der API nicht verändern. Platzhalter sind deaktiviert.
+
+Die ungefilterte Antwort und `totalResults` bestimmen die nächste Seite. Das Verwerfen ungültiger DTOs ohne URL beendet Paging nicht vorzeitig. Eine leere Serverseite beendet das Nachladen auch bei veraltetem totalResults. API-Kontingente und Tarifgrenzen gelten weiterhin. Neue Nachrichten können Ergebnisse zwischen nummerierten Seiten verschieben; die Liste verwendet Index-Identität und toleriert wiederholte URLs.
+
+`NewsUiState` enthält Eingabetext und die Information, ob eine Suche gestartet wurde. Artikel kommen separat als `Flow<PagingData<Article>>`; der `NewsAdapter` sammelt sie als `LazyPagingItems`. Initiales Laden und Nachladen besitzen getrennte Lade-/Fehlerzustände. Bei fehlgeschlagenem Append bleiben Artikel sichtbar; am Listenende steht Erneut versuchen. Retry wiederholt fehlgeschlagene Seitenanforderungen, Search startet eine neue Suche. Shareds `userMessageOr` lokalisiert bekannte Fehler. Technische Meldungen werden nicht angezeigt, Cancellation wird weitergegeben.
+
+Die ursprüngliche Einzelabfrage `search` bleibt für explizite Seitenabrufe und die übernommenen Netzwerk-/Live-Vertragstests erhalten. Die UI verwendet ausschließlich `searchPaged`. Paging-Abhängigkeiten stehen nur im neuen Projekt; Shared, build-logic und der zentrale Versionskatalog bleiben unverändert.
+
+## Unterschiedliche Speicheraufgaben
+
+| Mechanismus | Inhalt | Lebensdauer |
+| --- | --- | --- |
+| Paging `cachedIn` | Geladene Ergebnisseiten | ViewModel-Lebensdauer |
+| Coil MemoryCache | Dekodierte Artikelbilder | Begrenzt auf 20 % des App-Speichers |
+| Coil DiskCache | Heruntergeladene Bilddateien | Bis 100 MiB in cacheDir/news_images |
+| Room | Vom Benutzer gespeicherte Artikel | Persistente lokale Datenbank |
+
+`MainApplication` implementiert `SingletonImageLoader.Factory`. Alle vorhandenen AsyncImage-Aufrufe teilen einen Loader und beide Bildcaches. Die Artikelkarten benötigen keinen eigenen Loader pro Bild. Coil verwendet seinen eigenen Bildclient; der NewsAPI-Schlüssel gelangt deshalb nicht an fremde Bildserver. Coils Standard-Cache-Policies bleiben aktiv. Es entsteht weder ein JSON-/HTTP-Cache noch ein offline verfügbarer Nachrichtenbestand. Android darf Cache-Dateien entfernen; Cache-Verdrängung und das Löschen gespeicherter Room-Artikel sind unabhängig. Siehe [Coil-Caching](https://coil-kt.github.io/coil/image_loaders/).
+
+## API-Schlüssel und Netzwerk
+
+`NEWS_API_KEY` als Gradle-Property oder in projektlokaler `local.properties` setzen. Die Datei im Repository-Root dient weiterhin als Fallback. Bestehende Gradle-Verknüpfungen und lokale Konfiguration bleiben erhalten. Zugangsdaten nicht committen.
+
+Gradle erzeugt BuildConfig.NEWS_API_KEY; Shareds ApiKeyInterceptor ergänzt X-Api-Key für NewsAPI-Anfragen. Shared liefert Retrofit, Kotlinx Serialization, Verbindungsprüfung, Logging mit Header-Maskierung und NetworkExceptionMapper. Die öffentliche API verwendet ConnectionPolicy.INTERNET. HTTP-Status und Ursache bleiben für Diagnose erhalten; IStringProvider löst Benutzertexte auf.
+
+Room, lokale Artikel-Repositories, Detailansicht und Effects gespeicherter Artikel sind übernommen. Room speichert keine entfernten Suchseiten; ein RemoteMediator ist nicht erforderlich.
+
+## Überprüfung
+
+Aus diesem Verzeichnis ausführen:
+
+```bash
+./gradlew projects
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew compileDebugAndroidTestKotlin
+```
+
+Unit-Tests prüfen feste Seitengröße, Next-/Refresh-Schlüssel, gefilterte/leere Seiten, Cancellation und ursprüngliche Ursachen, Scrollen über mehrere Seiten, wiederholte Suchen, Wiederverwendung nach erneuter Collection, lokalisierte Fehler sowie unveränderte Navigation und lokale Persistenz. NewsImageCacheTest prüft mit lokalem HTTP-Server NETWORK → MEMORY_CACHE → DISK bei genau einem Bildabruf ohne API-Key-Header. Unit-Tests benötigen keinen echten NewsAPI-Aufruf.
+
+Der übernommene, ausdrücklich zu aktivierende Live-Test prüft weiterhin den Retrofit-/Authentifizierungsvertrag einer Einzelabfrage. Er benötigt Gerät, Internet und API-Kontingent und gehört nicht zum Unit-Test-Lauf:
+
+```bash
+./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=de.rogallab.mobile.data.remote.NewsApiLiveIntegrationTest \
+  -Pandroid.testInstrumentationRunnerArguments.runNewsApiLiveTests=true
+```
+
+## Didaktik und Lernziele
+
+- Den Einzelseitenabruf aus A5_11 mit PagingSource, Pager, PagingData und LoadState vergleichen.
+- Eingabetext, abgeschickte Suche, Listengenerationen, State und Effects unterscheiden.
+- Fehlgeschlagenes Nachladen wiederholen, ohne geladene Artikel zu verlieren.
+- Seiten-Cache, Bildcache und dauerhaft gespeicherte Benutzerauswahl unterscheiden.
+- Gemeinsame Lokalisierung aus Shared nutzen und technische Ursachen für Diagnose erhalten.

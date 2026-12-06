@@ -4,7 +4,7 @@ import app.cash.turbine.test
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.testing.FakeNewsRepository
+import de.rogallab.mobile.testing.FakeNewsReadModel
 import de.rogallab.mobile.testing.FakeStringProvider
 import de.rogallab.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,9 +30,9 @@ class NewsViewModelTest {
       title = "Kotlin News",
    )
 
-   private fun createViewModel(repository: FakeNewsRepository) =
+   private fun createViewModel(readModel: FakeNewsReadModel) =
       NewsViewModel(
-         _newsRepository = repository,
+         _newsReadModel = readModel,
          _stringProvider = stringProvider,
          _effectDelegate = EffectDelegate(),
       )
@@ -43,11 +43,11 @@ class NewsViewModelTest {
          de.rogallab.mobile.shared.domain.utilities.Alog.set(useAndroidLog = true)
          for (cancelled in listOf(false, true)) {
             org.robolectric.shadows.ShadowLog.clear()
-            val repository = FakeNewsRepository().apply {
+            val readModel = FakeNewsReadModel().apply {
                searchResult = Result.failure(if (cancelled)
                   kotlinx.coroutines.CancellationException("cancelled") else IllegalStateException("offline"))
             }
-            val vm = createViewModel(repository)
+            val vm = createViewModel(readModel)
             val store = androidx.lifecycle.ViewModelStore().also { it.put("news", vm) }
             vm.effects.test {
                vm.onIntent(NewsIntent.SearchTextChanged("kotlin"))
@@ -66,8 +66,8 @@ class NewsViewModelTest {
    @Test
    fun search_blankText_emitsRequiredErrorWithoutRepositoryCall() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeNewsRepository()
-         val viewModel = createViewModel(repository)
+         val readModel = FakeNewsReadModel()
+         val viewModel = createViewModel(readModel)
 
          viewModel.effects.test {
             viewModel.onIntent(NewsIntent.SearchTextChanged("   "))
@@ -79,7 +79,7 @@ class NewsViewModelTest {
                stringProvider.getString(R.string.error_search_required),
                effect.message,
             )
-            assertTrue(repository.searchRequests.isEmpty())
+            assertTrue(readModel.searchRequests.isEmpty())
             cancelAndIgnoreRemainingEvents()
          }
       }
@@ -87,18 +87,18 @@ class NewsViewModelTest {
    @Test
    fun search_success_updatesArticlesAndFinishesLoading() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeNewsRepository().apply {
+         val readModel = FakeNewsReadModel().apply {
             searchResult = Result.success(listOf(article))
          }
-         val viewModel = createViewModel(repository)
+         val viewModel = createViewModel(readModel)
 
          viewModel.onIntent(NewsIntent.SearchTextChanged("  kotlin  "))
          viewModel.onIntent(NewsIntent.Search)
          advanceUntilIdle()
 
          assertEquals(
-            FakeNewsRepository.SearchRequest("kotlin", 1),
-            repository.searchRequests.single(),
+            FakeNewsReadModel.SearchRequest("kotlin", 1),
+            readModel.searchRequests.single(),
          )
          assertEquals(listOf(article), viewModel.stateFlow.value.articles)
          assertFalse(viewModel.stateFlow.value.isLoading)
@@ -107,10 +107,10 @@ class NewsViewModelTest {
    @Test
    fun search_failure_emitsLoadErrorAndFinishesLoading() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeNewsRepository().apply {
+         val readModel = FakeNewsReadModel().apply {
             searchResult = Result.failure(IllegalStateException("network failed"))
          }
-         val viewModel = createViewModel(repository)
+         val viewModel = createViewModel(readModel)
 
          viewModel.effects.test {
             viewModel.onIntent(NewsIntent.SearchTextChanged("kotlin"))
@@ -130,7 +130,7 @@ class NewsViewModelTest {
    @Test
    fun detail_emitsNavigationEffectWithArticle() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = createViewModel(FakeNewsRepository())
+         val viewModel = createViewModel(FakeNewsReadModel())
 
          viewModel.effects.test {
             viewModel.onIntent(NewsIntent.Detail(article))

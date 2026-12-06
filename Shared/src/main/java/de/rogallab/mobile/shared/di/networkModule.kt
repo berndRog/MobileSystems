@@ -55,7 +55,11 @@ fun networkModule(
    Alog.i(tag, "single    -> HttpLoggingInterceptor")
    single<HttpLoggingInterceptor> {
       HttpLoggingInterceptor().apply {
+<<<<<<< HEAD
          // Mask sensitive request and response headers.
+=======
+         // Prevent sensitive HTTP headers from appearing in logs.
+>>>>>>> develop/readmodel
          redactHeader("Authorization")
          redactHeader("Cookie")
          redactHeader("Set-Cookie")

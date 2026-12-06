@@ -9,6 +9,7 @@ class FakeNewsWebservice : INewsWebservice {
       val page: Int,
       val pageSize: Int,
       val sortBy: String,
+      val language: String = "de",
    )
 
    var response = NewsResponseDto()
@@ -20,9 +21,10 @@ class FakeNewsWebservice : INewsWebservice {
       page: Int,
       pageSize: Int,
       sortBy: String,
+      language: String,
    ): NewsResponseDto {
       failure?.let { throwable -> throw throwable }
-      requests += Request(searchText, page, pageSize, sortBy)
+      requests += Request(searchText, page, pageSize, sortBy, language)
       return response
    }
 }
@@ -35,5 +37,5 @@ class FakeNewsWebservice : INewsWebservice {
  *
  * Lernziele:
  *
- * - Repository-Mapping und Request-Parameter isoliert testen.
+ * - ReadModel-Mapping und Request-Parameter isoliert testen.
  */

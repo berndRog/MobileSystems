@@ -8,14 +8,14 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.INewsRepository
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.*
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.testing.FakeNewsRepository
+import de.rogallab.mobile.testing.FakeNewsReadModel
 import de.rogallab.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,15 +59,15 @@ class NewsNetworkErrorTest {
       )
       for ((failure, resource) in cases) {
          ShadowLog.clear()
-         val fake = FakeNewsRepository().apply { searchResult = Result.failure(failure) }
+         val fake = FakeNewsReadModel().apply { searchResult = Result.failure(failure) }
          var thrown: Throwable? = if (throws) failure else null
-         val repository = object : INewsRepository by fake {
+         val readModel = object : INewsReadModel by fake {
             override suspend fun search(searchText: String, page: Int): Result<List<Article>> {
                thrown?.let { throw it }
                return fake.search(searchText, page)
             }
          }
-         val vm = NewsViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
+         val vm = NewsViewModel(readModel, strings, EffectDelegate(), AppTiming(0, 0))
          val store = ViewModelStore().also { it.put("news", vm) }
          try {
             vm.effects.test {
@@ -103,13 +103,13 @@ class NewsNetworkErrorTest {
          for (throws in listOf(false, true)) {
             ShadowLog.clear()
             val failure = CancellationException("cancelled")
-            val repository = object : INewsRepository by FakeNewsRepository() {
+            val readModel = object : INewsReadModel by FakeNewsReadModel() {
                override suspend fun search(searchText: String, page: Int): Result<List<Article>> {
                   if (throws) throw failure
                   return Result.failure(failure)
                }
             }
-            val vm = NewsViewModel(repository,
+            val vm = NewsViewModel(readModel,
                StringProvider(ApplicationProvider.getApplicationContext<Context>()),
                EffectDelegate(), AppTiming(0, 0))
             val store = ViewModelStore().also { it.put("news", vm) }
