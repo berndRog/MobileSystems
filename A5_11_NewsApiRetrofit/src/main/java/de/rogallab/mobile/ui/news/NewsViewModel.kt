@@ -5,8 +5,10 @@ import kotlinx.coroutines.delay
 import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.INewsRepository
-import de.rogallab.mobile.shared.domain.utilities.resultOf
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -19,7 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class NewsViewModel(
-   private val _newsRepository: INewsRepository,
+   private val _newsReadModel: INewsReadModel,
    private val _stringProvider: IStringProvider,
    private val _effectDelegate: EffectDelegate<NewsEffect>,
    private val _timing: AppTiming = AppTiming(),
@@ -65,22 +67,22 @@ class NewsViewModel(
          state.copy(isLoading = true)
       }
       viewModelScope.launch {
-         // This simple read operation delegates directly to one repository.
-         delay(_timing.delayRead)
-
-         // Normalize thrown exceptions and failed Results at the repository boundary.
-         resultOf(block = { _newsRepository.search(searchText).getOrThrow() })
-            .onSuccess { articles ->
-               _stateFlow.update { state: NewsUiState ->
-                  state.copy(articles = articles, isLoading = false)
-               }
-            }
-            .onFailure { throwable ->
-               _stateFlow.update { state: NewsUiState -> state.copy(isLoading = false) }
-               val fallback = _stringProvider.getString(R.string.error_news_load)
-               val error = throwable.userMessageOr(fallback, _stringProvider)
-               _effects.showError(error, throwable)
-            }
+         // Technical classification belongs to the read model; this boundary renders failures.
+         try {
+            delay(_timing.delayRead)
+            val articles = _newsReadModel.search(searchText).getOrThrow()
+            currentCoroutineContext().ensureActive()
+            _stateFlow.update { state -> state.copy(articles = articles) }
+         } catch (cancelled: CancellationException) {
+            throw cancelled
+         } catch (exception: Exception) {
+            currentCoroutineContext().ensureActive()
+            val fallback = _stringProvider.getString(R.string.error_news_load)
+            val error = exception.userMessageOr(fallback, _stringProvider)
+            _effects.showError(error, exception)
+         } finally {
+            _stateFlow.update { state -> state.copy(isLoading = false) }
+         }
       }
    }
 
@@ -111,7 +113,7 @@ class NewsViewModel(
  *
  * - Für search(...) wird bewusst kein eigener Use Case eingeführt. Nach der
  *   einfachen Eingabeprüfung delegiert das ViewModel genau einen Lesezugriff
- *   an INewsRepository; zusätzliche fachliche Koordination existiert nicht.
+ *   an INewsReadModel; zusätzliche fachliche Koordination existiert nicht.
  *
  * - Ein pass-through NewsUcSearch würde nur eine weitere Klasse und DI-
  *   Abhängigkeit ergänzen, ohne Verhalten zu kapseln. Ein Use Case wäre sinnvoll,
@@ -122,5 +124,7 @@ class NewsViewModel(
  *
  * - State und einmalige Effects im UDF-Datenfluss unterscheiden.
  * - Use Cases aufgrund vorhandener Anwendungslogik statt pauschal einsetzen.
- * - Einfache Read-Zugriffe direkt über einen stabilen Repository-Port ausführen.
+ * - Einfache REST-Lesezugriffe direkt über einen ReadModel-Port ausführen.
+ * - resultOf klassifiziert technische Fehler im ReadModel; try/catch im
+ *   ViewModel bereitet die Anzeige auf und erhält direkt geworfene Cancellation.
  */

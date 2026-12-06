@@ -49,5 +49,5 @@ class MainApplication : Application() {
  *   ConnectionPolicy.INTERNET: validiertes Internet über WLAN oder Mobilfunk.
  * - Nur der API-Key-Interceptor ist projektspezifisch. Er ergänzt einen Header;
  *   es entsteht kein zweiter OkHttpClient und kein API-Key in der Request-URL.
- * - Room 3, Webservice-Vertrag, Repositories und ViewModels bleiben in A5_11.
+ * - Room 3, Webservice-Vertrag, ReadModel, lokales Repository und ViewModels bleiben in A5_11.
  */

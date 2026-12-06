@@ -8,9 +8,9 @@ import de.rogallab.mobile.data.local.IArticleDao
 import de.rogallab.mobile.data.local.database.AppDatabase
 import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.data.repositories.ArticleRepository
-import de.rogallab.mobile.data.repositories.NewsRepository
+import de.rogallab.mobile.data.readmodels.NewsReadModel
 import de.rogallab.mobile.domain.IArticleRepository
-import de.rogallab.mobile.domain.INewsRepository
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -52,8 +52,8 @@ fun appModule(): Module = module {
    single<INewsWebservice> {
       get<Retrofit>().create(INewsWebservice::class.java)
    }
-   single<INewsRepository> {
-      NewsRepository(
+   single<INewsReadModel> {
+      NewsReadModel(
          _newsWebservice = get<INewsWebservice>(),
          _networkExceptionMapper = get<NetworkExceptionMapper>())
    }
@@ -61,7 +61,7 @@ fun appModule(): Module = module {
    // Presentation layer ------------------------------------------------------
    viewModel {
       NewsViewModel(
-         _newsRepository = get<INewsRepository>(),
+         _newsReadModel = get<INewsReadModel>(),
          _stringProvider = get<IStringProvider>(),
          _timing = get<AppTiming>(),
          _effectDelegate = get<EffectDelegate<NewsEffect>>(newsEffectQualifier),
@@ -90,15 +90,15 @@ fun appModule(): Module = module {
  * Didaktik und Lernziele
  *
  * - Das Koin-Modul ist der Composition Root von A5_11. Es verbindet Room für
- *   gespeicherte Artikel mit Webservice und Repository für die News-Suche.
+ *   gespeicherte Artikel mit Webservice und ReadModel für die REST-Suche.
  *   Retrofit, OkHttp, Json und NetworkExceptionMapper kommen aus Shared.
  *
- * - ViewModels erhalten ausschließlich Repository-Ports, StringProvider und
+ * - ViewModels erhalten ReadModel- und lokale Repository-Ports, StringProvider und
  *   EffectDelegate. Konkrete DAO-, Retrofit- und OkHttp-Typen bleiben in der
  *   Data-/DI-Schicht.
  *
  * - Use Cases werden bewusst nicht registriert: Jede Aktion delegiert derzeit
- *   an genau ein Repository und enthält keine zusätzliche Anwendungslogik.
+ *   an genau einen Lese- oder Schreibport, ohne zusätzliche Anwendungslogik.
  *   Damit zeigt A5_11 zugleich, dass Use Cases kein Selbstzweck sind.
  *
  * Lernziele:

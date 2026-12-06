@@ -6,20 +6,38 @@
 
 Dieses Projekt sucht Nachrichten über Retrofit in der [News API](https://newsapi.org/docs/endpoints/everything). **Der Zugriff auf News API ist nur lesend:** Die App sendet für einen Suchbegriff eine GET-Anfrage und zeigt die gelieferten Artikel an. Ausgewählte Artikel können lokal in Room gespeichert oder daraus entfernt werden; diese Aktionen ändern nichts an News API.
 
+## ReadModel und lokale Persistenz
+
+Die REST-Suche folgt Screen → ViewModel → INewsReadModel → NewsReadModel → Retrofit-Webservice. NewsReadModel greift direkt auf INewsWebservice zu. DTO-Mapping, Eingabetrimmen und Fehlerklassifikation liegen an dieser Lesegrenze; Article enthält bereits alle benötigten Anzeigefelder. Ein zusätzlicher ListItem-Typ oder SnapshotStore ist hier nicht erforderlich.
+
+ArticleRepository und IArticleRepository bleiben für die lokale Room-Sammlung mit save/remove erhalten. Die REST-Suche greift dagegen direkt über das ReadModel auf INewsWebservice zu und benötigt keine Repository-Zwischenschicht, keinen zusätzlichen ListItem-Typ und keinen SnapshotStore.
+
+| Modul | Lesender REST-Zugriff |
+| --- | --- |
+| A5_10_PeopleRetrofit | ReadModel mit beobachtbarem SnapshotStore |
+| A5_11_NewsApiRetrofit | ReadModel mit suspendierendem Einzelaufruf |
+| A5_12_NewsApiPagingRetrofit | ReadModel mit PagingData und Flow |
+
+**Didaktisches Leitprinzip:** Gleiche Architekturprinzipien bedeuten nicht zwangsläufig identische Implementierungen.
+
+resultOf und NetworkExceptionMapper klassifizieren Fehler einmal an der Data-Grenze; Cancellation wird weitergegeben. ViewModels lokalisieren Meldungen über Shared. PagingSource behält LoadResult.Error und die vorhandenen Retry-/Refresh-Regeln. ConnectionPolicy, Authentifizierung, UiState, Intents, Effects und Coil-Caching bleiben bestehen.
+
+Das Webservice-Interface setzt `language = "de"` und `sortBy = "publishedAt"` als Standardwerte. A5_12 erhält diese Parameter bei Initial Load, Append, Refresh und Retry. Shared konfiguriert die Maskierung von Authorization, Cookie, Set-Cookie und X-Api-Key unabhängig vom Logging-Level. Die tatsächlich übertragenen Header bleiben unverändert. Die bestehenden Sicherheitstests prüfen Maskierung und Übertragung getrennt.
+
 ## Lernziele
 
 - Einen Retrofit-GET-Endpunkt mit Query-Parametern definieren und den API-Schlüssel über einen OkHttp-Interceptor ergänzen.
 - Externe Antwort-DTOs, die Domain-Entity `Article` und das lokal gespeicherte Room-`ArticleDto` unterscheiden.
 - Eine einmalige HTTP-Antwort von einem Room-`Flow` für gespeicherte Artikel abgrenzen.
-- Ladezustand, Fehler und Navigation im ViewModel behandeln, während Netzwerk- und Datenbankzugriffe in Repositories liegen.
+- Ladezustand, Fehler und Navigation im ViewModel behandeln, während REST-Lesezugriffe im ReadModel und lokale Schreibzugriffe im ArticleRepository liegen.
 
 ## Datenfluss
 
-`NewsViewModel` prüft den Suchtext und ruft `INewsRepository.search()` auf. `NewsRepository` trimmt den Begriff, ruft `INewsWebservice.getEverything()` auf und bildet die Antwort auf Domain-Artikel ab. `INewsWebservice` definiert `GET v2/everything` mit `q`, `page`, `pageSize` und `sortBy=publishedAt`; `Globals.baseUrl` lautet `https://newsapi.org/`. Die Antwort-DTOs erlauben fehlende Felder. Das Mapping verwirft Datensätze ohne verwendbare URL und normalisiert optionale Texte.
+`NewsViewModel` prüft den Suchtext und ruft `INewsReadModel.search()` auf. `NewsReadModel` trimmt den Begriff, ruft `INewsWebservice.getEverything()` auf und bildet die Antwort auf Domain-Artikel ab. `INewsWebservice` definiert `GET v2/everything` mit `q`, `page`, `pageSize` und `sortBy=publishedAt`; `Globals.baseUrl` lautet `https://newsapi.org/`. Die Antwort-DTOs erlauben fehlende Felder. Das Mapping verwirft Datensätze ohne verwendbare URL und normalisiert optionale Texte.
 
-Jede Suche lädt **eine Seite**: Das ViewModel nutzt den Repository-Standardwert `page = 1`; `Globals.pageSize` ist 50. Die Anfrage enthält zwar die News-API-Parameter `page` und `pageSize`, aber die App besitzt weder eine Paging-Oberfläche noch ein Nachladen weiterer Seiten. `NewsResponseDto.totalResults` ist im Antwortmodell vorhanden, wird aber nicht zum Laden weiterer Seiten genutzt. Die [News-API-Dokumentation beschreibt diese Parameter](https://newsapi.org/docs/endpoints/everything).
+Jede Suche lädt **eine Seite**: Das ViewModel nutzt den ReadModel-Standardwert `page = 1`; `Globals.pageSize` ist 50. Die Anfrage enthält zwar die News-API-Parameter `page` und `pageSize`, aber die App besitzt weder eine Paging-Oberfläche noch ein Nachladen weiterer Seiten. `NewsResponseDto.totalResults` ist im Antwortmodell vorhanden, wird aber nicht zum Laden weiterer Seiten genutzt. Die [News-API-Dokumentation beschreibt diese Parameter](https://newsapi.org/docs/endpoints/everything).
 
-Die Oberfläche zeigt Suchergebnisse aus einer einzelnen HTTP-Antwort. `NewsViewModel` hält Suchbegriff, Ladezustand und Artikel in `NewsUiState`; Navigation und Fehler sind einmalige Effects. Der einfache Lesezugriff führt direkt über `INewsRepository`, ohne eigenen Use Case.
+Die Oberfläche zeigt Suchergebnisse aus einer einzelnen HTTP-Antwort. `NewsViewModel` hält Suchbegriff, Ladezustand und Artikel in `NewsUiState`; Navigation und Fehler sind einmalige Effects. Der einfache Lesezugriff führt direkt über `INewsReadModel`, ohne eigenen Use Case.
 
 ## News-API-Endpunkte
 
@@ -57,7 +75,7 @@ Die lokalen Unit-Tests verwenden Fake-Webservices und -Repositories. Sie prüfen
 
 ## Gemeinsame Netzwerkinfrastruktur
 
-`MainApplication` registriert das `networkModule(Globals.baseUrl, isDebug = BuildConfig.DEBUG, additionalInterceptors = ...)` aus Shared. A5_11 definiert nur den API-Key-Interceptor, `INewsWebservice` und die Repositories. ConnectionChecker, ConnectionInterceptor, NetworkExceptionMapper, OkHttpClient, Json, Logging und Retrofit kommen als Singletons aus Shared.
+`MainApplication` registriert das `networkModule(Globals.baseUrl, isDebug = BuildConfig.DEBUG, additionalInterceptors = ...)` aus Shared. A5_11 definiert nur den API-Key-Interceptor, `INewsWebservice` und ReadModel sowie lokales Artikel-Repository. ConnectionChecker, ConnectionInterceptor, NetworkExceptionMapper, OkHttpClient, Json, Logging und Retrofit kommen als Singletons aus Shared.
 
 Die öffentliche URL `https://newsapi.org/` ergibt `ConnectionPolicy.INTERNET`. Das aktive Standardnetzwerk muss die Fähigkeiten INTERNET und VALIDATED besitzen; WLAN und Mobilfunk werden gleich behandelt. INTERNET und ACCESS_NETWORK_STATE sind im Manifest deklariert. Eine erfolgreiche Prüfung garantiert keine Erreichbarkeit des Servers.
 
@@ -73,7 +91,7 @@ Tests verwenden Fakes sowie einen terminalen Test-Interceptor nach dem Logging. 
 
 ## Separater Live-Integrationstest
 
-`NewsApiLiveIntegrationTest` unter `src/androidTest` prüft den realen NewsAPI-Vertrag. Die Klasse verwendet die produktive MainApplication/Koin-Konfiguration, Shared-Netzwerkkomponenten, Retrofit, Kotlinx Serialization und NewsRepository ohne Fakes. Lokale Client-Kopien begrenzen `pageSize` auf 1; der Negativtest ersetzt ausschließlich den API-Key-Interceptor. Produktive Singletons und die Schlüsselkonfiguration bleiben unverändert.
+`NewsApiLiveIntegrationTest` unter `src/androidTest` prüft den realen NewsAPI-Vertrag. Die Klasse verwendet die produktive MainApplication/Koin-Konfiguration, Shared-Netzwerkkomponenten, Retrofit, Kotlinx Serialization und NewsReadModel ohne Fakes. Lokale Client-Kopien begrenzen `pageSize` auf 1; der Negativtest ersetzt ausschließlich den API-Key-Interceptor. Produktive Singletons und die Schlüsselkonfiguration bleiben unverändert.
 
 Die beiden Testfälle prüfen erfolgreichen Zugriff einschließlich Domain-Mapping sowie HTTP 401 mit ungültigem Schlüssel, Fehlerursache und lokalisierter Meldung. Jeder Fall startet eine Suche. Headlines und feste Ergebnisanzahlen werden nicht erwartet. Ohne verwendbare Artikel schlägt die Mapping-Prüfung fehl, statt ungeprüft erfolgreich zu sein.
 
@@ -95,7 +113,7 @@ News-, Article- und Articles-ViewModel verwenden den vorhandenen EffectDispatche
 
 ## Vorgeschlagener Lernpfad
 
-1. Eine Suche von `NewsIntent` über `NewsViewModel`, `INewsRepository` und `NewsRepository` bis `INewsWebservice` verfolgen.
+1. Eine Suche von `NewsIntent` über `NewsViewModel`, `INewsReadModel` und `NewsReadModel` bis `INewsWebservice` verfolgen.
 2. Ein nullable `ArticleRemoteDto` mit der validierten Domain-Entity `Article` und dem Room-`ArticleDto` vergleichen.
 3. Ein Suchergebnis speichern und die einmalige entfernte Antwort mit der lokal beobachteten Artikelliste vergleichen.
 4. Die Stellen für Authentifizierung, HTTP-Fehler und Coroutine-Cancellation finden.

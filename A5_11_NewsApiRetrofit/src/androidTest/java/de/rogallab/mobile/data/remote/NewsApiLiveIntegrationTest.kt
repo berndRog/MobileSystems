@@ -11,8 +11,8 @@ import de.rogallab.mobile.Globals
 import de.rogallab.mobile.MainApplication
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.data.network.ApiKeyInterceptor
-import de.rogallab.mobile.data.repositories.NewsRepository
-import de.rogallab.mobile.domain.INewsRepository
+import de.rogallab.mobile.data.readmodels.NewsReadModel
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.ConnectionChecker
@@ -63,7 +63,7 @@ class NewsApiLiveIntegrationTest {
       val koin = GlobalContext.get()
       val client = koin.get<OkHttpClient>()
       assertSame(client, koin.get<Retrofit>().callFactory())
-      assertTrue(koin.get<INewsRepository>() is NewsRepository)
+      assertTrue(koin.get<INewsReadModel>() is NewsReadModel)
       assertTrue(client.interceptors.first() is ConnectionInterceptor)
       assertEquals(1, client.interceptors.count { it is ApiKeyInterceptor })
       try {
@@ -80,7 +80,7 @@ class NewsApiLiveIntegrationTest {
          "NEWS_API_KEY is not configured in BuildConfig; authenticated live test skipped.",
          BuildConfig.NEWS_API_KEY.isNotBlank(),
       )
-      val result = searchOnce(repository(), label = "configured key")
+      val result = searchOnce(readModel(), label = "configured key")
       val failure = result.exceptionOrNull()
       // A configured but rejected key is a missing prerequisite, not a passing request.
       assumeTrue(
@@ -103,7 +103,7 @@ class NewsApiLiveIntegrationTest {
    }
 
    @Test fun invalidKey_http401RetainsCauseAndResolvesLocalizedMessage() = runBlocking {
-      val result = searchOnce(repository(invalidKey = true), label = "invalid key")
+      val result = searchOnce(readModel(invalidKey = true), label = "invalid key")
       assertTrue("An invalid key must produce Result.failure.", result.isFailure)
       val failure = result.exceptionOrNull()
       assertTrue(safeFailure("Expected HttpRequestException", failure), failure is HttpRequestException)
@@ -120,7 +120,7 @@ class NewsApiLiveIntegrationTest {
       assertFalse("The technical exception message must not reach the UI.", message == httpFailure.message)
    }
 
-   private fun repository(invalidKey: Boolean = false): NewsRepository {
+   private fun readModel(invalidKey: Boolean = false): NewsReadModel {
       val koin = GlobalContext.get()
       val productionClient = koin.get<OkHttpClient>()
       val expectedKey = if (invalidKey) "invalid-newsapi-live-test-key" else BuildConfig.NEWS_API_KEY
@@ -150,20 +150,20 @@ class NewsApiLiveIntegrationTest {
          chain.proceed(request).also { receivedStatus = it.code }
       }
       val retrofit = koin.get<Retrofit>().newBuilder().client(builder.build()).build()
-      return NewsRepository(
+      return NewsReadModel(
          retrofit.create(INewsWebservice::class.java),
          koin.get<NetworkExceptionMapper>(),
       )
    }
 
-   private suspend fun searchOnce(repository: NewsRepository, label: String): Result<List<Article>> {
+   private suspend fun searchOnce(readModel: NewsReadModel, label: String): Result<List<Article>> {
       val result = try {
-         repository.search("Android", page = 1)
+         readModel.search("Android", page = 1)
       } catch (cancelled: CancellationException) {
          throw cancelled
       } catch (failure: Throwable) {
          // Do not attach raw exceptions to JUnit output: external details may be sensitive.
-         throw AssertionError(safeFailure("Repository unexpectedly threw", failure))
+         throw AssertionError(safeFailure("ReadModel unexpectedly threw", failure))
       }
       InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
          putString("stream", "NewsAPI live ($label): HTTP ${receivedStatus ?: "not received"}\n")
