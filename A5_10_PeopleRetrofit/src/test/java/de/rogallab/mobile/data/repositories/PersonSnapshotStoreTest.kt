@@ -8,64 +8,67 @@ class PersonSnapshotStoreTest {
    private val ada = Person(id = "a", firstName = "Ada", lastName = "Lovelace")
    private val grace = Person(id = "g", firstName = "Grace", lastName = "Hopper")
 
-   @Test fun fail_keepsTheLastInventory() {
+   @Test fun initialSnapshot_isEmpty() {
       val store = PersonSnapshotStore()
-      store.replace(listOf(ada, grace))
-      val people = store.stateFlow.value.people
-      val error = IllegalStateException("offline")
-      store.fail(error)
-      assertSame(people, store.stateFlow.value.people)
-      assertSame(error, store.stateFlow.value.error)
+      assertEquals(emptyList<Person>(), store.stateFlow.value)
    }
 
-   @Test fun upsertAfterFailure_replacesById_sortsAndClearsError() {
+   @Test fun upsert_replacesByIdAndSorts() {
       val store = PersonSnapshotStore()
       store.replace(listOf(ada, grace))
-      store.fail(IllegalStateException("offline"))
       val changed = ada.copy(lastName = "Aardvark")
+
       store.upsert(changed)
-      assertEquals(listOf(changed, grace), store.stateFlow.value.people)
-      assertNull(store.stateFlow.value.error)
-      store.fail(IllegalStateException("again"))
+
+      assertEquals(listOf(changed, grace), store.stateFlow.value)
+   }
+
+   @Test fun upsert_insertsAndSorts() {
+      val store = PersonSnapshotStore()
+      store.replace(listOf(ada, grace))
       val new = Person(id = "n", firstName = "New", lastName = "Baker")
+
       store.upsert(new)
-      assertEquals(listOf(changed, new, grace), store.stateFlow.value.people)
-      assertNull(store.stateFlow.value.error)
+
+      assertEquals(listOf(new, grace, ada), store.stateFlow.value)
    }
 
-   @Test fun removeAfterFailure_keepsOtherPeopleAndClearsError() {
+   @Test fun remove_keepsOtherPeople() {
       val store = PersonSnapshotStore()
       store.replace(listOf(ada, grace))
-      store.fail(IllegalStateException("offline"))
+
       store.remove(ada.id)
-      assertEquals(listOf(grace), store.stateFlow.value.people)
-      assertNull(store.stateFlow.value.error)
-      store.fail(IllegalStateException("again"))
-      store.remove("missing")
-      assertEquals(listOf(grace), store.stateFlow.value.people)
-      assertNull(store.stateFlow.value.error)
+
+      assertEquals(listOf(grace), store.stateFlow.value)
    }
 
-   @Test fun clearError_changesOnlyTheError() {
+   @Test fun remove_missingId_keepsInventory() {
       val store = PersonSnapshotStore()
       store.replace(listOf(ada, grace))
-      val people = store.stateFlow.value.people
-      store.fail(IllegalStateException("offline"))
-      store.clearError()
-      assertSame(people, store.stateFlow.value.people)
-      assertNull(store.stateFlow.value.error)
+
+      store.remove("missing")
+
+      assertEquals(listOf(grace, ada), store.stateFlow.value)
    }
 
-   @Test fun replace_sortsByBothNamesIgnoringCase_andClearsError() {
+   @Test fun replace_sortsByBothNamesIgnoringCase() {
       val store = PersonSnapshotStore()
-      store.fail(IllegalStateException("offline"))
+      store.replace(listOf(ada, grace))
       val first = ada.copy(id = "1", firstName = "anna", lastName = "BROWN")
       val second = ada.copy(id = "2", firstName = "Bob", lastName = "brown")
       val third = ada.copy(id = "3", firstName = "Aaron", lastName = "zebra")
+
       store.replace(listOf(third, second, first))
-      assertEquals(listOf(first, second, third), store.stateFlow.value.people)
-      assertNull(store.stateFlow.value.error)
+
+      assertEquals(listOf(first, second, third), store.stateFlow.value)
+   }
+
+   @Test fun replace_withEmptyList_clearsInventory() {
+      val store = PersonSnapshotStore()
+      store.replace(listOf(ada, grace))
+
       store.replace(emptyList())
-      assertEquals(PersonSnapshotState(), store.stateFlow.value)
+
+      assertEquals(emptyList<Person>(), store.stateFlow.value)
    }
 }

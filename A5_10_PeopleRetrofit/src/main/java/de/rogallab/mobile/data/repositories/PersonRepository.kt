@@ -10,6 +10,8 @@ import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
 /**
@@ -73,18 +75,17 @@ class PersonRepository(
                   .uploadImage(created.id, imagePart)
                   .toPerson()
             }
-            catch (throwable: Throwable) {
+            catch (t: Throwable) {
                // Attempt to remove the newly created person
                // if the image request fails or is cancelled.
-               rollbackCreate(created.id)
-               throw throwable
+               withContext(NonCancellable) { rollbackCreate(created.id) }
+               throw t
             }
 
             // Publish the completed server result.
             _snapshotStore.upsert(persisted)
 
             Alog.d(TAG, "create: $persisted")
-            Unit
          },
          mapException = _networkExceptionMapper::map
       )
@@ -108,8 +109,7 @@ class PersonRepository(
 
                // No image: delete the existing server image.
                imagePath == null ->
-                  _webservice
-                     .deleteImage(person.id)
+                  _webservice.deleteImage(person.id)
                      .toPerson()
 
                // Remote image URL: retain the existing server image.

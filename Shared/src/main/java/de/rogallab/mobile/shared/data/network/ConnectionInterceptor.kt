@@ -4,13 +4,13 @@ import okhttp3.Interceptor
 import okhttp3.Response
 
 class ConnectionInterceptor(
-   private val _networkConnectionChecker: ConnectionChecker,
+   private val _connectionChecker: ConnectionChecker,
 ) : Interceptor {
 
    override fun intercept(
       chain: Interceptor.Chain
    ): Response {
-      _networkConnectionChecker.checkConnection()
+      _connectionChecker.checkConnection()
       return chain.proceed(chain.request())
    }
 }

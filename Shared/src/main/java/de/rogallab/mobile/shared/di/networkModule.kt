@@ -23,11 +23,11 @@ fun networkModule(
    baseUrl: String,
    isDebug: Boolean = true,
    connectionPolicy: ConnectionPolicy = ConnectionChecker.policyFor(baseUrl),
+   additionalInterceptors: List<Interceptor> = emptyList(),
    connectTimeout: Long = 10,
    rwTimeout: Long = 30,
    callTimeout: Long = 60,
-   prettyPrintJson: Boolean = false,
-   additionalInterceptors: List<Interceptor> = emptyList(),
+   prettyPrint: Boolean = false,
 ): Module = module {
 
    val tag = "<-networkModule"
@@ -48,17 +48,17 @@ fun networkModule(
    Alog.i(tag, "single    -> ConnectionInterceptor ")
    single<ConnectionInterceptor> {
       ConnectionInterceptor(
-         _networkConnectionChecker = get<ConnectionChecker>(),
+         _connectionChecker = get<ConnectionChecker>(),
       )
    }
 
    Alog.i(tag, "single    -> HttpLoggingInterceptor")
    single<HttpLoggingInterceptor> {
       HttpLoggingInterceptor().apply {
-         // Mask credential values regardless of the configured logging level.
-         redactHeader("Authorization")
-         redactHeader("Cookie")
-         redactHeader("Set-Cookie")
+         // Mask credentials "Authorization", "Cookie", "Set_Cockie"
+//         redactHeader("Authorization")
+//         redactHeader("Cookie")
+//         redactHeader("Set-Cookie")
          redactHeader("X-Api-Key")
          level = if (isDebug) {
 //          HttpLoggingInterceptor.Level.HEADERS
@@ -105,7 +105,7 @@ fun networkModule(
 
          // Format serialized JSON with indentation and line breaks
          // for better readability during debugging.
-         prettyPrint = prettyPrintJson
+         this.prettyPrint = prettyPrint
       }
    }
 

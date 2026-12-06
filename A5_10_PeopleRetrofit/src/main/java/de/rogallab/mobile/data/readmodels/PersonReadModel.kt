@@ -57,37 +57,19 @@ class PersonReadModel(
          refresh().getOrThrow()
 
          // Forward all values from the mapped snapshot flow.
-         // The StateFlow supplies its current snapshot when subscribed,
-         // followed by subsequent updates. Slow collectors may skip
-         // intermediate snapshots because StateFlow is conflated.
          emitAll(
-            _snapshotStore.stateFlow       // StateFlow<List<Person>>
+            _snapshotStore.stateFlow // StateFlow<List<Person>>
                .map { people ->            // people: List<Person>
-
-                  // The inner List.map transforms each domain entity
-                  // into the projection required by the list UI.
-                  val items: List<PersonListItem> =
-                     people.map(Person::toPersonListItem)
-
-                  // The outer Flow.map wraps each projected list
-                  // in a successful result.
-                  Result.success(items)    // Result<List<PersonListItem>>
-               }
+                  Result.success(people.map(Person::toPersonListItem))
+               }                           // Result<List<PersonListItem>>
          )                                 // Flow<Result<List<PersonListItem>>>
-      }
-         // Run the upstream flow block, refresh, and projection mapping
-         // on the injected dispatcher. The collector keeps its own context.
-         .flowOn(_dispatcherIo)
+      }.flowOn(_dispatcherIo)
 
          // Handle exceptions from upstream, including refresh failures
          // rethrown by getOrThrow() and exceptions during projection mapping.
          // Exceptions thrown by the downstream collector are not handled here.
          .catch { throwable ->
-
-            // Cancellation controls the coroutine lifecycle.
-            // Never convert it into an ordinary error result.
             if (throwable is CancellationException) throw throwable
-
             // Publish one failure result.
             // This does not restart the upstream flow; collection then ends.
             emit(Result.failure(throwable))
@@ -104,11 +86,9 @@ class PersonReadModel(
    private suspend fun refresh(): Result<Unit> =
       resultOf(
          block = {
-            // Load transport objects and convert them to domain entities.
-            _webservice.getAll()           // List<PersonDto>
+            _webservice.getAll()                      // List<PersonDto>
                .map(PersonDto::toPerson)   // List<Person>
          },
-
          // Convert request exceptions using the shared network error mapping.
          mapException = _networkExceptionMapper::map,
       )                                    // Result<List<Person>>
@@ -116,8 +96,6 @@ class PersonReadModel(
 
             // Result.map executes this block only on success.
             // replace() updates the shared store and returns Unit.
-            // The resulting type is therefore Result<Unit>.
-            // An existing failure passes through without changing the store.
             _snapshotStore.replace(people)
          }
 }

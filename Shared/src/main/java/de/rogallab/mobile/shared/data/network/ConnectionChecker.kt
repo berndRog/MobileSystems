@@ -3,77 +3,58 @@ package de.rogallab.mobile.shared.data.network
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import java.io.IOException
 
 class ConnectionChecker(
    context: Context,
    private val _policy: ConnectionPolicy,
 ) {
-   private val _connectivityManager: ConnectivityManager =
+   private val _cm: ConnectivityManager =
       context.getSystemService(ConnectivityManager::class.java)
 
    fun checkConnection() {
-      // Skip network checks for loopback and emulator host connections.
+
       if (_policy == ConnectionPolicy.NONE) return
 
-      // Obtain the currently active default network.
-      val network = _connectivityManager.activeNetwork
+      // Active default network with transport types and capabilities
+      val network = _cm.activeNetwork
          ?: throw NoNetworkConnectionException()
-
-      // Obtain the transport types and capabilities of the active network.
-      val capabilities = _connectivityManager.getNetworkCapabilities(network)
+      val caps = _cm.getNetworkCapabilities(network)
          ?: throw NoNetworkConnectionException()
 
       // Check the network requirements according to the configured policy.
       when (_policy) {
 
-         ConnectionPolicy.LOCAL_NETWORK -> {
-            // Require Wi-Fi or Ethernet, but no internet access.
-            val isLocal =
-               capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                  capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+         ConnectionPolicy.NONE -> Unit
 
-            if (!isLocal)
-               throw NoLocalNetworkException()
+         ConnectionPolicy.LOCAL_NETWORK -> { // Require Wi-Fi or Ethernet.
+            val hasWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            val hasEthernet = caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+            if(!hasWifi && !hasEthernet)   throw NoLocalNetworkException()
          }
 
          ConnectionPolicy.INTERNET -> {
-            // Check whether the network is configured for internet access.
-            val hasInternet =
-               capabilities.hasCapability(
-                  NetworkCapabilities.NET_CAPABILITY_INTERNET
-               )
-
-            // Check whether Android has successfully validated internet access.
-            val isValidated =
-               capabilities.hasCapability(
-                  NetworkCapabilities.NET_CAPABILITY_VALIDATED
-               )
-
-            if (!hasInternet || !isValidated)
-               throw NoInternetConnectionException()
+            val hasInternet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            val isValidated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+//            Alog.d("<-ConnectionChecker", "active=${_cm.activeNetwork} internet=$hasInternet " +
+//               "validated=$isValidated caps=$caps")
+            if (!hasInternet || !isValidated) throw NoInternetConnectionException()
          }
-
-         // No network requirements to check.
-         ConnectionPolicy.NONE -> Unit
       }
    }
 
    companion object {
-
       // Derive the connection policy from the server URL without DNS lookup.
       fun policyFor(baseUrl: String): ConnectionPolicy {
          val host = baseUrl.toHttpUrl().host
 
          return when {
             // Loopback connections, e.g. using adb reverse.
-            host == "localhost" || host == "127.0.0.1" || host == "::1"
-               -> ConnectionPolicy.NONE
+            host == "localhost" || host == "127.0.0.1" || host == "::1" -> ConnectionPolicy.NONE
 
             // Special address of the development host in the Android emulator.
-            host == "10.0.2.2"
-               -> ConnectionPolicy.NONE
+            host == "10.0.2.2" -> ConnectionPolicy.NONE
 
             // Private IPv4 addresses and local hostnames.
             isPrivateIpv4(host) || host.endsWith(".local")
