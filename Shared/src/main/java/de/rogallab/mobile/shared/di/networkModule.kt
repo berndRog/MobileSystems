@@ -55,10 +55,10 @@ fun networkModule(
    Alog.i(tag, "single    -> HttpLoggingInterceptor")
    single<HttpLoggingInterceptor> {
       HttpLoggingInterceptor().apply {
-         // Mask credentials "Authorization", "Cookie", "Set_Cockie"
-//         redactHeader("Authorization")
-//         redactHeader("Cookie")
-//         redactHeader("Set-Cookie")
+         // Mask sensitive request and response headers.
+         redactHeader("Authorization")
+         redactHeader("Cookie")
+         redactHeader("Set-Cookie")
          redactHeader("X-Api-Key")
          level = if (isDebug) {
 //          HttpLoggingInterceptor.Level.HEADERS
