@@ -1,0 +1,3 @@
+GET https://newsapi.org/v2/everything?q=Android&language=de
+Accept: application/json
+X-Api-Key: xa904cda52f054306a6cc9a3494b36aad
