@@ -3,7 +3,7 @@ package de.rogallab.mobile.data.remote
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.Globals
-import de.rogallab.mobile.data.mapping.toDomainOrNull
+import de.rogallab.mobile.data.mapping.toArticleOrNull
 import de.rogallab.mobile.data.remote.dtos.NewsResponseDto
 import de.rogallab.mobile.data.readmodels.NewsReadModel
 import de.rogallab.mobile.shared.data.network.*
@@ -107,7 +107,7 @@ class NewsNetworkIntegrationTest {
            "extra":{"ignored":true}}]
       }""")
       assertEquals(1, dto.totalResults)
-      val article = dto.articles.single().toDomainOrNull()!!
+      val article = dto.articles.single().toArticleOrNull()!!
       assertEquals("https://example.test/story", article.url)
       assertEquals("Example", article.sourceName)
       assertEquals("Ada", article.author)
@@ -122,8 +122,8 @@ class NewsNetworkIntegrationTest {
       }""")
       assertNull(dto.articles[0].source)
       assertNull(dto.articles[0].publishedAt)
-      assertNotNull(dto.articles[0].toDomainOrNull())
-      assertNull(dto.articles[1].toDomainOrNull())
+      assertNotNull(dto.articles[0].toArticleOrNull())
+      assertNull(dto.articles[1].toArticleOrNull())
       val defaults = json.decodeFromString<NewsResponseDto>("""{"status":null,"articles":null}""")
       assertEquals("", defaults.status)
       assertTrue(defaults.articles.isEmpty())

@@ -46,6 +46,8 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AppNavigation() {
    val activity = LocalActivity.current
+
+
    val newsBackStack = rememberNavBackStack(NewsKey)
    val articlesBackStack = rememberNavBackStack(ArticlesKey)
    var selectedTab by rememberSaveable { mutableIntStateOf(0) }

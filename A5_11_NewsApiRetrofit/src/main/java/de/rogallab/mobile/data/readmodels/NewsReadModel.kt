@@ -1,7 +1,7 @@
 package de.rogallab.mobile.data.readmodels
 
 import de.rogallab.mobile.Globals
-import de.rogallab.mobile.data.mapping.toDomainOrNull
+import de.rogallab.mobile.data.mapping.toArticleOrNull
 import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
@@ -28,7 +28,7 @@ class NewsReadModel(
             // A successful HTTP status can still contain an API error.
             // Never expose or log the remote message, which may contain request details.
             check(response.status != "error") { "NewsAPI returned status=error" }
-            response.articles.mapNotNull { it.toDomainOrNull() }
+            response.articles.mapNotNull { it.toArticleOrNull() }
          },
          mapException = _networkExceptionMapper::map,
       )

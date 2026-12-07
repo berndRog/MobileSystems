@@ -26,7 +26,7 @@ fun Article.toDto(): ArticleDto = ArticleDto(
    imageUrl = imageUrl,
 )
 
-fun ArticleRemoteDto.toDomainOrNull(): Article? {
+fun ArticleRemoteDto.toArticleOrNull(): Article? {
    // Articles without a URL cannot be identified or opened and are discarded.
    val articleUrl = url?.trim().orEmpty()
    if (articleUrl.isBlank()) return null
