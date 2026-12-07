@@ -3,6 +3,7 @@ package de.rogallab.mobile.data.readmodels
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.mapping.toArticleOrNull
 import de.rogallab.mobile.data.remote.INewsWebservice
+import de.rogallab.mobile.data.remote.dtos.ArticleRemoteDto
 import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
@@ -20,18 +21,25 @@ class NewsReadModel(
       resultOf(
          block = {
             // Keep request normalization and DTO mapping at the read boundary.
-            val response = _newsWebservice.getEverything(
+            val newsResponseDto = _newsWebservice.getEverything(  //: NewsResponseDto
                searchText = searchText.trim(),
                page = page,
                pageSize = Globals.pageSize,
             )
+            // newsResponseDto.status : String
+            // newsResponseDto.articles : List<ArticleRemoteDto>
+
             // A successful HTTP status can still contain an API error.
             // Never expose or log the remote message, which may contain request details.
-            check(response.status != "error") { "NewsAPI returned status=error" }
-            response.articles.mapNotNull { it.toArticleOrNull() }
+            check(newsResponseDto.status != "error") { "NewsAPI returned status=error" }
+            newsResponseDto.articles.mapNotNull { dto: ArticleRemoteDto ->
+               dto.toArticleOrNull()    // ArticleRemoteDto -> Article
+            }                           // List<Article>
+
          },
          mapException = _networkExceptionMapper::map,
       )
+      // return Result<List<Article>>
 }
 
 /*

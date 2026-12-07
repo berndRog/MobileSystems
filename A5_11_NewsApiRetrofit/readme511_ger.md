@@ -27,7 +27,7 @@ Das Webservice-Interface setzt `language = "de"` und `sortBy = "publishedAt"` al
 ## Lernziele
 
 - Einen Retrofit-GET-Endpunkt mit Query-Parametern definieren und den API-Schlüssel über einen OkHttp-Interceptor ergänzen.
-- Externe Antwort-DTOs, die Domain-Entity `Article` und das lokal gespeicherte Room-`ArticleDto` unterscheiden.
+- Externe Antwort-DTOs, die Domain-Entity `Article` und das lokal gespeicherte Room-`ArticleRoomDto` unterscheiden.
 - Eine einmalige HTTP-Antwort von einem Room-`Flow` für gespeicherte Artikel abgrenzen.
 - Ladezustand, Fehler und Navigation im ViewModel behandeln, während REST-Lesezugriffe im ReadModel und lokale Schreibzugriffe im ArticleRepository liegen.
 
@@ -114,6 +114,6 @@ News-, Article- und Articles-ViewModel verwenden den vorhandenen EffectDispatche
 ## Vorgeschlagener Lernpfad
 
 1. Eine Suche von `NewsIntent` über `NewsViewModel`, `INewsReadModel` und `NewsReadModel` bis `INewsWebservice` verfolgen.
-2. Ein nullable `ArticleRemoteDto` mit der validierten Domain-Entity `Article` und dem Room-`ArticleDto` vergleichen.
+2. Ein nullable `ArticleRemoteDto` mit der validierten Domain-Entity `Article` und dem Room-`ArticleRoomDto` vergleichen.
 3. Ein Suchergebnis speichern und die einmalige entfernte Antwort mit der lokal beobachteten Artikelliste vergleichen.
 4. Die Stellen für Authentifizierung, HTTP-Fehler und Coroutine-Cancellation finden.

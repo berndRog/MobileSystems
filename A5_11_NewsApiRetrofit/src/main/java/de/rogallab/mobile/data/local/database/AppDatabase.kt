@@ -4,10 +4,10 @@ import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.local.IArticleDao
-import de.rogallab.mobile.data.local.dtos.ArticleDto
+import de.rogallab.mobile.data.local.dtos.ArticleRoomDto
 
 @Database(
-   entities = [ArticleDto::class],
+   entities = [ArticleRoomDto::class],
    version = Globals.databaseVersion,
    exportSchema = false,
 )

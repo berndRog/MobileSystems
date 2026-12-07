@@ -4,7 +4,7 @@ import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
 @Entity(tableName = "Article")
-data class ArticleDto(
+data class ArticleRoomDto(
    @PrimaryKey val url: String,
    val sourceName: String,
    val author: String?,

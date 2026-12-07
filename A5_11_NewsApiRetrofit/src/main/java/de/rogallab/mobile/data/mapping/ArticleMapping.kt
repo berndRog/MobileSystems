@@ -1,33 +1,35 @@
 package de.rogallab.mobile.data.mapping
 
-import de.rogallab.mobile.data.local.dtos.ArticleDto
+import de.rogallab.mobile.data.local.dtos.ArticleRoomDto
 import de.rogallab.mobile.data.remote.dtos.ArticleRemoteDto
 import de.rogallab.mobile.domain.entities.Article
 
-fun ArticleDto.toDomain(): Article = Article(
-   url = url,
-   sourceName = sourceName,
-   author = author,
-   title = title,
-   description = description,
-   content = content,
-   publishedAt = publishedAt,
-   imageUrl = imageUrl,
-)
+fun ArticleRoomDto.toArticle(): Article =
+   Article(
+      url = url,
+      sourceName = sourceName,
+      author = author,
+      title = title,
+      description = description,
+      content = content,
+      publishedAt = publishedAt,
+      imageUrl = imageUrl,
+   )
 
-fun Article.toDto(): ArticleDto = ArticleDto(
-   url = url,
-   sourceName = sourceName,
-   author = author,
-   title = title,
-   description = description,
-   content = content,
-   publishedAt = publishedAt,
-   imageUrl = imageUrl,
-)
+fun Article.toArticleRoomDto(): ArticleRoomDto =
+   ArticleRoomDto(
+      url = url,
+      sourceName = sourceName,
+      author = author,
+      title = title,
+      description = description,
+      content = content,
+      publishedAt = publishedAt,
+      imageUrl = imageUrl,
+   )
 
 fun ArticleRemoteDto.toArticleOrNull(): Article? {
-   // Articles without a URL cannot be identified or opened and are discarded.
+   // Articles without a URL are discarded.
    val articleUrl = url?.trim().orEmpty()
    if (articleUrl.isBlank()) return null
 

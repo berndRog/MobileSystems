@@ -1,14 +1,14 @@
 package de.rogallab.mobile.testing
 
 import de.rogallab.mobile.data.local.IArticleDao
-import de.rogallab.mobile.data.local.dtos.ArticleDto
+import de.rogallab.mobile.data.local.dtos.ArticleRoomDto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
 class FakeArticleDao(
-   articles: List<ArticleDto> = emptyList(),
+   articles: List<ArticleRoomDto> = emptyList(),
 ) : IArticleDao {
    val articlesFlow = MutableStateFlow(articles)
 
@@ -17,15 +17,15 @@ class FakeArticleDao(
    var removeFailure: Throwable? = null
 
    private var nextRowId = 1L
-   val saved = mutableListOf<ArticleDto>()
+   val saved = mutableListOf<ArticleRoomDto>()
    val removedUrls = mutableListOf<String>()
 
-   override fun observeAll(): Flow<List<ArticleDto>> = flow {
+   override fun observeAll(): Flow<List<ArticleRoomDto>> = flow {
       observeFailure?.let { throwable -> throw throwable }
       emitAll(articlesFlow)
    }
 
-   override suspend fun save(articleDto: ArticleDto): Long {
+   override suspend fun save(articleDto: ArticleRoomDto): Long {
       saveFailure?.let { throwable -> throw throwable }
       saved += articleDto
       articlesFlow.value =

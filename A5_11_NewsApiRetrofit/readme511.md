@@ -27,7 +27,7 @@ The webservice defaults to `language = "de"` and `sortBy = "publishedAt"`. A5_12
 ## Learning objectives
 
 - Define a Retrofit GET endpoint with query parameters and add an API key through an OkHttp interceptor.
-- Separate external response DTOs, the domain `Article`, and the locally persisted Room `ArticleDto`.
+- Separate external response DTOs, the domain `Article`, and the locally persisted Room `ArticleRoomDto`.
 - Distinguish a one-time HTTP result from a Room `Flow` of saved articles.
 - Handle loading, errors, and navigation in the ViewModel while keeping REST reads in the read model and local writes in ArticleRepository.
 
@@ -114,6 +114,6 @@ News, Article, and Articles ViewModels use Shared's existing EffectDispatcher. N
 ## Suggested learning path
 
 1. Follow one search from `NewsIntent` through `NewsViewModel`, `INewsReadModel`, `NewsReadModel`, and `INewsWebservice`.
-2. Compare a nullable `ArticleRemoteDto` with the validated domain `Article` and the Room `ArticleDto`.
+2. Compare a nullable `ArticleRemoteDto` with the validated domain `Article` and the Room `ArticleRoomDto`.
 3. Save a result, then compare the single remote search response with the locally observed saved-article list.
 4. Identify where authentication, HTTP errors, and coroutine cancellation are handled.

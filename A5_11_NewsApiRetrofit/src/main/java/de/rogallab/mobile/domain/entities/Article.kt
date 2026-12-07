@@ -2,7 +2,7 @@ package de.rogallab.mobile.domain.entities
 
 import kotlinx.serialization.Serializable
 
-@Serializable
+@Serializable  // needed for Navigation
 data class Article(
    val url: String,
    val sourceName: String = "",
