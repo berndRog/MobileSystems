@@ -12,7 +12,7 @@ import de.rogallab.mobile.MainApplication
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.data.network.ApiKeyInterceptor
 import de.rogallab.mobile.data.readmodels.NewsReadModel
-import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.ConnectionChecker

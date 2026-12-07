@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.INewsReadModel
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

@@ -1,4 +1,4 @@
-package de.rogallab.mobile.domain.readmodels
+package de.rogallab.mobile.domain
 
 import de.rogallab.mobile.domain.entities.Article
 

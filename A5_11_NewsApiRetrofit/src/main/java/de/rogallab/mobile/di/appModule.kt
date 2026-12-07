@@ -10,7 +10,7 @@ import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.data.repositories.ArticleRepository
 import de.rogallab.mobile.data.readmodels.NewsReadModel
 import de.rogallab.mobile.domain.IArticleRepository
-import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
