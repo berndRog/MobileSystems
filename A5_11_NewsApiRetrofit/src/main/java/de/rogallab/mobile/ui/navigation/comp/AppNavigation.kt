@@ -2,170 +2,91 @@ package de.rogallab.mobile.ui.navigation.comp
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmarks
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Bookmarks
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
-import de.rogallab.mobile.ui.article.ArticleViewModel
-import de.rogallab.mobile.ui.article.comp.ArticleAdapter
-import de.rogallab.mobile.ui.articles.ArticlesIntent
-import de.rogallab.mobile.ui.articles.ArticlesViewModel
-import de.rogallab.mobile.ui.articles.comp.ArticlesAdapter
-import de.rogallab.mobile.ui.navigation.ArticleKey
 import de.rogallab.mobile.ui.navigation.ArticlesKey
 import de.rogallab.mobile.ui.navigation.NewsKey
-import de.rogallab.mobile.ui.news.NewsViewModel
-import de.rogallab.mobile.ui.news.comp.NewsAdapter
-import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+   newsBackStack: NavBackStack<NavKey> = rememberNavBackStack(NewsKey),
+   articlesBackStack: NavBackStack<NavKey> = rememberNavBackStack(ArticlesKey),
+   selectedTabState: MutableIntState = rememberSaveable { mutableIntStateOf(0) },
+) {
    val activity = LocalActivity.current
-
-
-   val newsBackStack = rememberNavBackStack(NewsKey)
-   val articlesBackStack = rememberNavBackStack(ArticlesKey)
-   var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-
-   val backStack = if (selectedTab == 0) newsBackStack else articlesBackStack
+   // The default arguments own saveable state; tests can supply isolated stacks.
    val snackbarHostState = remember { SnackbarHostState() }
+   // This scope survives destination and tab changes.
    val snackbarController = rememberSnackbarController(snackbarHostState)
-   val showBottomBar = backStack.lastOrNull() !is ArticleKey
-
-   Scaffold(
-      snackbarHost = { SnackbarHost(snackbarHostState) },
-      bottomBar = {
-         if (showBottomBar) {
-            NavigationBar {
-               NavigationBarItem(
-                  selected = selectedTab == 0,
-                  onClick = { selectedTab = 0 },
-                  icon = {
-                     Icon(
-                        imageVector = if (selectedTab == 0) Icons.Filled.Search
-                                      else Icons.Outlined.Search,
-                        contentDescription = stringResource(R.string.nav_news),
-                     )
-                  },
-                  label = { Text(stringResource(R.string.nav_news)) },
-               )
-               NavigationBarItem(
-                  selected = selectedTab == 1,
-                  onClick = { selectedTab = 1 },
-                  icon = {
-                     Icon(
-                        imageVector = if (selectedTab == 1) Icons.Filled.Bookmarks
-                                      else Icons.Outlined.Bookmarks,
-                        contentDescription = stringResource(R.string.nav_saved),
-                     )
-                  },
-                  label = { Text(stringResource(R.string.nav_saved)) },
-               )
-            }
-         }
+   val appEntryProvider = appNavEntryProvider(
+      newsBackStack = newsBackStack,
+      articlesBackStack = articlesBackStack,
+      selectedTabState = selectedTabState,
+      onTabSelected = { selectedTabState.intValue = it },
+      snackbarHostState = snackbarHostState,
+      onMessage = snackbarController::showMessage,
+      onError = snackbarController::showError,
+      onConfirmRemove = { message, actionLabel, onAction ->
+         snackbarController.showAction(message, actionLabel, onAction)
       },
-   ) { contentPadding ->
-      val appEntryProvider = entryProvider {
-         entry<NewsKey> {
-            val viewModel = koinViewModel<NewsViewModel>()
-            NewsAdapter(
-               viewModel = viewModel,
-               contentPadding = contentPadding,
-               onError = snackbarController::showError,
-               onNavigateToArticle = { article ->
-                  newsBackStack.add(ArticleKey(article = article, allowSave = true))
-               },
-            )
-         }
-         entry<ArticlesKey> {
-            val viewModel = koinViewModel<ArticlesViewModel>()
-            ArticlesAdapter(
-               viewModel = viewModel,
-               contentPadding = contentPadding,
-               onMessage = snackbarController::showMessage,
-               onError = snackbarController::showError,
-               onConfirmRemove = { message, actionLabel, url ->
-                  snackbarController.showAction(
-                     message = message,
-                     actionLabel = actionLabel,
-                     onAction = {
-                        viewModel.onIntent(ArticlesIntent.ConfirmRemove(url))
-                     },
-                  )
-               },
-               onNavigateToArticle = { article ->
-                  articlesBackStack.add(ArticleKey(article = article, allowSave = false))
-               },
-            )
-         }
-         entry<ArticleKey> { key ->
-            val viewModel = koinViewModel<ArticleViewModel> {
-               parametersOf(key.article)
-            }
-            ArticleAdapter(
-               viewModel = viewModel,
-               allowSave = key.allowSave,
-               contentPadding = contentPadding,
-               onBack = { backStack.removeLastOrNull() },
-               onMessage = snackbarController::showMessage,
-               onError = snackbarController::showError,
-            )
-         }
-      }
+   )
 
-      NavDisplay(
-         backStack = backStack,
-         onBack = {
-            if (backStack.size > 1) {
-               backStack.removeLastOrNull()
-            }
-            else {
-               activity?.finish()
-            }
-         },
-         entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(
-               rememberSaveableStateHolder()
-            ),
-            rememberViewModelStoreNavEntryDecorator(),
-         ),
-         entryProvider = appEntryProvider,
-         modifier = Modifier.fillMaxSize(),
-      )
-   }
+   // Retain decorators for BOTH tabs, including the currently invisible one.
+   val newsEntries = rememberDecoratedNavEntries(
+      backStack = newsBackStack,
+      entryDecorators = listOf(
+         rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+         rememberViewModelStoreNavEntryDecorator<NavKey>(),
+      ),
+      entryProvider = appEntryProvider,
+   )
+   val articlesEntries = rememberDecoratedNavEntries(
+      backStack = articlesBackStack,
+      entryDecorators = listOf(
+         rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+         rememberViewModelStoreNavEntryDecorator<NavKey>(),
+      ),
+      entryProvider = appEntryProvider,
+   )
+
+   NavDisplay(
+      modifier = Modifier.fillMaxSize(),
+      entries = if (selectedTabState.intValue == 0) newsEntries else articlesEntries,
+      onBack = {
+         val backStack = if (selectedTabState.intValue == 0) newsBackStack else articlesBackStack
+         if (backStack.size > 1) backStack.removeLastOrNull()
+         else activity?.finish()
+      },
+   )
 }
 
 /*
  * Didaktik und Lernziele
  *
- * - News und gespeicherte Artikel besitzen jeweils einen eigenen Navigation-3-Back-Stack.
- * - Jeder NavEntry besitzt einen eigenen ViewModelStore. Dadurch erhält jeder Artikel
- *   sein eigenes ArticleViewModel mit dem zum ArticleKey gehörenden Artikel.
- * - Navigation bleibt in AppNavigation; ViewModels erzeugen nur Effects.
- * - SnackbarController ist die einzige Snackbar-Infrastruktur der Anwendung.
+ * AppNavigation besitzt Tab-Auswahl, beide Backstacks und gemeinsame Snackbar-Verwaltung.
+ * Beide Stacks behalten ihre SaveableState- und ViewModelStore-Decorators bei Tabwechseln.
+ * Der Controller-Scope lebt oberhalb von NavDisplay; aktuelle und wartende Meldungen
+ * sind unabhängig vom Adapter. Layout, BottomNavigation, FAB und IME gehören den Adaptern.
+ *
+ * Der EntryProvider liest Tab und Stack-Ende reaktiv im komponierten Entry.
+ * Herkunfts-Tab und vollständiger Key einschließlich Besuchs-ID bestimmen den aktiven Host.
+ * Predictive Back ändert den Besitzer erst beim tatsächlichen Pop; Abbruch behält ihn.
+ * Navigation 3 verwendet weiterhin seine Standardtransitionen und dieselbe Back-Regel.
+ *
+ * Beim Hostwechsel startet Material 3 den vollständigen Snackbar-Timeout erneut.
+ * Diese mögliche Verlängerung wird akzeptiert; State, Queue und Actions bleiben erhalten.
+ * Es gibt keine eigene Restzeitberechnung, Nachrichtenqueue oder globale Layoutverwaltung.
  */

@@ -3,7 +3,6 @@ package de.rogallab.mobile.ui.news.comp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,14 +13,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -31,23 +29,15 @@ import de.rogallab.mobile.ui.common.ArticleCard
 import de.rogallab.mobile.ui.news.NewsIntent
 import de.rogallab.mobile.ui.news.NewsUiState
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewsScreen(
    state: NewsUiState,
-   contentPadding: PaddingValues,
    onIntent: (NewsIntent) -> Unit,
 ) {
    Column(
       modifier = Modifier
-         .fillMaxSize()
-         .padding(contentPadding),
+         .fillMaxSize(),
    ) {
-      TopAppBar(
-         windowInsets = WindowInsets(0),
-         title = { Text(stringResource(R.string.news_title)) },
-      )
-
       OutlinedTextField(
          value = state.searchText,
          onValueChange = { value ->
@@ -55,6 +45,7 @@ fun NewsScreen(
          },
          modifier = Modifier
             .fillMaxWidth()
+            .testTag("newsSearchField")
             .padding(horizontal = 16.dp, vertical = 8.dp),
          label = { Text(stringResource(R.string.search_hint)) },
          singleLine = true,

@@ -3,15 +3,10 @@ package de.rogallab.mobile.ui.articles.comp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,11 +18,9 @@ import de.rogallab.mobile.ui.articles.ArticlesIntent
 import de.rogallab.mobile.ui.articles.ArticlesUiState
 import de.rogallab.mobile.ui.common.ArticleCard
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ArticlesScreen(
    state: ArticlesUiState,
-   contentPadding: PaddingValues,
    onIntent: (ArticlesIntent) -> Unit,
 ) {
    val detailDescription = stringResource(R.string.article_open)
@@ -35,14 +28,8 @@ fun ArticlesScreen(
 
    Column(
       modifier = Modifier
-         .fillMaxSize()
-         .padding(contentPadding),
+         .fillMaxSize(),
    ) {
-      TopAppBar(
-         windowInsets = WindowInsets(0),
-         title = { Text(stringResource(R.string.articles_title)) },
-      )
-
       if (state.isLoading) {
          Column(
             modifier = Modifier.fillMaxSize(),

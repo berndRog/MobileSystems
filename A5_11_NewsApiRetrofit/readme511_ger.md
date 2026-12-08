@@ -111,6 +111,28 @@ Der Test hängt von externem Dienst, Zugangsdaten und Kontingent ab und gehört 
 
 News-, Article- und Articles-ViewModel verwenden den vorhandenen EffectDispatcher aus Shared. News konfiguriert ausschließlich die Error-Factory; ein künstlicher ShowMessage-Effect ist nicht erforderlich. launchShowError und launchEmit starten Versand aus Intents, showError, showMessage und emit bleiben in der laufenden Suche oder Repository-Operation. Result-Callbacks, Bestätigungen, Navigation und State-Verarbeitung bleiben erhalten. Der Dispatcher protokolliert Fehler mit Ursache einmal; Cancellation erzeugt weder Meldung noch Fehlerlog. Fachliche Entscheidungen und Text/Action-Label der Löschbestätigung bleiben im Feature.
 
+## Navigation, Scaffold-Verantwortung und Snackbars
+
+AppNavigation besitzt Tab-Auswahl, zwei unabhängig dekorierte speicherbare Backstacks und einen gemeinsamen SnackbarHostState/Controller. Dessen CoroutineScope lebt oberhalb von NavDisplay. Aktuelle und wartende Meldungen sowie ausstehende Actions überleben dadurch Ziel- und Tabwechsel. Ein äußeres Scaffold oder zentrale Layoutberechnungen gibt es nicht.
+
+```text
+AppNavigation: Tabs + Backstacks + Decorators + gemeinsamer Snackbar-State/Controller
+└─ NavDisplay
+   ├─ NewsAdapter: Scaffold → TopAppBar, aktiver Host, BottomNavigation, Suche/Liste
+   ├─ ArticlesAdapter: Scaffold → TopAppBar, aktiver Host, BottomNavigation, gespeicherte Liste
+   └─ ArticleAdapter: Scaffold → TopAppBar, aktiver Host, optionaler Save-FAB, WebView
+```
+
+Beide Listen verwenden dieselbe zustandslose NewsBottomNavigation. Sie erhält Auswahl und Callback; nur die Navigation verändert Tabs und Backstacks. Die Artikeldetails besitzen keine BottomNavigation und kehren über Zurück zum Herkunfts-Tab zurück. Jeder Backstack behält auch im unsichtbaren Tab eigene SaveableState- und ViewModelStore-Decorators. Screens rendern Inhalt und melden Benutzeraktionen; die Adapter besitzen die Layout-Slots.
+
+Jeder ArticleKey enthält Herkunfts-Tab und speicherbare Besuchs-ID. Die URL bleibt fachliche Artikel-/Room-Identität; zwei Besuche desselben Artikels besitzen unterschiedliche Navigationsidentitäten. Der EntryProvider liest ausgewählten Tab und obersten Key des Herkunfts-Stacks erst innerhalb der Komposition. Nur der konkrete aktive Besuch komponiert einen SnackbarHost, auch während Push/Pop und überlappender Tabtransitionen. Ein wiederhergestellter wertgleicher Key behält dieselbe Besuchsidentität. Predictive Back wechselt den Besitzer erst beim tatsächlichen Pop; Abbruch behält den bisherigen Besitzer.
+
+Scaffolds verwenden die Standard-System-Inset-Verarbeitung von Material 3, wenden innerPadding einmal an und konsumieren es. Artikel-Host und FAB liegen im selben Scaffold; Material 3 positioniert die Snackbar oberhalb des tatsächlichen FAB. Listen-Hosts teilen ihr Scaffold mit der BottomNavigation. NewsAdapter verwendet imePadding am gesamten Scaffold: Suche/Ergebnisse, Snackbar und BottomNavigation nutzen den verbleibenden Bereich; die Navigation bleibt oberhalb der Tastatur erreichbar. ArticleAdapter passt seinen Scaffold-Bereich ebenfalls an IME-Eingaben innerhalb der WebView an. Manuelle FAB-/IME-/Snackbar-Abstände entfallen. Erstellung, Einstellungen und URL-Update der WebView bleiben erhalten.
+
+Ein neu komponierter Material-3-SnackbarHost startet den vollständigen Timeout der aktuellen Meldung erneut. Hostwechsel können ihre Anzeigedauer daher verlängern; das wird wie in den People-Beispielen akzeptiert. Der gemeinsame State erhält Queue und Action-Continuation. Lösch-Actions halten das ursprüngliche Listen-ViewModel und die konkrete URL fest; Navigation ändert das Bestätigungsziel nicht. Eine eigene Queue oder Restzeitberechnung ist nicht erforderlich.
+
+AppNavigationLayoutTest komponiert produktive Navigation, Adapter und ViewModels mit isolierten Datenports und eingebettetem HTML, ohne NewsAPI-Anfragen oder externe Webseiten. Geprüft werden Listen-/Detail-/Tablayout, erhaltener Suchzustand, FAB-/BottomNavigation-/IME-Geometrie, wartende Meldungen, Actions nach Navigation, wiederholte Artikelbesuche in beiden Stacks, wiederhergestellte Key-Gleichheit, schnelle Transitionen, Predictive-Back-Abbruch/-Abschluss und Timeout-Neustart. NavigationKeysTest prüft unterschiedliche Besuchs-IDs und Serialisierung. Die Live-API-Tests bleiben getrennt und benötigen ausdrückliches Opt-in.
+
 ## Vorgeschlagener Lernpfad
 
 1. Eine Suche von `NewsIntent` über `NewsViewModel`, `INewsReadModel` und `NewsReadModel` bis `INewsWebservice` verfolgen.
