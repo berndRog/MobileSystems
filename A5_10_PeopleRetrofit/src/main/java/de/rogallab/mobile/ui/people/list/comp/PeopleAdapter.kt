@@ -1,7 +1,10 @@
 package de.rogallab.mobile.ui.people.list.comp
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +20,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -81,25 +83,63 @@ fun PeopleAdapter(
 
    val activity = LocalActivity.current
 
-   Scaffold(
-      modifier = modifier.fillMaxSize(),
-      topBar = {
-         TopAppBar(
-            navigationIcon = {
-               IconButton(onClick = {
-                  Alog.d(tag, "Exit Application")
-                  activity?.finish()
-               }) {
-                  Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                     contentDescription = "Exit")
+   Column(
+      modifier = modifier.fillMaxSize().background(colorScheme.surface),
+   ) {
+      TopAppBar(
+         windowInsets = WindowInsets(0),
+         navigationIcon = {
+            IconButton(onClick = {
+               Alog.d(tag, "Exit Application")
+               activity?.finish()
+            }) {
+               Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                  contentDescription = "Exit")
+            }
+         },
+         title = { Text(text = stringResource(R.string.people_list)) }
+      )
+      // Overlay the FAB at Scaffold's original end/bottom margin.
+      Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+         // Render one durable state branch. Load errors offer Retry rather than
+         // generating an additional one-time error Snackbar.
+         if (peopleUiState.isLoading) {
+            CircularProgressIndicator(
+               modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
+            )
+         }
+         else if (loadFailure != null) {
+            Column(
+               modifier = Modifier.fillMaxSize().padding(24.dp),
+               verticalArrangement = Arrangement.Center,
+               horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+               Text(text = loadFailure)
+               Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
+                  Text(text = stringResource(R.string.action_retry))
                }
-            },
-            title = { Text(text = stringResource(R.string.people_list)) }
-         )
-      },
-      floatingActionButton = {
+            }
+         }
+         else {
+            // The stateless list emits ids; translate them to intents, not database calls.
+            PeopleScreen(
+               people = peopleUiState.listItems,
+               onDetail = { personId ->
+                  viewModel.onIntent(PeopleIntent.Detail(personId))
+               },
+               onDelete = { personId ->
+                  viewModel.onIntent(PeopleIntent.RequestRemove(personId))
+               },
+               modifier = Modifier
+                  .fillMaxSize()
+                  .padding(horizontal = 16.dp),
+            )
+         }
          ExtendedFloatingActionButton(
-            modifier = Modifier.testTag("peopleCreateFab"),
+            modifier = Modifier
+               .align(Alignment.BottomEnd)
+               .padding(16.dp)
+               .testTag("peopleCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
             icon = {
@@ -108,47 +148,6 @@ fun PeopleAdapter(
             },
             text = { Text(text = stringResource(R.string.action_create)) },
          )
-      },
-   ) { innerPadding ->
-      // Render one durable state branch. Load errors offer Retry rather than
-      // generating an additional one-time error Snackbar.
-      if (peopleUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp))
-         }
-      }
-      else if (loadFailure != null) {
-         Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-         ) {
-            Text(text = loadFailure)
-            Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
-               Text(text = stringResource(R.string.action_retry))
-            }
-         }
-      }
-      else {
-         // The stateless list emits ids; translate them to intents, not database calls.
-         PeopleScreen(
-            people = peopleUiState.listItems,
-            onDetail = { personId ->
-               viewModel.onIntent(PeopleIntent.Detail(personId))
-            },
-            onDelete = { personId ->
-               viewModel.onIntent(PeopleIntent.RequestRemove(personId))
-            },
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding)
-               .padding(horizontal = 16.dp),
-         )
       }
    }
 }
@@ -156,8 +155,10 @@ fun PeopleAdapter(
 /*
  * Didaktik und Lernziele
  *
- * - Der PeopleAdapter verbindet PeopleViewModel und PeopleScreen und enthält
- *   den Scaffold für diesen Bildschirm.
+ * - Der PeopleAdapter verbindet PeopleViewModel und PeopleScreen. TopAppBar
+ *   und gewichtete Content-Box liegen direkt in einer Column statt im Scaffold.
+ * - Der FAB liegt über dem Content mit unverändertem Randabstand von 16 dp.
+ *   Die Systemleisten-Abstände werden ausschließlich in AppNavigation angewendet.
  * - TopAppBar und FAB gehören zum stateful Adapter; der PeopleScreen
  *   bleibt zustandslos und enthält nur die eigentliche Liste.
  * - AppNavigation besitzt den einzigen SnackbarHost für alle Ziele.

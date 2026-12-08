@@ -17,7 +17,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
@@ -108,126 +110,131 @@ fun PersonAdapter(
             },
          )
 
-         Scaffold(
-            modifier = modifier,
-            topBar = {
-               TopAppBar(
-                  navigationIcon = {
-                     IconButton(
-                        enabled = !personUiState.isSaving && !personUiState.isLoading && !imageBusy,
-                        onClick = {
-                           viewModel.onIntent(if (loadFailure == null) PersonIntent.Save else PersonIntent.Cancel)
-                        },
-                     ) {
-                        Icon(
-                           imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                           contentDescription = stringResource(
-                              if (loadFailure == null) R.string.action_save else R.string.action_back
-                           ),
-                        )
-                     }
-                  },
-                  title = {
-                     Text(
-                        text = if (personUiState.isNew)
-                           stringResource(R.string.person_create)
-                        else
-                           stringResource(R.string.person_detail),
+         // AppNavigation owns system insets and the bottom navigation bar.
+         Column(
+            modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+         ) {
+            TopAppBar(
+               windowInsets = WindowInsets(0),
+               navigationIcon = {
+                  IconButton(
+                     enabled = !personUiState.isSaving && !personUiState.isLoading && !imageBusy,
+                     onClick = {
+                        viewModel.onIntent(if (loadFailure == null) PersonIntent.Save else PersonIntent.Cancel)
+                     },
+                  ) {
+                     Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(
+                           if (loadFailure == null) R.string.action_save else R.string.action_back
+                        ),
                      )
-                  },
-               )
-            },
-         ) { innerPadding ->
-            if (personUiState.isLoading || personUiState.isSaving) {
-               Box(
-                  modifier = Modifier
-                     .fillMaxSize()
-                     .padding(innerPadding),
-                  contentAlignment = Alignment.TopCenter,
-               ) {
-                  CircularProgressIndicator(modifier = Modifier.size(64.dp))
-               }
-            }
-            else if (loadFailure != null) {
-               Column(
-                  modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-                  verticalArrangement = Arrangement.Center,
-                  horizontalAlignment = Alignment.CenterHorizontally,
-               ) {
+                  }
+               },
+               title = {
                   Text(
-                     text = loadFailure.message,
-                     style = MaterialTheme.typography.bodyLarge,
-                     fontWeight = FontWeight.Bold,
-                     modifier = Modifier.padding(bottom = 16.dp),
+                     text = if (personUiState.isNew)
+                        stringResource(R.string.person_create)
+                     else
+                        stringResource(R.string.person_detail),
                   )
-                  Button(enabled = !imageBusy, onClick = {
-                     viewModel.onIntent(
-                        if (loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
-                        else PersonIntent.RetryLoad
+               },
+            )
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+               if (personUiState.isLoading || personUiState.isSaving) {
+                  CircularProgressIndicator(modifier = Modifier.align(Alignment.TopCenter).size(64.dp))
+               }
+               else if (loadFailure != null) {
+                  Column(
+                     modifier = Modifier.fillMaxSize().padding(24.dp),
+                     verticalArrangement = Arrangement.Center,
+                     horizontalAlignment = Alignment.CenterHorizontally,
+                  ) {
+                     Text(
+                        text = loadFailure.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 16.dp),
                      )
-                  }) {
-                     Text(text = stringResource(
-                        if (loadFailure is PersonLoadFailure.NotFound) R.string.action_back
-                        else R.string.action_retry
-                     ))
+                     Button(enabled = !imageBusy, onClick = {
+                        viewModel.onIntent(
+                           if (loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
+                           else PersonIntent.RetryLoad
+                        )
+                     }) {
+                        Text(text = stringResource(
+                           if (loadFailure is PersonLoadFailure.NotFound) R.string.action_back
+                           else R.string.action_retry
+                        ))
+                     }
                   }
                }
-            }
-            else {
-               PersonScreen(
-                  isNew = personUiState.isNew,
-                  isLoading = personUiState.isLoading,
-                  isSaving = personUiState.isSaving,
-                  isEditingImages = imageBusy,
-                  firstName = person.firstName,
-                  onFirstNameChange = {
-                     viewModel.onIntent(PersonIntent.FirstNameChange(it))
-                  },
-                  lastName = person.lastName,
-                  onLastNameChange = {
-                     viewModel.onIntent(PersonIntent.LastNameChange(it))
-                  },
-                  email = person.email,
-                  onEmailChange = {
-                     viewModel.onIntent(PersonIntent.EmailChange(it))
-                  },
-                  phone = person.phone,
-                  onPhoneChange = {
-                     viewModel.onIntent(PersonIntent.PhoneChange(it))
-                  },
-                  imagePath = person.imagePath,
-                  imageActionsEnabled = !imageBusy,
-                  onSelectPhoto = galleryActions.selectFromGallery,
-                  onTakePhoto = cameraActions.takePhoto,
-                  onRemovePhoto = {
-                     viewModel.onIntent(PersonIntent.RemoveImage(null))
-                  },
-                  cars = personUiState.cars,
-                  isCarsLoading = personUiState.isCarsLoading,
-                  carsLoadFailure = personUiState.carsLoadFailure,
-                  onRetryCars = { viewModel.onIntent(PersonIntent.RetryCars) },
-                  showCars = showCars,
-                  onCarsRequested = {
-                     viewModel.onIntent(PersonIntent.CarsRequested)
-                  },
-                  onDismissCars = {
-                     showCars = false
-                  },
-                  onCarClick = { carId ->
-                     showCars = false
-                     onNavigateToCar(carId)
-                  },
-                  onSave = { viewModel.onIntent(PersonIntent.Save) },
-                  onCancel = { viewModel.onIntent(PersonIntent.Cancel) },
-                  modifier = Modifier
-                     .fillMaxSize()
-                     .padding(innerPadding)
-                     .padding(horizontal = 16.dp)
-                     .verticalScroll(rememberScrollState())
-                     .imePadding(),
-               )
+               else {
+                  PersonScreen(
+                     isNew = personUiState.isNew,
+                     isLoading = personUiState.isLoading,
+                     isSaving = personUiState.isSaving,
+                     isEditingImages = imageBusy,
+                     firstName = person.firstName,
+                     onFirstNameChange = {
+                        viewModel.onIntent(PersonIntent.FirstNameChange(it))
+                     },
+                     lastName = person.lastName,
+                     onLastNameChange = {
+                        viewModel.onIntent(PersonIntent.LastNameChange(it))
+                     },
+                     email = person.email,
+                     onEmailChange = {
+                        viewModel.onIntent(PersonIntent.EmailChange(it))
+                     },
+                     phone = person.phone,
+                     onPhoneChange = {
+                        viewModel.onIntent(PersonIntent.PhoneChange(it))
+                     },
+                     imagePath = person.imagePath,
+                     imageActionsEnabled = !imageBusy,
+                     onSelectPhoto = galleryActions.selectFromGallery,
+                     onTakePhoto = cameraActions.takePhoto,
+                     onRemovePhoto = {
+                        viewModel.onIntent(PersonIntent.RemoveImage(null))
+                     },
+                     cars = personUiState.cars,
+                     isCarsLoading = personUiState.isCarsLoading,
+                     carsLoadFailure = personUiState.carsLoadFailure,
+                     onRetryCars = { viewModel.onIntent(PersonIntent.RetryCars) },
+                     showCars = showCars,
+                     onCarsRequested = {
+                        viewModel.onIntent(PersonIntent.CarsRequested)
+                     },
+                     onDismissCars = {
+                        showCars = false
+                     },
+                     onCarClick = { carId ->
+                        showCars = false
+                        onNavigateToCar(carId)
+                     },
+                     onSave = { viewModel.onIntent(PersonIntent.Save) },
+                     onCancel = { viewModel.onIntent(PersonIntent.Cancel) },
+                     modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp)
+                        .imePadding().verticalScroll(rememberScrollState()),
+                  )
+               }
             }
          }
       }
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * AppNavigation besitzt das einzige Scaffold, BottomNavigation und SnackbarHost.
+ * Der Adapter verbindet ViewModel, Effects und Benutzeraktionen mit dem Screen.
+ * TopAppBar und Lade- und Speicheranzeige liegen in Column und gewichteter Content-Box.
+ * System-Inset-Padding wird nur im Navigations-Scaffold angewendet und konsumiert.
+ * imePadding begrenzt den Formular-Viewport vor dem vertikalen Scrollen.
+ * Back-Guards und gegebenenfalls Picker bleiben unabhängig vom Content komponiert.
+ * Zusätzliche Navigationsbereiche benötigen keine eigenen Scaffolds.
+ */

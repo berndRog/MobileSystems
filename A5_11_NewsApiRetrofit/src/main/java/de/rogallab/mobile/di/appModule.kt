@@ -63,7 +63,6 @@ fun appModule(): Module = module {
       NewsViewModel(
          _newsReadModel = get<INewsReadModel>(),
          _stringProvider = get<IStringProvider>(),
-         _timing = get<AppTiming>(),
          _effectDelegate = get<EffectDelegate<NewsEffect>>(newsEffectQualifier),
       )
    }
@@ -80,7 +79,6 @@ fun appModule(): Module = module {
          article = parameters.get(),
          _articleRepository = get<IArticleRepository>(),
          _stringProvider = get<IStringProvider>(),
-         _timing = get(),
          _effectDelegate = get<EffectDelegate<ArticleEffect>>(articleEffectQualifier),
       )
    }

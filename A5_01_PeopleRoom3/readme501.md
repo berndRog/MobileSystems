@@ -34,7 +34,7 @@ Students can:
 | `PersonViewModel` | Coordinates the form, Save/Cancel and image actions |
 | `PeopleViewModel` | Observes list items, retries loads and requests confirmed deletion |
 | Adapters and screens | Connect feature state/actions to rendering and host callbacks |
-| `AppNavigation` | Owns the saveable back stack and the shared Snackbar host |
+| `AppNavigation` | Owns the saveable back stack, shared SnackbarHostState and controller/scope |
 
 These models are explicit boundaries, not interchangeable copies. `PersonInputMapping.kt` maps form/domain values; `data/mapping/mappings.kt` maps DTO, domain and projection values. Mapping itself does not establish validity.
 
@@ -97,7 +97,20 @@ EffectDispatcher resolves strings through `IStringProvider` and logs supplied ca
 
 **Confirmed deletion:** swipe → RequestRemove → ConfirmRemove effect → adapter → host action Snackbar → action callback → ConfirmRemove intent → delete use case. Timeout or dismissal leaves the row untouched. The list changes through the subsequent Room observation, not an optimistic removal.
 
-Error Snackbars are timed and may be dismissed early; they do not require acknowledgement. `AppNavigation` owns one Snackbar host/controller above destinations, allowing a started message to remain visible after navigation. Insets and extra clearance account for system bars, IME and the list FAB.
+Error Snackbars are timed and may be dismissed early; they do not require acknowledgement. AppNavigation remembers one SnackbarHostState and one SnackbarController above NavDisplay. The controller's coroutine scope survives navigation, so both the current message and queued showSnackbar calls survive a destination change.
+
+Each adapter owns its screen Scaffold: TopAppBar, SnackbarHost, and the People FAB slot. AppNavEntryProvider passes the shared state and computes activity inside each entry's composable content by comparing the complete key value, including personId, with the current back-stack end. This is a reactive read of the Navigation 3 SnapshotStateList, not a Boolean frozen when constructing the provider. Different PersonKey values are distinguished; restored equal keys continue to identify the same Navigation 3 content. Only the active entry composes a SnackbarHost, including while outgoing and incoming entries coexist during animation. Predictive Back retains the current owner until a committed pop; cancellation leaves that owner unchanged.
+
+Material 3's SnackbarHost starts its timeout in a LaunchedEffect when it enters composition. Moving the current message to a different host restarts its full display duration; repeated navigation can therefore extend it. This is accepted for this example. SnackbarHostState retains the message, its action continuation and its queue; no custom countdown, global screen layout manager or queue is added.
+
+Scaffolds handle the components they actually lay out. PeopleAdapter delegates FAB/Snackbar clearance to Scaffold. PersonAdapter applies imePadding to the entire Scaffold, so its snackbar and scrollable form remain above the keyboard. Both apply and consume innerPadding once and use TopAppBar's standard system insets. AppNavigation contains no Scaffold, FAB sizes, IME arithmetic or manual snackbar padding. A Scaffold is a layout container, not an architectural boundary.
+
+```text
+AppNavigation: shared state + controller/scope + back stack
+└─ NavDisplay
+   ├─ PeopleAdapter: Scaffold → TopAppBar, active SnackbarHost, FAB, content
+   └─ PersonAdapter: Scaffold + IME → TopAppBar, active SnackbarHost, content/overlay
+```
 
 System Back in the editor requests Cancel and respects its guards. The toolbar arrow requests Save when a form is available, or Cancel on load failure. `NavDisplay.onBack` is a back-stack fallback; it does not itself discard an image session. Save/Cancel effects determine the pop animation. Serializable NavKeys describe destinations; decorators associate saveable state and ViewModels with entries.
 

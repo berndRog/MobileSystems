@@ -1,6 +1,7 @@
 package de.rogallab.mobile.ui.navigation.comp
 
 import androidx.navigation3.runtime.NavEntry
+import androidx.compose.material3.SnackbarHostState
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import de.rogallab.mobile.ui.navigation.PeopleKey
@@ -21,6 +22,7 @@ import org.koin.core.parameter.parametersOf
  */
 fun appNavEntryProvider(
    backStack: List<NavKey>,
+   snackbarHostState: SnackbarHostState,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, () -> Unit) -> Unit,
@@ -33,6 +35,9 @@ fun appNavEntryProvider(
 
       PeopleAdapter(
          viewModel = peopleViewModel,
+         snackbarHostState = snackbarHostState,
+         // Read SnapshotStateList here during composition, not when constructing the provider.
+         isActiveDestination = backStack.lastOrNull() == peopleKey,
 
          onMessage = onMessage,
          onError = onError,
@@ -62,6 +67,9 @@ fun appNavEntryProvider(
 
       PersonAdapter(
          viewModel = personViewModel,
+         snackbarHostState = snackbarHostState,
+         // Compare this concrete entry, including editor identity, rather than its key type.
+         isActiveDestination = backStack.lastOrNull() == personKey,
 
          onMessage = onMessage,
          onError = onError,
@@ -84,6 +92,12 @@ fun appNavEntryProvider(
  *
  * Der EntryProvider verbindet NavKeys mit Adaptern und ihren ViewModels.
  * NavEntry-gebundene ViewModelStores isolieren die Zustände verschiedener Editoren.
+ * Der gemeinsame SnackbarHostState wird an beide Adapter weitergereicht.
+ * Das Backstack-Ende wird erst im komponierten Entry gelesen; dadurch bleibt
+ * isActiveDestination reaktiv, auch wenn beide Ziele während einer Transition leben.
+ * Der vollständige Key inklusive personId unterscheidet Einträge desselben Typs.
+ * Wertgleichheit bleibt auch bei wiederhergestellten Key-Instanzen erhalten;
+ * identische Keys teilen entsprechend Navigation 3 denselben Entry-Content.
  * Host-Callbacks kapseln Backstack und Snackbar. Die Löschbestätigung sendet
  * erst nach Wahl der Snackbar-Action den Bestätigungs-Intent zum Listen-ViewModel.
  * BackReason wird hier in den Darstellungsgrund für die Pop-Animation übersetzt.

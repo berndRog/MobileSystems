@@ -23,8 +23,7 @@ import kotlinx.coroutines.launch
 class NewsViewModel(
    private val _newsReadModel: INewsReadModel,
    private val _stringProvider: IStringProvider,
-   private val _effectDelegate: EffectDelegate<NewsEffect>,
-   private val _timing: AppTiming = AppTiming(),
+   private val _effectDelegate: EffectDelegate<NewsEffect>
 ) : ViewModel(), IEffectSource<NewsEffect> by _effectDelegate {
 
    // Reuse the existing scope and transport; suspend calls preserve effect order.
@@ -69,18 +68,18 @@ class NewsViewModel(
       viewModelScope.launch {
          // Technical classification belongs to the read model; this boundary renders failures.
          try {
-            delay(_timing.delayRead)
             val articles = _newsReadModel.search(searchText).getOrThrow()
             currentCoroutineContext().ensureActive()
             _stateFlow.update { state -> state.copy(articles = articles) }
-         } catch (cancelled: CancellationException) {
-            throw cancelled
-         } catch (exception: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             val fallback = _stringProvider.getString(R.string.error_news_load)
             val error = exception.userMessageOr(fallback, _stringProvider)
             _effects.showError(error, exception)
-         } finally {
+         }
+         finally {
             _stateFlow.update { state -> state.copy(isLoading = false) }
          }
       }

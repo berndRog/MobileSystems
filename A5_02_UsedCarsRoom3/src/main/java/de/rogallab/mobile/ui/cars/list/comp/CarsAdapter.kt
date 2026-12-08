@@ -15,13 +15,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,50 +61,44 @@ fun CarsAdapter(
       }
    }
 
-   Scaffold(
-      modifier = Modifier.fillMaxSize(),
-      topBar = {
-         TopAppBar(title = { Text(stringResource(R.string.cars_title)) })
-      },
-      floatingActionButton = {
+   // AppNavigation owns system insets and the bottom navigation bar.
+   Column(
+      modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+   ) {
+      TopAppBar(
+         windowInsets = WindowInsets(0),
+         title = { Text(stringResource(R.string.cars_title)) })
+      Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+         if (carsUiState.isLoading) {
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.TopCenter).size(64.dp))
+         }
+         else if (loadFailure != null) {
+            Column(
+               modifier = Modifier.fillMaxSize().padding(24.dp),
+               verticalArrangement = Arrangement.Center,
+               horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+               Text(text = loadFailure)
+               Button(onClick = { viewModel.onIntent(CarsIntent.RetryLoad) }) {
+                  Text(stringResource(R.string.action_retry))
+               }
+            }
+         }
+         else {
+            CarsScreen(
+               carsUiState = carsUiState,
+               lazyListState = lazyListState,
+               onIntent = viewModel::onIntent,
+               modifier = Modifier
+                  .fillMaxSize(),
+            )
+         }
          ExtendedFloatingActionButton(
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("carsCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(CarsIntent.Create) },
             icon = { Icon(Icons.Default.Add, contentDescription = null) },
             text = { Text(stringResource(R.string.action_create)) },
-         )
-      },
-   ) { innerPadding ->
-      if (carsUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp))
-         }
-      }
-      else if (loadFailure != null) {
-         Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-         ) {
-            Text(text = loadFailure)
-            Button(onClick = { viewModel.onIntent(CarsIntent.RetryLoad) }) {
-               Text(stringResource(R.string.action_retry))
-            }
-         }
-      }
-      else {
-         CarsScreen(
-            carsUiState = carsUiState,
-            lazyListState = lazyListState,
-            onIntent = viewModel::onIntent,
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
          )
       }
    }
@@ -109,8 +107,10 @@ fun CarsAdapter(
 /*
  * Didaktik und Lernziele
  *
- * - CarsAdapter übernimmt analog zu PeopleAdapter den vollständigen Scaffold.
- * - CarsScreen bleibt auf die Darstellung der Fahrzeugliste beschränkt.
- * - TopAppBar, FAB und Bottom-Navigation sind Rahmenaufgaben des
- *   Adapters und nicht Bestandteil des zustandslosen Screens.
+ * AppNavigation besitzt das einzige Scaffold, BottomNavigation und SnackbarHost.
+ * Der Adapter verbindet ViewModel, Effects und Benutzeraktionen mit dem Screen.
+ * TopAppBar und FAB liegen in Column und gewichteter Content-Box.
+ * System-Inset-Padding wird nur im Navigations-Scaffold angewendet und konsumiert.
+ * Der FAB liegt mit 16 dp Randabstand oberhalb der BottomNavigation.
+ * Zusätzliche Navigationsbereiche benötigen keine eigenen Scaffolds.
  */

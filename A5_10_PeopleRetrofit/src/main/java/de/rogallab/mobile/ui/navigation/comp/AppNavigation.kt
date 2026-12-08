@@ -100,6 +100,7 @@ fun AppNavigation(
    ) { innerPadding ->
       NavDisplay(
          modifier = Modifier
+            .fillMaxSize()
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding),
          backStack = backStack,
@@ -152,6 +153,8 @@ private fun calculateSnackbarBottomPadding(showListFab: Boolean): Dp {
 /*
  * Didaktik und Lernziele
  *
+ * Das einzige Scaffold liegt hier. Sein innerPadding wird einmal angewendet
+ * und konsumiert; Adapter verwenden Columns und keine zusätzlichen System-Inset-Paddings.
  * AppNavigation hält den Backstack und den einzigen SnackbarHost oberhalb
  * der Ziele. AppNavEntryProvider verbindet Ziele mit Adaptern;
  * BackStackOperations verändert die Liste der NavKeys.

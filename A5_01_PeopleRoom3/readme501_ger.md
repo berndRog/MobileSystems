@@ -34,7 +34,7 @@ Studierende können:
 | `PersonViewModel` | Koordiniert Formular, Save/Cancel und Bildaktionen |
 | `PeopleViewModel` | Beobachtet Listenelemente, wiederholt Laden und fordert bestätigtes Löschen an |
 | Adapter und Screens | Verbinden Feature-Zustand und Aktionen mit Darstellung und Host-Callbacks |
-| `AppNavigation` | Besitzt sicherbaren Backstack und gemeinsamen Snackbar-Host |
+| `AppNavigation` | Besitzt sicherbaren Backstack, gemeinsamen SnackbarHostState und Controller/Scope |
 
 Die Modelle bilden explizite Grenzen und sind nicht beliebig austauschbar. `PersonInputMapping.kt` mappt Form und Domain; `data/mapping/mappings.kt` mappt DTO, Domain und Projektion. Mapping allein stellt keine Gültigkeit her.
 
@@ -97,7 +97,20 @@ EffectDispatcher löst Strings über `IStringProvider` auf und protokolliert üb
 
 **Bestätigtes Löschen:** Swipe → RequestRemove → ConfirmRemove-Effect → Adapter → Action-Snackbar des Hosts → Action-Callback → ConfirmRemove-Intent → Delete-Use-Case. Ablauf oder Dismiss lässt die Zeile unverändert. Die Liste ändert sich über die folgende Room-Beobachtung statt durch vorzeitiges Entfernen.
 
-Fehler-Snackbars sind zeitlich begrenzt und früher schließbar; sie verlangen keine Bestätigung. `AppNavigation` besitzt einen Snackbar-Host/-Controller oberhalb der Ziele, sodass eine gestartete Meldung nach Navigation sichtbar bleiben kann. Insets und zusätzlicher Abstand berücksichtigen Systemleisten, IME und Listen-FAB.
+Fehler-Snackbars sind zeitlich begrenzt und früher schließbar; sie verlangen keine Bestätigung. AppNavigation merkt sich einen gemeinsamen SnackbarHostState und einen SnackbarController oberhalb von NavDisplay. Dessen CoroutineScope überlebt Navigationswechsel. Die aktuelle Meldung und wartende showSnackbar-Aufrufe bleiben deshalb erhalten.
+
+Jeder Adapter besitzt das Scaffold seines Screens: TopAppBar, SnackbarHost und bei People den FAB-Slot. AppNavEntryProvider reicht den gemeinsamen Zustand weiter und bestimmt die Aktivität erst im komponierten Entry-Inhalt durch Vergleich des vollständigen Key-Werts einschließlich personId mit dem aktuellen Backstack-Ende. Dieser Zugriff auf Navigation 3s SnapshotStateList bleibt reaktiv; es wird kein Boolean beim Erzeugen des Providers eingefroren. Verschiedene PersonKey-Werte werden unterschieden; wiederhergestellte wertgleiche Keys bezeichnen weiterhin denselben Navigation-3-Content. Nur der aktive Eintrag komponiert einen SnackbarHost, auch wenn während einer Animation mehrere Adapter leben. Predictive Back behält den bisherigen Host bis zum tatsächlichen Pop; ein Gestenabbruch ändert den Besitzer nicht.
+
+Material 3s SnackbarHost startet seinen Timeout beim Eintritt in die Composition in einem LaunchedEffect. Beim Wechsel zu einem anderen Host beginnt die volle Anzeigedauer einer bereits aktiven Meldung erneut. Wiederholte Navigation kann sie daher verlängern. Das wird für dieses Beispiel akzeptiert. Meldung, Action-Continuation und Queue bleiben im SnackbarHostState; eine eigene Restzeitberechnung, globale Screen-Layoutverwaltung oder Nachrichtenqueue ist nicht erforderlich.
+
+Das Scaffold kennt die Komponenten, die es tatsächlich anordnet. PeopleAdapter überlässt den Abstand zwischen FAB und Snackbar dem Scaffold. PersonAdapter verwendet imePadding am gesamten Scaffold, damit Snackbar und scrollbares Formular oberhalb der Tastatur bleiben. Beide Adapter wenden innerPadding einmal an und konsumieren es; TopAppBar nutzt ihre standardmäßigen System-Inset-Abstände. AppNavigation enthält weder Scaffold noch FAB-Größen, IME-Arithmetik oder manuelle Snackbar-Abstände. Ein Scaffold ist ein Layout-Container und keine Architekturgrenze.
+
+```text
+AppNavigation: gemeinsamer State + Controller/Scope + Backstack
+└─ NavDisplay
+   ├─ PeopleAdapter: Scaffold → TopAppBar, aktiver SnackbarHost, FAB, Content
+   └─ PersonAdapter: Scaffold + IME → TopAppBar, aktiver SnackbarHost, Content/Overlay
+```
 
 System-Back im Editor fordert Cancel an und respektiert dessen Guards. Der Toolbar-Pfeil fordert bei verfügbarem Formular Save an, bei Ladefehler Cancel. `NavDisplay.onBack` ist ein Backstack-Fallback und führt selbst keinen Bildsession-Discard aus. Save-/Cancel-Effects bestimmen die Pop-Animation. Serialisierbare NavKeys beschreiben Ziele; Decorators ordnen sicherbaren Zustand und ViewModels den Einträgen zu.
 

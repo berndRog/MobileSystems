@@ -1,6 +1,11 @@
 package de.rogallab.mobile.ui.navigation
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.onNodeWithContentDescription
+import kotlinx.coroutines.CompletableDeferred
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -69,7 +74,7 @@ class AppNavigationTest {
       openCreate()
       compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
       compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
-      Espresso.closeSoftKeyboard()
+      // Keep the IME open: the form must scroll its actions into the remaining viewport.
       compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true).performScrollTo().performClick()
 
       val message = context.getString(R.string.message_person_saved, "Ada Lovelace")
@@ -105,6 +110,63 @@ class AppNavigationTest {
       compose.runOnIdle { assertEquals(0, repository.created.size) }
    }
 
+   @Test fun loadingAndFailureStayBelowTheToolbar_andRetryRestoresTheForm() {
+      val gate = CompletableDeferred<Result<Person?>>()
+      compose.runOnIdle { repository.findGate = gate }
+      compose.onNodeWithText("Test Person").performClick()
+      val title = context.getString(R.string.person_detail)
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText(title).assertIsDisplayed()
+      val progress = compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+      assertTrue(progress.getUnclippedBoundsInRoot().top >=
+         compose.onNodeWithText(title).getUnclippedBoundsInRoot().bottom)
+
+      compose.runOnIdle { gate.complete(Result.failure(IllegalStateException("Controlled load failure"))) }
+      val failure = context.getString(R.string.error_person_load)
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText(failure).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText(failure).assertIsDisplayed()
+      compose.onNodeWithText(title).assertIsDisplayed()
+      compose.runOnIdle { repository.findGate = null }
+      compose.onNodeWithText(context.getString(R.string.action_retry)).performClick()
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText("Test", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText("Test", useUnmergedTree = true).assertIsDisplayed()
+      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+         .performScrollTo().performClick()
+      awaitList()
+   }
+
+   @Test fun savingOverlayKeepsTheToolbarVisible_andBlocksCancelAndBack() {
+      val gate = CompletableDeferred<Result<Unit>>()
+      compose.runOnIdle { repository.createGate = gate }
+      openCreate()
+      compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
+      compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
+      Espresso.closeSoftKeyboard()
+      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+         .performScrollTo().performClick()
+      compose.waitUntil(15_000) { repository.createStarted }
+
+      val title = context.getString(R.string.person_create)
+      compose.onNodeWithText(title).assertIsDisplayed()
+      compose.onNodeWithContentDescription(context.getString(R.string.action_save)).assertIsNotEnabled()
+      compose.onNodeWithText(context.getString(R.string.action_cancel))
+         .assertIsNotEnabled()
+      val progress = compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+      assertTrue(progress.getUnclippedBoundsInRoot().top >=
+         compose.onNodeWithText(title).getUnclippedBoundsInRoot().bottom)
+      Espresso.pressBack()
+      compose.onNodeWithText(title).assertIsDisplayed()
+      compose.runOnIdle { gate.complete(Result.success(Unit)) }
+      awaitList()
+      compose.runOnIdle { assertEquals(1, repository.created.size) }
+   }
+
    private fun openCreate() {
       compose.onNodeWithText(context.getString(R.string.action_create), useUnmergedTree = true).performClick()
       compose.waitUntil(15_000) {
@@ -131,6 +193,9 @@ class AppNavigationTest {
       private val people = MutableStateFlow(Result.success(listOf(initial)))
       val created = mutableListOf<Person>()
       val removed = mutableListOf<Person>()
+      var findGate: CompletableDeferred<Result<Person?>>? = null
+      var createGate: CompletableDeferred<Result<Unit>>? = null
+      @Volatile var createStarted = false
 
       override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
          people.map { result ->
@@ -139,11 +204,15 @@ class AppNavigationTest {
             }
          }
       override suspend fun findById(id: String): Result<Person?> =
-         Result.success(people.value.getOrThrow().find { it.id == id })
+         findGate?.await() ?: Result.success(people.value.getOrThrow().find { it.id == id })
       override suspend fun create(person: Person): Result<Unit> {
-         created += person
-         people.value = Result.success(people.value.getOrThrow() + person)
-         return Result.success(Unit)
+         createStarted = true
+         val result = createGate?.await() ?: Result.success(Unit)
+         result.onSuccess {
+            created += person
+            people.value = Result.success(people.value.getOrThrow() + person)
+         }
+         return result
       }
       override suspend fun update(person: Person): Result<Unit> = Result.success(Unit)
       override suspend fun remove(person: Person): Result<Unit> {

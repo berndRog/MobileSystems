@@ -16,7 +16,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
@@ -99,85 +102,82 @@ fun CarAdapter(
                },
             )
 
-            Scaffold(
-               modifier = Modifier.fillMaxSize(),
-               topBar = {
-                  TopAppBar(
-                     title = {
-                        Text(stringResource(
-                           if (carUiState.isNew) R.string.car_create_title else R.string.car_edit_title
-                        ))
-                     },
-                     navigationIcon = {
-                        IconButton(
-                           enabled = !carUiState.isLoading && !carUiState.isSaving && !imageBusy,
-                           onClick = {
-                              if (!imageBusy) {
-                                 viewModel.onIntent(
-                                    if (loadFailure == null) CarIntent.Save else CarIntent.Cancel
-                                 )
-                              }
-                           },
-                        ) {
-                           Icon(
-                              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                              contentDescription = stringResource(
-                                 if (loadFailure == null) R.string.action_save else R.string.action_back
-                              ),
-                           )
-                        }
-                     },
-                  )
-               },
-            ) { innerPadding ->
-               if (carUiState.isLoading) {
-                  Box(
-                     modifier = Modifier.fillMaxSize().padding(innerPadding),
-                     contentAlignment = Alignment.TopCenter,
-                  ) {
-                     CircularProgressIndicator(modifier = Modifier.size(64.dp))
-                  }
-               } else if (loadFailure != null) {
-                  Column(
-                     modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-                     verticalArrangement = Arrangement.Center,
-                     horizontalAlignment = Alignment.CenterHorizontally,
-                  ) {
-                     Text(text = loadFailure.message)
-                     Button(
-                        enabled = !imageBusy,
+            // AppNavigation owns system insets and the bottom navigation bar.
+            Column(
+               modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+            ) {
+               TopAppBar(
+                  windowInsets = WindowInsets(0),
+                  title = {
+                     Text(stringResource(
+                        if (carUiState.isNew) R.string.car_create_title else R.string.car_edit_title
+                     ))
+                  },
+                  navigationIcon = {
+                     IconButton(
+                        enabled = !carUiState.isLoading && !carUiState.isSaving && !imageBusy,
                         onClick = {
-                           viewModel.onIntent(
-                              if (loadFailure is CarLoadFailure.NotFound) CarIntent.Cancel
-                              else CarIntent.RetryLoad
-                           )
+                           if (!imageBusy) {
+                              viewModel.onIntent(
+                                 if (loadFailure == null) CarIntent.Save else CarIntent.Cancel
+                              )
+                           }
                         },
                      ) {
-                        Text(stringResource(
-                           if (loadFailure is CarLoadFailure.NotFound) R.string.action_back
-                           else R.string.action_retry
-                        ))
+                        Icon(
+                           imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                           contentDescription = stringResource(
+                              if (loadFailure == null) R.string.action_save else R.string.action_back
+                           ),
+                        )
                      }
-                  }
-               } else {
-                  CarScreen(
-                     carUiState = carUiState,
-                     validator = validator,
-                     isCameraBusy = cameraActions.isBusy,
-                     onSelectImages = {
-                        if (!imageBusy && canAddMoreImages) {
-                           if (remainingSlots == 1) singleGalleryActions.selectFromGallery()
-                           else multipleGalleryActions.selectFromGallery()
+                  },
+               )
+               Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                  if (carUiState.isLoading) {
+                     CircularProgressIndicator(modifier = Modifier.align(Alignment.TopCenter).size(64.dp))
+                  } else if (loadFailure != null) {
+                     Column(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                     ) {
+                        Text(text = loadFailure.message)
+                        Button(
+                           enabled = !imageBusy,
+                           onClick = {
+                              viewModel.onIntent(
+                                 if (loadFailure is CarLoadFailure.NotFound) CarIntent.Cancel
+                                 else CarIntent.RetryLoad
+                              )
+                           },
+                        ) {
+                           Text(stringResource(
+                              if (loadFailure is CarLoadFailure.NotFound) R.string.action_back
+                              else R.string.action_retry
+                           ))
                         }
-                     },
-                     onTakePhoto = {
-                        if (!imageBusy && canAddMoreImages) cameraActions.takePhoto()
-                     },
-                     onIntent = viewModel::onIntent,
-                     modifier = Modifier.fillMaxSize().padding(innerPadding)
-                        .padding(horizontal = 16.dp)
-                        .verticalScroll(rememberScrollState()).imePadding(),
-                  )
+                     }
+                  } else {
+                     CarScreen(
+                        carUiState = carUiState,
+                        validator = validator,
+                        isCameraBusy = cameraActions.isBusy,
+                        onSelectImages = {
+                           if (!imageBusy && canAddMoreImages) {
+                              if (remainingSlots == 1) singleGalleryActions.selectFromGallery()
+                              else multipleGalleryActions.selectFromGallery()
+                           }
+                        },
+                        onTakePhoto = {
+                           if (!imageBusy && canAddMoreImages) cameraActions.takePhoto()
+                        },
+                        onIntent = viewModel::onIntent,
+                        modifier = Modifier.fillMaxSize()
+                           .padding(horizontal = 16.dp)
+                           .imePadding().verticalScroll(rememberScrollState()),
+                     )
+                  }
                }
             }
          }
@@ -188,12 +188,13 @@ fun CarAdapter(
 /*
  * Didaktik und Lernziele
  *
- * - CarAdapter bindet beide Galerie-Handler abhängig von den freien
- *   Bildplätzen an: einer für einen Platz, der andere für mehrere Plätze.
- * - CarAdapter bindet die Shared-Picker an das Fahrzeug-Feature und enthält
- *   zusätzlich den Scaffold der Detailansicht.
- * - TopAppBar und Loading liegen im Adapter; der SnackbarHost liegt
- *   navigationweit oberhalb von NavDisplay.
- * - CarScreen bleibt für Eingabefelder, Bildvorschau und Benutzeraktionen
- *   zuständig und erhält diese Abhängigkeiten nur über Parameter und Callbacks.
+ * AppNavigation besitzt das einzige Scaffold, BottomNavigation und SnackbarHost.
+ * Der Adapter verbindet ViewModel, Effects und Benutzeraktionen mit dem Screen.
+ * TopAppBar sowie Lade- und Speicheranzeige liegen in Column und gewichteter Content-Box.
+ * System-Inset-Padding wird nur im Navigations-Scaffold angewendet und konsumiert.
+ * imePadding begrenzt den Formular-Viewport vor dem vertikalen Scrollen.
+ * Back-Guard und Picker bleiben unabhängig vom Content komponiert. Ein freier
+ * Bildplatz verwendet die Einzelgalerie, mehrere Plätze die Mehrfachauswahl.
+ * CarScreen erhält Eingaben, Bildvorschau und Aktionen über Parameter und Callbacks.
+ * Zusätzliche Navigationsbereiche benötigen keine eigenen Scaffolds.
  */

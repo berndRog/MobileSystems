@@ -17,9 +17,12 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -41,12 +44,14 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
 /**
  * Connects list rendering state and typed effects to the screen and host callbacks.
- * The host owns navigation and the shared Snackbar; persistence stays in the ViewModel/use case.
+ * AppNavigation owns navigation, Snackbar state and controller; this Scaffold owns their layout.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -69,7 +74,7 @@ fun PeopleAdapter(
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
          is PeopleEffect.ShowError -> onError(peopleEffect.message)
-         // The host shows the action Snackbar; only its action sends ConfirmRemove back.
+         // The controller queues the action Snackbar; its action sends ConfirmRemove back.
          is PeopleEffect.ConfirmRemove -> onConfirmRemove(
             peopleEffect.message,
             peopleEffect.actionLabel,
@@ -83,6 +88,7 @@ fun PeopleAdapter(
 
    Scaffold(
       modifier = modifier.fillMaxSize(),
+      containerColor = colorScheme.surface,
       topBar = {
          TopAppBar(
             navigationIcon = {
@@ -97,9 +103,15 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
+      snackbarHost = {
+         if (isActiveDestination) {
+            SnackbarHost(hostState = snackbarHostState, modifier = Modifier.testTag("peopleSnackbarHost"))
+         }
+      },
       floatingActionButton = {
          ExtendedFloatingActionButton(
-            modifier = Modifier.testTag("peopleCreateFab"),
+            modifier = Modifier
+               .testTag("peopleCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
             icon = {
@@ -110,45 +122,43 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
-      // Render one durable state branch. Load errors offer Retry rather than
-      // generating an additional one-time error Snackbar.
-      if (peopleUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp))
+      Box(
+         modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
+      ) {
+         // Render one durable state branch. Load errors offer Retry rather than
+         // generating an additional one-time error Snackbar.
+         if (peopleUiState.isLoading) {
+            CircularProgressIndicator(
+               modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
+            )
          }
-      }
-      else if (loadFailure != null) {
-         Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-         ) {
-            Text(text = loadFailure)
-            Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
-               Text(text = stringResource(R.string.action_retry))
+         else if (loadFailure != null) {
+            Column(
+               modifier = Modifier.fillMaxSize().padding(24.dp),
+               verticalArrangement = Arrangement.Center,
+               horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+               Text(text = loadFailure)
+               Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
+                  Text(text = stringResource(R.string.action_retry))
+               }
             }
          }
-      }
-      else {
-         // The stateless list emits ids; translate them to intents, not database calls.
-         PeopleScreen(
-            people = peopleUiState.listItems,
-            onDetail = { personId ->
-               viewModel.onIntent(PeopleIntent.Detail(personId))
-            },
-            onDelete = { personId ->
-               viewModel.onIntent(PeopleIntent.RequestRemove(personId))
-            },
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding)
-               .padding(horizontal = 16.dp),
-         )
+         else {
+            // The stateless list emits ids; translate them to intents, not database calls.
+            PeopleScreen(
+               people = peopleUiState.listItems,
+               onDetail = { personId ->
+                  viewModel.onIntent(PeopleIntent.Detail(personId))
+               },
+               onDelete = { personId ->
+                  viewModel.onIntent(PeopleIntent.RequestRemove(personId))
+               },
+               modifier = Modifier
+                  .fillMaxSize()
+                  .padding(horizontal = 16.dp),
+            )
+         }
       }
    }
 }
@@ -156,15 +166,14 @@ fun PeopleAdapter(
 /*
  * Didaktik und Lernziele
  *
- * - Der PeopleAdapter verbindet PeopleViewModel und PeopleScreen und enthält
- *   den Scaffold für diesen Bildschirm.
- * - TopAppBar und FAB gehören zum stateful Adapter; der PeopleScreen
- *   bleibt zustandslos und enthält nur die eigentliche Liste.
- * - AppNavigation besitzt den einzigen SnackbarHost für alle Ziele.
- * - Ladefehler bleiben im State sichtbar und bieten RetryLoad an.
- * - Lifecycle-bezogene State-Collection und komponierter EffectHandler haben
- *   unterschiedliche Aufgaben und steuern nicht pauschal alle ViewModel-Jobs.
- * - Intents transportieren Benutzeraktionen zurück zum ViewModel. Eine
- *   Löschbestätigung durchläuft ViewModel, Adapter, Host-Snackbar und deren
- *   Action-Callback, bevor ConfirmRemove die eigentliche Löschung startet.
+ * AppNavigation besitzt SnackbarHostState, Controller und dessen CoroutineScope.
+ * Der Adapter besitzt das Screen-Scaffold mit TopAppBar und SnackbarHost sowie FAB.
+ * Nur der aktive Navigationseintrag komponiert einen Host für den gemeinsamen Zustand.
+ * Material 3 koordiniert FAB-Position und Snackbar-Abstand.
+ * innerPadding wird einmal angewendet und konsumiert; manuelle Abstandsformeln entfallen.
+ * Loading und LoadFailure bleiben dauerhafte UiState-Darstellungen; Retry ist ein Intent.
+
+ * Effects übergeben Meldungen und Navigation an Host-Callbacks. Der Screen rendert
+ * Zustand und meldet Aktionen zurück, ohne Snackbar- oder Navigationsverwaltung.
+ * Ein Scaffold ist ein Layout-Container und keine Architekturgrenze.
  */

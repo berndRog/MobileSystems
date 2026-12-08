@@ -12,7 +12,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -119,74 +120,65 @@ fun PersonAdapter(
             },
          )
 
-         Scaffold(
-            modifier = modifier,
-            topBar = {
-               TopAppBar(
-                  navigationIcon = {
-                     IconButton(
-                        enabled = !personUiState.isSaving && !personUiState.isLoading && !imageBusy,
-                        // With a usable form the toolbar arrow requests Save; a load
-                        // failure offers Cancel instead. Neither action pops the stack here.
-                        onClick = {
-                           viewModel.onIntent(if (loadFailure == null) PersonIntent.Save else PersonIntent.Cancel)
-                        }) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                           contentDescription = stringResource(if (loadFailure == null) R.string.action_save else R.string.action_back))
-                     }
-                  },
-                  title = {
-                     Text(text = stringResource(if (personUiState.isNew) R.string.person_create
-                     else R.string.person_detail))
-                  },
-               )
-            },
-         ) { innerPadding ->
-            // Show initial loading before the form is available.
-            if (personUiState.isLoading) {
-               Box(
-                  modifier = Modifier
-                     .fillMaxSize()
-                     .padding(innerPadding),
-                  contentAlignment = Alignment.TopCenter,
-               ) {
-                  CircularProgressIndicator(modifier = Modifier.size(64.dp))
-               }
-            }
-            // Persistent load failures replace the form: NotFound offers leaving,
-            // while Failed offers Retry for the same id, without another error Snackbar.
-            else if (loadFailure != null) {
-               Column(
-                  modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-                  verticalArrangement = Arrangement.Center,
-                  horizontalAlignment = Alignment.CenterHorizontally,
-               ) {
-                  Text(
-                     text = loadFailure.message,
-                     style = MaterialTheme.typography.bodyLarge,
-                     fontWeight = FontWeight.Bold,
-                     modifier = Modifier.padding(bottom = 16.dp),
+         // The navigation Scaffold owns system insets; retain the screen's surface color.
+         Column(
+            modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+         ) {
+            TopAppBar(
+               windowInsets = WindowInsets(0),
+               navigationIcon = {
+                  IconButton(
+                     enabled = !personUiState.isSaving && !personUiState.isLoading && !imageBusy,
+                     // With a usable form the toolbar arrow requests Save; a load
+                     // failure offers Cancel instead. Neither action pops the stack here.
+                     onClick = {
+                        viewModel.onIntent(if (loadFailure == null) PersonIntent.Save else PersonIntent.Cancel)
+                     }) {
+                     Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(if (loadFailure == null) R.string.action_save else R.string.action_back))
+                  }
+               },
+               title = {
+                  Text(text = stringResource(if (personUiState.isNew) R.string.person_create
+                  else R.string.person_detail))
+               },
+            )
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+               // Show initial loading before the form is available.
+               if (personUiState.isLoading) {
+                  CircularProgressIndicator(
+                     modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
                   )
-                  Button(enabled = !imageBusy, onClick = {
-                     viewModel.onIntent(
-                        if (loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
-                        else PersonIntent.RetryLoad
+               }
+               // Persistent load failures replace the form: NotFound offers leaving,
+               // while Failed offers Retry for the same id, without another error Snackbar.
+               else if (loadFailure != null) {
+                  Column(
+                     modifier = Modifier.fillMaxSize().padding(24.dp),
+                     verticalArrangement = Arrangement.Center,
+                     horizontalAlignment = Alignment.CenterHorizontally,
+                  ) {
+                     Text(
+                        text = loadFailure.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 16.dp),
                      )
-                  }) {
-                     Text(text = stringResource(
-                        if (loadFailure is PersonLoadFailure.NotFound) R.string.action_back
-                        else R.string.action_retry
-                     ))
+                     Button(enabled = !imageBusy, onClick = {
+                        viewModel.onIntent(
+                           if (loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
+                           else PersonIntent.RetryLoad
+                        )
+                     }) {
+                        Text(text = stringResource(
+                           if (loadFailure is PersonLoadFailure.NotFound) R.string.action_back
+                           else R.string.action_retry
+                        ))
+                     }
                   }
                }
-            }
-            // Forward current values and translate callbacks into typed intents.
-            else {
-               Box(
-                  modifier = Modifier
-                     .fillMaxSize().padding(innerPadding),
-               ) {
-
+               // Forward current values and translate callbacks into typed intents.
+               else {
                   // Connect the current UI state and all user actions to PersonScreen.
                   PersonScreen(
                      isNew = personUiState.isNew,
@@ -220,7 +212,7 @@ fun PersonAdapter(
 
                      modifier = Modifier
                         .fillMaxSize().padding(horizontal = 16.dp)
-                        .verticalScroll(rememberScrollState()).imePadding()
+                        .imePadding().verticalScroll(rememberScrollState())
                   )
 
                   // Consume form interaction while showing progress; picker handlers
@@ -253,6 +245,10 @@ fun PersonAdapter(
  * Didaktik und Lernziele
  *
  * PersonAdapter ist die zustandsbehaftete Verbindung zwischen Editor und Compose.
+ * Die TopAppBar steht direkt in einer Column; die gewichtete Box darunter
+ * nimmt den restlichen Platz ein. Insets kommen vom Navigations-Scaffold.
+ * imePadding begrenzt den Formular-Viewport vor dem vertikalen Scrollen.
+ * Das SavingOverlay bleibt innerhalb der Content-Box und sperrt Interaktionen.
  * UiState wird lebenszyklusbezogen beobachtet; Effects werden separat gesammelt
  * und über Host-Callbacks an Navigation oder Snackbar weitergereicht.
  *

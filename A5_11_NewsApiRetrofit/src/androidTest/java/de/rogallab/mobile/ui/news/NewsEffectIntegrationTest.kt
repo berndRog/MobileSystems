@@ -29,8 +29,7 @@ class NewsEffectIntegrationTest {
       val store = ViewModelStore()
       try {
          val vm = withContext(Dispatchers.Main) {
-            NewsViewModel(readModel, StringProvider(context), EffectDelegate(),
-               AppTiming(delayRead = 0, delayWrite = 0)).also {
+            NewsViewModel(readModel, StringProvider(context), EffectDelegate()).also {
                store.put("news", it)
                it.onIntent(NewsIntent.Search)
             }
