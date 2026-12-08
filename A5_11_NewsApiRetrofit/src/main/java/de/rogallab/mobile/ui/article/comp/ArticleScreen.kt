@@ -13,9 +13,10 @@ import de.rogallab.mobile.domain.entities.Article
 @Composable
 fun ArticleScreen(
    article: Article,
+   modifier: Modifier = Modifier,
 ) {
    AndroidView(
-      modifier = Modifier.fillMaxSize(),
+      modifier = modifier.fillMaxSize(),
       factory = { context ->
          WebView(context).apply {
             layoutParams = ViewGroup.LayoutParams(

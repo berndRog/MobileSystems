@@ -1,9 +1,7 @@
 package de.rogallab.mobile.ui.articles.comp
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -62,12 +60,14 @@ fun ArticlesAdapter(
          }
       },
    ) { innerPadding ->
-      Box(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)) {
-         ArticlesScreen(
-            state = state,
-            onIntent = viewModel::onIntent,
-         )
-      }
+      ArticlesScreen(
+         state = state,
+         onIntent = viewModel::onIntent,
+         modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding),
+      )
    }
 }
 

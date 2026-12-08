@@ -1,6 +1,5 @@
 package de.rogallab.mobile.ui.news.comp
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -54,12 +53,14 @@ fun NewsAdapter(
          }
       },
    ) { innerPadding ->
-      Box(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)) {
-         NewsScreen(
-            state = state,
-            onIntent = viewModel::onIntent,
-         )
-      }
+      NewsScreen(
+         state = state,
+         onIntent = viewModel::onIntent,
+         modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding),
+      )
    }
 }
 

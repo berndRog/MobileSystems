@@ -22,13 +22,13 @@ import de.rogallab.mobile.ui.common.ArticleCard
 fun ArticlesScreen(
    state: ArticlesUiState,
    onIntent: (ArticlesIntent) -> Unit,
+   modifier: Modifier = Modifier,
 ) {
    val detailDescription = stringResource(R.string.article_open)
    val deleteDescription = stringResource(R.string.article_delete)
 
    Column(
-      modifier = Modifier
-         .fillMaxSize(),
+      modifier = modifier.fillMaxSize(),
    ) {
       if (state.isLoading) {
          Column(

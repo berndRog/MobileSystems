@@ -33,10 +33,10 @@ import de.rogallab.mobile.ui.news.NewsUiState
 fun NewsScreen(
    state: NewsUiState,
    onIntent: (NewsIntent) -> Unit,
+   modifier: Modifier = Modifier,
 ) {
    Column(
-      modifier = Modifier
-         .fillMaxSize(),
+      modifier = modifier.fillMaxSize(),
    ) {
       OutlinedTextField(
          value = state.searchText,
