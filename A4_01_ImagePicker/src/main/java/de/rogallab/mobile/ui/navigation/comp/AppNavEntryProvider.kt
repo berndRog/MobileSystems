@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.navigation.comp
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -17,6 +18,7 @@ import org.koin.core.parameter.parametersOf
 
 fun appNavEntryProvider(
    backStack: List<NavKey>,
+   snackbarHostState: SnackbarHostState,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, () -> Unit) -> Unit,
@@ -29,6 +31,9 @@ fun appNavEntryProvider(
 
       PeopleAdapter(
          viewModel = peopleViewModel,
+         snackbarHostState = snackbarHostState,
+         // Read the current stack during entry composition, not provider construction.
+         isActiveDestination = backStack.lastOrNull() == peopleKey,
 
          onMessage = onMessage,
          onError = onError,
@@ -56,6 +61,9 @@ fun appNavEntryProvider(
 
       PersonAdapter(
          viewModel = personViewModel,
+         snackbarHostState = snackbarHostState,
+         // Compare the concrete editor key, including personId.
+         isActiveDestination = backStack.lastOrNull() == personKey,
 
          onMessage = onMessage,
          onError = onError,

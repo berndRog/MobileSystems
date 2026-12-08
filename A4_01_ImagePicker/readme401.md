@@ -78,6 +78,18 @@ Shared's existing Room infrastructure remains supplied infrastructure here. Chap
 
 The Save overlay, image progress indicator, picker handlers, Back behavior, and Snackbar clearance above keyboard and FAB form the common UI baseline with A5. Delete confirmation receives one full name; tests use the real StringProvider with English and German resources.
 
+## Screen layout and shared snackbar state
+
+AppNavigation owns the People back stack, entry decorators, existing Save/Cancel and predictive-back transitions, and one SnackbarHostState/Controller. The controller's scope lives above NavDisplay. Each adapter owns its Scaffold, toolbar and active SnackbarHost; PeopleAdapter also owns the FAB slot. There is no navigation Scaffold or manual FAB/IME/snackbar distance calculation.
+
+The provider reads the current stack end inside entry composition and compares the complete key, including personId. Only the active destination composes a host. Predictive Back keeps its owner until a committed pop; cancellation keeps the current owner. Current/queued messages and action callbacks remain in the shared state/controller. A new Material 3 host restarts the full current-message timeout; that possible extension is accepted without a custom queue or countdown.
+
+Adapters apply and consume Scaffold padding once. PeopleScreen receives its modifier directly. PersonAdapter applies imePadding to the entire Scaffold and scrolls the form inside it; the form Box remains necessary for the saving overlay and interaction blocker. Loading Boxes remain for alignment. Camera/gallery handlers stay composed outside loading, failure and saving content branches.
+
+The current A5_02 reference still uses a central Scaffold and manual snackbar padding. A4_01 adopts its adapter/callback/transition principles, while the local-host arrangement follows the explicit target architecture and the established People examples. Bottom navigation and additional UsedCars sections are not transferred. PeopleUiState.people continues to come directly from repository observation; no read model, projection or snapshot store is introduced.
+
+AppNavigationTest exercises production navigation/adapters with a fake IPersonRepository, including create/edit/save, toolbar/system Back, load/retry, saving guards, snackbar/FAB/IME geometry, queued messages and actions across transitions, concrete editor keys, predictive-back cancellation/completion and timeout restart. Existing gallery-import, image-session and use-case tests remain in place. External camera/gallery applications are not automated by these navigation tests.
+
 ## Suggested learning path
 
 1. **Select and display:** Open the form, select a gallery image, and trace URI → internal path → state → preview.

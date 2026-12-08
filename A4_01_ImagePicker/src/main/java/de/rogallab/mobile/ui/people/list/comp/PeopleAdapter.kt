@@ -19,6 +19,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -44,6 +47,8 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -89,6 +94,11 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
+      snackbarHost = {
+         if (isActiveDestination) {
+            SnackbarHost(snackbarHostState, modifier = Modifier.testTag("peopleSnackbarHost"))
+         }
+      },
       floatingActionButtonPosition = FabPosition.End,
       floatingActionButton = {
          ExtendedFloatingActionButton(
@@ -110,7 +120,7 @@ fun PeopleAdapter(
          Box(
             modifier = Modifier
                .fillMaxSize()
-               .padding(innerPadding),
+               .padding(innerPadding).consumeWindowInsets(innerPadding),
             contentAlignment = Alignment.TopCenter,
          ) {
             CircularProgressIndicator(
@@ -120,7 +130,7 @@ fun PeopleAdapter(
 
       } else if (loadFailure != null) {
          Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+            modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding).padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
@@ -144,7 +154,7 @@ fun PeopleAdapter(
             },
             modifier = Modifier
                .fillMaxSize()
-               .padding(innerPadding)
+               .padding(innerPadding).consumeWindowInsets(innerPadding)
                .padding(horizontal = 16.dp)
          )
       }
@@ -169,6 +179,13 @@ fun PeopleAdapter(
  *
  * - Das Anlegen einer neuen Person bleibt eine eigene Aktion und wird über den
  *   FAB als PeopleIntent.Create ausgelöst.
+ *
+ * - Der Adapter besitzt Scaffold, TopAppBar, aktiven SnackbarHost und FAB.
+ *   Material 3 positioniert die Snackbar oberhalb des tatsächlichen FAB.
+ *   AppNavigation besitzt gemeinsamen Zustand und langlebigen Controller-Scope.
+ * - innerPadding wird einmal angewendet und konsumiert. PeopleScreen erhält
+ *   den Layout-Modifier direkt und weiterhin die Personen aus PeopleUiState.
+ *   Repository-Beobachtung und Datenarchitektur bleiben unverändert.
  *
  * Lernziele:
  *

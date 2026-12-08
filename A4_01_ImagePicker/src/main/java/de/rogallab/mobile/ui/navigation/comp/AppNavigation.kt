@@ -1,13 +1,6 @@
 package de.rogallab.mobile.ui.navigation.comp
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,9 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -50,7 +40,7 @@ fun AppNavigation(
    // Creates the standard saveable Navigation 3 back stack.
    val backStack = rememberNavBackStack(PeopleKey)
 
-   // One SnackbarHostState and one visible host are shared by all destinations.
+   // Shared state survives host changes between destination Scaffolds.
    val snackbarHostState = remember { SnackbarHostState() }
    // The controller and its CoroutineScope live above NavDisplay. Therefore a
    // Snackbar started by one destination can remain active after navigation.
@@ -63,6 +53,7 @@ fun AppNavigation(
 
    val navEntryProvider = appNavEntryProvider(
       backStack = backStack,
+      snackbarHostState = snackbarHostState,
       onMessage = snackbarController::showMessage,
       onError = snackbarController::showError,
       onConfirmRemove = { message, actionLabel, onAction ->
@@ -75,71 +66,38 @@ fun AppNavigation(
       onNavigateTo = { destination -> add(destination, backStack) },
    )
 
-   val snackbarBottomPadding = calculateSnackbarBottomPadding(
-      showListFab = backStack.lastOrNull() is PeopleKey,
-   )
-
    // Logs the initial or restored back stack.
    LaunchedEffect(backStack) {
       logNavigationOperation("initial", backStack.lastOrNull(), backStack)
    }
 
-   Scaffold(
+   NavDisplay(
       modifier = Modifier.fillMaxSize(),
-      snackbarHost = {
-         SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.padding(bottom = snackbarBottomPadding),
-         )
+      backStack = backStack,
+
+      // Handles system back navigation as a cancel operation.
+      onBack = {
+         currentPopReason = PopReason.Cancel
+         remove(backStack)
       },
-   ) { innerPadding ->
-      NavDisplay(
-         modifier = Modifier
-            .padding(innerPadding)
-            .consumeWindowInsets(innerPadding),
-         backStack = backStack,
 
-         // Handles system back navigation as a cancel operation.
-         onBack = {
-            currentPopReason = PopReason.Cancel
-            remove(backStack)
-         },
-
-         // Preserves saveable Compose state and ViewModels per NavEntry.
-         entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(
-               rememberSaveableStateHolder()
-            ),
-            rememberViewModelStoreNavEntryDecorator(),
+      // Preserves saveable Compose state and ViewModels per NavEntry.
+      entryDecorators = listOf(
+         rememberSaveableStateHolderNavEntryDecorator(
+            rememberSaveableStateHolder()
          ),
+         rememberViewModelStoreNavEntryDecorator(),
+      ),
 
-         // Keeps the visible navigation animations from the previous project.
-         transitionSpec = navigationAnimations.enterTransitionSpec,
-         popTransitionSpec =
-            navigationAnimations.popTransitionSpec(currentPopReason),
-         predictivePopTransitionSpec =
-            navigationAnimations.predictivePopTransitionSpec,
+      // Keeps the visible navigation animations from the previous project.
+      transitionSpec = navigationAnimations.enterTransitionSpec,
+      popTransitionSpec =
+         navigationAnimations.popTransitionSpec(currentPopReason),
+      predictivePopTransitionSpec =
+         navigationAnimations.predictivePopTransitionSpec,
 
-         entryProvider = navEntryProvider,
-      )
-   }
-}
-
-@Composable
-private fun calculateSnackbarBottomPadding(showListFab: Boolean): Dp {
-   val listFabSnackbarClearance = 88.dp // 56 dp FAB + 16 dp edge + 16 dp gap
-
-   // Scaffold already keeps the snackbar above the system bar. Add the larger
-   // of the remaining IME height and the clearance required for the list FAB.
-   val density = LocalDensity.current
-   val systemBarBottom = ScaffoldDefaults.contentWindowInsets.getBottom(density)
-   val imeBottom = WindowInsets.ime.getBottom(density)
-   val fabClearance = with(density) {
-      if (showListFab) listFabSnackbarClearance.roundToPx() else 0
-   }
-   return with(density) {
-      maxOf((imeBottom - systemBarBottom).coerceAtLeast(0), fabClearance).toDp()
-   }
+      entryProvider = navEntryProvider,
+   )
 }
 
 /*
@@ -154,10 +112,19 @@ private fun calculateSnackbarBottomPadding(showListFab: Boolean): Dp {
  *   bewusst nicht die zusätzliche Undo-Mechanik. Neu ist in diesem Schritt der
  *   Bild-Lebenszyklus im Person-Feature.
  *
- * - Ein navigationweit lebender SnackbarHost zeigt Meldungen auch nach einem
- *   Wechsel des Navigation-3-Backstacks weiter an. Sein unterer Abstand hält
- *   die Snackbar oberhalb der Tastatur und des Listen-FAB.
+ * - AppNavigation besitzt gemeinsamen SnackbarHostState und Controller-Scope,
+ *   die beide Navigationswechsel überleben. Die Adapter besitzen ihr Scaffold,
+ *   den aktiven SnackbarHost und gegebenenfalls den FAB. Manuelle Abstände entfallen.
  *   Save und Cancel behalten unterschiedliche Pop-Animationen.
+ *
+ * - Der EntryProvider liest das Stack-Ende reaktiv im komponierten Entry und
+ *   vergleicht den vollständigen Key einschließlich personId. Während Predictive
+ *   Back bleibt der aktuelle Host bis zum tatsächlichen Pop zuständig.
+ *   Ein Gestenabbruch ändert den Besitzer nicht.
+ *
+ * - Material 3 startet beim Hostwechsel den Timeout der aktuellen Meldung neu.
+ *   Das wird akzeptiert; Nachricht, Queue und Action bleiben im gemeinsamen State.
+ *   Es gibt keine eigene Restzeitberechnung oder zusätzliche Nachrichtenqueue.
  *
  * - Navigation und Meldungsausgabe bleiben getrennt:
  *

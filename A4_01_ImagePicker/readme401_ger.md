@@ -78,6 +78,18 @@ Die vorhandene Room-Infrastruktur in Shared bleibt bereitgestellt und wird hier 
 
 Save-Overlay, Fortschrittsanzeige für Bildoperationen, Picker-Handler, Back-Verhalten und Snackbar-Abstände zu Tastatur und FAB bilden die gemeinsame UI-Basis mit A5. Die Löschbestätigung erhält genau einen vollständigen Namen; Tests verwenden dafür den echten StringProvider mit deutschen und englischen Ressourcen.
 
+## Screen-Layout und gemeinsamer Snackbar-Zustand
+
+AppNavigation besitzt People-Backstack, Entry-Decorators, bestehende Save-/Cancel- und Predictive-Back-Transitionen sowie einen gemeinsamen SnackbarHostState/Controller. Dessen Scope lebt oberhalb von NavDisplay. Jeder Adapter besitzt Scaffold, TopAppBar und aktiven SnackbarHost; PeopleAdapter zusätzlich den FAB-Slot. Navigations-Scaffold und manuelle FAB-/IME-/Snackbar-Abstandsberechnungen entfallen.
+
+Der Provider liest das aktuelle Stack-Ende erst im komponierten Entry und vergleicht den vollständigen Key einschließlich personId. Nur das aktive Ziel komponiert einen Host. Predictive Back wechselt den Besitzer erst beim tatsächlichen Pop; Abbruch behält ihn. Aktuelle/wartende Meldungen und Action-Callbacks bleiben im gemeinsamen Zustand/Controller. Ein neuer Material-3-Host startet den vollständigen Timeout der aktuellen Meldung erneut; diese mögliche Verlängerung wird ohne eigene Queue oder Restzeitberechnung akzeptiert.
+
+Adapter wenden Scaffold-Padding einmal an und konsumieren es. PeopleScreen erhält seinen Modifier direkt. PersonAdapter verwendet imePadding am gesamten Scaffold und scrollt das Formular darin; dessen Box bleibt für SavingOverlay und Interaktionssperre erforderlich. Loading-Boxen dienen der Ausrichtung. Kamera-/Galerie-Handler bleiben außerhalb der Content-Zweige für Loading, Fehler und Saving komponiert.
+
+Die aktuelle A5_02-Referenz verwendet weiterhin zentrales Scaffold und manuelles Snackbar-Padding. A4_01 übernimmt deren Adapter-/Callback-/Transitionsprinzipien; lokale Hosts entsprechen der ausdrücklichen Zielarchitektur und den etablierten People-Beispielen. BottomNavigation und zusätzliche UsedCars-Bereiche werden nicht übertragen. PeopleUiState.people stammt weiterhin direkt aus der Repository-Beobachtung; ReadModel, Projektion oder SnapshotStore werden nicht eingeführt.
+
+AppNavigationTest prüft produktive Navigation/Adapter mit einem Fake-IPersonRepository: Anlegen/Bearbeiten/Speichern, Toolbar-/System-Back, Laden/Retry, Saving-Sperren, Snackbar-/FAB-/IME-Geometrie, wartende Meldungen und Actions über Transitionen, konkrete Editor-Keys, Predictive-Back-Abbruch/-Abschluss und Timeout-Neustart. Vorhandene Galerieimport-, Bildsession- und Use-Case-Tests bleiben bestehen. Externe Kamera-/Galerie-Apps werden durch diese Navigationstests nicht automatisiert.
+
 ## Vorgeschlagener Lernpfad
 
 1. **Auswählen und anzeigen:** Formular öffnen, Galeriebild auswählen und URI → interner Pfad → State → Vorschau verfolgen.

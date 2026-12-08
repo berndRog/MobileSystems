@@ -26,7 +26,6 @@ class NewsViewModel(
    private val _effectDelegate: EffectDelegate<NewsEffect>
 ) : ViewModel(), IEffectSource<NewsEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
    private val _effects = EffectDispatcher<NewsEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -35,9 +34,7 @@ class NewsViewModel(
       _tag = "<-NewsViewModel",
    )
 
-   // Mutable UI state remains private to the ViewModel.
    private val _stateFlow = MutableStateFlow(NewsUiState())
-   // The screen observes only this read-only state representation.
    val stateFlow: StateFlow<NewsUiState> = _stateFlow.asStateFlow()
 
    // Dispatches all UI events through one public entry point.
