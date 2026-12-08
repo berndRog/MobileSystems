@@ -1,5 +1,42 @@
 package de.rogallab.mobile.ui.navigation
 
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import androidx.test.platform.app.InstrumentationRegistry
+import de.rogallab.mobile.di.peopleEffectQualifier
+import de.rogallab.mobile.di.personEffectQualifier
+import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
+import de.rogallab.mobile.ui.navigation.comp.appNavEntryProvider
+import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.people.create_detail.PersonEffect
+import de.rogallab.mobile.ui.people.list.PeopleEffect
+import kotlinx.coroutines.runBlocking
+import org.junit.rules.TestName
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -42,19 +79,40 @@ import org.koin.dsl.module
 @RunWith(AndroidJUnit4::class)
 class AppNavigationTest {
    @get:Rule val compose = createComposeRule()
+   @get:Rule val testName = TestName()
+   private lateinit var rootView: View
+   private val peopleEffects = EffectDelegate<PeopleEffect>()
+   private val personEffects = mutableListOf<EffectDelegate<PersonEffect>>()
+   private val harnessBackStack = mutableStateListOf<NavKey>(PeopleKey)
+   private val harnessSnackbarState = SnackbarHostState()
 
    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
    private val repository = RecordingRepository()
    private val testModule = module {
       single<IPersonRepository> { repository }
       single<IPersonReadModel> { repository }
-      single { AppTiming(delayRead = 10L, delayWrite = 10L, animationDuration = 10) }
+      single { AppTiming(delayRead = 10L, delayWrite = 10L,
+         animationDuration = if (testName.methodName.contains("Transitions")) 600 else 10) }
+      factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) { peopleEffects }
+      factory<EffectDelegate<PersonEffect>>(personEffectQualifier) {
+         EffectDelegate<PersonEffect>().also { personEffects += it }
+      }
    }
 
    @org.junit.Before fun setUp() {
       // Override the repository and demonstration timing before creating the UI.
       loadKoinModules(testModule)
-      compose.setContent { AppTheme { AppNavigation() } }
+      compose.setContent {
+         rootView = LocalView.current
+         // Keep timeout tests independent of the device's recommended accessibility duration.
+         CompositionLocalProvider(LocalAccessibilityManager provides null) {
+            AppTheme {
+               if (testName.methodName == "providerUsesConcreteKeysDuringEditorToEditorTransitions") {
+                  ProviderHarness()
+               } else AppNavigation()
+            }
+         }
+      }
       awaitList()
    }
 
@@ -165,6 +223,218 @@ class AppNavigationTest {
       compose.runOnIdle { gate.complete(Result.success(Unit)) }
       awaitList()
       compose.runOnIdle { assertEquals(1, repository.created.size) }
+   }
+
+   @Test fun queuedMessagesSurviveRapidTransitions_withOneHost() {
+      emitPeople(PeopleEffect.ShowError("First queued message"))
+      awaitMessage("First queued message")
+      emitPeople(PeopleEffect.ShowMessage("Second queued message"))
+      emitPeople(PeopleEffect.ShowMessage("Third queued message"))
+      compose.mainClock.autoAdvance = false
+      repeat(2) {
+         emitPeople(PeopleEffect.NavigateTo(null))
+         checkTransition("First queued message")
+         emitPerson(PersonEffect.NavigateBack(BackReason.Cancel))
+         checkTransition("First queued message")
+      }
+      compose.mainClock.autoAdvance = true
+      awaitMessage("First queued message")
+      dismissMessage("First queued message")
+      awaitMessage("Second queued message")
+      dismissMessage("Second queued message")
+      awaitMessage("Third queued message")
+      assertEquals(1, hostCount())
+      dismissMessage("Third queued message")
+   }
+
+   @Test fun actionSnackbarSurvivesPushAndPop_andConfirmsOnlyOnce() {
+      compose.onNodeWithText("Test Person").performTouchInput { swipeLeft() }
+      val message = context.getString(R.string.message_person_remove_confirm, "Test Person")
+      awaitMessage(message)
+      openCreate()
+      awaitMessage(message)
+      compose.onNodeWithTag("personSnackbarHost:null").assertIsDisplayed()
+      Espresso.pressBack()
+      awaitList()
+      awaitMessage(message)
+      assertSnackbarAboveListFab(message)
+      compose.runOnIdle { assertTrue(repository.removed.isEmpty()) }
+      compose.onNodeWithText(context.getString(R.string.action_confirm)).performClick()
+      compose.waitUntil(15_000) { repository.removed.size == 1 }
+      compose.runOnIdle { assertEquals("test-person", repository.removed.single().id) }
+   }
+
+   @Test fun editorSnackbarStaysAboveIme_andFieldsAndButtonsRemainReachable() {
+      openCreate()
+      listOf(R.string.firstname, R.string.lastname, R.string.email, R.string.phone).forEach {
+         compose.onNodeWithText(context.getString(it)).performScrollTo().performClick()
+         assertEquals(1, hostCount())
+      }
+      emitPerson(PersonEffect.ShowError("Editor keyboard message"))
+      awaitMessage("Editor keyboard message")
+      val ime = ViewCompat.getRootWindowInsets(rootView)
+         ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+      assertTrue("The keyboard must be visible", ime > 0)
+      val bottom = compose.onNodeWithText("Editor keyboard message").fetchSemanticsNode().boundsInRoot.bottom
+      assertTrue("Snackbar must be above the keyboard", bottom <= rootView.height - ime + 2f)
+      dismissMessage("Editor keyboard message")
+      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+         .performScrollTo().assertIsDisplayed()
+      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+         .performScrollTo().assertIsDisplayed()
+      // The toolbar uses only Material 3's single status-bar inset.
+      val status = ViewCompat.getRootWindowInsets(rootView)
+         ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
+      val titleTop = compose.onNodeWithText(context.getString(R.string.person_create))
+         .fetchSemanticsNode().boundsInRoot.top
+      assertTrue(titleTop >= status)
+      assertTrue(titleTop < status + 64 * context.resources.displayMetrics.density)
+      Espresso.closeSoftKeyboard()
+      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+         .performScrollTo().performClick()
+      awaitList()
+   }
+
+   @Test fun predictiveBackKeepsOneHostOnCancelAndCompletion() {
+      val edge = ViewCompat.getRootWindowInsets(rootView)
+         ?.getInsets(WindowInsetsCompat.Type.systemGestures())?.left ?: 0
+      org.junit.Assume.assumeTrue("Gesture navigation is required", edge > 0)
+      openCreate()
+      emitPerson(PersonEffect.ShowError("Predictive message"))
+      awaitMessage("Predictive message")
+      edgeBack(cancel = true)
+      compose.onNodeWithTag("personSnackbarHost:null").assertIsDisplayed()
+      awaitMessage("Predictive message")
+      edgeBack(cancel = false)
+      awaitList()
+      awaitMessage("Predictive message")
+      compose.onNodeWithTag("peopleSnackbarHost").assertIsDisplayed()
+      dismissMessage("Predictive message")
+   }
+
+   @Test fun hostChangeRestartsTheCurrentMessagesTimeout() {
+      emitPeople(PeopleEffect.ShowMessage("Timeout handoff"))
+      awaitMessage("Timeout handoff")
+      SystemClock.sleep(2_500)
+      openCreate()
+      awaitMessage("Timeout handoff")
+      SystemClock.sleep(2_000)
+      // More than the original 4 s has elapsed, but the new host started its own 4 s timer.
+      compose.onNodeWithText("Timeout handoff").assertIsDisplayed()
+      assertEquals(1, hostCount())
+      compose.waitUntil(8_000) {
+         compose.onAllNodesWithText("Timeout handoff").fetchSemanticsNodes().isEmpty()
+      }
+   }
+
+   @Test fun providerUsesConcreteKeysDuringEditorToEditorTransitions() {
+      compose.runOnIdle { harnessBackStack += PersonKey("test-person") }
+      checkTransition()
+      compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
+      compose.runOnIdle { harnessBackStack += PersonKey("second-person") }
+      checkTransition()
+      compose.onNodeWithTag("personSnackbarHost:second-person").assertExists()
+      compose.onNodeWithTag("personSnackbarHost:test-person").assertDoesNotExist()
+      compose.runOnIdle { harnessBackStack.removeAt(harnessBackStack.lastIndex) }
+      checkTransition()
+      compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
+      // Restoration may supply a new but equal key instance for the same entry content.
+      compose.runOnIdle { harnessBackStack[harnessBackStack.lastIndex] = PersonKey("test-person") }
+      checkTransition()
+      assertEquals(1, hostCount())
+      compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
+      compose.mainClock.autoAdvance = true
+   }
+
+   @Composable
+   private fun ProviderHarness() {
+      val controller = rememberSnackbarController(harnessSnackbarState)
+      // Deliberately keep this provider: entry activity must not be frozen at construction.
+      val provider = remember {
+         appNavEntryProvider(
+            backStack = harnessBackStack,
+            snackbarHostState = harnessSnackbarState,
+            onMessage = controller::showMessage,
+            onError = controller::showError,
+            onConfirmRemove = { message, action, callback -> controller.showAction(message, action, callback) },
+            onNavigateBack = { harnessBackStack.removeAt(harnessBackStack.lastIndex) },
+            onNavigateTo = { harnessBackStack += it },
+         )
+      }
+      val animations = remember { NavigationAnimations(600) }
+      NavDisplay(
+         modifier = Modifier.fillMaxSize(),
+         backStack = harnessBackStack,
+         entryProvider = provider,
+         onBack = { harnessBackStack.removeAt(harnessBackStack.lastIndex) },
+         entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(rememberSaveableStateHolder()),
+            rememberViewModelStoreNavEntryDecorator(),
+         ),
+         transitionSpec = animations.enterTransitionSpec,
+         popTransitionSpec = animations.popTransitionSpec(PopReason.Cancel),
+         predictivePopTransitionSpec = animations.predictivePopTransitionSpec,
+      )
+   }
+
+   private fun hostCount(): Int = compose.onAllNodes(
+      SemanticsMatcher("Snackbar host") { node ->
+         val tag = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)
+         tag == "peopleSnackbarHost" || tag?.startsWith("personSnackbarHost:") == true
+      }, useUnmergedTree = true,
+   ).fetchSemanticsNodes().size
+
+   private fun checkTransition(message: String? = null) {
+      compose.mainClock.autoAdvance = false
+      repeat(8) {
+         compose.mainClock.advanceTimeBy(100)
+         assertTrue("At most one host may own the shared state", hostCount() <= 1)
+         if (message != null) {
+            assertTrue(compose.onAllNodesWithText(message).fetchSemanticsNodes().size <= 1)
+         }
+      }
+      assertEquals(1, hostCount())
+   }
+
+   private fun emitPeople(effect: PeopleEffect) = runBlocking { peopleEffects.emit(effect) }
+   private fun emitPerson(effect: PersonEffect) = runBlocking { personEffects.last().emit(effect) }
+   private fun awaitMessage(message: String) {
+      compose.waitUntil(15_000) { compose.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty() }
+      compose.onNodeWithText(message).assertIsDisplayed()
+      assertEquals(1, hostCount())
+   }
+   private fun dismissMessage(message: String) {
+      compose.onNode(
+         SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and hasAnyDescendant(hasText(message)),
+         useUnmergedTree = true,
+      ).performSemanticsAction(SemanticsActions.Dismiss) { it() }
+   }
+
+   private fun edgeBack(cancel: Boolean) {
+      val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+      val downTime = SystemClock.uptimeMillis()
+      val y = rootView.height * 0.4f
+      fun send(action: Int, x: Float) {
+         val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
+         event.source = InputDevice.SOURCE_TOUCHSCREEN
+         try { check(automation.injectInputEvent(event, true)) }
+         finally { event.recycle() }
+      }
+      send(MotionEvent.ACTION_DOWN, 1f)
+      for (step in 1..12) {
+         SystemClock.sleep(16)
+         send(MotionEvent.ACTION_MOVE, rootView.width * 0.5f * step / 12)
+         assertTrue(hostCount() <= 1)
+      }
+      if (cancel) {
+         for (step in 11 downTo 0) {
+            SystemClock.sleep(16)
+            send(MotionEvent.ACTION_MOVE, 1f + rootView.width * 0.5f * step / 12)
+         }
+      }
+      send(MotionEvent.ACTION_UP, if (cancel) 1f else rootView.width * 0.5f)
+      automation.waitForIdle(100, 3_000)
+      compose.waitForIdle()
    }
 
    private fun openCreate() {

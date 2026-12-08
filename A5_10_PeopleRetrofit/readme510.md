@@ -69,7 +69,22 @@ Create compensation is best effort: rollback uses the current coroutine, so canc
 
 `findById()` translates HTTP 404 into successful absence. Other network failures retain their technical cause and HTTP status through `NetworkExceptionMapper`; `userMessageOr` resolves user text through Shared resources. Persistent load errors stay in UiState and are logged there. Transient errors use EffectDispatcher. Cancellation is propagated instead of displayed.
 
-System Back requests Cancel; the toolbar arrow requests Save when the form is available. Navigation follows the closing effect after processing. The shared Snackbar host lives above destinations. Only its delete-confirmation action sends ConfirmRemove; dismissal does not delete a person. State collection and effect handling have separate lifecycles.
+System Back requests Cancel; the toolbar arrow requests Save when the form is available. Navigation follows the closing effect after processing. Only the delete-confirmation action sends ConfirmRemove; dismissal does not delete a person. State collection and effect handling have separate lifecycles.
+
+AppNavigation remembers the shared SnackbarHostState and SnackbarController, whose coroutine scope lives above NavDisplay. AppNavEntryProvider passes the shared state to both adapters. Each adapter owns its screen Scaffold with TopAppBar, SnackbarHost and, for People, the FAB slot. The controller queues messages; the active adapter renders them. Screens remain stateless and know neither navigation nor snackbar management.
+
+The provider reads the current back-stack end inside each composable entry and compares the complete key value, including personId. This remains reactive even when the provider is retained and several entries coexist during a transition. Different editor keys are distinguished; restored equal keys identify the same Navigation 3 content. Only the active entry composes a SnackbarHost. Predictive Back keeps the current owner until a committed pop; cancellation leaves that owner unchanged.
+
+Material 3's SnackbarHost restarts the full timeout of the current message when a new host enters composition. Host changes can therefore extend its display duration. This is accepted here: the shared state preserves the message, its action continuation and queued messages. No custom countdown or queue is added.
+
+PeopleAdapter delegates FAB/Snackbar clearance to Scaffold. PersonAdapter applies imePadding to its entire Scaffold; its snackbar and scrollable form remain above the keyboard. Both use standard TopAppBar insets, apply innerPadding once and consume it. AppNavigation contains no Scaffold, FAB sizes, IME arithmetic or manual snackbar padding. A Scaffold is a layout container, not an architectural boundary. This UI structure matches A5_01; Retrofit, snapshot updates and server-image handling remain independent.
+
+```text
+AppNavigation: shared state + controller/scope + back stack
+└─ NavDisplay
+   ├─ PeopleAdapter: Scaffold → TopAppBar, active SnackbarHost, FAB, content
+   └─ PersonAdapter: Scaffold + IME → TopAppBar, active SnackbarHost, content/overlay
+```
 
 ## Run and inspect
 
@@ -97,7 +112,7 @@ Check the returned `imageUrl` as well: if it contains a host name or address tha
 ./gradlew connectedDebugAndroidTest # connected device or emulator required
 ```
 
-`PersonRepositoryImageTest` uses a fake web service to cover create/upload, rollback, reuse of server URLs, replacement upload, and image deletion. Other local tests cover mapping, use cases, ViewModel behavior, navigation, and successful and failed repository deletion. They do not need a running API. The instrumented test exercises the swipe UI. To investigate a network failure, check that the service is running and that AVD forwarding or the computer's LAN IP configured in the app matches the selected setup.
+`PersonRepositoryImageTest` uses a fake web service to cover create/upload, rollback, reuse of server URLs, replacement upload, and image deletion. Other local tests cover mapping, use cases, ViewModel behavior, navigation, and successful and failed repository deletion. They do not need a running API. Instrumented tests cover swipe actions, controlled gallery imports, Save/Cancel and overlay guards, snackbar positioning, queued messages across host changes, action callbacks, editor identity, timeout restart and predictive back completion/cancellation. These UI tests use isolated data ports and do not require a live API. To investigate a network failure, check that the service is running and that AVD forwarding or the computer's LAN IP configured in the app matches the selected setup.
 
 ## Effect handling
 

@@ -69,7 +69,22 @@ Create-Rollback ist bestmöglich: Er nutzt den aktuellen Coroutine-Kontext. Canc
 
 `findById()` behandelt HTTP 404 als erfolgreiches Fehlen. Andere Netzwerkfehler behalten über `NetworkExceptionMapper` Ursache und HTTP-Status. `userMessageOr` löst Benutzertexte aus Shared-Ressourcen auf. Persistente Ladefehler bleiben im UiState und werden dort protokolliert; einmalige Fehler laufen über EffectDispatcher. Cancellation wird weitergegeben statt angezeigt.
 
-System-Back fordert Cancel an; der Toolbar-Pfeil fordert bei verfügbarem Formular Save an. Erst der Closing-Effect nach der Verarbeitung löst Navigation aus. Der gemeinsame SnackbarHost liegt oberhalb der Ziele. Nur die Action der Löschbestätigung sendet ConfirmRemove; Verwerfen löscht keine Person. State-Collection und Effect-Verarbeitung besitzen getrennte Lebenszyklen.
+System-Back fordert Cancel an; der Toolbar-Pfeil fordert bei verfügbarem Formular Save an. Erst der Closing-Effect nach der Verarbeitung löst Navigation aus. Nur die Action der Löschbestätigung sendet ConfirmRemove; Verwerfen löscht keine Person. State-Collection und Effect-Verarbeitung besitzen getrennte Lebenszyklen.
+
+AppNavigation besitzt den gemeinsamen SnackbarHostState und SnackbarController mit einem CoroutineScope oberhalb von NavDisplay. AppNavEntryProvider reicht den Zustand an beide Adapter weiter. Jeder Adapter besitzt sein Screen-Scaffold mit TopAppBar, SnackbarHost und bei People dem FAB-Slot. Der Controller reiht Meldungen ein; der aktive Adapter stellt sie dar. Screens bleiben zustandslos und kennen weder Navigation noch Snackbar-Verwaltung.
+
+Der Provider liest das aktuelle Backstack-Ende erst im komponierten Entry und vergleicht den vollständigen Key-Wert einschließlich personId. Das bleibt reaktiv, auch wenn der Provider erhalten bleibt und während einer Transition mehrere Einträge komponiert sind. Verschiedene Editor-Keys werden unterschieden; wiederhergestellte wertgleiche Keys bezeichnen denselben Navigation-3-Content. Nur der aktive Eintrag komponiert einen SnackbarHost. Predictive Back behält den bisherigen Besitzer bis zum tatsächlichen Pop; ein Gestenabbruch ändert ihn nicht.
+
+Material 3s SnackbarHost startet den vollständigen Timeout der aktuellen Meldung beim Eintritt eines neuen Hosts erneut. Hostwechsel können ihre Anzeigedauer daher verlängern. Das wird hier akzeptiert: Meldung, Action-Continuation und wartende Nachrichten bleiben im gemeinsamen State. Eine eigene Restzeitberechnung oder Nachrichtenqueue ist nicht erforderlich.
+
+PeopleAdapter überlässt den Abstand zwischen FAB und Snackbar dem Scaffold. PersonAdapter verwendet imePadding am gesamten Scaffold, damit Snackbar und scrollbares Formular oberhalb der Tastatur bleiben. Beide verwenden die Standard-Insets der TopAppBar, wenden innerPadding einmal an und konsumieren es. AppNavigation enthält weder Scaffold noch FAB-Größen, IME-Arithmetik oder manuelle Snackbar-Abstände. Ein Scaffold ist ein Layout-Container und keine Architekturgrenze. Diese UI-Struktur entspricht A5_01; Retrofit, Snapshot-Updates und die Verwaltung von Serverbildern bleiben davon unabhängig.
+
+```text
+AppNavigation: gemeinsamer State + Controller/Scope + Backstack
+└─ NavDisplay
+   ├─ PeopleAdapter: Scaffold → TopAppBar, aktiver SnackbarHost, FAB, Content
+   └─ PersonAdapter: Scaffold + IME → TopAppBar, aktiver SnackbarHost, Content/Overlay
+```
 
 ## Ausführen und prüfen
 
@@ -97,7 +112,7 @@ Prüfe auch die zurückgegebene `imageUrl`: Enthält sie einen vom Handy nicht e
 ./gradlew connectedDebugAndroidTest # Gerät oder Emulator erforderlich
 ```
 
-`PersonRepositoryImageTest` verwendet einen Fake-Webservice und prüft Create/Upload, Rollback, Wiederverwendung von Server-URLs, Ersatz-Upload und Bildlöschung. Weitere lokale Tests prüfen Mapping, Use Cases, ViewModel-Verhalten, Navigation sowie erfolgreiches und fehlgeschlagenes Löschen im Repository. Sie benötigen keine laufende API. Der instrumentierte Test prüft die Swipe-Oberfläche. Bei einem Netzwerkfehler prüfe, ob der Dienst läuft und ob die AVD-Weiterleitung oder die in der App eingetragene Rechner-LAN-IP zur gewählten Variante passt.
+`PersonRepositoryImageTest` verwendet einen Fake-Webservice und prüft Create/Upload, Rollback, Wiederverwendung von Server-URLs, Ersatz-Upload und Bildlöschung. Weitere lokale Tests prüfen Mapping, Use Cases, ViewModel-Verhalten, Navigation sowie erfolgreiches und fehlgeschlagenes Löschen im Repository. Sie benötigen keine laufende API. Instrumentierte Tests prüfen Swipe-Aktionen, kontrollierte Galerieimporte, Save/Cancel und Overlay-Sperren, Snackbar-Positionierung, wartende Meldungen über Hostwechsel hinweg, Action-Callbacks, Editoridentität, Timeout-Neustart sowie Abschluss und Abbruch von Predictive Back. Diese UI-Tests verwenden isolierte Datenports und benötigen keine laufende API. Bei einem Netzwerkfehler prüfe, ob der Dienst läuft und ob die AVD-Weiterleitung oder die in der App eingetragene Rechner-LAN-IP zur gewählten Variante passt.
 
 ## Effect-Verarbeitung
 
