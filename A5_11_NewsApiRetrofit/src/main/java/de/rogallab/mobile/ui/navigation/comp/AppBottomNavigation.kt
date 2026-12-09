@@ -17,7 +17,7 @@ import de.rogallab.mobile.R
 
 /** Renders tab selection without owning navigation state or changing a back stack. */
 @Composable
-fun NewsBottomNavigation(selectedTab: Int, onTabSelected: (Int) -> Unit) {
+fun AppBottomNavigation(selectedTab: Int, onTabSelected: (Int) -> Unit) {
    NavigationBar(modifier = Modifier.testTag("newsBottomNavigation")) {
       NavigationBarItem(
          selected = selectedTab == 0,

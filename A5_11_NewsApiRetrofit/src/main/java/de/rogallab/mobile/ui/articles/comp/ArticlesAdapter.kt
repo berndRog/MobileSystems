@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import de.rogallab.mobile.R
-import de.rogallab.mobile.ui.navigation.comp.NewsBottomNavigation
+import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,7 +53,7 @@ fun ArticlesAdapter(
    Scaffold(
       modifier = Modifier.fillMaxSize(),
       topBar = { TopAppBar(title = { Text(stringResource(R.string.articles_title)) }) },
-      bottomBar = { NewsBottomNavigation(selectedTab, onTabSelected) },
+      bottomBar = { AppBottomNavigation(selectedTab, onTabSelected) },
       snackbarHost = {
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articlesSnackbarHost"))

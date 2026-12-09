@@ -123,7 +123,7 @@ AppNavigation: tabs + back stacks + decorators + shared snackbar state/controlle
    └─ ArticleAdapter: Scaffold → toolbar, active host, optional save FAB, WebView
 ```
 
-Both lists use the same stateless NewsBottomNavigation. It receives selection and a callback; only navigation changes tabs and stacks. Article details have no bottom navigation and return to their source tab through Back. Each stack keeps its own SaveableState and ViewModelStore decorators even while invisible. Screens render content and emit user actions; the adapters own layout slots.
+Both lists use the same stateless AppBottomNavigation. It receives selection and a callback; only navigation changes tabs and stacks. Article details have no bottom navigation and return to their source tab through Back. Each stack keeps its own SaveableState and ViewModelStore decorators even while invisible. Screens render content and emit user actions; the adapters own layout slots.
 
 Each ArticleKey carries its source tab and a saveable visit ID. The article URL remains the domain/Room identity; two visits to the same article have different navigation identities. The entry provider reads the selected tab and source stack's last key inside composition. Only the exact active visit composes a SnackbarHost, including during push/pop and overlapping tab transitions. A restored equal key retains the same visit identity. Predictive Back keeps the current owner until a committed pop; cancellation keeps that owner.
 

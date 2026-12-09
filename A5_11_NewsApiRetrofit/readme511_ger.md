@@ -123,7 +123,7 @@ AppNavigation: Tabs + Backstacks + Decorators + gemeinsamer Snackbar-State/Contr
    └─ ArticleAdapter: Scaffold → TopAppBar, aktiver Host, optionaler Save-FAB, WebView
 ```
 
-Beide Listen verwenden dieselbe zustandslose NewsBottomNavigation. Sie erhält Auswahl und Callback; nur die Navigation verändert Tabs und Backstacks. Die Artikeldetails besitzen keine BottomNavigation und kehren über Zurück zum Herkunfts-Tab zurück. Jeder Backstack behält auch im unsichtbaren Tab eigene SaveableState- und ViewModelStore-Decorators. Screens rendern Inhalt und melden Benutzeraktionen; die Adapter besitzen die Layout-Slots.
+Beide Listen verwenden dieselbe zustandslose AppBottomNavigation. Sie erhält Auswahl und Callback; nur die Navigation verändert Tabs und Backstacks. Die Artikeldetails besitzen keine BottomNavigation und kehren über Zurück zum Herkunfts-Tab zurück. Jeder Backstack behält auch im unsichtbaren Tab eigene SaveableState- und ViewModelStore-Decorators. Screens rendern Inhalt und melden Benutzeraktionen; die Adapter besitzen die Layout-Slots.
 
 Jeder ArticleKey enthält Herkunfts-Tab und speicherbare Besuchs-ID. Die URL bleibt fachliche Artikel-/Room-Identität; zwei Besuche desselben Artikels besitzen unterschiedliche Navigationsidentitäten. Der EntryProvider liest ausgewählten Tab und obersten Key des Herkunfts-Stacks erst innerhalb der Komposition. Nur der konkrete aktive Besuch komponiert einen SnackbarHost, auch während Push/Pop und überlappender Tabtransitionen. Ein wiederhergestellter wertgleicher Key behält dieselbe Besuchsidentität. Predictive Back wechselt den Besitzer erst beim tatsächlichen Pop; Abbruch behält den bisherigen Besitzer.
 

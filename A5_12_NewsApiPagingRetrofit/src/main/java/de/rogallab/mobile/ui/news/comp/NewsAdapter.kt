@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import de.rogallab.mobile.R
-import de.rogallab.mobile.ui.navigation.comp.NewsBottomNavigation
+import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -48,7 +48,7 @@ fun NewsAdapter(
    Scaffold(
       modifier = Modifier.fillMaxSize().imePadding(),
       topBar = { TopAppBar(title = { Text(stringResource(R.string.news_title)) }) },
-      bottomBar = { NewsBottomNavigation(selectedTab, onTabSelected) },
+      bottomBar = { AppBottomNavigation(selectedTab, onTabSelected) },
       snackbarHost = {
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("newsSnackbarHost"))
