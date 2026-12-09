@@ -29,27 +29,28 @@ class NewsPagingSourceTest {
    )
 
    @Test fun initialLoad_usesFixedPageSizeDespiteLargerLoadHint() = runTest {
-      val web = FakeNewsWebservice().apply { response = response(50, 120) }
+      val web = FakeNewsWebservice().apply { response = response(Globals.pageSize, Globals.maxResults + 20) }
       val page = source(web).load(refresh()) as PagingSource.LoadResult.Page
       assertEquals(FakeNewsWebservice.Request("kotlin", 1, Globals.pageSize, "publishedAt", "de"), web.requests.single())
-      assertEquals(50, page.data.size)
+      assertEquals(Globals.pageSize, page.data.size)
       assertNull(page.prevKey)
       assertEquals(2, page.nextKey)
    }
 
    @Test fun append_usesNextPageAndStopsAtTotal() = runTest {
-      val web = FakeNewsWebservice().apply { response = response(20, 120) }
-      val page = source(web).load(PagingSource.LoadParams.Append(3, 50, false)) as PagingSource.LoadResult.Page
-      assertEquals(FakeNewsWebservice.Request("kotlin", 3, Globals.pageSize, "publishedAt", "de"),
+      val lastPage = (Globals.maxResults + Globals.pageSize - 1) / Globals.pageSize
+      val web = FakeNewsWebservice().apply { response = response(Globals.pageSize, Globals.maxResults + 20) }
+      val page = source(web).load(PagingSource.LoadParams.Append(lastPage, Globals.pageSize, false)) as PagingSource.LoadResult.Page
+      assertEquals(FakeNewsWebservice.Request("kotlin", lastPage, Globals.pageSize, "publishedAt", "de"),
          web.requests.single())
-      assertEquals(2, page.prevKey)
+      assertEquals(lastPage - 1, page.prevKey)
       assertNull(page.nextKey)
    }
 
    @Test fun filteringInvalidRecords_doesNotStopPagination() = runTest {
       val web = FakeNewsWebservice().apply {
          response = NewsResponseDto(status = "ok", totalResults = 100,
-            articles = List(50) { ArticleRemoteDto(url = null) })
+            articles = List(Globals.pageSize) { ArticleRemoteDto(url = null) })
       }
       val page = source(web).load(refresh()) as PagingSource.LoadResult.Page
       assertTrue(page.data.isEmpty())
@@ -71,7 +72,7 @@ class NewsPagingSourceTest {
       assertTrue(error.throwable is NetworkTimeoutException)
       assertSame(original, error.throwable.cause)
       web.failure = null
-      web.response = response(5, 55)
+      web.response = response(5, Globals.pageSize + 5)
       val page = source.load(params) as PagingSource.LoadResult.Page
       assertEquals(5, page.data.size)
       assertEquals(List(2) {
@@ -118,7 +119,7 @@ class NewsPagingSourceTest {
       })
    }
 
-   @Test fun pager_scrollLoadsAllPagesInOrder() = runTest {
+   @Test fun pager_scrollLoadsPagesInOrder_andStopsAtTheConfiguredResultLimit() = runTest {
       val requests = mutableListOf<FakeNewsWebservice.Request>()
       val web = object : INewsWebservice {
          override suspend fun getEverything(searchText: String, page: Int, pageSize: Int, sortBy: String, language: String): NewsResponseDto {
@@ -133,9 +134,11 @@ class NewsPagingSourceTest {
       val items = NewsReadModel(web, NetworkExceptionMapper()).searchPaged("kotlin").asSnapshot {
          appendScrollWhile { true }
       }
-      assertEquals(105, items.size)
-      assertEquals(105, items.map { it.url }.distinct().size)
-      assertEquals(listOf(1, 2, 3), requests.map { it.page })
+      val expectedCount = minOf(105, Globals.maxResults)
+      val lastPage = (expectedCount + Globals.pageSize - 1) / Globals.pageSize
+      assertEquals(expectedCount, items.size)
+      assertEquals(expectedCount, items.map { it.url }.distinct().size)
+      assertEquals((1..lastPage).toList(), requests.map { it.page })
       assertTrue(requests.all {
          it.searchText == "kotlin" && it.pageSize == Globals.pageSize &&
             it.language == "de" && it.sortBy == "publishedAt"

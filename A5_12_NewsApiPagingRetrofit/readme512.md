@@ -32,13 +32,33 @@ The webservice defaults to `language = "de"` and `sortBy = "publishedAt"`. A5_12
 
 Only the Search button or IME action submits a query. Editing the input alone makes no request. A new submission cancels the previous search stream using `flatMapLatest`; resubmitting the same query starts a new generation. `cachedIn(viewModelScope)` retains loaded pages while the ViewModel survives, including navigation to article details and back.
 
-The Retrofit endpoint remains `GET https://newsapi.org/v2/everything` with `q`, `page`, `pageSize=50`, and `sortBy=publishedAt`. Paging starts at page 1 and loads subsequent pages as the list approaches its end. Both initialLoadSize and HTTP pageSize are 50: a larger Paging load hint must not change the page-number API's offsets. Placeholders are disabled.
+The Retrofit endpoint remains `GET https://newsapi.org/v2/everything` with `q`, `page`, `pageSize=20`, and `sortBy=publishedAt`. Paging starts at page 1 and loads subsequent pages as the list approaches its end. Both initialLoadSize and HTTP pageSize use `Globals.pageSize` (20): a larger Paging load hint must not change the page-number API's offsets. Placeholders are disabled. `Globals.maxResults` limits each search to 100 results.
 
 The unfiltered response and `totalResults` determine the next page. Discarding invalid DTOs without a URL must not end pagination prematurely. An empty server page ends loading even when totalResults is stale. API quotas and plan limits still apply. New articles may shift page-number based results; the list uses index identity to tolerate repeated URLs.
 
 `NewsUiState` holds input and whether a search was submitted. Articles travel separately as `Flow<PagingData<Article>>`; `NewsAdapter` collects them as `LazyPagingItems`. Refresh and append have separate loading/error states. A failed append retains loaded articles and provides Retry at the list end. Retry repeats failed page loads; another Search starts a fresh search. Known errors are localized through Shared's `userMessageOr`; technical messages are never displayed. Cancellation propagates.
 
 Search uses only the Paging stream from `searchPaged`; the previous single-page `search` method has been removed. Network-contract and live tests exercise NewsPagingSource or the webservice. Paging dependencies are declared locally, leaving Shared, build-logic and the central version catalog unchanged.
+
+## Navigation and screen layout
+
+The adapters own the Scaffolds, as in A5_11. AppNavigation keeps two independently decorated back stacks, tab selection and the shared SnackbarHostState/controller. Both tabs retain their ViewModelStore and saveable state even when invisible.
+
+```text
+AppNavigation: tab stacks + decorators + shared Snackbar state/controller/scope
+└─ NavDisplay
+   ├─ NewsAdapter: Scaffold → toolbar, active SnackbarHost, bottom navigation, Paging content
+   ├─ ArticlesAdapter: Scaffold → toolbar, active SnackbarHost, bottom navigation, saved articles
+   └─ ArticleAdapter: Scaffold → toolbar, active SnackbarHost, optional save FAB, WebView
+```
+
+The stateless bottom navigation appears only on the two lists. Article Back returns to its source stack. ArticleKey carries a source tab and a serializable visit ID; repeated visits to the same article remain separate entries. The entry provider reads tab selection and the complete top key reactively inside composition. Only the active entry composes a SnackbarHost, including during push/pop, tab transitions and predictive Back. Cancelling predictive Back keeps the current owner.
+
+The controller scope stays above NavDisplay. Current messages, queued operations and actions survive host changes; delete actions capture their original ViewModel and article URL. Material 3 restarts the current message's full timeout when a new host enters composition. This accepted extension needs no custom timer or queue.
+
+Each adapter passes Scaffold innerPadding directly to its Screen and consumes it once. Standard toolbar and bottom-bar insets replace zero-inset exceptions. NewsAdapter applies imePadding to the entire Scaffold: search, list, Snackbar and bottom navigation remain above the keyboard. ArticleAdapter uses the same IME treatment and positions its Snackbar through the same Scaffold as the FAB. ArticleScreen retains the WebView's state and lifecycle handling.
+
+Production-navigation tests use the real read model/Pager/PagingSource with a fake webservice. They verify that loaded pages and the list's scroll position survive article and tab changes without additional Pager creation or HTTP calls. These guarantees concern the retained ViewModel and saveable entry state; cachedIn provides neither persistent offline results nor restoration after process death.
 
 ## Three different kinds of storage
 
@@ -50,6 +70,10 @@ Search uses only the Paging stream from `searchPaged`; the previous single-page 
 | Room | Articles explicitly saved by the user | Persistent local database |
 
 `MainApplication` implements `SingletonImageLoader.Factory`. Every existing AsyncImage shares one loader and both image caches; cards need no per-item loader. Coil uses its own image client, so the NewsAPI key is never forwarded to unrelated image hosts. Coil's standard cache policies remain active. This does not add a JSON/HTTP cache or an offline news feed. Android may clear cache files, and cache eviction is independent of deleting saved Room articles. See [Coil caching](https://coil-kt.github.io/coil/image_loaders/).
+
+Coil uses its standard URL-based image keys and size-dependent decoded-image reuse. No custom per-card cache keys or policies are introduced. A compatible request can reuse a cached image while its entry remains available; eviction, a different URL or a different requested size can require another load. Saved Room article URLs do not guarantee offline images. WebView resources use the WebView's own loading infrastructure, not Coil.
+
+NewsImageCacheTest checks DataSource and HTTP request counts with a controlled local PNG server and the production loader factory. It verifies NETWORK → MEMORY_CACHE → DISK across loader recreation with one request, a forced NETWORK load with both caches disabled (second request), and DISK reuse after stopping the server and excluding memory. A disk hit also works with network caching disabled; an uncached offline image returns ErrorResult. These checks do not infer cache hits from display speed or depend on an external image host. Robolectric supplies the test decoder; physical-device decoding is not covered by this test.
 
 ## API key and network
 
@@ -69,7 +93,9 @@ Run from the repository directory:
 ./gradlew -p A5_12_NewsApiPagingRetrofit connectedDebugAndroidTest
 ```
 
-Unit tests cover fixed page sizes, next/refresh keys, filtered/empty pages, cancellation and original causes, full scrolling across pages, repeated searches, caching across collection, localized errors, and unchanged navigation/local persistence. NewsImageCacheTest uses a local HTTP server to verify NETWORK → MEMORY_CACHE → DISK with one image request and no API-key header. No real NewsAPI request is needed for unit tests.
+Unit tests cover fixed page sizes, the configured result limit, next/refresh keys, filtered/empty pages, cancellation and original causes, repeated searches, caching across collection, localized errors, serialized visit identity and local persistence. Existing Paging fixtures use Globals.pageSize/maxResults rather than the previous 50/105 assumptions. The extended NewsImageCacheTest covers memory/disk/network/offline behavior and verifies that image requests contain no API-key header. No real NewsAPI request is needed.
+
+AppNavigationLayoutTest exercises production navigation and adapters with isolated data ports: list-only bottom bars, origin tabs, retained entry ViewModels, repeated article visits, Snackbar/FAB/bar/IME geometry, system insets, one host during transitions, message order, delete actions after navigation, timeout restart and predictive Back cancellation/completion. Paging tests additionally check append, scroll/page retention without new requests, successful retry and resubmitting the same query. No live NewsAPI is required. Process death, physical-device WebView rendering, accessibility/font-size variants and real-network image behavior remain separate checks.
 
 The opt-in live test checks the Retrofit/authentication and mapping contract through a NewsPagingSource load. It requires a device, internet access and API quota and is not part of the unit-test run:
 
