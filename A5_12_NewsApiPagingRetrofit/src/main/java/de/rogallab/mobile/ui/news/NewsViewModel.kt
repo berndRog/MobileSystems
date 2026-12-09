@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
@@ -14,12 +13,14 @@ import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import de.rogallab.mobile.shared.ui.network.userMessageOr
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -27,7 +28,6 @@ class NewsViewModel(
    private val _newsReadModel: INewsReadModel,
    private val _stringProvider: IStringProvider,
    private val _effectDelegate: EffectDelegate<NewsEffect>,
-   private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<NewsEffect> by _effectDelegate {
    private val _effects = EffectDispatcher<NewsEffect>(
       _scope = viewModelScope,
@@ -40,18 +40,13 @@ class NewsViewModel(
    val stateFlow: StateFlow<NewsUiState> = _stateFlow.asStateFlow()
 
    // A revision permits an explicit repeat of the same submitted query.
-   private data class Search(val text: String, val revision: Long)
-   private val searches = MutableStateFlow<Search?>(null)
-   val articles = searches.flatMapLatest { search ->
-      if (search == null) flow { emit(PagingData.empty<Article>()) }
-      else flow {
-         delay(_timing.delayRead)
-         _newsReadModel.searchPaged(search.text).collect {
-            emit(it)
-            _stateFlow.update { state -> state.copy(isSubmitting = false) }
-         }
-      }
-   }.cachedIn(viewModelScope)
+   private data class SearchQuery(val text: String, val revision: Long)
+   private val _stateFlowQuery = MutableStateFlow<SearchQuery?>(null)
+   val articles: Flow<PagingData<Article>> = _stateFlowQuery
+      .flatMapLatest { search ->
+        if (search == null) flowOf(PagingData.empty())
+        else _newsReadModel.searchPaged(search.text)
+      }.cachedIn(viewModelScope)
 
    fun onIntent(intent: NewsIntent) {
       when (intent) {
@@ -61,8 +56,8 @@ class NewsViewModel(
             val text = _stateFlow.value.searchText.trim()
             if (text.isBlank()) _effects.launchShowError(R.string.error_search_required)
             else {
-               _stateFlow.update { it.copy(hasSearched = true, isSubmitting = true) }
-               searches.value = Search(text, (searches.value?.revision ?: 0) + 1)
+               _stateFlow.update { it.copy(hasSearched = true) }
+               _stateFlowQuery.value = SearchQuery(text, (_stateFlowQuery.value?.revision ?: 0) + 1)
             }
          }
          is NewsIntent.Detail -> _effects.launchEmit(NewsEffect.NavigateToArticle(intent.article))

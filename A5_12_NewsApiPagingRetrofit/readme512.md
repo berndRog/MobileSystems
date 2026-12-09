@@ -10,7 +10,7 @@ Open this directory directly in Android Studio. Application ID: `de.rogallab.mob
 
 ## Read model and local persistence
 
-REST search follows Screen → ViewModel → INewsReadModel → NewsReadModel → Retrofit webservice. NewsReadModel accesses INewsWebservice directly. DTO mapping, query trimming and technical error classification belong to this read boundary; Article already supplies the display fields, so no additional ListItem or SnapshotStore is needed.
+REST search follows Screen → ViewModel → INewsReadModel → NewsReadModel → Pager → NewsPagingSource → Retrofit webservice. NewsPagingSource accesses INewsWebservice directly. DTO mapping, query trimming and technical error classification belong to this read boundary; Article already supplies the display fields, so no additional ListItem or SnapshotStore is needed.
 
 ArticleRepository and IArticleRepository remain responsible for the local Room collection, including save/remove. REST search accesses INewsWebservice directly through the read model, without a repository layer, additional ListItem type, or SnapshotStore.
 
@@ -22,7 +22,7 @@ ArticleRepository and IArticleRepository remain responsible for the local Room c
 
 **Teaching principle:** Consistent architecture principles do not require identical implementations.
 
-resultOf and NetworkExceptionMapper classify failures once at the data boundary and propagate cancellation. ViewModels resolve localized messages through Shared. PagingSource retains LoadResult.Error and existing retry/refresh behavior. ConnectionPolicy, authentication, UiState, intents, effects and Coil caching are preserved.
+NewsPagingSource and NetworkExceptionMapper classify failures once at the data boundary and propagate cancellation. ViewModels resolve localized messages through Shared. PagingSource retains LoadResult.Error and existing retry/refresh behavior. ConnectionPolicy, authentication, UiState, intents, effects and Coil caching are preserved.
 
 The webservice defaults to `language = "de"` and `sortBy = "publishedAt"`. A5_12 preserves both parameters for initial load, append, refresh, and retry. Shared configures Authorization, Cookie, Set-Cookie, and X-Api-Key redaction independently of the logging level. Actual HTTP headers remain unchanged. The existing security tests verify logging and transmission separately.
 
@@ -38,7 +38,7 @@ The unfiltered response and `totalResults` determine the next page. Discarding i
 
 `NewsUiState` holds input and whether a search was submitted. Articles travel separately as `Flow<PagingData<Article>>`; `NewsAdapter` collects them as `LazyPagingItems`. Refresh and append have separate loading/error states. A failed append retains loaded articles and provides Retry at the list end. Retry repeats failed page loads; another Search starts a fresh search. Known errors are localized through Shared's `userMessageOr`; technical messages are never displayed. Cancellation propagates.
 
-The original single-page `search` method remains for explicit requests and the inherited network-contract/live tests. The UI uses only `searchPaged`. Paging dependencies are declared locally, leaving Shared, build-logic and the central version catalog unchanged.
+Search uses only the Paging stream from `searchPaged`; the previous single-page `search` method has been removed. Network-contract and live tests exercise NewsPagingSource or the webservice. Paging dependencies are declared locally, leaving Shared, build-logic and the central version catalog unchanged.
 
 ## Three different kinds of storage
 
@@ -61,21 +61,20 @@ Room, local article repositories, detail screens, and saved-article effects are 
 
 ## Verification
 
-Run from this directory:
+Run from the repository directory:
 
 ```bash
-./gradlew projects
-./gradlew assembleDebug
-./gradlew testDebugUnitTest
-./gradlew compileDebugAndroidTestKotlin
+./gradlew -p A5_12_NewsApiPagingRetrofit assembleDebug
+./gradlew -p A5_12_NewsApiPagingRetrofit testDebugUnitTest
+./gradlew -p A5_12_NewsApiPagingRetrofit connectedDebugAndroidTest
 ```
 
 Unit tests cover fixed page sizes, next/refresh keys, filtered/empty pages, cancellation and original causes, full scrolling across pages, repeated searches, caching across collection, localized errors, and unchanged navigation/local persistence. NewsImageCacheTest uses a local HTTP server to verify NETWORK → MEMORY_CACHE → DISK with one image request and no API-key header. No real NewsAPI request is needed for unit tests.
 
-The inherited opt-in live test still checks the single-page Retrofit/authentication contract. It requires a device, internet access and API quota and is not part of the unit-test run:
+The opt-in live test checks the Retrofit/authentication and mapping contract through a NewsPagingSource load. It requires a device, internet access and API quota and is not part of the unit-test run:
 
 ```bash
-./gradlew connectedDebugAndroidTest \
+./gradlew -p A5_12_NewsApiPagingRetrofit connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=de.rogallab.mobile.data.remote.NewsApiLiveIntegrationTest \
   -Pandroid.testInstrumentationRunnerArguments.runNewsApiLiveTests=true
 ```

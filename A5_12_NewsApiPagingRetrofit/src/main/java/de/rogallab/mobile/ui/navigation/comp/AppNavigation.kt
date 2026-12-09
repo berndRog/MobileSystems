@@ -46,11 +46,16 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AppNavigation() {
    val activity = LocalActivity.current
+   // Backstack for remote news
    val newsBackStack = rememberNavBackStack(NewsKey)
+   // Backstack for local articles
    val articlesBackStack = rememberNavBackStack(ArticlesKey)
+   // Toplevel navigation with two toplevels: NewsKey and ArcticlesKey
    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+   // Select active backstack
+   val backStack = if (selectedTab == 0) newsBackStack
+                   else articlesBackStack
 
-   val backStack = if (selectedTab == 0) newsBackStack else articlesBackStack
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
    val showBottomBar = backStack.lastOrNull() !is ArticleKey
@@ -60,6 +65,7 @@ fun AppNavigation() {
       bottomBar = {
          if (showBottomBar) {
             NavigationBar {
+               // Remote news
                NavigationBarItem(
                   selected = selectedTab == 0,
                   onClick = { selectedTab = 0 },
@@ -72,6 +78,7 @@ fun AppNavigation() {
                   },
                   label = { Text(stringResource(R.string.nav_news)) },
                )
+               // Local articles
                NavigationBarItem(
                   selected = selectedTab == 1,
                   onClick = { selectedTab = 1 },

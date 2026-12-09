@@ -16,21 +16,15 @@ class FakeNewsReadModel : INewsReadModel {
          object : androidx.paging.PagingSource<Int, Article>() {
             override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Article> =
                try {
-                  LoadResult.Page(search(searchText, params.key ?: 1).getOrThrow(), null, null)
+                  // Record each Paging load before returning the configured result.
+                  searchRequests += SearchRequest(searchText, params.key ?: 1)
+                  LoadResult.Page(searchResult.getOrThrow(), null, null)
                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                catch (e: Exception) { LoadResult.Error(e) }
             override fun getRefreshKey(state: androidx.paging.PagingState<Int, Article>): Int? = null
          }
       }.flow
 
-   override suspend fun search(
-      searchText: String,
-      page: Int,
-   ): Result<List<Article>> {
-      // Record the interaction before returning the configured result.
-      searchRequests += SearchRequest(searchText, page)
-      return searchResult
-   }
 }
 
 /*

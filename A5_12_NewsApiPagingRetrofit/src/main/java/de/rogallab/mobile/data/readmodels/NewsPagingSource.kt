@@ -1,9 +1,10 @@
-package de.rogallab.mobile.data.remote
+package de.rogallab.mobile.data.readmodels
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.mapping.toDomainOrNull
+import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import kotlinx.coroutines.CancellationException
@@ -14,8 +15,9 @@ class NewsPagingSource(
    private val searchText: String,
    private val exceptionMapper: NetworkExceptionMapper,
 ) : PagingSource<Int, Article>() {
+
    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Article> {
-      val page = params.key ?: 1
+      val page = params.key ?: 1  // Refresh: key == null → page 1
       return try {
          // Page numbers require a fixed HTTP page size, including refresh loads.
          val response = webservice.getEverything(
@@ -24,18 +26,21 @@ class NewsPagingSource(
             pageSize = Globals.pageSize,
          )
          check(response.status != "error") { "NewsAPI returned status=error" }
+
          val rawCount = response.articles.size
+         // Developer-Plan: NewsAPI provides a maximum of 100 results per search
+         val available = minOf(response.totalResults, Globals.maxResults)
          val endReached = rawCount == 0 ||
-            page.toLong() * Globals.pageSize >= response.totalResults
+            page * Globals.pageSize >= available
+
          LoadResult.Page(
             data = response.articles.mapNotNull { it.toDomainOrNull() },
             prevKey = if (page == 1) null else page - 1,
-            // Filtering invalid records must not hide a subsequent server page.
             nextKey = if (endReached) null else page + 1,
          )
-      } catch (exception: CancellationException) {
-         throw exception
-      } catch (exception: Exception) {
+      }
+      catch (exception: CancellationException) { throw exception }
+      catch (exception: Exception) {
          LoadResult.Error(exceptionMapper.map(exception))
       }
    }

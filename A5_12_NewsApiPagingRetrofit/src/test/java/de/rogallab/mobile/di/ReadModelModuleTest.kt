@@ -2,6 +2,7 @@ package de.rogallab.mobile.di
 
 import android.app.Application
 import androidx.lifecycle.ViewModelStore
+import androidx.paging.testing.asSnapshot
 import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.Globals
@@ -60,7 +61,7 @@ class ReadModelModuleTest {
          val readModel = app.koin.get<INewsReadModel>()
          assertTrue(readModel is NewsReadModel)
          assertSame(readModel, app.koin.get<INewsReadModel>())
-         assertTrue(readModel.search("  kotlin  ").getOrThrow().isEmpty())
+         assertTrue(readModel.searchPaged("  kotlin  ").asSnapshot().isEmpty())
          assertEquals("kotlin", web.requests.single().searchText)
          assertNotNull(app.koin.get<IArticleRepository>())
          store.put("news", app.koin.get<NewsViewModel>())

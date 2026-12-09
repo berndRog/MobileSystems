@@ -94,7 +94,7 @@ fun NewsScreen(
          val refresh = articles.loadState.refresh
          val append = articles.loadState.append
          when {
-            state.isSubmitting || refresh is LoadState.Loading || append is LoadState.Loading ->
+            refresh is LoadState.Loading || append is LoadState.Loading ->
                item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                   CircularProgressIndicator()
                } }

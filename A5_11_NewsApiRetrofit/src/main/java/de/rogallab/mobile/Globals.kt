@@ -6,5 +6,5 @@ object Globals {
    const val databaseName = "news511.db"
    const val databaseVersion = 1
    const val baseUrl = "https://newsapi.org/"
-   const val pageSize = 50
+   const val pageSize = 20
 }

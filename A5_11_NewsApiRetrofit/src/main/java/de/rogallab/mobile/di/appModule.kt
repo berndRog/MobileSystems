@@ -3,6 +3,8 @@ package de.rogallab.mobile.di
 import de.rogallab.mobile.AppTiming
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.local.IArticleDao
 import de.rogallab.mobile.data.local.database.AppDatabase

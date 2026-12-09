@@ -1,5 +1,6 @@
 package de.rogallab.mobile.data.readmodels
 
+import androidx.paging.PagingSource
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.data.remote.dtos.ArticleRemoteDto
@@ -11,10 +12,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class NewsReadModelTest {
+class NewsPagingSourceMappingTest {
 
    @Test
-   fun search_normalizesRequestAndMapsValidArticles() = runTest {
+   fun load_normalizesRequestAndMapsValidArticles() = runTest {
       val webservice = FakeNewsWebservice().apply {
          response = NewsResponseDto(
             articles = listOf(
@@ -32,11 +33,11 @@ class NewsReadModelTest {
             )
          )
       }
-      val readModel = NewsReadModel(webservice, NetworkExceptionMapper())
+      val source = NewsPagingSource(webservice, "  kotlin  ", NetworkExceptionMapper())
 
-      val result = readModel.search("  kotlin  ", page = 2)
+      val result = source.load(PagingSource.LoadParams.Refresh(2, 150, false))
 
-      assertTrue(result.isSuccess)
+      assertTrue(result is PagingSource.LoadResult.Page)
       assertEquals(
          FakeNewsWebservice.Request(
             searchText = "kotlin",
@@ -46,7 +47,7 @@ class NewsReadModelTest {
          ),
          webservice.requests.single(),
       )
-      val article = result.getOrThrow().single()
+      val article = (result as PagingSource.LoadResult.Page).data.single()
       assertEquals("https://example.test/kotlin", article.url)
       assertEquals("Example News", article.sourceName)
       assertEquals("Ada", article.author)
@@ -55,29 +56,30 @@ class NewsReadModelTest {
    }
 
    @Test
-   fun search_emptyResponse_isSuccessful() = runTest {
+   fun load_emptyResponse_isSuccessful() = runTest {
       val webservice = FakeNewsWebservice().apply {
          response = NewsResponseDto(status = "ok", totalResults = 0, articles = emptyList())
       }
-      val readModel = NewsReadModel(webservice, NetworkExceptionMapper())
-      val result = readModel.search("kotlin")
-      assertTrue(result.isSuccess)
-      assertTrue(result.getOrThrow().isEmpty())
+      val source = NewsPagingSource(webservice, "  kotlin  ", NetworkExceptionMapper())
+      val result = source.load(PagingSource.LoadParams.Refresh(null, Globals.pageSize, false))
+      assertTrue(result is PagingSource.LoadResult.Page)
+      assertTrue((result as PagingSource.LoadResult.Page).data.isEmpty())
       assertEquals(1, webservice.requests.size)
    }
 
    @Test
-   fun search_webserviceFailure_returnsFailure() = runTest {
+   fun load_webserviceFailure_returnsFailure() = runTest {
       val failure = IllegalStateException("network failed")
-      val readModel = NewsReadModel(
+      val source = NewsPagingSource(
          FakeNewsWebservice().apply { this.failure = failure },
+         "kotlin",
          NetworkExceptionMapper(),
       )
 
-      val result = readModel.search("kotlin")
+      val result = source.load(PagingSource.LoadParams.Refresh(null, Globals.pageSize, false))
 
-      assertTrue(result.isFailure)
-      assertEquals(failure, result.exceptionOrNull())
+      assertTrue(result is PagingSource.LoadResult.Error)
+      assertEquals(failure, (result as PagingSource.LoadResult.Error).throwable)
    }
 }
 
@@ -89,6 +91,6 @@ class NewsReadModelTest {
  *
  * Lernziele:
  *
- * - Eine ReadModel-Grenze mit einem Webservice-Fake isoliert testen.
+ * - Die PagingSource mit einem Webservice-Fake isoliert testen.
  * - Erfolgs- und Fehlerpfad eines entfernten Lesezugriffs absichern.
  */

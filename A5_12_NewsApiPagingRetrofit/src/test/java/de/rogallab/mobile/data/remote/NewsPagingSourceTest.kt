@@ -5,6 +5,7 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.testing.asSnapshot
 import de.rogallab.mobile.Globals
+import de.rogallab.mobile.data.readmodels.NewsPagingSource
 import de.rogallab.mobile.data.remote.dtos.ArticleRemoteDto
 import de.rogallab.mobile.data.remote.dtos.NewsResponseDto
 import de.rogallab.mobile.data.readmodels.NewsReadModel

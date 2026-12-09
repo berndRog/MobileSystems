@@ -6,6 +6,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
+import coil3.util.DebugLogger
 import okio.Path.Companion.toOkioPath
 import de.rogallab.mobile.di.appModule
 import de.rogallab.mobile.di.effectModule
@@ -30,6 +31,8 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
                .maxSizeBytes(100L * 1024 * 1024)
                .build()
          }
+         // Logs MEMORY_CACHE / DISK / NETWORK per image in debug builds only.
+         .logger(if (BuildConfig.DEBUG) DebugLogger() else null)
          // Coil uses its own image client: never send the NewsAPI key to image hosts.
          .build()
 

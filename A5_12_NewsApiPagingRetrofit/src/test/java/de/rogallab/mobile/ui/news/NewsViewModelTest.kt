@@ -3,7 +3,6 @@ package de.rogallab.mobile.ui.news
 import androidx.lifecycle.ViewModelStore
 import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -25,7 +24,7 @@ class NewsViewModelTest {
    private val strings = FakeStringProvider()
    private val article = Article(url = "https://example.test/a", title = "News")
    private fun vm(readModel: FakeNewsReadModel) =
-      NewsViewModel(readModel, strings, EffectDelegate(), AppTiming(0, 0))
+      NewsViewModel(readModel, strings, EffectDelegate())
 
    @Test fun blankSearch_emitsValidationWithoutRequest() = runTest {
       val readModel = FakeNewsReadModel()
@@ -98,7 +97,7 @@ class NewsViewModelTest {
                }.searchPaged(searchText).collect { emit(it) }
             }
       }
-      val vm = NewsViewModel(readModel, strings, EffectDelegate(), AppTiming(0, 0))
+      val vm = NewsViewModel(readModel, strings, EffectDelegate())
       val store = ViewModelStore().also { it.put("news", vm) }
       try {
          backgroundScope.launch { vm.articles.collectLatest { } }
