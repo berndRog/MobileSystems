@@ -5,7 +5,6 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -15,8 +14,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.NavKey
 import androidx.paging.PagingData
 import de.rogallab.mobile.data.readmodels.NewsReadModel
 import de.rogallab.mobile.data.remote.INewsWebservice
@@ -62,14 +59,12 @@ class AppNavigationLayoutTest {
    @get:Rule val compose = createComposeRule()
    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
    private lateinit var rootView: View
-   private val newsStack = NavBackStack<NavKey>(NewsKey)
-   private val savedStack = NavBackStack<NavKey>(ArticlesKey)
-   private val selectedTab = mutableIntStateOf(0)
    private val first = Article(url = "data:text/html,<html><body>First fixture</body></html>", title = "First article")
    private val second = Article(url = "data:text/html,<html><body>Second fixture</body></html>", title = "Second article")
    private val saved = MutableStateFlow(Result.success(listOf(first)))
    private val removed = mutableListOf<String>()
    private val stored = mutableListOf<Article>()
+   private var saveFailure: Throwable? = null
    private val newsEffects = EffectDelegate<NewsEffect>()
    private val savedEffects = EffectDelegate<ArticlesEffect>()
    private val articleEffects = mutableListOf<EffectDelegate<ArticleEffect>>()
@@ -115,6 +110,7 @@ class AppNavigationLayoutTest {
          object : IArticleRepository {
             override fun observeAll() = saved
             override suspend fun save(article: Article): Result<Unit> {
+               saveFailure?.let { return Result.failure(it) }
                stored += article
                saved.value = Result.success((saved.value.getOrThrow().filterNot { it.url == article.url }) + article)
                return Result.success(Unit)
@@ -139,7 +135,7 @@ class AppNavigationLayoutTest {
       compose.setContent {
          rootView = LocalView.current
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
-            AppTheme { AppNavigation(newsStack, savedStack, selectedTab) }
+            AppTheme { AppNavigation() }
          }
       }
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
@@ -216,19 +212,20 @@ class AppNavigationLayoutTest {
    }
 
    @Test fun queuedMessagesSurviveRapidPushPopAndTabTransitions_withOneHost() {
+      search()
       emitNews(NewsEffect.ShowError("First queued"))
       awaitMessage("First queued")
       emitNews(NewsEffect.ShowError("Second queued"))
       emitNews(NewsEffect.ShowError("Third queued"))
       compose.mainClock.autoAdvance = false
       repeat(2) {
-         compose.runOnIdle { newsStack += ArticleKey(first, true, sourceTab = 0) }
+         compose.onNodeWithText("First article").performClick()
          checkTransition("First queued")
-         compose.runOnIdle { newsStack.removeLastOrNull() }
+         compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
          checkTransition("First queued")
-         compose.runOnIdle { selectedTab.intValue = 1 }
+         compose.onNode(hasText(context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
          checkTransition("First queued")
-         compose.runOnIdle { selectedTab.intValue = 0 }
+         compose.onNode(hasText(context.getString(R.string.nav_news)) and hasClickAction()).performClick()
          checkTransition("First queued")
       }
       compose.mainClock.autoAdvance = true
@@ -256,39 +253,70 @@ class AppNavigationLayoutTest {
       assertEquals(listOf(first.url), removed)
    }
 
-   @Test fun repeatedArticlesInBothStacksHaveOneConcreteHost_andRestoredKeysKeepIdentity() {
-      val firstVisit = ArticleKey(first, true, sourceTab = 0)
-      val secondVisit = ArticleKey(first, true, sourceTab = 0)
-      val savedVisit = ArticleKey(first, false, sourceTab = 1)
-      assertNotEquals(firstVisit.entryId, secondVisit.entryId)
-      compose.runOnIdle { newsStack += firstVisit }
-      compose.mainClock.autoAdvance = false
-      checkTransition()
-      compose.runOnIdle { newsStack += secondVisit }
-      checkTransition()
-      compose.onNodeWithTag("articleSnackbarHost:${secondVisit.entryId}").assertExists()
-      compose.onNodeWithTag("articleSnackbarHost:${firstVisit.entryId}").assertDoesNotExist()
-      compose.runOnIdle { savedStack += savedVisit; selectedTab.intValue = 1 }
-      checkTransition()
-      compose.onNodeWithTag("articleSnackbarHost:${savedVisit.entryId}").assertExists()
-      compose.runOnIdle { selectedTab.intValue = 0 }
-      checkTransition()
-      compose.onNodeWithTag("articleSnackbarHost:${secondVisit.entryId}").assertExists()
-      compose.runOnIdle { assertEquals("Both stacks retain their entry ViewModels", 3, articleEffects.size) }
-      val differentArticleVisit = ArticleKey(second, true, sourceTab = 0)
-      compose.runOnIdle { newsStack += differentArticleVisit }
-      checkTransition()
-      compose.onNodeWithTag("articleSnackbarHost:${differentArticleVisit.entryId}").assertExists()
-      compose.runOnIdle { newsStack.removeLastOrNull() }
-      checkTransition()
-      compose.runOnIdle { newsStack.removeLastOrNull() }
-      checkTransition()
-      compose.runOnIdle { newsStack[newsStack.lastIndex] = firstVisit.copy() }
-      checkTransition()
-      compose.onNodeWithTag("articleSnackbarHost:${firstVisit.entryId}").assertExists()
-      compose.mainClock.autoAdvance = true
+   @Test fun repeatedArticleVisitsInBothTabsHaveDistinctHosts() {
+      search()
+      openFirst()
+      val firstHost = articleHostTag()
+      toolbarBack()
+      openFirst()
+      val secondHost = articleHostTag()
+      assertNotEquals(firstHost, secondHost)
+      compose.onNodeWithTag(firstHost).assertDoesNotExist()
+      toolbarBack()
+      selectSaved()
+      openFirst()
+      val savedHost = articleHostTag()
+      assertNotEquals(firstHost, savedHost)
+      assertNotEquals(secondHost, savedHost)
+      Espresso.pressBack()
+      compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
+      selectNews()
+      compose.onNodeWithText("First article").assertIsDisplayed()
+      compose.runOnIdle { assertEquals(3, articleEffects.size) }
+      assertEquals(1, hostCount())
+   }
+
+   @Test fun failedSaveKeepsArticleOpen_andToolbarBackStillCancels() {
+      search()
+      openFirst()
+      compose.runOnIdle { saveFailure = IllegalStateException("Controlled save failure") }
+      compose.onNodeWithTag("articleSaveFab").performClick()
+      val message = context.getString(R.string.error_article_save)
+      awaitMessage(message)
+      compose.onNodeWithTag("articleSaveFab").assertIsDisplayed()
+      compose.onNodeWithTag("newsBottomNavigation").assertDoesNotExist()
+      assertTrue(stored.isEmpty())
+      dismissMessage(message)
       toolbarBack()
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
+   }
+
+   @Test fun systemBackAtNewsRootFinishesActivity() {
+      assertRootBackFinishesActivity()
+   }
+
+   @Test fun systemBackAtSavedRootFinishesActivity() {
+      selectSaved()
+      compose.onNodeWithTag("newsBottomNavigation").assertIsDisplayed()
+      assertRootBackFinishesActivity()
+   }
+
+   private fun assertRootBackFinishesActivity() {
+      val activity = generateSequence(rootView.context) {
+         (it as? android.content.ContextWrapper)?.baseContext
+      }.filterIsInstance<android.app.Activity>().first()
+      Espresso.pressBackUnconditionally()
+      InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+      assertTrue("Back at a root exits without removing the root", activity.isFinishing || activity.isDestroyed)
+   }
+
+   private fun articleHostTag(): String {
+      assertEquals(1, hostCount())
+      return compose.onAllNodes(
+         SemanticsMatcher("Article host") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("articleSnackbarHost:") == true
+         }, useUnmergedTree = true,
+      ).fetchSemanticsNodes().single().config[SemanticsProperties.TestTag]
    }
 
    @Test fun predictiveBackKeepsMessageAndOneHost_whenCancelledAndCompleted() {
@@ -420,7 +448,7 @@ class AppNavigationLayoutTest {
       }, useUnmergedTree = true,
    ).fetchSemanticsNodes().size
    private fun checkTransition(message: String? = null) {
-      repeat(8) {
+      repeat(12) {
          compose.mainClock.advanceTimeBy(100)
          assertTrue("At most one host is composed", hostCount() <= 1)
          if (message != null) assertTrue(compose.onAllNodesWithText(message).fetchSemanticsNodes().size <= 1)

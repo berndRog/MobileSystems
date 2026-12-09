@@ -14,6 +14,7 @@ import de.rogallab.mobile.ui.articles.comp.ArticlesAdapter
 import de.rogallab.mobile.ui.navigation.ArticleKey
 import de.rogallab.mobile.ui.navigation.ArticlesKey
 import de.rogallab.mobile.ui.navigation.NewsKey
+import de.rogallab.mobile.ui.navigation.PopReason
 import de.rogallab.mobile.ui.news.NewsViewModel
 import de.rogallab.mobile.ui.news.comp.NewsAdapter
 import org.koin.compose.viewmodel.koinViewModel
@@ -24,6 +25,7 @@ fun appNavEntryProvider(
    articlesBackStack: NavBackStack<NavKey>,
    selectedTabState: State<Int>,
    onTabSelected: (Int) -> Unit,
+   onNavigateBack: (MutableList<NavKey>, PopReason) -> Unit,
    snackbarHostState: SnackbarHostState,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
@@ -40,7 +42,7 @@ fun appNavEntryProvider(
          onError = onError,
          onNavigateToArticle = { article ->
             if (selectedTabState.value == 0 && newsBackStack.lastOrNull() == key) {
-               newsBackStack.add(ArticleKey(article, allowSave = true, sourceTab = 0))
+               add(ArticleKey(article, allowSave = true, sourceTab = 0), newsBackStack)
             }
          },
       )
@@ -63,7 +65,7 @@ fun appNavEntryProvider(
          },
          onNavigateToArticle = { article ->
             if (selectedTabState.value == 1 && articlesBackStack.lastOrNull() == key) {
-               articlesBackStack.add(ArticleKey(article, allowSave = false, sourceTab = 1))
+               add(ArticleKey(article, allowSave = false, sourceTab = 1), articlesBackStack)
             }
          },
       )
@@ -79,7 +81,7 @@ fun appNavEntryProvider(
          entryId = key.entryId,
          onBack = {
             if (selectedTabState.value == key.sourceTab && sourceStack.lastOrNull() == key) {
-               sourceStack.removeLastOrNull()
+               onNavigateBack(sourceStack, PopReason.CANCEL)
             }
          },
          onMessage = onMessage,
