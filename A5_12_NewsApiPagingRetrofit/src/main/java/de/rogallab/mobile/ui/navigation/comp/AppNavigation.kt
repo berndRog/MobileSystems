@@ -31,6 +31,8 @@ fun AppNavigation(
    val snackbarHostState = remember { SnackbarHostState() }
    // This scope survives destination and tab changes.
    val snackbarController = rememberSnackbarController(snackbarHostState)
+
+
    val appEntryProvider = appNavEntryProvider(
       newsBackStack = newsBackStack,
       articlesBackStack = articlesBackStack,
