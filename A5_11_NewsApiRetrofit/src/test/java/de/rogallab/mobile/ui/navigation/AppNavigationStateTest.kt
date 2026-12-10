@@ -31,6 +31,49 @@ class AppNavigationStateTest {
 
    @Before fun clearLogs() = ShadowLog.clear()
 
+   @Test fun oldVisitCannotCloseReopenedArticle_andRestoredEqualVisitCanClose() {
+      val state = newState()
+      val old = ArticleKey(article, allowSave = true)
+      state.navigateTo(NewsKey, NewsKey, old)
+      state.navigateBack(NewsKey, old)
+      val current = ArticleKey(article, allowSave = true)
+      state.navigateTo(NewsKey, NewsKey, current)
+
+      assertFalse(state.navigateBack(NewsKey, old, PopReason.SAVE))
+      assertEquals(PopReason.CANCEL, state.popReason)
+      assertEquals(listOf(NewsKey, current), state.backStack)
+      assertTrue(state.navigateBack(NewsKey, current.copy()))
+   }
+
+   @Test fun equalKeysInDifferentStacksStillRequireTheSelectedOwner() {
+      val state = newState()
+      val visit = ArticleKey(article, allowSave = true)
+      state.navigateTo(NewsKey, NewsKey, visit)
+      state.selectTab(ArticlesKey)
+      state.navigateTo(ArticlesKey, ArticlesKey, visit.copy())
+
+      assertFalse(state.navigateBack(NewsKey, visit))
+      assertEquals(listOf(NewsKey, visit), state.stackFor(NewsKey))
+      assertTrue(state.navigateBack(ArticlesKey, visit.copy()))
+      assertEquals(listOf(ArticlesKey), state.backStack)
+   }
+
+   @kotlinx.serialization.Serializable
+   private data class PreviousArticleKey(
+      val article: Article,
+      val allowSave: Boolean,
+      val sourceTab: Int,
+      val entryId: String,
+   )
+
+   @Test fun previousSavedStateWithSourceTabRetainsTheSerializedVisit() {
+      val visit = ArticleKey(article, allowSave = true)
+      val previous = PreviousArticleKey(article, visit.allowSave, 0, visit.entryId)
+      val saved = androidx.savedstate.serialization.encodeToSavedState(previous)
+      val restored = androidx.savedstate.serialization.decodeFromSavedState<ArticleKey>(saved)
+      assertEquals(visit, restored)
+   }
+
    @Test fun startsOnFirstTab_withOneRootPerStack() {
       val state = newState()
 
