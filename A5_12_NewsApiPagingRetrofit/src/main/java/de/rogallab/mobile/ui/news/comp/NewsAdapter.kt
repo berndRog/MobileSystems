@@ -13,7 +13,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import de.rogallab.mobile.ui.navigation.TopLevel
+import de.rogallab.mobile.ui.navigation.TopLevelKey
 import de.rogallab.mobile.R
 import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
 import androidx.compose.runtime.Composable
@@ -31,8 +31,8 @@ fun NewsAdapter(
    viewModel: NewsViewModel,
    snackbarHostState: SnackbarHostState,
    isActiveDestination: Boolean,
-   selectedTopLevel: TopLevel,
-   onTopLevelSelected: (TopLevel) -> Unit,
+   selectedTopLevel: TopLevelKey,
+   onTopLevelSelected: (TopLevelKey) -> Unit,
    onError: (String) -> Unit,
    onNavigateToArticle: (Article) -> Unit,
 ) {
