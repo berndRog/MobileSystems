@@ -13,9 +13,11 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-class NavigationAnimations(
-   private val animationDuration: Int
-) {
+/**
+ * Supplies NavDisplay transitions from navigation direction and the completed action.
+ * Choosing an animation does not perform Save, Cancel or a back-stack mutation.
+ */
+class NavigationAnimations(private val animationDuration: Int) {
 
    // Forward navigation:
    // - The new screen enters from the right.
@@ -47,7 +49,7 @@ class NavigationAnimations(
             )
          }
 
-         PopReason.Cancel -> {
+         PopReason.CANCEL -> {
             Alog.d("<-popTransitionSpec","fadeIn+slideOutVertically popReason=$popReason")
             fadeIn(
                animationSpec = tween(animationDuration)

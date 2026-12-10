@@ -9,10 +9,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
@@ -32,9 +33,8 @@ private const val TAG = "<-AppNavigation"
  * preserve entry state and supply a separate ViewModelStore for each entry.
  */
 @Composable
-fun AppNavigation(
-   timing: AppTiming = koinInject()
-) {
+fun AppNavigation() {
+   val timing = koinInject<AppTiming>()
 
    val navigationAnimations = remember(timing.animationDuration) {
       NavigationAnimations(timing.animationDuration)
@@ -54,7 +54,7 @@ fun AppNavigation(
    )
 
    // Selects the visible remove animation for Save or Cancel.
-   var currentPopReason by remember { mutableStateOf(PopReason.Cancel) }
+   var currentPopReason by remember { mutableStateOf(PopReason.CANCEL) }
 
    val navEntryProvider = appNavEntryProvider(
       backStack = backStack,
@@ -64,11 +64,15 @@ fun AppNavigation(
       onConfirmRemove = { message, actionLabel, onAction ->
          snackbarController.showAction(message, actionLabel, onAction)
       },
-      onNavigateBack = { reason ->
-         currentPopReason = reason
-         remove(backStack)
+      onNavigateBack = { from, reason ->
+         if (backStack.lastOrNull() == from && backStack.size > 1) {
+            currentPopReason = reason
+            remove(backStack)
+         }
       },
-      onNavigateTo = { destination -> add(destination, backStack) },
+      onNavigateTo = { from, destination ->
+         if (backStack.lastOrNull() == from) add(destination, backStack)
+      },
    )
 
    // Logs the initial or restored back stack.
@@ -76,24 +80,25 @@ fun AppNavigation(
       logNavigationOperation("initial", backStack.lastOrNull(), backStack)
    }
 
+   val entries = rememberDecoratedNavEntries(
+      backStack = backStack,
+      entryDecorators = listOf(
+         rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+         rememberViewModelStoreNavEntryDecorator<NavKey>(),
+      ),
+      entryProvider = navEntryProvider,
+   )
+
    NavDisplay(
       modifier = Modifier.fillMaxSize(),
-      backStack = backStack,
+      entries = entries,
 
       // Fallback for unhandled Back: remove the top destination with Cancel animation.
       // The editor's NavigationBackHandler normally routes Back through its Cancel intent.
       onBack = {
-         currentPopReason = PopReason.Cancel
+         currentPopReason = PopReason.CANCEL
          remove(backStack)
       },
-
-      // Preserves saveable Compose state and ViewModels per NavEntry.
-      entryDecorators = listOf(
-         rememberSaveableStateHolderNavEntryDecorator(
-            rememberSaveableStateHolder()
-         ),
-         rememberViewModelStoreNavEntryDecorator(),
-      ),
 
       // Direction and the completed Save/Cancel reason select the visual transition.
       transitionSpec = navigationAnimations.enterTransitionSpec,
@@ -102,7 +107,6 @@ fun AppNavigation(
       predictivePopTransitionSpec =
          navigationAnimations.predictivePopTransitionSpec,
 
-      entryProvider = navEntryProvider,
    )
 }
 
@@ -115,7 +119,7 @@ fun AppNavigation(
  * Layout, FAB, Insets und IME gehören zu deren Scaffolds, nicht zur Navigation.
  *
  * Der Provider liest das Backstack-Ende reaktiv im jeweiligen Entry-Inhalt und
- * vergleicht den vollständigen Key inklusive personId. Verschiedene Editoren werden
+ * vergleicht den vollständigen Key inklusive Besuchs-ID. Verschiedene Editoren werden
  * unterschieden; wiederhergestellte wertgleiche Keys behalten ihre Entry-Zuordnung.
  * Während Predictive Back bleibt der aktuelle Eintrag bis zum tatsächlichen Pop
  * zuständig; ein Gestenabbruch ändert den aktiven SnackbarHost nicht.

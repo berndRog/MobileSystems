@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.onNodeWithContentDescription
 import kotlinx.coroutines.CompletableDeferred
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -118,6 +119,15 @@ class AppNavigationTest {
 
    @org.junit.After fun tearDown() {
       unloadKoinModules(testModule)
+   }
+
+   @Test fun systemBackAtRootExitsWithoutRemovingTheListRoot() {
+      val activity = generateSequence(rootView.context) {
+         (it as? android.content.ContextWrapper)?.baseContext
+      }.filterIsInstance<android.app.Activity>().first()
+      Espresso.pressBackUnconditionally()
+      InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+      assertTrue(activity.isFinishing || activity.isDestroyed)
    }
 
    @Test fun createThenCancelReturnsToList() {
@@ -223,6 +233,39 @@ class AppNavigationTest {
       compose.runOnIdle { gate.complete(Result.success(Unit)) }
       awaitList()
       compose.runOnIdle { assertEquals(1, repository.created.size) }
+   }
+
+   @Test fun oldVisitCannotCloseReopenedPerson_duringOverlappingTransitions() {
+      compose.onNodeWithText("Test Person").performClick()
+      compose.waitUntil(15_000) { personEffects.size == 1 }
+      compose.waitForIdle()
+      val old = personEffects.single()
+      compose.mainClock.autoAdvance = false
+      val started = compose.mainClock.currentTime
+      runBlocking { old.emit(PersonEffect.NavigateBack(BackReason.Cancel)) }
+      advanceUntil { compose.onAllNodesWithTag("peopleCreateFab").fetchSemanticsNodes().isNotEmpty() }
+      emitPeople(PeopleEffect.NavigateTo("test-person"))
+      advanceUntil { personEffects.size == 2 }
+      assertTrue("The old visit must still be transitioning", compose.mainClock.currentTime - started < 600)
+      runBlocking { old.emit(PersonEffect.NavigateBack(BackReason.Cancel)) }
+      checkTransition()
+      compose.mainClock.autoAdvance = true
+      compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
+      compose.onNodeWithText(context.getString(R.string.person_detail)).assertIsDisplayed()
+      compose.runOnIdle { assertEquals(2, personEffects.size) }
+      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+         .performScrollTo().performClick()
+      awaitList()
+   }
+
+   private fun advanceUntil(condition: () -> Boolean) {
+      repeat(20) {
+         compose.mainClock.advanceTimeByFrame()
+         compose.waitForIdle()
+         assertTrue(hostCount() <= 1)
+         if (condition()) return
+      }
+      error("Navigation did not compose the expected entry within 20 frames")
    }
 
    @Test fun queuedMessagesSurviveRapidTransitions_withOneHost() {
@@ -339,11 +382,14 @@ class AppNavigationTest {
       checkTransition()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
       // Restoration may supply a new but equal key instance for the same entry content.
-      compose.runOnIdle { harnessBackStack[harnessBackStack.lastIndex] = PersonKey("test-person") }
+      compose.runOnIdle { harnessBackStack[harnessBackStack.lastIndex] = (harnessBackStack.last() as PersonKey).copy() }
       checkTransition()
       assertEquals(1, hostCount())
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
       compose.mainClock.autoAdvance = true
+      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+         .performScrollTo().performClick()
+      compose.onNodeWithTag("peopleSnackbarHost").assertExists()
    }
 
    @Composable
@@ -357,8 +403,12 @@ class AppNavigationTest {
             onMessage = controller::showMessage,
             onError = controller::showError,
             onConfirmRemove = { message, action, callback -> controller.showAction(message, action, callback) },
-            onNavigateBack = { harnessBackStack.removeAt(harnessBackStack.lastIndex) },
-            onNavigateTo = { harnessBackStack += it },
+            onNavigateBack = { from, _ ->
+               if (harnessBackStack.lastOrNull() == from) harnessBackStack.removeAt(harnessBackStack.lastIndex)
+            },
+            onNavigateTo = { from, destination ->
+               if (harnessBackStack.lastOrNull() == from) harnessBackStack += destination
+            },
          )
       }
       val animations = remember { NavigationAnimations(600) }
@@ -372,7 +422,7 @@ class AppNavigationTest {
             rememberViewModelStoreNavEntryDecorator(),
          ),
          transitionSpec = animations.enterTransitionSpec,
-         popTransitionSpec = animations.popTransitionSpec(PopReason.Cancel),
+         popTransitionSpec = animations.popTransitionSpec(PopReason.CANCEL),
          predictivePopTransitionSpec = animations.predictivePopTransitionSpec,
       )
    }
