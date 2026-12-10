@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import de.rogallab.mobile.ui.navigation.PopReason
@@ -26,6 +27,10 @@ class AppNavigationState(
 ) {
    val selectedTopLevel: TopLevelKey
       get() = topLevelKeys[selectedIndexState.intValue]
+
+   /** Start tab (home): the first top-level key. Back at another root returns here. */
+   val startTopLevel: TopLevelKey
+      get() = topLevelKeys.first()
 
    /** Back stack of the selected tab; NavDisplay shows exactly this stack. */
    val backStack: MutableList<NavKey>
@@ -66,12 +71,24 @@ class AppNavigationState(
       return true
    }
 
-   /** System back. Returns false at the root: the caller should finish the activity. */
+   /**
+    * System back: pops the visible stack; at the root of another tab it returns to the
+    * start tab without clearing any stack. Returns false only at the start tab's root:
+    * the caller should finish the activity.
+    */
    fun onSystemBack(): Boolean {
       popReason = PopReason.CANCEL
-      if (backStack.size <= 1) return false
-      remove(backStack)
-      return true
+      if (backStack.size > 1) {
+         remove(backStack)
+         return true
+      }
+      if (selectedTopLevel != startTopLevel) {
+         val from = selectedTopLevel
+         selectedIndexState.intValue = topLevelKeys.indexOf(startTopLevel)
+         logNavigationOperation("back to start from $from", backStack.lastOrNull(), backStack)
+         return true
+      }
+      return false
    }
 
    fun logStacks(operation: String) {
@@ -82,8 +99,8 @@ class AppNavigationState(
 /** Creates the state once; back stacks and selected tab survive configuration changes and process death. */
 @Composable
 fun rememberAppNavigationState(): AppNavigationState {
-   val backStacks = topLevelKeys.associateWith { rememberNavBackStack(it) }
-   val selectedIndex = rememberSaveable { mutableIntStateOf(0) }
+   val backStacks: Map<TopLevelKey, NavBackStack<NavKey>> = topLevelKeys.associateWith { rememberNavBackStack(it) }
+   val selectedIndex: MutableIntState = rememberSaveable { mutableIntStateOf(0) }
    return remember { AppNavigationState(backStacks, selectedIndex) }
 }
 
@@ -96,7 +113,9 @@ fun rememberAppNavigationState(): AppNavigationState {
  * (rememberNavBackStack, rememberSaveable); Tests übergeben einfache Listen.
  *
  * Jeder TopLevelKey besitzt einen eigenen Backstack, der mit diesem Key beginnt.
- * Der Root wird nie entfernt; onSystemBack meldet am Root false (Activity beenden).
+ * Der erste Tab ist die Startseite. Zurück an der Wurzel eines anderen Tabs wechselt
+ * zur Startseite, ohne Stacks zu leeren; nur an der Wurzel der Startseite meldet
+ * onSystemBack false (Activity beenden). Ein Root wird nie entfernt.
  * Jeder Entry kennt seinen Besitzer-Tab. Navigieren darf nur ein aktiver Entry:
  * Besitzer-Tab aktuell ausgewählt und Entry oben auf dem Besitzer-Stack. Das verhindert
  * Doppelklicks und späte Effekte eines ausgehenden Tabs. Push und Pop verwenden immer

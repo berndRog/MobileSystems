@@ -52,6 +52,7 @@ dependencies {
 
    testImplementation(libs.koin.test)
    testImplementation(libs.koin.test.junit4)
+   testImplementation(libs.androidx.ui.test.junit4)
    androidTestImplementation(libs.koin.test)
    androidTestImplementation(libs.koin.test.junit4)
    androidTestImplementation(libs.koin.androidx.compose)

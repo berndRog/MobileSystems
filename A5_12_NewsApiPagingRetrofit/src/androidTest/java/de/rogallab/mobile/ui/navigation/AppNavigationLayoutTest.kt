@@ -148,19 +148,19 @@ class AppNavigationLayoutTest {
       search()
       openFirst()
       assertStatusInset(R.string.article_title)
-      compose.onNodeWithTag("newsBottomNavigation").assertDoesNotExist()
+      compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       compose.onNodeWithTag("articleSaveFab").performClick()
       awaitMessage(context.getString(R.string.message_article_saved))
       dismissMessage(context.getString(R.string.message_article_saved))
       compose.runOnIdle { assertEquals(listOf(first), stored) }
       toolbarBack()
-      compose.onNodeWithTag("newsBottomNavigation").assertIsDisplayed()
+      compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
       selectSaved()
       awaitText("First article")
       assertStatusInset(R.string.articles_title)
-      compose.onNodeWithTag("newsBottomNavigation").assertIsDisplayed()
+      compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
       openFirst()
-      compose.onNodeWithTag("newsBottomNavigation").assertDoesNotExist()
+      compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       compose.onNodeWithTag("articleSaveFab").assertDoesNotExist()
       Espresso.pressBack()
       compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
@@ -174,20 +174,20 @@ class AppNavigationLayoutTest {
    @Test fun snackbarUsesTheSameScaffoldAsArticleFab_andListBottomNavigation() {
       emitNews(NewsEffect.ShowError("List message"))
       awaitMessage("List message")
-      assertAbove("List message", "newsBottomNavigation")
+      assertAbove("List message", "bottomNavigationBar")
       dismissMessage("List message")
       search()
       openFirst()
       emitArticle(ArticleEffect.ShowError("Article message"))
       awaitMessage("Article message")
       assertAbove("Article message", "articleSaveFab")
-      compose.onNodeWithTag("newsBottomNavigation").assertDoesNotExist()
+      compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       dismissMessage("Article message")
       toolbarBack()
       selectSaved()
       emitSaved(ArticlesEffect.ShowError("Saved list message"))
       awaitMessage("Saved list message")
-      assertAbove("Saved list message", "newsBottomNavigation")
+      assertAbove("Saved list message", "bottomNavigationBar")
    }
 
    @Test fun searchScaffoldKeepsSnackbarAndBottomNavigationAboveIme_withSingleStatusInset() {
@@ -199,9 +199,9 @@ class AppNavigationLayoutTest {
       val insets = ViewCompat.getRootWindowInsets(rootView)!!
       val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
       assertTrue("The IME must be visible", ime > 0)
-      val bar = compose.onNodeWithTag("newsBottomNavigation").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+      val bar = compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
       assertTrue("Bottom navigation stays above IME", bar.bottom <= rootView.height - ime + 2f)
-      assertAbove("Keyboard message", "newsBottomNavigation")
+      assertAbove("Keyboard message", "bottomNavigationBar")
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
       val status = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
       val titleTop = compose.onNodeWithText(context.getString(R.string.news_title)).fetchSemanticsNode().boundsInRoot.top
@@ -300,7 +300,7 @@ class AppNavigationLayoutTest {
       val message = context.getString(R.string.error_article_save)
       awaitMessage(message)
       compose.onNodeWithTag("articleSaveFab").assertIsDisplayed()
-      compose.onNodeWithTag("newsBottomNavigation").assertDoesNotExist()
+      compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       assertTrue(stored.isEmpty())
       dismissMessage(message)
       toolbarBack()
@@ -311,9 +311,14 @@ class AppNavigationLayoutTest {
       assertRootBackFinishesActivity()
    }
 
-   @Test fun systemBackAtSavedRootFinishesActivity() {
+   @Test fun systemBackAtSavedRootReturnsToNews_thenFinishesActivity() {
       selectSaved()
-      compose.onNodeWithTag("newsBottomNavigation").assertIsDisplayed()
+      compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
+      // Saved is not the start tab: Back at its root returns to News (start tab).
+      Espresso.pressBack()
+      compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
+      compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
+      // Only Back at the start tab's root finishes the activity.
       assertRootBackFinishesActivity()
    }
 

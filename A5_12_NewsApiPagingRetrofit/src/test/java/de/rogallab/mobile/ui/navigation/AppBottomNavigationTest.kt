@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/** App-independent: uses only topLevelKeys. Identical in every project. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class AppBottomNavigationTest {
@@ -23,33 +24,37 @@ class AppBottomNavigationTest {
    @get:Rule val compose = createComposeRule()
 
    private val context = ApplicationProvider.getApplicationContext<Application>()
+   private val home = topLevelKeys.first()
+   private val other = topLevelKeys.last()
    private fun label(key: TopLevelKey) = context.getString(key.labelRes)
 
    @Test fun rendersOneItemPerTopLevelKey() {
-      compose.setContent { AppBottomNavigation(NewsKey) {} }
+      compose.setContent { AppBottomNavigation(home) {} }
 
-      compose.onNodeWithTag("newsBottomNavigation").assertExists()
+      compose.onNodeWithTag("bottomNavigationBar").assertExists()
       topLevelKeys.forEach { compose.onNodeWithText(label(it)).assertExists() }
    }
 
    @Test fun marksOnlyTheSelectedKeyAsSelected() {
-      compose.setContent { AppBottomNavigation(ArticlesKey) {} }
+      compose.setContent { AppBottomNavigation(other) {} }
 
-      compose.onNodeWithText(label(ArticlesKey)).assertIsSelected()
-      compose.onNodeWithText(label(NewsKey)).assertIsNotSelected()
+      compose.onNodeWithText(label(other)).assertIsSelected()
+      topLevelKeys.filter { it != other }.forEach {
+         compose.onNodeWithText(label(it)).assertIsNotSelected()
+      }
    }
 
    @Test fun clickReportsTheClickedKey_withoutChangingSelectionItself() {
       val clicks = mutableListOf<TopLevelKey>()
-      compose.setContent { AppBottomNavigation(NewsKey) { clicks += it } }
+      compose.setContent { AppBottomNavigation(home) { clicks += it } }
 
-      compose.onNodeWithText(label(ArticlesKey)).performClick()
+      compose.onNodeWithText(label(other)).performClick()
       // v2 rule (StandardTestDispatcher): let queued work run before plain assertions.
       compose.waitForIdle()
 
-      assertEquals(listOf<TopLevelKey>(ArticlesKey), clicks)
+      assertEquals(listOf(other), clicks)
       // Stateless: selection only changes when AppNavigation passes a new key.
-      compose.onNodeWithText(label(NewsKey)).assertIsSelected()
+      compose.onNodeWithText(label(home)).assertIsSelected()
    }
 }
 

@@ -44,9 +44,17 @@ fun AppNavDisplay(
       )
    }
 
+   // The start tab stays below every other tab: Back at their root (also predictive Back)
+   // reveals the start tab as the previous scene.
+   val start = navState.startTopLevel
+   val selected = navState.selectedTopLevel
+   val entries =
+      if (selected == start) entriesByTab.getValue(start)
+      else entriesByTab.getValue(start) + entriesByTab.getValue(selected)
+
    NavDisplay(
       modifier = modifier,
-      entries = entriesByTab.getValue(navState.selectedTopLevel),
+      entries = entries,
       onBack = { if (!navState.onSystemBack()) activity?.finish() },
       transitionSpec = navigationAnimations.enterTransitionSpec,
       popTransitionSpec = navigationAnimations.popTransitionSpec(navState.popReason),
@@ -63,5 +71,7 @@ fun AppNavDisplay(
  * Decorators. Scrollposition (auch mit Paging) und Entry-ViewModels bleiben
  * deshalb bei Tabwechseln erhalten; nur die Keys aufzubewahren genügt dafür nicht.
  * Der Besitzer-Tab wird über den Stack gebunden, auch nach Wiederherstellung.
- * Die Datei ist in A5_11 und A5_12 identisch.
+ * Die Startseite (erster Tab) liegt unter jedem anderen Tab. Zurück an dessen Wurzel
+ * zeigt sie als vorherige Szene, auch bei Predictive Back.
+ * Die Datei ist in allen Projekten identisch.
  */

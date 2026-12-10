@@ -8,4 +8,5 @@ object Globals {
    const val databaseVersion = 1
    const val baseUrl = "https://newsapi.org/"
    const val pageSize = 20
+   const val language = "de"
 }

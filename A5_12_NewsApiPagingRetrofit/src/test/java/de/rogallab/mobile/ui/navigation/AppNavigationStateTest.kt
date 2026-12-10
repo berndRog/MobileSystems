@@ -3,7 +3,6 @@ package de.rogallab.mobile.ui.navigation
 import android.app.Application
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.navigation3.runtime.NavKey
-import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.ui.navigation.comp.AppNavigationState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,13 +14,21 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
+import java.util.UUID
 
+/** App-independent: uses only topLevelKeys and a local detail key. Identical in every project. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class AppNavigationStateTest {
 
-   private val article = Article(url = "https://fixture.invalid/article", title = "Fixture")
-   private val secondArticle = Article(url = "https://fixture.invalid/second", title = "Second article")
+   // Detail destination with a visit id, like ArticleKey, PersonKey or CarKey.
+   private data class VisitKey(
+      val id: String,
+      val entryId: String = UUID.randomUUID().toString(),
+   ) : NavKey
+
+   private val home = topLevelKeys.first()
+   private val other = topLevelKeys.last()
 
    // Same structure as rememberAppNavigationState, but with plain lists.
    private fun newState(selectedIndex: Int = 0) = AppNavigationState(
@@ -31,181 +38,182 @@ class AppNavigationStateTest {
 
    @Before fun clearLogs() = ShadowLog.clear()
 
-   @Test fun oldVisitCannotCloseReopenedArticle_andRestoredEqualVisitCanClose() {
-      val state = newState()
-      val old = ArticleKey(article, allowSave = true)
-      state.navigateTo(NewsKey, NewsKey, old)
-      state.navigateBack(NewsKey, old)
-      val current = ArticleKey(article, allowSave = true)
-      state.navigateTo(NewsKey, NewsKey, current)
-
-      assertFalse(state.navigateBack(NewsKey, old, PopReason.SAVE))
-      assertEquals(PopReason.CANCEL, state.popReason)
-      assertEquals(listOf(NewsKey, current), state.backStack)
-      assertTrue(state.navigateBack(NewsKey, current.copy()))
-   }
-
-   @Test fun equalKeysInDifferentStacksStillRequireTheSelectedOwner() {
-      val state = newState()
-      val visit = ArticleKey(article, allowSave = true)
-      state.navigateTo(NewsKey, NewsKey, visit)
-      state.selectTab(ArticlesKey)
-      state.navigateTo(ArticlesKey, ArticlesKey, visit.copy())
-
-      assertFalse(state.navigateBack(NewsKey, visit))
-      assertEquals(listOf(NewsKey, visit), state.stackFor(NewsKey))
-      assertTrue(state.navigateBack(ArticlesKey, visit.copy()))
-      assertEquals(listOf(ArticlesKey), state.backStack)
-   }
-
-   @kotlinx.serialization.Serializable
-   private data class PreviousArticleKey(
-      val article: Article,
-      val allowSave: Boolean,
-      val sourceTab: Int,
-      val entryId: String,
-   )
-
-   @Test fun previousSavedStateWithSourceTabRetainsTheSerializedVisit() {
-      val visit = ArticleKey(article, allowSave = true)
-      val previous = PreviousArticleKey(article, visit.allowSave, 0, visit.entryId)
-      val saved = androidx.savedstate.serialization.encodeToSavedState(previous)
-      val restored = androidx.savedstate.serialization.decodeFromSavedState<ArticleKey>(saved)
-      assertEquals(visit, restored)
-   }
-
-   @Test fun startsOnFirstTab_withOneRootPerStack() {
+   @Test fun startsOnTheStartTab_withOneRootPerStack() {
       val state = newState()
 
-      assertSame(NewsKey, state.selectedTopLevel)
-      assertEquals(listOf(NewsKey), state.backStack)
+      assertTrue(topLevelKeys.size >= 2)
+      assertSame(home, state.startTopLevel)
+      assertSame(home, state.selectedTopLevel)
       topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
    }
 
    @Test fun restoredIndexSelectsTheSavedTab() {
-      val state = newState(selectedIndex = 1)
+      val state = newState(selectedIndex = topLevelKeys.lastIndex)
 
-      assertSame(ArticlesKey, state.selectedTopLevel)
-      assertEquals(listOf(ArticlesKey), state.backStack)
+      assertSame(other, state.selectedTopLevel)
+      assertEquals(listOf(other), state.backStack)
    }
 
    @Test fun tabChangeKeepsTheDetailEntryOfTheOtherStack() {
       val state = newState()
-      val visit = ArticleKey(article, allowSave = true)
+      val visit = VisitKey("a")
 
-      state.navigateTo(NewsKey, NewsKey, visit)
-      state.selectTab(ArticlesKey)
-      assertEquals(listOf(ArticlesKey), state.backStack)
+      state.navigateTo(home, home, visit)
+      state.selectTab(other)
+      assertEquals(listOf(other), state.backStack)
 
-      state.selectTab(NewsKey)
-      assertEquals(listOf(NewsKey, visit), state.backStack)
+      state.selectTab(home)
+      assertEquals(listOf(home, visit), state.backStack)
    }
 
    @Test fun navigationFromACoveredEntryIsIgnored() {
       val state = newState()
-      val first = ArticleKey(article, allowSave = true)
+      val first = VisitKey("a")
 
-      assertTrue(state.navigateTo(NewsKey, NewsKey, first))
+      assertTrue(state.navigateTo(home, home, first))
       // Second click on the list while the detail is already on top (double click).
-      assertFalse(state.navigateTo(NewsKey, NewsKey, ArticleKey(article, allowSave = true)))
-      assertEquals(listOf(NewsKey, first), state.backStack)
+      assertFalse(state.navigateTo(home, home, VisitKey("a")))
+      assertEquals(listOf(home, first), state.backStack)
    }
 
-   @Test fun lateEffectOfOutgoingNewsTab_cannotPushIntoAnyStack() {
-      // Regression: select Articles, then a late navigation effect of the News entry arrives.
+   @Test fun lateEffectOfAnOutgoingTab_cannotPushIntoAnyStack() {
       val state = newState()
-      state.selectTab(ArticlesKey)
+      state.selectTab(other)
 
-      // NewsKey is still top of its own stack, but its tab is no longer selected.
-      assertFalse(state.navigateTo(NewsKey, NewsKey, ArticleKey(secondArticle, allowSave = true)))
+      // The start root is still top of its own stack, but its tab is no longer selected.
+      assertFalse(state.navigateTo(home, home, VisitKey("late")))
 
-      assertEquals(listOf(ArticlesKey), state.stackFor(ArticlesKey))
-      assertEquals(listOf(NewsKey), state.stackFor(NewsKey))
-      // Returning to News shows the list (search), not an article.
-      state.selectTab(NewsKey)
-      assertEquals(listOf(NewsKey), state.backStack)
+      topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
+      state.selectTab(home)
+      assertEquals(listOf(home), state.backStack)
    }
 
    @Test fun outgoingDetailEntry_cannotPopAfterTabChange() {
       val state = newState()
-      val visit = ArticleKey(article, allowSave = true)
-      state.navigateTo(NewsKey, NewsKey, visit)
-      state.selectTab(ArticlesKey)
+      val visit = VisitKey("a")
+      state.navigateTo(home, home, visit)
+      state.selectTab(other)
 
-      assertFalse(state.navigateBack(NewsKey, visit))
-      assertEquals(listOf(NewsKey, visit), state.stackFor(NewsKey))
+      assertFalse(state.navigateBack(home, visit))
+      assertEquals(listOf(home, visit), state.stackFor(home))
    }
 
    @Test fun isActiveRequiresSelectedOwnerAndTopOfOwnerStack() {
       val state = newState()
-      val visit = ArticleKey(article, allowSave = true)
-      state.navigateTo(NewsKey, NewsKey, visit)
+      val visit = VisitKey("a")
+      state.navigateTo(home, home, visit)
 
-      assertTrue(state.isActive(NewsKey, visit))
-      assertFalse(state.isActive(NewsKey, NewsKey))      // covered
-      assertFalse(state.isActive(ArticlesKey, visit))    // wrong owner
+      assertTrue(state.isActive(home, visit))
+      assertFalse(state.isActive(home, home))     // covered
+      assertFalse(state.isActive(other, visit))   // wrong owner
 
-      state.selectTab(ArticlesKey)
-      assertFalse(state.isActive(NewsKey, visit))        // owner not selected
-      assertTrue(state.isActive(ArticlesKey, ArticlesKey))
+      state.selectTab(other)
+      assertFalse(state.isActive(home, visit))    // owner not selected
+      assertTrue(state.isActive(other, other))
+   }
+
+   @Test fun oldVisitCannotCloseAReopenedVisit_andARestoredEqualVisitCanClose() {
+      val state = newState()
+      val old = VisitKey("a")
+      state.navigateTo(home, home, old)
+      state.navigateBack(home, old)
+      val current = VisitKey("a")
+      state.navigateTo(home, home, current)
+
+      assertFalse(state.navigateBack(home, old, PopReason.SAVE))
+      assertEquals(PopReason.CANCEL, state.popReason)
+      assertEquals(listOf(home, current), state.backStack)
+      assertTrue(state.navigateBack(home, current.copy()))
+   }
+
+   @Test fun equalKeysInDifferentStacksStillRequireTheSelectedOwner() {
+      val state = newState()
+      val visit = VisitKey("a")
+      state.navigateTo(home, home, visit)
+      state.selectTab(other)
+      state.navigateTo(other, other, visit.copy())
+
+      assertFalse(state.navigateBack(home, visit))
+      assertEquals(listOf(home, visit), state.stackFor(home))
+      assertTrue(state.navigateBack(other, visit.copy()))
+      assertEquals(listOf(other), state.backStack)
    }
 
    @Test fun navigateBackPopsOnlyTheTopEntry_andStoresThePopReason() {
       val state = newState()
-      val first = ArticleKey(article, allowSave = true)
-      val second = ArticleKey(article, allowSave = true)
-      state.navigateTo(NewsKey, NewsKey, first)
-      state.navigateTo(NewsKey, first, second)
+      val first = VisitKey("a")
+      val second = VisitKey("b")
+      state.navigateTo(home, home, first)
+      state.navigateTo(home, first, second)
 
-      // Covered entry must not pop.
-      assertFalse(state.navigateBack(NewsKey, first))
-      assertEquals(listOf(NewsKey, first, second), state.backStack)
+      assertFalse(state.navigateBack(home, first))
+      assertEquals(listOf(home, first, second), state.backStack)
 
-      assertTrue(state.navigateBack(NewsKey, second, PopReason.SAVE))
+      assertTrue(state.navigateBack(home, second, PopReason.SAVE))
       assertEquals(PopReason.SAVE, state.popReason)
-      assertEquals(listOf(NewsKey, first), state.backStack)
+      assertEquals(listOf(home, first), state.backStack)
    }
 
    @Test fun navigateBackNeverRemovesTheRoot() {
       val state = newState()
 
-      assertFalse(state.navigateBack(NewsKey, NewsKey))
-      assertEquals(listOf(NewsKey), state.backStack)
+      assertFalse(state.navigateBack(home, home))
+      assertEquals(listOf(home), state.backStack)
    }
 
-   @Test fun systemBackPopsTheVisibleStack_andReturnsFalseAtTheRoot() {
+   @Test fun systemBackPopsTheVisibleStack_andReturnsFalseAtTheStartRoot() {
       val state = newState()
-      val visit = ArticleKey(article, allowSave = true)
-      state.navigateTo(NewsKey, NewsKey, visit)
-      state.navigateBack(NewsKey, visit, PopReason.SAVE)
-      state.navigateTo(NewsKey, NewsKey, ArticleKey(article, allowSave = true))
+      val visit = VisitKey("a")
+      state.navigateTo(home, home, visit)
+      state.navigateBack(home, visit, PopReason.SAVE)
+      state.navigateTo(home, home, VisitKey("b"))
 
       assertTrue(state.onSystemBack())
       assertEquals(PopReason.CANCEL, state.popReason)
-      assertEquals(listOf(NewsKey), state.backStack)
+      assertEquals(listOf(home), state.backStack)
 
-      // At the root the caller finishes the activity.
+      // At the start tab's root the caller finishes the activity.
       assertFalse(state.onSystemBack())
-      assertEquals(listOf(NewsKey), state.backStack)
+      assertEquals(listOf(home), state.backStack)
    }
 
-   @Test fun systemBackOnlyAffectsTheSelectedTab() {
+   @Test fun systemBackOnAnotherTabPopsItsOwnStackFirst() {
       val state = newState()
-      val newsVisit = ArticleKey(article, allowSave = true)
-      state.navigateTo(NewsKey, NewsKey, newsVisit)
-      state.selectTab(ArticlesKey)
+      val homeVisit = VisitKey("h")
+      val otherVisit = VisitKey("o")
+      state.navigateTo(home, home, homeVisit)
+      state.selectTab(other)
+      state.navigateTo(other, other, otherVisit)
 
-      assertFalse(state.onSystemBack())
-      assertEquals(listOf(NewsKey, newsVisit), state.stackFor(NewsKey))
+      assertTrue(state.onSystemBack())
+      assertSame(other, state.selectedTopLevel)
+      assertEquals(listOf(other), state.stackFor(other))
+      assertEquals(listOf(home, homeVisit), state.stackFor(home))
    }
 
-   @Test fun tabChangeIsLogged_withTheStackOfTheNewTab() {
+   @Test fun systemBackAtAnotherRootReturnsToTheStartTab_withoutClearingStacks() {
+      val state = newState()
+      val homeVisit = VisitKey("h")
+      state.navigateTo(home, home, homeVisit)
+
+      topLevelKeys.drop(1).forEach { tab ->
+         state.selectTab(tab)
+         assertTrue(state.onSystemBack())
+         assertSame(home, state.selectedTopLevel)
+         assertEquals(listOf(tab), state.stackFor(tab))
+         assertEquals(listOf(home, homeVisit), state.backStack)
+      }
+   }
+
+   @Test fun tabChangeAndBackToStartAreLogged() {
       val state = newState()
 
-      state.selectTab(ArticlesKey)
+      state.selectTab(other)
+      state.onSystemBack()
 
       val logs = ShadowLog.getLogsForTag("<-AppNavigation").map { it.msg }
-      assertTrue(logs.any { it.contains("select tab: ArticlesKey") && it.contains("stack(1)") })
+      assertTrue(logs.any { it.contains("select tab: $other") && it.contains("stack(1)") })
+      assertTrue(logs.any { it.contains("back to start from $other") })
    }
 }
 
@@ -214,7 +222,9 @@ class AppNavigationStateTest {
  *
  * AppNavigationState wird ohne Compose-UI, Koin und ViewModels getestet.
  * Statt rememberNavBackStack und rememberSaveable genügen einfache Listen
- * und ein MutableIntState. Geprüft werden Tabwechsel mit erhaltenen Stacks,
- * Besitzer-Tab und Stack-Ende als Guard (auch für späte Effekte eines
- * ausgehenden Tabs), PopReason, Root-Schutz und System-Zurück.
+ * und ein MutableIntState. Der Test kennt nur topLevelKeys und einen eigenen
+ * Detail-Key; er ist deshalb in allen Projekten identisch.
+ * Geprüft werden Tabwechsel mit erhaltenen Stacks, Besitzer-Guards (auch für
+ * späte Effekte und wertgleiche Keys), PopReason, Root-Schutz, System-Zurück
+ * und die Rückkehr zur Startseite.
  */

@@ -17,7 +17,7 @@ fun AppBottomNavigation(
    selectedTopLevel: TopLevelKey,
    onTopLevelSelected: (TopLevelKey) -> Unit,
 ) {
-   NavigationBar(modifier = Modifier.testTag("newsBottomNavigation")) {
+   NavigationBar(modifier = Modifier.testTag("bottomNavigationBar")) {
       topLevelKeys.forEach { key ->
          val selected = key == selectedTopLevel
          val label = stringResource(key.labelRes)

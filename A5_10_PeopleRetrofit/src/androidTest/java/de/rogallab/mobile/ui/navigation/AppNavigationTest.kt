@@ -4,14 +4,9 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -22,16 +17,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
 import androidx.test.platform.app.InstrumentationRegistry
 import de.rogallab.mobile.di.peopleEffectQualifier
 import de.rogallab.mobile.di.personEffectQualifier
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
-import de.rogallab.mobile.ui.navigation.comp.appNavEntryProvider
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.people.list.PeopleEffect
@@ -64,6 +54,7 @@ import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 import kotlinx.coroutines.flow.map
 import de.rogallab.mobile.ui.navigation.comp.AppNavigation
+import de.rogallab.mobile.ui.navigation.comp.AppNavigationState
 import de.rogallab.mobile.ui.theme.AppTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,8 +74,12 @@ class AppNavigationTest {
    private lateinit var rootView: View
    private val peopleEffects = EffectDelegate<PeopleEffect>()
    private val personEffects = mutableListOf<EffectDelegate<PersonEffect>>()
+   // Test-owned stack, driven directly; the real AppNavigation renders it.
    private val harnessBackStack = mutableStateListOf<NavKey>(PeopleKey)
-   private val harnessSnackbarState = SnackbarHostState()
+   private val harnessNavState = AppNavigationState(
+      backStacks = mapOf<TopLevelKey, MutableList<NavKey>>(PeopleKey to harnessBackStack),
+      selectedIndexState = mutableIntStateOf(0),
+   )
 
    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
    private val repository = RecordingRepository()
@@ -108,7 +103,7 @@ class AppNavigationTest {
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme {
                if (testName.methodName == "providerUsesConcreteKeysDuringEditorToEditorTransitions") {
-                  ProviderHarness()
+                  AppNavigation(harnessNavState)
                } else AppNavigation()
             }
          }
@@ -356,41 +351,6 @@ class AppNavigationTest {
       compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
          .performScrollTo().performClick()
       compose.onNodeWithTag("peopleSnackbarHost").assertExists()
-   }
-
-   @Composable
-   private fun ProviderHarness() {
-      val controller = rememberSnackbarController(harnessSnackbarState)
-      // Deliberately keep this provider: entry activity must not be frozen at construction.
-      val provider = remember {
-         appNavEntryProvider(
-            backStack = harnessBackStack,
-            snackbarHostState = harnessSnackbarState,
-            onMessage = controller::showMessage,
-            onError = controller::showError,
-            onConfirmRemove = { message, action, callback -> controller.showAction(message, action, callback) },
-            onNavigateBack = { from, _ ->
-               if (harnessBackStack.lastOrNull() == from) harnessBackStack.removeAt(harnessBackStack.lastIndex)
-            },
-            onNavigateTo = { from, destination ->
-               if (harnessBackStack.lastOrNull() == from) harnessBackStack += destination
-            },
-         )
-      }
-      val animations = remember { NavigationAnimations(600) }
-      NavDisplay(
-         modifier = Modifier.fillMaxSize(),
-         backStack = harnessBackStack,
-         entryProvider = provider,
-         onBack = { harnessBackStack.removeAt(harnessBackStack.lastIndex) },
-         entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(rememberSaveableStateHolder()),
-            rememberViewModelStoreNavEntryDecorator(),
-         ),
-         transitionSpec = animations.enterTransitionSpec,
-         popTransitionSpec = animations.popTransitionSpec(PopReason.CANCEL),
-         predictivePopTransitionSpec = animations.predictivePopTransitionSpec,
-      )
    }
 
    private fun hostCount(): Int = compose.onAllNodes(

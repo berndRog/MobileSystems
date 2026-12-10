@@ -1,135 +1,103 @@
 package de.rogallab.mobile.ui.navigation.comp
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberDecoratedNavEntries
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
-import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.shared.domain.utilities.Alog
+import androidx.navigation3.runtime.entryProvider
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
-import de.rogallab.mobile.ui.navigation.NavigationAnimations
 import de.rogallab.mobile.ui.navigation.PeopleKey
+import de.rogallab.mobile.ui.navigation.PersonKey
 import de.rogallab.mobile.ui.navigation.PopReason
-import org.koin.compose.koinInject
-
-private const val TAG = "<-AppNavigation"
+import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
+import de.rogallab.mobile.ui.people.list.PeopleIntent
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
- * Owns the saveable back stack, shared Snackbar state and navigation-wide controller.
- * Feature adapters request host actions through callbacks; NavEntry decorators
- * preserve entry state and supply a separate ViewModelStore for each entry.
+ * [navState] holds back stacks, selected tab and pop reason in a testable class.
+ * The app uses the default; tests may pass their own state to drive the real navigation.
  */
 @Composable
-fun AppNavigation() {
-   val timing = koinInject<AppTiming>()
+fun AppNavigation(
+   navState: AppNavigationState = rememberAppNavigationState(),
+) {
+   // List ViewModel lives above the navigation, like in the multi-tab apps.
+   val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   val navigationAnimations = remember(timing.animationDuration) {
-      NavigationAnimations(timing.animationDuration)
-   }
-   val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(TAG, "Composition #${nComp.intValue++}") }
-
-   // Creates the standard saveable Navigation 3 back stack.
-   val backStack = rememberNavBackStack(PeopleKey)
-
-   // One SnackbarHostState survives host changes between destination Scaffolds.
+   // Common Snackbar state; the controller survives destination changes.
    val snackbarHostState = remember { SnackbarHostState() }
-   // The controller and its CoroutineScope live above NavDisplay. Therefore a
-   // Snackbar started by one destination can remain active after navigation.
-   val snackbarController = rememberSnackbarController(
-      snackbarHostState = snackbarHostState,
-   )
+   val snackbarController = rememberSnackbarController(snackbarHostState)
 
-   // Selects the visible remove animation for Save or Cancel.
-   var currentPopReason by remember { mutableStateOf(PopReason.CANCEL) }
+   // Log the initial (or restored) state of the back stack once.
+   LaunchedEffect(Unit) { navState.logStacks("initial") }
 
-   val navEntryProvider = appNavEntryProvider(
-      backStack = backStack,
-      snackbarHostState = snackbarHostState,
-      onMessage = snackbarController::showMessage,
-      onError = snackbarController::showError,
-      onConfirmRemove = { message, actionLabel, onAction ->
-         snackbarController.showAction(message, actionLabel, onAction)
-      },
-      onNavigateBack = { from, reason ->
-         if (backStack.lastOrNull() == from && backStack.size > 1) {
-            currentPopReason = reason
-            remove(backStack)
+   // Called once per tab (here: only PeopleKey); owner is the tab whose stack contains the entry.
+   AppNavDisplay(navState) { owner ->
+      entryProvider {
+         entry<PeopleKey> { key ->
+            PeopleAdapter(
+               viewModel = peopleViewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navState.isActive(owner, key),
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               // Capture the id for the Snackbar action; dismissal does not send this intent.
+               onConfirmRemove = { message, actionLabel, personId ->
+                  snackbarController.showAction(
+                     message = message,
+                     actionLabel = actionLabel,
+                     onAction = { peopleViewModel.onIntent(PeopleIntent.ConfirmRemove(personId)) },
+                  )
+               },
+               // null -> create, id -> detail/edit.
+               onNavigateTo = { personId -> navState.navigateTo(owner, key, PersonKey(personId)) },
+            )
          }
-      },
-      onNavigateTo = { from, destination ->
-         if (backStack.lastOrNull() == from) add(destination, backStack)
-      },
-   )
-
-   // Logs the initial or restored back stack.
-   LaunchedEffect(backStack) {
-      logNavigationOperation("initial", backStack.lastOrNull(), backStack)
+         entry<PersonKey> { key ->
+            // Detail ViewModel belongs to this entry (ViewModelStore decorator).
+            val viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) }
+            PersonAdapter(
+               viewModel = viewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navState.isActive(owner, key),
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               onNavigateBack = { reason -> navState.navigateBack(owner, key, reason.toPopReason()) },
+            )
+         }
+      }
    }
+}
 
-   val entries = rememberDecoratedNavEntries(
-      backStack = backStack,
-      entryDecorators = listOf(
-         rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
-         rememberViewModelStoreNavEntryDecorator<NavKey>(),
-      ),
-      entryProvider = navEntryProvider,
-   )
-
-   NavDisplay(
-      modifier = Modifier.fillMaxSize(),
-      entries = entries,
-
-      // Fallback for unhandled Back: remove the top destination with Cancel animation.
-      // The editor's NavigationBackHandler normally routes Back through its Cancel intent.
-      onBack = {
-         currentPopReason = PopReason.CANCEL
-         remove(backStack)
-      },
-
-      // Direction and the completed Save/Cancel reason select the visual transition.
-      transitionSpec = navigationAnimations.enterTransitionSpec,
-      popTransitionSpec =
-         navigationAnimations.popTransitionSpec(currentPopReason),
-      predictivePopTransitionSpec =
-         navigationAnimations.predictivePopTransitionSpec,
-
-   )
+// Feature result (save/cancel) -> presentation reason for the pop animation.
+private fun BackReason.toPopReason(): PopReason = when (this) {
+   BackReason.Save -> PopReason.SAVE
+   BackReason.Cancel -> PopReason.CANCEL
 }
 
 /*
  * Didaktik und Lernziele
  *
- * AppNavigation besitzt Backstack, SnackbarHostState und SnackbarController.
- * Dessen CoroutineScope lebt oberhalb von NavDisplay und überlebt Zielwechsel.
- * Der EntryProvider reicht Zustand und Callbacks an die Screen-Adapter weiter.
- * Layout, FAB, Insets und IME gehören zu deren Scaffolds, nicht zur Navigation.
+ * A5_10 ist der einfachste Fall des gemeinsamen Navigationskerns: ein Top-Level-Key,
+ * ein Backstack, keine BottomNavigation. AppNavigation beschreibt nur die App:
+ * welches ViewModel, welche Snackbar und welcher Key welchen Adapter zeigt.
+ * Die Technik steckt in AppNavDisplay (dekorierte Entries, NavDisplay, Zurück,
+ * Transitionen) und AppNavigationState (Stack, Guards, PopReason).
+ * Aufbau wie in A5_02, A5_11 und A5_12; dort kommen weitere Tabs hinzu.
  *
- * Der Provider liest das Backstack-Ende reaktiv im jeweiligen Entry-Inhalt und
- * vergleicht den vollständigen Key inklusive Besuchs-ID. Verschiedene Editoren werden
- * unterschieden; wiederhergestellte wertgleiche Keys behalten ihre Entry-Zuordnung.
- * Während Predictive Back bleibt der aktuelle Eintrag bis zum tatsächlichen Pop
- * zuständig; ein Gestenabbruch ändert den aktiven SnackbarHost nicht.
+ * isActive prüft Besitzer und Stack-Ende erst beim Aufruf. Der vollständige Key
+ * inklusive Besuchs-ID unterscheidet auch Besuche derselben Person; wertgleiche
+ * wiederhergestellte Keys behalten ihre Entry-Zuordnung. Nur der aktive Entry
+ * komponiert einen SnackbarHost. Zurück an der Wurzel beendet die App.
  *
- * Material-3-SnackbarHost startet beim Eintritt seinen Timeout für die aktuelle
- * Meldung neu. Ein Hostwechsel kann ihre Anzeigedauer daher verlängern.
- * Das ist hier akzeptiert: Meldung, Queue und Action bleiben im gemeinsamen State.
- * Es gibt weder konkurrierende Hosts noch eine eigene Timeout- oder Queue-Verwaltung.
- *
- * Save/Cancel, Decorators und Transitionen behalten ihre bisherige Aufgabe.
+ * Snackbar-State und Controller-Scope leben oberhalb von NavDisplay und überleben
+ * Zielwechsel. Material 3 startet beim Hostwechsel den Timeout der aktuellen
+ * Meldung neu; Meldung, Queue und Action bleiben im gemeinsamen State.
  * Die Action einer Löschbestätigung sendet ConfirmRemove; Ablauf und Dismiss
- * verändern keine Daten. Scaffolds sind Layout-Container, keine Architekturgrenzen.
+ * verändern keine Daten. BackReason wird in den PopReason der Animation übersetzt.
  */
