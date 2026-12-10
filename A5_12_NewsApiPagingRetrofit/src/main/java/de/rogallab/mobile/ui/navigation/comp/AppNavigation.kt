@@ -8,7 +8,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -23,28 +22,52 @@ import de.rogallab.mobile.ui.navigation.ArticlesKey
 import de.rogallab.mobile.ui.navigation.NewsKey
 import de.rogallab.mobile.ui.navigation.PopReason
 import de.rogallab.mobile.ui.navigation.NavigationAnimations
-import de.rogallab.mobile.Globals
+import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.ui.navigation.TopLevel
+import org.koin.compose.koinInject
 
 @Composable
 fun AppNavigation() {
+
+   // Backstack Remote News
    val newsBackStack = rememberNavBackStack(NewsKey)
+   // BackStack Local Articles
    val articlesBackStack = rememberNavBackStack(ArticlesKey)
-   val selectedTabState = rememberSaveable { mutableIntStateOf(0) }
-   var selectedTab by selectedTabState
+   // TopLevel Navigation
+   val selectedTopLevel = rememberSaveable { mutableStateOf(TopLevel.NEWS) }
+
    var currentPopReason by remember { mutableStateOf(PopReason.CANCEL) }
-   val navigationAnimations = remember { NavigationAnimations(Globals.animationDuration) }
+   val timing = koinInject<AppTiming>()
+   val navigationAnimations = remember(timing.animationDuration) { NavigationAnimations(timing.animationDuration) }
    val activity = LocalActivity.current
+
+   // Common Snackbar state for effects rendered by the active adapter.
    val snackbarHostState = remember { SnackbarHostState() }
    // This scope survives destination and tab changes.
    val snackbarController = rememberSnackbarController(snackbarHostState)
-   val appEntryProvider = appNavEntryProvider(
-      newsBackStack = newsBackStack,
-      articlesBackStack = articlesBackStack,
-      selectedTabState = selectedTabState,
-      onTabSelected = { selectedTab = it },
-      onNavigateBack = { sourceStack, reason ->
-         currentPopReason = reason
-         remove(sourceStack)
+
+   fun backStackFor(owner: TopLevel) = when (owner) {
+      TopLevel.NEWS -> newsBackStack
+      TopLevel.ARTICLES -> articlesBackStack
+   }
+
+   fun providerFor(owner: TopLevel) = appNavEntryProvider(
+      owner = owner,
+      backStack = backStackFor(owner),
+      selectedTopLevel = selectedTopLevel,
+      onTopLevelSelected = { selectedTopLevel.value = it },
+      onNavigateTo = { origin, from, destination ->
+         val stack = backStackFor(origin)
+         if (selectedTopLevel.value == origin && stack.lastOrNull() == from) {
+            add(destination, stack)
+         }
+      },
+      onNavigateBack = { origin, from, reason ->
+         val stack = backStackFor(origin)
+         if (selectedTopLevel.value == origin && stack.lastOrNull() == from && stack.size > 1) {
+            currentPopReason = reason
+            remove(stack)
+         }
       },
       snackbarHostState = snackbarHostState,
       onMessage = snackbarController::showMessage,
@@ -61,7 +84,7 @@ fun AppNavigation() {
          rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
          rememberViewModelStoreNavEntryDecorator<NavKey>(),
       ),
-      entryProvider = appEntryProvider,
+      entryProvider = providerFor(TopLevel.NEWS),
    )
    val articlesEntries = rememberDecoratedNavEntries(
       backStack = articlesBackStack,
@@ -69,7 +92,7 @@ fun AppNavigation() {
          rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
          rememberViewModelStoreNavEntryDecorator<NavKey>(),
       ),
-      entryProvider = appEntryProvider,
+      entryProvider = providerFor(TopLevel.ARTICLES),
    )
 
    LaunchedEffect(newsBackStack, articlesBackStack) {
@@ -79,16 +102,17 @@ fun AppNavigation() {
 
    NavDisplay(
       modifier = Modifier.fillMaxSize(),
-      transitionSpec = navigationAnimations.enterTransitionSpec,
-      popTransitionSpec = navigationAnimations.popTransitionSpec(currentPopReason),
-      predictivePopTransitionSpec = navigationAnimations.predictivePopTransitionSpec,
-      entries = if (selectedTab == 0) newsEntries else articlesEntries,
       onBack = {
-         val backStack = if (selectedTab == 0) newsBackStack else articlesBackStack
+         val backStack = backStackFor(selectedTopLevel.value)
          currentPopReason = PopReason.CANCEL
          if (backStack.size > 1) remove(backStack)
          else activity?.finish()
       },
+      transitionSpec = navigationAnimations.enterTransitionSpec,
+      popTransitionSpec = navigationAnimations.popTransitionSpec(currentPopReason),
+      predictivePopTransitionSpec = navigationAnimations.predictivePopTransitionSpec,
+      entries = if (selectedTopLevel.value == TopLevel.NEWS) newsEntries else articlesEntries,
+
    )
 }
 

@@ -5,6 +5,10 @@ import de.rogallab.mobile.domain.entities.Article
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
+/** Navigation-history owner; existing ArticleKey.sourceTab remains serialized for compatibility. */
+@Serializable
+enum class TopLevel(val index: Int) { NEWS(0), ARTICLES(1) }
+
 @Serializable
 data object NewsKey : NavKey
 

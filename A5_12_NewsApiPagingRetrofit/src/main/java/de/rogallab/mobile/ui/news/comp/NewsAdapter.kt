@@ -13,6 +13,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import de.rogallab.mobile.ui.navigation.TopLevel
 import de.rogallab.mobile.R
 import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
 import androidx.compose.runtime.Composable
@@ -30,8 +31,8 @@ fun NewsAdapter(
    viewModel: NewsViewModel,
    snackbarHostState: SnackbarHostState,
    isActiveDestination: Boolean,
-   selectedTab: Int,
-   onTabSelected: (Int) -> Unit,
+   selectedTopLevel: TopLevel,
+   onTopLevelSelected: (TopLevel) -> Unit,
    onError: (String) -> Unit,
    onNavigateToArticle: (Article) -> Unit,
 ) {
@@ -48,7 +49,7 @@ fun NewsAdapter(
    Scaffold(
       modifier = Modifier.fillMaxSize().imePadding(),
       topBar = { TopAppBar(title = { Text(stringResource(R.string.news_title)) }) },
-      bottomBar = { AppBottomNavigation(selectedTab, onTabSelected) },
+      bottomBar = { AppBottomNavigation(selectedTopLevel, onTopLevelSelected) },
       snackbarHost = {
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("newsSnackbarHost"))

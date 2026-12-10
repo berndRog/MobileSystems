@@ -60,7 +60,7 @@ fun appModule(): Module = module {
          _networkExceptionMapper = get<NetworkExceptionMapper>())
    }
 
-   //
+   // Coil Image Cache -------------------------------------------------------
    single<ImageLoader> { SingletonImageLoader.get(androidContext()) }
 
    // Presentation layer ------------------------------------------------------

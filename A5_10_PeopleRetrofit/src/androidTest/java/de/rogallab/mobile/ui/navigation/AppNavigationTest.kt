@@ -120,6 +120,15 @@ class AppNavigationTest {
       unloadKoinModules(testModule)
    }
 
+   @Test fun systemBackAtRootExitsWithoutRemovingTheListRoot() {
+      val activity = generateSequence(rootView.context) {
+         (it as? android.content.ContextWrapper)?.baseContext
+      }.filterIsInstance<android.app.Activity>().first()
+      Espresso.pressBackUnconditionally()
+      InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+      assertTrue(activity.isFinishing || activity.isDestroyed)
+   }
+
    @Test fun createThenCancelReturnsToList() {
       openCreate()
       compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true).performClick()
@@ -339,11 +348,14 @@ class AppNavigationTest {
       checkTransition()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
       // Restoration may supply a new but equal key instance for the same entry content.
-      compose.runOnIdle { harnessBackStack[harnessBackStack.lastIndex] = PersonKey("test-person") }
+      compose.runOnIdle { harnessBackStack[harnessBackStack.lastIndex] = (harnessBackStack.last() as PersonKey).copy() }
       checkTransition()
       assertEquals(1, hostCount())
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
       compose.mainClock.autoAdvance = true
+      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+         .performScrollTo().performClick()
+      compose.onNodeWithTag("peopleSnackbarHost").assertExists()
    }
 
    @Composable
@@ -357,8 +369,12 @@ class AppNavigationTest {
             onMessage = controller::showMessage,
             onError = controller::showError,
             onConfirmRemove = { message, action, callback -> controller.showAction(message, action, callback) },
-            onNavigateBack = { harnessBackStack.removeAt(harnessBackStack.lastIndex) },
-            onNavigateTo = { harnessBackStack += it },
+            onNavigateBack = { from, _ ->
+               if (harnessBackStack.lastOrNull() == from) harnessBackStack.removeAt(harnessBackStack.lastIndex)
+            },
+            onNavigateTo = { from, destination ->
+               if (harnessBackStack.lastOrNull() == from) harnessBackStack += destination
+            },
          )
       }
       val animations = remember { NavigationAnimations(600) }
@@ -372,7 +388,7 @@ class AppNavigationTest {
             rememberViewModelStoreNavEntryDecorator(),
          ),
          transitionSpec = animations.enterTransitionSpec,
-         popTransitionSpec = animations.popTransitionSpec(PopReason.Cancel),
+         popTransitionSpec = animations.popTransitionSpec(PopReason.CANCEL),
          predictivePopTransitionSpec = animations.predictivePopTransitionSpec,
       )
    }

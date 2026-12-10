@@ -2,6 +2,7 @@ package de.rogallab.mobile.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 /** Serializable root destination retained by the Navigation 3 back stack. */
 @Serializable
@@ -11,6 +12,8 @@ data object PeopleKey : NavKey
 @Serializable
 data class PersonKey(
    val personId: String? = null,
+   // A visit is distinct from the person; serialization preserves restored identity.
+   val entryId: String = UUID.randomUUID().toString(),
 ) : NavKey
 
 /*

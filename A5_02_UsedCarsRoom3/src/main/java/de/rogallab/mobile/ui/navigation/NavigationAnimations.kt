@@ -11,100 +11,97 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Provides deliberately slow transitions for visualizing Navigation 3.
-//
-// Forward navigation uses a horizontal push. Reverse navigation distinguishes
-// Save from Cancel so students can see that both operations pop the same back
-// stack while representing different user intentions.
+/**
+ * Supplies NavDisplay transitions from navigation direction and the completed action.
+ * Choosing an animation does not perform Save, Cancel or a back-stack mutation.
+ */
 class NavigationAnimations(private val animationDuration: Int) {
 
-   // Pushes the new destination in from the right and the current destination
-   // out to the left.
-   val enterTransitionSpec:
-      AnimatedContentTransitionScope<*>.() -> ContentTransform = {
+   // Forward navigation:
+   // - The new screen enters from the right.
+   // - The current screen exits to the left.
+   val enterTransitionSpec: AnimatedContentTransitionScope<*>.() -> ContentTransform = {
+      Alog.d("<-enterTransitionSpec","slideHorizontally")
       slideInHorizontally(
-         initialOffsetX = { fullWidth ->
-            fullWidth
-         },
+         initialOffsetX = { fullWidth -> fullWidth },
          animationSpec = tween(animationDuration),
-      ) togetherWith
-         slideOutHorizontally(
-            targetOffsetX = { fullWidth ->
-               -fullWidth
-            },
-            animationSpec = tween(animationDuration),
-         )
+      ) togetherWith slideOutHorizontally(
+         targetOffsetX = { fullWidth -> -fullWidth },
+         animationSpec = tween(animationDuration),
+      )
    }
 
-   // Selects a reverse transition according to the operation that caused pop.
+   // Back navigation uses a different animation for Save and Cancel.
    fun popTransitionSpec(
       popReason: PopReason,
    ): AnimatedContentTransitionScope<*>.() -> ContentTransform = {
       when (popReason) {
          PopReason.SAVE -> {
-            // Save follows the reverse horizontal direction of the push.
+            Alog.d("<-popTransitionSpec","slideHorizontally popReason=$popReason")
             slideInHorizontally(
-               initialOffsetX = { fullWidth ->
-                  -fullWidth
-               },
+               initialOffsetX = { fullWidth -> -fullWidth },
                animationSpec = tween(animationDuration),
-            ) togetherWith
-               slideOutHorizontally(
-                  targetOffsetX = { fullWidth ->
-                     fullWidth
-                  },
-                  animationSpec = tween(animationDuration),
-               )
+            ) togetherWith slideOutHorizontally(
+               targetOffsetX = { fullWidth -> fullWidth },
+               animationSpec = tween(animationDuration),
+            )
          }
 
          PopReason.CANCEL -> {
-            // Cancel moves the abandoned editor down while the previous
-            // destination fades back in.
+            Alog.d("<-popTransitionSpec","fadeIn+slideOutVertically popReason=$popReason")
             fadeIn(
-               animationSpec = tween(animationDuration),
-            ) togetherWith
-               (
-                  slideOutVertically(
-                     targetOffsetY = { fullHeight ->
-                        fullHeight
-                     },
-                     animationSpec = tween(animationDuration),
-                  ) + fadeOut(
-                     animationSpec = tween(animationDuration),
-                  )
+               animationSpec = tween(animationDuration)
+            ) togetherWith (
+               slideOutVertically(
+                  targetOffsetY = { fullHeight -> fullHeight },
+                  animationSpec = tween(animationDuration),
+               ) + fadeOut(
+                  animationSpec = tween(animationDuration)
                )
+            )
          }
       }
    }
 
-   // Predictive Back uses scale and opacity so gesture progress is easy to
-   // observe on a physical device.
-   val predictivePopTransitionSpec:
-      AnimatedContentTransitionScope<*>.(Int) -> ContentTransform = { _ ->
+   // Predictive back uses scale and fade to make the gesture visible.
+   val predictivePopTransitionSpec: AnimatedContentTransitionScope<*>.(Int) -> ContentTransform = { _ ->
+      Alog.d("<-predictivePopTransitionSpec","scale+fade")
       (
          scaleIn(
-            initialScale = 0.9f,
+            initialScale = 0.5f,
             animationSpec = tween(animationDuration),
          ) + fadeIn(
             animationSpec = tween(animationDuration),
          )
-      ) togetherWith
-         (
-            scaleOut(
-               targetScale = 0.85f,
-               animationSpec = tween(animationDuration),
-            ) + fadeOut(
-               animationSpec = tween(animationDuration),
-            )
+      ) togetherWith (
+         scaleOut(
+            targetScale = 0.5f,
+            animationSpec = tween(animationDuration),
+         ) + fadeOut(
+            animationSpec = tween(animationDuration),
          )
+      )
    }
 }
 
-// Lernziele und didaktische Einordnung
-// ------------------------------------
-// - Die bewusst lange Animationsdauer macht Push und Pop gut sichtbar.
-// - Speichern und Abbrechen entfernen denselben Navigationseintrag, verwenden
-//   aber unterschiedliche Animationen zur Verdeutlichung der Benutzerabsicht.
-// - Predictive Back zeigt den interaktiven Gestenfortschritt durch Skalierung
-//   und Transparenz.
+/*
+ * Didaktik und Lernziele
+ *
+ * - Vorwärts- und Rückwärtsnavigation erhalten bewusst unterschiedliche
+ *   Animationen. Dadurch ist die Richtung einer Navigation sofort sichtbar.
+ *
+ * - Auch Save und Cancel unterscheiden sich beim Zurücknavigieren:
+ *   Save verwendet die klassische horizontale Rückwärtsanimation, Cancel
+ *   blendet den vorherigen Screen ein und lässt den aktuellen nach unten
+ *   verschwinden.
+ *
+ * - Predictive Back besitzt eine eigene Scale-/Fade-Animation.
+ *
+ * Lernziele:
+ *
+ * - Navigationsrichtung über Animationen sichtbar machen.
+ * - transitionSpec, popTransitionSpec und predictivePopTransitionSpec
+ *   unterscheiden.
+ */

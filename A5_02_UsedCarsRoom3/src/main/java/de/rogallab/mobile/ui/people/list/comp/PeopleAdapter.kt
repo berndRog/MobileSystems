@@ -18,10 +18,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -30,10 +33,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.rogallab.mobile.ui.navigation.TopLevel
+import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
@@ -46,6 +50,10 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
+   selectedTopLevel: TopLevel,
+   onTopLevelSelected: (TopLevel) -> Unit,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -57,7 +65,7 @@ fun PeopleAdapter(
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val peopleUiState: PeopleUiState
-      by viewModel.stateFlow.collectAsStateWithLifecycle()
+   by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
    EffectHandler(viewModel.effects) { peopleEffect ->
@@ -76,60 +84,74 @@ fun PeopleAdapter(
 
    var activity = LocalActivity.current
 
-   // AppNavigation owns system insets and the bottom navigation bar.
-   Column(
-      modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
-   ) {
-      TopAppBar(
-         windowInsets = WindowInsets(0),
-         navigationIcon = {
-            IconButton(onClick = {
-               Alog.d(tag, "Exit Application")
-               activity?.finish()
-            }) {
-               Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                  contentDescription = "Exit")
-            }
-         },
-         title = { Text(text = stringResource(R.string.people_list)) }
-      )
-      Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-         if (peopleUiState.isLoading) {
-            CircularProgressIndicator(modifier = Modifier.align(Alignment.TopCenter).size(64.dp))
-         } else if (loadFailure != null) {
-            Column(
-               modifier = Modifier.fillMaxSize().padding(24.dp),
-               verticalArrangement = Arrangement.Center,
-               horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-               Text(text = loadFailure)
-               Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
-                  Text(text = stringResource(R.string.action_retry))
+   // This adapter owns its Scaffold, system insets and active SnackbarHost.
+   Scaffold(
+      modifier = modifier.fillMaxSize(),
+      containerColor = MaterialTheme.colorScheme.surface,
+      topBar = {
+         TopAppBar(
+            navigationIcon = {
+               IconButton(onClick = {
+                     Alog.d(tag, "Exit Application")
+                     activity?.finish()
+               }) {
+                  Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                     contentDescription = "Exit")
                }
-            }
-         } else {
-            PeopleScreen(
-               people = peopleUiState.listItems,
-               onDetail = { personId ->
-                  viewModel.onIntent(PeopleIntent.Detail(personId))
-               },
-               onDelete = { personId ->
-                  viewModel.onIntent(PeopleIntent.RequestRemove(personId))
-               },
-               modifier = Modifier
-                  .fillMaxSize()
-                  .padding(horizontal = 16.dp),
-            )
+            },
+            title = { Text(text = stringResource(R.string.people_list)) }
+         )
+      },
+      snackbarHost = {
+         if (isActiveDestination) {
+            SnackbarHost(snackbarHostState, modifier = Modifier.testTag("snackbarHost"))
          }
+      },
+      bottomBar = { AppBottomNavigation(selectedTopLevel, onTopLevelSelected)
+      },
+      floatingActionButton = {
          ExtendedFloatingActionButton(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("peopleCreateFab"),
+            modifier = Modifier.testTag("peopleCreateFab"),
             containerColor = colorScheme.secondary,
-            onClick = { viewModel.onIntent(PeopleIntent.Create) },
+            onClick = { viewModel.onIntent(PeopleIntent.Create)
+            },
             icon = {
                Icon(imageVector = Icons.Default.Add,
                   contentDescription = null)
             },
-            text = { Text(text = stringResource(R.string.action_create)) },
+            text = { Text(text = stringResource(R.string.action_create))
+            },
+         )
+      },
+   ) { innerPadding ->
+      val contentModifier = Modifier.fillMaxSize()
+         .padding(innerPadding).consumeWindowInsets(innerPadding)
+      if (peopleUiState.isLoading) {
+         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
+            CircularProgressIndicator(modifier = Modifier.size(64.dp))
+         }
+      } else if (loadFailure != null) {
+         Column(
+            modifier = contentModifier.padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            Text(text = loadFailure)
+            Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
+               Text(text = stringResource(R.string.action_retry))
+            }
+         }
+      } else {
+         PeopleScreen(
+            people = peopleUiState.listItems,
+            onDetail = { personId ->
+               viewModel.onIntent(PeopleIntent.Detail(personId))
+            },
+            onDelete = { personId ->
+               viewModel.onIntent(PeopleIntent.RequestRemove(personId))
+            },
+            modifier = contentModifier
+               .padding(horizontal = 16.dp),
          )
       }
    }
@@ -138,10 +160,11 @@ fun PeopleAdapter(
 /*
  * Didaktik und Lernziele
  *
- * AppNavigation besitzt das einzige Scaffold, BottomNavigation und SnackbarHost.
- * Der Adapter verbindet ViewModel, Effects und Benutzeraktionen mit dem Screen.
- * TopAppBar und FAB liegen in Column und gewichteter Content-Box.
- * System-Inset-Padding wird nur im Navigations-Scaffold angewendet und konsumiert.
- * Der FAB liegt mit 16 dp Randabstand oberhalb der BottomNavigation.
- * Zusätzliche Navigationsbereiche benötigen keine eigenen Scaffolds.
+ * AppNavigation hält Navigation, gemeinsamen Snackbar-State und Controller-Scope.
+ * Dieser Adapter besitzt Scaffold, Standard-Insets, Toolbar und aktiven Host.
+ * BottomNavigation und FAB liegen in den Scaffold-Slots; Details haben keine BottomBar.
+ * innerPadding wird einmal angewendet und konsumiert und direkt an den Screen gegeben.
+ * Boxen bleiben nur für zentrierte Fortschrittsanzeigen erhalten.
+ * Fachliche Effects, Closing-Guards, Picker und Bildsessions behalten ihre Aufgaben.
+ * Ein Hostwechsel startet den Snackbar-Timeout erneut; Queue und Actions bleiben zentral.
  */

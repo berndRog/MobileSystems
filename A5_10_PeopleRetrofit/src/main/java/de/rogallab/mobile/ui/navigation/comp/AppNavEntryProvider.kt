@@ -26,8 +26,8 @@ fun appNavEntryProvider(
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, () -> Unit) -> Unit,
-   onNavigateBack: (PopReason) -> Unit,
-   onNavigateTo: (PersonKey) -> Unit,
+   onNavigateBack: (NavKey, PopReason) -> Unit,
+   onNavigateTo: (NavKey, NavKey) -> Unit,
 ): (NavKey) -> NavEntry<NavKey> = entryProvider<NavKey> {
    // Root destination: list of people.
    entry<PeopleKey> { peopleKey ->
@@ -53,7 +53,7 @@ fun appNavEntryProvider(
          onNavigateTo = { personId ->
             // Ignore navigation requests from a list entry that is no longer on top.
             if (backStack.lastOrNull() == peopleKey) {
-               onNavigateTo(PersonKey(personId))
+               onNavigateTo(peopleKey, PersonKey(personId))
             }
          },
       )
@@ -76,10 +76,10 @@ fun appNavEntryProvider(
 
          onNavigateBack = { reason ->
             // Only the current editor entry may close itself after an asynchronous action.
-            if (backStack.lastOrNull() === personKey) {
-               onNavigateBack(when (reason) {
+            if (backStack.lastOrNull() == personKey) {
+               onNavigateBack(personKey, when (reason) {
                   BackReason.Save -> PopReason.SAVE
-                  BackReason.Cancel -> PopReason.Cancel
+                  BackReason.Cancel -> PopReason.CANCEL
                })
             }
          },
@@ -95,7 +95,8 @@ fun appNavEntryProvider(
  * Der gemeinsame SnackbarHostState wird an beide Adapter weitergereicht.
  * Das Backstack-Ende wird erst im komponierten Entry gelesen; dadurch bleibt
  * isActiveDestination reaktiv, auch wenn beide Ziele während einer Transition leben.
- * Der vollständige Key inklusive personId unterscheidet Einträge desselben Typs.
+ * Der vollständige Key inklusive entryId unterscheidet auch Besuche derselben Person.
+ * Callbacks übertragen den auslösenden Key; nur AppNavigation verändert den Stack.
  * Wertgleichheit bleibt auch bei wiederhergestellten Key-Instanzen erhalten;
  * identische Keys teilen entsprechend Navigation 3 denselben Entry-Content.
  * Host-Callbacks kapseln Backstack und Snackbar. Die Löschbestätigung sendet

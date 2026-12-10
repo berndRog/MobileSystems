@@ -4,6 +4,23 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.view.View
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.onAllNodesWithTag
+import de.rogallab.mobile.di.peopleEffectQualifier
+import de.rogallab.mobile.di.personEffectQualifier
+import de.rogallab.mobile.di.carsEffectQualifier
+import de.rogallab.mobile.di.carEffectQualifier
+import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.ui.people.list.PeopleEffect
+import de.rogallab.mobile.ui.people.create_detail.PersonEffect
+import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.cars.list.CarsEffect
+import de.rogallab.mobile.ui.cars.input_detail.CarEffect
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -85,17 +102,32 @@ import kotlin.time.Instant
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
    @get:Rule val compose = createComposeRule()
+   @get:Rule val testName = org.junit.rules.TestName()
    private val context = ApplicationProvider.getApplicationContext<Context>()
    private val data = LayoutData()
    private lateinit var rootView: View
+   private val peopleEffects = EffectDelegate<PeopleEffect>()
+   private val carsEffects = EffectDelegate<CarsEffect>()
+   private val personEffects = mutableListOf<EffectDelegate<PersonEffect>>()
+   private val carEffects = mutableListOf<EffectDelegate<CarEffect>>()
    private val overrides = module {
+      factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) { peopleEffects }
+      factory<EffectDelegate<CarsEffect>>(carsEffectQualifier) { carsEffects }
+      factory<EffectDelegate<PersonEffect>>(personEffectQualifier) {
+         EffectDelegate<PersonEffect>().also { personEffects += it }
+      }
+      factory<EffectDelegate<CarEffect>>(carEffectQualifier) {
+         EffectDelegate<CarEffect>().also { carEffects += it }
+      }
       single<IPersonRepository> { data.personRepository }
       single<ICarRepository> { data.carRepository }
       single<ITDriveRepository> { data.tDriveRepository }
       single<IPersonReadModel> { data.personReadModel }
       single<ICarReadModel> { data.carReadModel }
       single<ITDriveReadModel> { data.tDriveReadModel }
-      single { AppTiming(delayRead = 10L, delayWrite = 10L, animationDuration = 10) }
+      single { AppTiming(delayRead = 10L, delayWrite = 10L,
+         animationDuration = if (testName.methodName.startsWith("oldPerson") ||
+            testName.methodName.startsWith("lateCar")) 600 else 10) }
    }
 
    private data class Section(
@@ -121,7 +153,9 @@ class AppNavigationLayoutTest {
       loadKoinModules(overrides)
       compose.setContent {
          rootView = LocalView.current
-         AppTheme { AppNavigation() }
+         CompositionLocalProvider(LocalAccessibilityManager provides null) {
+            AppTheme { AppNavigation() }
+         }
       }
       awaitText("Test Person")
    }
@@ -185,13 +219,13 @@ class AppNavigationLayoutTest {
       compose.waitForIdle()
    }
 
-   @Test fun allListsAndCreateFormsKeepBottomNavigation_andCancelReturnsToTheirList() {
+   @Test fun bottomNavigationIsOnlyOnLists_andCancelReturnsToTheOriginList() {
       sections.forEach { section ->
          select(section)
          assertListGeometry(section)
          compose.onNodeWithTag(section.fabTag).performClick()
          awaitText(text(section.createTitle))
-         compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
+         compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
          field(section).assertIsDisplayed()
          cancel()
          awaitText(section.row)
@@ -199,23 +233,168 @@ class AppNavigationLayoutTest {
       }
    }
 
-   @Test fun switchingSectionsRetainsEachDraftAndBackStack() {
+   @Test fun listSwitchesRetainSections_andCancelledDraftsDoNotLeakIntoNewVisits() {
       sections.forEachIndexed { index, section ->
          select(section)
+         assertListGeometry(section)
          compose.onNodeWithTag(section.fabTag).performClick()
          awaitText(text(section.createTitle))
-         field(section).performTextReplacement(if (index == 2) "07.12.2026 10:30" else "Draft$index")
+         val draft = if (index == 2) "07.12.2026 10:30" else "Draft$index"
+         field(section).performTextReplacement(draft)
          Espresso.closeSoftKeyboard()
+         compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
+         cancel()
+         assertListGeometry(section)
       }
       sections.forEachIndexed { index, section ->
          select(section)
+         assertListGeometry(section)
+         compose.onNodeWithTag(section.fabTag).performClick()
          awaitText(text(section.createTitle))
-         compose.onNodeWithText(if (index == 2) "07.12.2026 10:30" else "Draft$index",
-            useUnmergedTree = true).assertIsDisplayed()
-         compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
+         if (index < 2) {
+            compose.onNodeWithText("Draft$index", useUnmergedTree = true).assertDoesNotExist()
+         }
          cancel()
-         awaitText(section.row)
+         assertListGeometry(section)
       }
+      compose.runOnIdle { assertEquals(0, data.writeCount) }
+   }
+
+   @Test fun backFromCarsAndTestDriveRootsReturnsToPeopleWithoutClearingLists() {
+      sections.drop(1).forEach { section ->
+         select(section)
+         assertListGeometry(section)
+         Espresso.pressBack()
+         assertListGeometry(sections.first())
+         select(section)
+         assertListGeometry(section)
+      }
+   }
+
+   @Test fun personToCarAndBackKeepsThePersonDraftInItsOriginalHistory() {
+      val people = sections.first()
+      openDetail(people)
+      field(people).performTextReplacement("Preserved draft")
+      compose.onNodeWithText(text(R.string.person_offered_cars)).performScrollTo().performClick()
+      awaitText("Test Car")
+      compose.onNodeWithText("Test Car").performClick()
+      awaitText(text(R.string.car_edit_title))
+      awaitText(text(R.string.car_field_manufacturer))
+      compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
+      Espresso.pressBack()
+      awaitText(text(R.string.person_detail))
+      compose.onNodeWithText("Preserved draft", useUnmergedTree = true).assertIsDisplayed()
+      compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
+      cancel()
+      assertListGeometry(people)
+      compose.runOnIdle { assertEquals(0, data.writeCount) }
+      select(sections[1])
+      assertListGeometry(sections[1])
+   }
+
+   @Test fun queuedMessagesAndDeleteActionSurviveDestinationAndSectionChanges() {
+      runBlocking {
+         peopleEffects.emit(PeopleEffect.ShowError("First queued"))
+         peopleEffects.emit(PeopleEffect.ShowError("Second queued"))
+      }
+      awaitText("First queued")
+      openDetail(sections.first())
+      assertEquals(1, hostCount())
+      cancel()
+      select(sections[1])
+      awaitText("First queued")
+      assertEquals(1, hostCount())
+      dismissMessage("First queued")
+      awaitText("Second queued")
+      dismissMessage("Second queued")
+      select(sections.first())
+      card(sections.first()).performTouchInput { swipeLeft() }
+      val confirmation = context.getString(R.string.message_person_remove_confirm, "Test Person")
+      awaitText(confirmation)
+      select(sections[1])
+      awaitText(confirmation)
+      compose.runOnIdle { assertEquals(0, data.removeCount) }
+      compose.onNodeWithText(text(R.string.action_confirm)).performClick()
+      compose.waitUntil(15_000) { data.removeCount == 1 }
+      assertListGeometry(sections[1])
+      compose.runOnIdle { assertEquals(1, data.removeCount) }
+   }
+
+   @Test fun oldPersonVisitCannotCloseReopenedVisit_duringOverlappingTransitions() {
+      openDetail(sections.first())
+      val old = personEffects.single()
+      compose.mainClock.autoAdvance = false
+      val started = compose.mainClock.currentTime
+      runBlocking { old.emit(PersonEffect.NavigateBack(BackReason.Cancel)) }
+      advanceUntil { compose.onAllNodesWithTag("peopleCreateFab").fetchSemanticsNodes().isNotEmpty() }
+      runBlocking { peopleEffects.emit(PeopleEffect.NavigateTo("person")) }
+      advanceUntil { personEffects.size == 2 }
+      assertTrue("The old visit must still be transitioning", compose.mainClock.currentTime - started < 600)
+      runBlocking { old.emit(PersonEffect.NavigateBack(BackReason.Cancel)) }
+      checkHostFrames()
+      compose.mainClock.autoAdvance = true
+      awaitText(text(R.string.person_detail))
+      compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
+      compose.runOnIdle { assertEquals(2, personEffects.size) }
+      cancel()
+      assertListGeometry(sections.first())
+   }
+
+   @Test fun lateCarClosingFromPeopleCannotPopTheSameCarInCarsHistory() {
+      openDetail(sections.first())
+      compose.onNodeWithText(text(R.string.person_offered_cars)).performScrollTo().performClick()
+      awaitText("Test Car")
+      compose.onNodeWithText("Test Car").performClick()
+      awaitText(text(R.string.car_edit_title))
+      val oldCar = carEffects.single()
+      val oldPerson = personEffects.single()
+      compose.mainClock.autoAdvance = false
+      val started = compose.mainClock.currentTime
+      runBlocking { oldCar.emit(CarEffect.NavigateBack(BackReason.Cancel)) }
+      advanceUntil { compose.onAllNodesWithText(text(R.string.person_detail)).fetchSemanticsNodes().isNotEmpty() }
+      runBlocking { oldPerson.emit(PersonEffect.NavigateBack(BackReason.Cancel)) }
+      advanceUntil { compose.onAllNodesWithTag("bottomNavigationBar").fetchSemanticsNodes().isNotEmpty() }
+      compose.onNode(hasText(text(R.string.navigation_cars)) and hasClickAction())
+         .performSemanticsAction(SemanticsActions.OnClick) { it() }
+      advanceUntil { compose.onAllNodesWithText(text(R.string.cars_title)).fetchSemanticsNodes().isNotEmpty() }
+      runBlocking { carsEffects.emit(CarsEffect.NavigateTo("car")) }
+      advanceUntil { carEffects.size == 2 }
+      assertTrue("The old owner's visit must still be transitioning", compose.mainClock.currentTime - started < 600)
+      runBlocking { oldCar.emit(CarEffect.NavigateBack(BackReason.Cancel)) }
+      checkHostFrames()
+      compose.mainClock.autoAdvance = true
+      awaitText(text(R.string.car_edit_title))
+      compose.runOnIdle { assertEquals(2, carEffects.size) }
+      Espresso.pressBack()
+      assertListGeometry(sections[1])
+      compose.runOnIdle { assertEquals(0, data.writeCount) }
+   }
+
+   private fun advanceUntil(condition: () -> Boolean) {
+      repeat(20) {
+         compose.mainClock.advanceTimeByFrame()
+         compose.waitForIdle()
+         if (condition()) return
+      }
+      error("Expected navigation state within the controlled transition")
+   }
+
+   private fun hostCount() = compose.onAllNodesWithTag("snackbarHost", useUnmergedTree = true)
+      .fetchSemanticsNodes().size
+
+   private fun checkHostFrames() {
+      repeat(12) {
+         compose.mainClock.advanceTimeBy(100)
+         assertTrue("At most one host during transitions", hostCount() <= 1)
+      }
+      assertEquals(1, hostCount())
+   }
+
+   private fun dismissMessage(message: String) {
+      compose.onNode(
+         SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and hasAnyDescendant(hasText(message)),
+         useUnmergedTree = true,
+      ).performSemanticsAction(SemanticsActions.Dismiss) { it() }
    }
 
    @Test fun allDetailsSupportLoadingFailureAndRetryBelowTheirToolbar() {
@@ -229,7 +408,7 @@ class AppNavigationLayoutTest {
          awaitText(text(section.loadError))
          val errorBounds = compose.onNodeWithText(text(section.loadError)).getUnclippedBoundsInRoot()
          assertTrue(errorBounds.top >= compose.onNodeWithText(text(section.editTitle)).getUnclippedBoundsInRoot().bottom)
-         compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
+         compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
          compose.runOnIdle { data.findGate = null; data.findFailure = false }
          compose.onNodeWithText(text(R.string.action_retry)).performClick()
          awaitText(fieldLabel(section))
@@ -259,7 +438,7 @@ class AppNavigationLayoutTest {
       compose.runOnIdle { assertEquals(3, data.writeCount) }
    }
 
-   @Test fun savingKeepsToolbarsAndBottomBarVisible_andBlocksBackInAllDetails() {
+   @Test fun savingKeepsToolbarsVisible_withoutBottomBar_andBlocksBackInAllDetails() {
       sections.forEach { section ->
          select(section)
          openDetail(section)
@@ -270,7 +449,7 @@ class AppNavigationLayoutTest {
          compose.onNodeWithContentDescription(text(R.string.action_save)).assertIsNotEnabled()
          compose.onNodeWithText(text(R.string.action_cancel)).assertDoesNotExist()
          assertProgressBelowToolbar(section.editTitle)
-         compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
+         compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
          Espresso.pressBack()
          compose.onNodeWithText(text(section.editTitle)).assertIsDisplayed()
          compose.runOnIdle { gate.complete(Result.success(Unit)) }
@@ -530,7 +709,10 @@ class AppNavigationLayoutTest {
          override fun observeSelectItems() = cars.map { list ->
             Result.success(list.map { CarSelectItem(it.id, it.displayName) })
          }
-         override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> = Result.success(emptyList())
+         override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> =
+            Result.success(cars.value.filter { it.personId == sellerId }.map {
+               SellerCarItem(it.id, it.displayName, it.primaryImagePath, it.price)
+            })
       }
       val tDriveReadModel = object : ITDriveReadModel {
          override fun observeListItems() = drives.map { list ->

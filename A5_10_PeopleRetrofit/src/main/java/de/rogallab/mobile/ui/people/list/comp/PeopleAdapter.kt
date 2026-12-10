@@ -122,43 +122,30 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
-      Box(
-         modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
-      ) {
-         // Render one durable state branch. Load errors offer Retry rather than
-         // generating an additional one-time error Snackbar.
-         if (peopleUiState.isLoading) {
-            CircularProgressIndicator(
-               modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
-            )
+      val contentModifier = Modifier.fillMaxSize()
+         .padding(innerPadding).consumeWindowInsets(innerPadding)
+      if (peopleUiState.isLoading) {
+         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
+            CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
-         else if (loadFailure != null) {
-            Column(
-               modifier = Modifier.fillMaxSize().padding(24.dp),
-               verticalArrangement = Arrangement.Center,
-               horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-               Text(text = loadFailure)
-               Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
-                  Text(text = stringResource(R.string.action_retry))
-               }
+      } else if (loadFailure != null) {
+         Column(
+            modifier = contentModifier.padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            Text(text = loadFailure)
+            Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
+               Text(text = stringResource(R.string.action_retry))
             }
          }
-         else {
-            // The stateless list emits ids; translate them to intents, not database calls.
-            PeopleScreen(
-               people = peopleUiState.listItems,
-               onDetail = { personId ->
-                  viewModel.onIntent(PeopleIntent.Detail(personId))
-               },
-               onDelete = { personId ->
-                  viewModel.onIntent(PeopleIntent.RequestRemove(personId))
-               },
-               modifier = Modifier
-                  .fillMaxSize()
-                  .padding(horizontal = 16.dp),
-            )
-         }
+      } else {
+         PeopleScreen(
+            people = peopleUiState.listItems,
+            onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
+            onDelete = { viewModel.onIntent(PeopleIntent.RequestRemove(it)) },
+            modifier = contentModifier.padding(horizontal = 16.dp),
+         )
       }
    }
 }

@@ -170,6 +170,22 @@ class AppNavigationLayoutTest {
       Espresso.closeSoftKeyboard()
    }
 
+   @Test fun navigationEffectFromOutgoingNewsCannotPushIntoTheSelectedSavedStack() {
+      search()
+      compose.mainClock.autoAdvance = false
+      compose.onNode(hasText(context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
+      compose.mainClock.advanceTimeBy(16)
+      // The outgoing list is still composed, but no longer owns navigation.
+      emitNews(NewsEffect.NavigateToArticle(second))
+      checkTransition()
+      compose.mainClock.autoAdvance = true
+      compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
+      compose.onNodeWithTag("articleSaveFab").assertDoesNotExist()
+      selectNews()
+      compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
+      compose.onNodeWithText("First article").assertIsDisplayed()
+   }
+
    @Test fun queuedMessagesSurviveRapidPushPopAndTabTransitions_withOneHost() {
       search()
       emitNews(NewsEffect.ShowError("First queued"))

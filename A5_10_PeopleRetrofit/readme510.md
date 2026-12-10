@@ -86,6 +86,16 @@ AppNavigation: shared state + controller/scope + back stack
    └─ PersonAdapter: Scaffold + IME → TopAppBar, active SnackbarHost, content/overlay
 ```
 
+## Common navigation standard
+
+AppNavigation() creates its back stack internally and injects AppTiming. NavigationKeys assigns a serialized entryId to every editor visit, independently of personId. Equal restored keys remain valid; a new visit cannot be closed by a stale callback from an older visit. Existing saved keys without an entryId receive one on decoding; restoring old draft state across this key-schema update is not guaranteed.
+
+AppNavEntryProvider receives List<NavKey> as a live read-only view. It reads activity inside entry composition and sends onNavigateTo(from, destination) / onNavigateBack(from, reason). Only AppNavigation validates the originating key and calls BackStackOperations.add/remove, including root protection and logging. Entries are explicitly decorated once with SaveableState and ViewModelStore decorators, matching the multi-stack examples. No public stack/state injection or separate navigator is used.
+
+PopReason uses SAVE and CANCEL. Successful editor closing requests SAVE only after persistence and image-session processing; accepted Cancel requests CANCEL. Failed or blocked operations do not pop. A cancelled predictive gesture changes neither stack nor reason. Root protection does not intercept Android's default Back at the application root; the UI test checks Activity exit separately.
+
+The shared SnackbarHostState and controller scope remain above NavDisplay; only the active adapter renders a host. Queued operations and original action callbacks survive navigation. Material 3 restarts the full timeout at host changes; that extension is accepted without a custom queue or timer.
+
 ## Run and inspect
 
 Start the separate C# project `PeopleImages` on the computer, listening on **`0.0.0.0:5081`**. `0.0.0.0` is the server's bind address, not an Android client URL. On the computer, check the API with `curl http://127.0.0.1:5081/peopleapi/v1/people/count`.

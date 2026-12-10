@@ -13,29 +13,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import de.rogallab.mobile.ui.navigation.TopLevel
 import de.rogallab.mobile.R
 
 /** Renders tab selection without owning navigation state or changing a back stack. */
 @Composable
-fun AppBottomNavigation(selectedTab: Int, onTabSelected: (Int) -> Unit) {
+fun AppBottomNavigation(selectedTopLevel: TopLevel, onTopLevelSelected: (TopLevel) -> Unit) {
    NavigationBar(modifier = Modifier.testTag("newsBottomNavigation")) {
       NavigationBarItem(
-         selected = selectedTab == 0,
-         onClick = { onTabSelected(0) },
+         selected = selectedTopLevel == TopLevel.NEWS,
+         onClick = { onTopLevelSelected(TopLevel.NEWS) },
          icon = {
             Icon(
-               if (selectedTab == 0) Icons.Filled.Search else Icons.Outlined.Search,
+               if (selectedTopLevel == TopLevel.NEWS) Icons.Filled.Search else Icons.Outlined.Search,
                contentDescription = stringResource(R.string.nav_news),
             )
          },
          label = { Text(stringResource(R.string.nav_news)) },
       )
       NavigationBarItem(
-         selected = selectedTab == 1,
-         onClick = { onTabSelected(1) },
+         selected = selectedTopLevel == TopLevel.ARTICLES,
+         onClick = { onTopLevelSelected(TopLevel.ARTICLES) },
          icon = {
             Icon(
-               if (selectedTab == 1) Icons.Filled.Bookmarks else Icons.Outlined.Bookmarks,
+               if (selectedTopLevel == TopLevel.ARTICLES) Icons.Filled.Bookmarks else Icons.Outlined.Bookmarks,
                contentDescription = stringResource(R.string.nav_saved),
             )
          },

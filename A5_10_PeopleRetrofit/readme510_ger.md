@@ -86,6 +86,16 @@ AppNavigation: gemeinsamer State + Controller/Scope + Backstack
    └─ PersonAdapter: Scaffold + IME → TopAppBar, aktiver SnackbarHost, Content/Overlay
 ```
 
+## Gemeinsamer Navigationsstandard
+
+AppNavigation() erzeugt den Backstack intern und injiziert AppTiming. NavigationKeys vergibt für jeden Editorbesuch eine serialisierte entryId unabhängig von personId. Wertgleiche restaurierte Keys bleiben gültig; ein alter Callback kann keinen neuen Besuch schließen. Alte gespeicherte Keys ohne entryId erhalten beim Dekodieren eine ID; die Wiederherstellung alter Formularzustände über diese Key-Schemaänderung ist nicht garantiert.
+
+AppNavEntryProvider erhält List<NavKey> als lebende lesende Sicht. Aktivität wird in der Entry-Komposition gelesen. onNavigateTo(from, destination) und onNavigateBack(from, reason) melden Wünsche; nur AppNavigation prüft den auslösenden Key und ruft BackStackOperations.add/remove mit Root-Schutz und Logging auf. Entries werden wie in den Mehr-Stack-Beispielen ausdrücklich mit SaveableState- und ViewModelStore-Decorators erhalten. Öffentliche Stack-/State-Testparameter und ein zusätzlicher Navigator entfallen.
+
+PopReason verwendet SAVE und CANCEL. Erfolgreiches fachliches Closing fordert erst nach Persistenz und Bildsession-Verarbeitung SAVE an; akzeptiertes Cancel fordert CANCEL an. Fehler und Busy-Sperren lösen keinen Pop aus. Ein Predictive-Back-Abbruch verändert weder Stack noch Grund. Root-Schutz fängt Androids Standard-Back an der App-Wurzel nicht ab; der UI-Test prüft das Beenden der Activity separat.
+
+SnackbarHostState und Controller-Scope bleiben oberhalb von NavDisplay. Nur der aktive Adapter stellt einen Host dar; wartende Operationen und ursprüngliche Action-Callbacks überleben Navigation. Material 3 startet bei Hostwechseln den vollständigen Timeout erneut. Diese Verlängerung wird ohne eigene Queue oder Timer akzeptiert.
+
 ## Ausführen und prüfen
 
 Starte das separate C#-Projekt `PeopleImages` auf dem Rechner mit der Bind-Adresse **`0.0.0.0:5081`**. `0.0.0.0` beschreibt, worauf der Server lauscht; diese Adresse gehört nicht in den Android-Client. Prüfe die API am Rechner mit `curl http://127.0.0.1:5081/peopleapi/v1/people/count`.

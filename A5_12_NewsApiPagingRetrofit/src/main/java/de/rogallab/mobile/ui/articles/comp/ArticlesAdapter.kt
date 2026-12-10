@@ -12,6 +12,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import de.rogallab.mobile.ui.navigation.TopLevel
 import de.rogallab.mobile.R
 import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
 import androidx.compose.runtime.Composable
@@ -28,8 +29,8 @@ fun ArticlesAdapter(
    viewModel: ArticlesViewModel,
    snackbarHostState: SnackbarHostState,
    isActiveDestination: Boolean,
-   selectedTab: Int,
-   onTabSelected: (Int) -> Unit,
+   selectedTopLevel: TopLevel,
+   onTopLevelSelected: (TopLevel) -> Unit,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -53,7 +54,7 @@ fun ArticlesAdapter(
    Scaffold(
       modifier = Modifier.fillMaxSize(),
       topBar = { TopAppBar(title = { Text(stringResource(R.string.articles_title)) }) },
-      bottomBar = { AppBottomNavigation(selectedTab, onTabSelected) },
+      bottomBar = { AppBottomNavigation(selectedTopLevel, onTopLevelSelected) },
       snackbarHost = {
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articlesSnackbarHost"))
