@@ -1,6 +1,7 @@
 package de.rogallab.mobile.ui.navigation.comp
 
 import androidx.navigation3.runtime.NavEntry
+import androidx.compose.material3.SnackbarHostState
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import de.rogallab.mobile.ui.navigation.PeopleKey
@@ -15,142 +16,81 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * Maps each [NavKey] to the screen that is shown for it.
- *
- * This function only wires keys to screens (adapter + ViewModel). It contains
- * no navigation logic: all dependencies are passed in as parameters, and the
- * back stack is never modified here.
- *
- * @param backStack the live back stack, used read-only by the guards below.
- *   Pass the same instance that NavDisplay uses, not a copy, so that the
- *   guards always see the current top entry.
- * @param onMessage shows an informational message (e.g. in a Snackbar).
- * @param onError shows an error message (e.g. in a Snackbar).
- * @param onNavigateBack removes the current destination; the [PopReason]
- *   selects the pop animation (Save or Cancel).
- * @param onNavigateTo adds a [PersonKey] on top of the back stack.
- * @return an entry provider that can be passed to NavDisplay.
+ * Maps serializable keys to adapters and NavEntry-scoped Koin ViewModels.
+ * Converts feature callbacks to host navigation/Snackbar actions without persisting data.
  */
 fun appNavEntryProvider(
    backStack: List<NavKey>,
+   snackbarHostState: SnackbarHostState,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
-   onNavigateBack: (PopReason) -> Unit,
-   onNavigateTo: (PersonKey) -> Unit,
-): (NavKey) -> NavEntry<NavKey> {
+   onNavigateBack: (NavKey, PopReason) -> Unit,
+   onNavigateTo: (NavKey, NavKey) -> Unit,
+): (NavKey) -> NavEntry<NavKey> = entryProvider<NavKey> {
+   // Root destination: list of people.
+   entry<PeopleKey> { peopleKey ->
+      val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   return entryProvider<NavKey> {
+      PeopleAdapter(
+         viewModel = peopleViewModel,
+         snackbarHostState = snackbarHostState,
+         // Read SnapshotStateList here during composition, not when constructing the provider.
+         isActiveDestination = backStack.lastOrNull() == peopleKey,
 
-      // Root destination: list of people.
-      entry<PeopleKey> { peopleKey ->
-         // ViewModel is scoped to this NavEntry by the ViewModelStore decorator.
-         val peopleViewModel = koinViewModel<PeopleViewModel>()
+         onMessage = onMessage,
+         onError = onError,
 
-         PeopleAdapter(
-            viewModel = peopleViewModel,
+         // null -> create, id -> detail/edit.
+         onNavigateTo = { personId ->
+            // Ignore navigation requests from a list entry that is no longer on top.
+            if (backStack.lastOrNull() == peopleKey) {
+               onNavigateTo(peopleKey, PersonKey(personId))
+            }
+         },
+      )
+   }
 
-            // Global messages are shown by the single SnackbarHost above NavDisplay.
-            onMessage = onMessage,
-            onError = onError,
-            
-            // null -> create, id -> detail/edit.
-            onNavigateTo = { personId ->
-               // Guard: ignore late or repeated effects (e.g. a double tap)
-               // when this entry is no longer the top of the back stack.
-               if (backStack.lastOrNull() == peopleKey) {
-                  onNavigateTo(PersonKey(personId))
-               }
-            },
-         )
+   // Shared destination for create and edit.
+   entry<PersonKey> { personKey ->
+      val personViewModel = koinViewModel<PersonViewModel> {
+         parametersOf(personKey.personId)
       }
 
-      // Shared destination for create and edit.
-      entry<PersonKey> { personKey ->
-         // The personId is passed to Koin as a parameter (null -> create).
-         val personViewModel = koinViewModel<PersonViewModel> {
-            parametersOf(personKey.personId)
-         }
+      PersonAdapter(
+         viewModel = personViewModel,
+         snackbarHostState = snackbarHostState,
+         // Compare this concrete entry, including editor identity, rather than its key type.
+         isActiveDestination = backStack.lastOrNull() == personKey,
 
-         PersonAdapter(
-            viewModel = personViewModel,
+         onMessage = onMessage,
+         onError = onError,
 
-            onMessage = onMessage,
-            onError = onError,
-
-            onNavigateBack = { reason ->
-               // Guard: a late navigation effect must only affect its own
-               // entry. If another destination is on top, ignore it.
-               if (backStack.lastOrNull() == personKey) {
-                  onNavigateBack(
-                     // Translate the screen-level reason into the
-                     // navigation-level reason that selects the animation.
-                     when (reason) {
-                        BackReason.Save -> PopReason.Save
-                        BackReason.Cancel -> PopReason.Cancel
-                     }
-                  )
-               }
-            },
-         )
-      }
+         onNavigateBack = { reason ->
+            // Only the current editor entry may close itself after an asynchronous action.
+            if (backStack.lastOrNull() == personKey) {
+               onNavigateBack(personKey, when (reason) {
+                  BackReason.Save -> PopReason.SAVE
+                  BackReason.Cancel -> PopReason.CANCEL
+               })
+            }
+         },
+      )
    }
 }
 
 /*
  * Didaktik und Lernziele
  *
- * - appNavEntryProvider ist aus AppNavigation ausgelagert, damit AppNavigation
- *   übersichtlich bleibt und trotzdem alles im selben Package liegt:
- *
- *      AppNavigation       -> Scaffold, SnackbarHost, Back-Stack, Animationen
- *      appNavEntryProvider -> Zuordnung NavKey -> Screen (Adapter + ViewModel)
- *
- * - Der Provider enthält keine Navigationslogik. Er verändert den Back-Stack
- *   nicht, sondern ordnet nur Keys Screens zu und reicht Verhalten an die
- *   Adapter durch.
- *
- * - Alle Abhängigkeiten werden explizit als Parameter übergeben:
- *
- *      backStack      -> List<NavKey>, nur lesend, für die Guards
- *      onMessage      -> (String) -> Unit
- *      onError        -> (String) -> Unit
- *      onNavigateBack -> (PopReason) -> Unit
- *      onNavigateTo   -> (PersonKey) -> Unit
- *
- *   Der Provider kennt weder SnackbarController noch SnackbarHostState. Mit
- *   Function-Typen statt konkreter Klassen kennt er nur das Verhalten, das er
- *   tatsächlich braucht, und lässt sich ohne UI-Infrastruktur testen.
- *   Streng "pure" ist die Funktion nicht, weil backStack ein veränderlicher
- *   Zustand bleibt, den die Guards lesen. Entscheidend ist, dass alle
- *   Abhängigkeiten sichtbar in der Signatur stehen und kein globaler Zustand
- *   verwendet wird.
- *
- * - Der Back-Stack muss dieselbe Instanz sein, die NavDisplay verwendet. Eine
- *   Kopie würde die Guards wirkungslos machen, weil sie den aktuellen
- *   obersten Eintrag nicht mehr sehen.
- *
- * - Die Guards verhindern, dass verspätete oder doppelte Navigationseffekte
- *   (z. B. ein zweiter Tap oder ein Effekt nach dem Speichern) einen anderen
- *   Eintrag beeinflussen. Ein Effekt wirkt nur, wenn sein Entry noch oben auf
- *   dem Back-Stack liegt.
- *
- * - BackReason (Screen-Ebene) wird in PopReason (Navigations-Ebene) übersetzt.
- *   So kennt der Screen die Animation nicht, und die Art der Rücknavigation
- *   (Save oder Cancel) bleibt über die Animation sichtbar.
- *
- * - Die ViewModels werden pro NavEntry über Koin erzeugt. Die personId wird
- *   als Parameter übergeben (null -> Create, sonst Detail/Edit), sodass ein
- *   Screen und ein ViewModel beide Fälle abdecken.
- *
- * Lernziele:
- *
- * - Einen entryProvider in eine eigene Funktion auslagern und seine
- *   Abhängigkeiten explizit als Parameter übergeben.
- * - Function-Typen statt konkreter Klassen übergeben und die Grenzen
- *   dieses Ansatzes kennen (wachsende Parameterliste, z. B. bei Undo).
- * - Lesenden und schreibenden Zugriff in der Signatur unterscheiden
- *   (List statt MutableList).
- * - Guards einsetzen, um späte oder doppelte Navigationseffekte zu ignorieren.
- * - Screen-Ebene (BackReason) und Navigations-Ebene (PopReason) trennen.
- * - Die Zuordnung Key -> Screen von der Verwaltung des Back-Stacks trennen.
+ * Der EntryProvider verbindet NavKeys mit Adaptern und ihren ViewModels.
+ * NavEntry-gebundene ViewModelStores isolieren die Zustände verschiedener Editoren.
+ * Der gemeinsame SnackbarHostState wird an beide Adapter weitergereicht.
+ * Das Backstack-Ende wird erst im komponierten Entry gelesen; dadurch bleibt
+ * isActiveDestination reaktiv, auch wenn beide Ziele während einer Transition leben.
+ * Der vollständige Key inklusive entryId unterscheidet auch Besuche derselben Person.
+ * Callbacks übertragen den auslösenden Key; nur AppNavigation verändert den Stack.
+ * Wertgleichheit bleibt auch bei wiederhergestellten Key-Instanzen erhalten;
+ * identische Keys teilen entsprechend Navigation 3 denselben Entry-Content.
+ * Host-Callbacks kapseln Backstack und Meldungsausgabe; die vorhandene direkte
+ * Löschaktion bleibt im Listenadapter und benötigt keinen Bestätigungs-Callback.
+ * BackReason wird hier in den Darstellungsgrund für die Pop-Animation übersetzt.
  */

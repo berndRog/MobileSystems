@@ -34,7 +34,6 @@ class ArticlesViewModel(
       _tag = "<-ArticlesViewModel",
    )
 
-   // Holds the current snapshot of articles stored in Room.
    private val _stateFlow = MutableStateFlow(ArticlesUiState())
    val stateFlow: StateFlow<ArticlesUiState> = _stateFlow.asStateFlow()
 
@@ -54,19 +53,16 @@ class ArticlesViewModel(
 
    private fun observeArticles() {
       viewModelScope.launch {
-         // Room emits a new list after every successful save or remove operation.
          delay(_timing.delayRead)
 
+         // Room emits a new list after every successful save or remove operation.
          _articleRepository.observeAll().collect { result ->
             result.onSuccess { articles ->
-               _stateFlow.update { state: ArticlesUiState ->
-                  state.copy(
-                     articles = articles,
-                     isLoading = false,
-                  )
+               _stateFlow.update { state ->
+                  state.copy(articles = articles, isLoading = false)
                }
             }.onFailure { throwable ->
-               _stateFlow.update { state: ArticlesUiState -> state.copy(isLoading = false) }
+               _stateFlow.update { state -> state.copy(isLoading = false) }
                val fallback = _stringProvider.getString(R.string.error_articles_load)
                val error = throwable.userMessageOr(fallback, _stringProvider)
                _effects.showError(error, throwable)

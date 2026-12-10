@@ -36,7 +36,7 @@ Keep the person example and effect infrastructure familiar, then introduce the b
 
 `AppNavigation` starts with `rememberNavBackStack(PeopleKey)`. Adding a key opens a destination; removing the last key returns to the previous destination. The removal helper preserves the root. Adapters translate concrete effects into callbacks, while `AppNavigation` owns the back-stack operations. ViewModels remain independent of Navigation 3 APIs.
 
-Message effects follow a separate path to `SnackbarController`. One `SnackbarHostState`, host, and controller live above `NavDisplay`. Their scope survives a destination change, allowing a save confirmation to remain visible after returning to the list. State continues to be collected lifecycle-aware; load failures remain in state. A missing person offers Back, while a repository load failure offers Retry.
+Message effects follow a separate path to SnackbarController. AppNavigation owns shared SnackbarHostState and a controller scope above NavDisplay. Adapters own their Scaffolds; only the active entry composes a SnackbarHost. Save confirmations and queued messages survive destination changes. State collection remains lifecycle-aware; load failures remain in state. Missing people offer Back, repository failures offer Retry.
 
 Save uses a horizontal return animation; Cancel fades the previous screen in while the form exits downward. A separate scale/fade transition supports predictive Back.
 
@@ -56,3 +56,24 @@ The dispatcher resolves ordinary message resources and logs their failures. Pers
 A3_04 builds on this working navigation flow by adding swipe-to-detail and swipe-to-delete with Snackbar confirmation. Undo follows in A3_05.
 
 Source basis: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A3_03_Navigation).
+
+## Common navigation and Scaffold standard
+
+AppNavigation() internally creates one back stack, the pop reason and permanently decorated entries. Existing AppTiming supplies transition duration. AppNavEntryProvider reactively reads the same live List<NavKey> inside entry composition and reports (originating key, destination) or (originating key, PopReason). Only AppNavigation checks freshness and calls add/remove in BackStackOperations; operations preserve PeopleKey and log the resulting stack. NavigationAnimations only defines transitions.
+
+NavigationKeys.kt replaces NavKeys.kt. PersonKey contains personId and a serialized entryId created for each navigation request. Separate visits to the same person retain independent ViewModels and saveable state. Guards use value equality including visit identity: restored equal keys remain valid, while late effects from old visits cannot close a new visit. rememberDecoratedNavEntries combines saveable-state and ViewModelStore decorators with the provider; NavDisplay receives entries.
+
+```text
+AppNavigation: back stack, decorators, transitions, shared Snackbar state/controller scope
+└─ NavDisplay
+   ├─ PeopleAdapter: Scaffold → TopAppBar, active SnackbarHost, FAB → PeopleScreen
+   └─ PersonAdapter: Scaffold + IME → TopAppBar, active SnackbarHost → PersonScreen/overlay
+```
+
+PeopleAdapter passes Scaffold padding directly to PeopleScreen. PersonAdapter applies imePadding to the entire Scaffold; the form scrolls inside its content area. innerPadding is applied and consumed once. Loading Boxes align progress; the existing form Box supports the saving overlay and interaction blocker. Standard insets replace the outer Scaffold and manual Snackbar/FAB clearance calculations. At most one host owns the shared state during transitions. Host changes restart the full current-message timeout; that possible extension is accepted. Messages and queued operations remain in the central controller/state without a custom countdown.
+
+A3_03 keeps its existing interaction rules: toolbar Back and the Save button request Save. Successful Save emits confirmation followed by NavigateBack(BackReason.Save), producing a SAVE pop. Failed Save keeps the editor open. Cancel clears input and produces a CANCEL pop. System Back returns without saving through the NavDisplay fallback; BackHandler consumes it during saving. This direct return needs no image-session closing logic from A4_01. Cancelling predictive Back changes neither stack nor pop reason. Android system Back at the sole root still finishes the Activity; operation-level root protection is separate.
+
+Repository, data supply and persistence remain unchanged. Existing direct deletion is retained. No image picking, camera, gallery, image session, swipe, delete confirmation, undo or read model is added. Teaching stays focused on navigation, entry state, adapter ownership and Save/Cancel return navigation.
+
+BackStackOperationsTest covers independent visits, key serialization, root protection and logging. AppNavigationTest uses isolated repository ports for create/edit, Save/Cancel/Back, failed Save and retry, busy guards, Snackbar queues, host uniqueness, insets, IME, restored equal keys, late closing effects and completed/cancelled predictive Back. Key serialization and provider tests do not replace full process-death restoration; that remains a separate device check.

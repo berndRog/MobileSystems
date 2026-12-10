@@ -59,9 +59,7 @@ class NewsViewModel(
          return
       }
 
-      _stateFlow.update { state: NewsUiState ->
-         state.copy(isLoading = true)
-      }
+      _stateFlow.update { state: NewsUiState -> state.copy(isLoading = true) }
       viewModelScope.launch {
          // Technical classification belongs to the read model; this boundary renders failures.
          try {

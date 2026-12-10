@@ -19,6 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -43,9 +47,12 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
-   onNavigateTo: (String?) -> Unit
+   onNavigateTo: (String?) -> Unit,
+   modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleAdapter"
    val nComp = remember { mutableIntStateOf(1) }
@@ -68,8 +75,7 @@ fun PeopleAdapter(
    val activity = LocalActivity.current
 
    Scaffold(
-      modifier = Modifier
-         .fillMaxSize(),
+      modifier = modifier.fillMaxSize(),
       topBar = {
          TopAppBar(
             navigationIcon = {
@@ -84,9 +90,15 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
+      snackbarHost = {
+         if (isActiveDestination) {
+            SnackbarHost(snackbarHostState, modifier = Modifier.testTag("peopleSnackbarHost"))
+         }
+      },
       floatingActionButtonPosition = FabPosition.End,
       floatingActionButton = {
          ExtendedFloatingActionButton(
+            modifier = Modifier.testTag("peopleCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = {
                Alog.d(tag, "Create new person")
@@ -104,7 +116,7 @@ fun PeopleAdapter(
          Box(
             modifier = Modifier
                .fillMaxSize()
-               .padding(innerPadding),
+               .padding(innerPadding).consumeWindowInsets(innerPadding),
             contentAlignment = Alignment.TopCenter,
          ) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
@@ -114,7 +126,7 @@ fun PeopleAdapter(
 
       else if (loadFailure != null) {
          Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+            modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding).padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
@@ -140,7 +152,7 @@ fun PeopleAdapter(
             },
             modifier = Modifier
                .fillMaxSize()
-               .padding(innerPadding)
+               .padding(innerPadding).consumeWindowInsets(innerPadding)
                .padding(horizontal = 16.dp)
          )
       }
@@ -164,8 +176,11 @@ fun PeopleAdapter(
  *      ShowError    -> onError()
  *      NavigateTo   -> onNavigateTo()
  *
- * - Der Adapter kennt weder die konkrete Darstellung einer Snackbar noch
- *   die Backstack-Operationen von AppNavigation.
+ * - Der Adapter besitzt Scaffold, TopAppBar, FAB und aktiven SnackbarHost.
+ *   AppNavigation besitzt gemeinsamen Snackbar-Zustand und Controller-Scope.
+ *   Material 3 positioniert die Snackbar oberhalb des FAB. Content-Padding wird
+ *   einmal angewendet und konsumiert; die Loading-Box dient der Ausrichtung.
+ *   Der Adapter führt keine Backstack-Operationen aus.
  *
  * - Der NavigateTo-Callback verbindet den Effect mit der Navigationsebene.
  *   Undo wird erst in A3_05 ergänzt.
