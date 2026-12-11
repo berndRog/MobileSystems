@@ -1,147 +1,233 @@
 package de.rogallab.mobile.ui.navigation.comp
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberDecoratedNavEntries
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
-import de.rogallab.mobile.AppTiming
+import androidx.navigation3.runtime.entryProvider
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
-import de.rogallab.mobile.ui.navigation.*
-import org.koin.compose.koinInject
+import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
+import de.rogallab.mobile.ui.cars.input_detail.comp.CarAdapter
+import de.rogallab.mobile.ui.cars.list.CarsIntent
+import de.rogallab.mobile.ui.cars.list.CarsViewModel
+import de.rogallab.mobile.ui.cars.list.comp.CarsAdapter
+import de.rogallab.mobile.ui.navigation.CarKey
+import de.rogallab.mobile.ui.navigation.CarsKey
+import de.rogallab.mobile.ui.navigation.Navigator
+import de.rogallab.mobile.ui.navigation.PeopleKey
+import de.rogallab.mobile.ui.navigation.PersonKey
+import de.rogallab.mobile.ui.navigation.PopReason
+import de.rogallab.mobile.ui.navigation.TDriveKey
+import de.rogallab.mobile.ui.navigation.TDrivesKey
+import de.rogallab.mobile.ui.navigation.rememberNavigationState
+import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
+import de.rogallab.mobile.ui.people.list.PeopleIntent
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
+import de.rogallab.mobile.ui.tdrives.input_detail.TDriveViewModel
+import de.rogallab.mobile.ui.tdrives.input_detail.comp.TDriveAdapter
+import de.rogallab.mobile.ui.tdrives.list.TDrivesIntent
+import de.rogallab.mobile.ui.tdrives.list.TDrivesViewModel
+import de.rogallab.mobile.ui.tdrives.list.comp.TDrivesAdapter
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun AppNavigation() {
-   val timing = koinInject<AppTiming>()
-   val peopleBackStack = rememberNavBackStack(PeopleKey)
-   val carsBackStack = rememberNavBackStack(CarsKey)
-   val tDrivesBackStack = rememberNavBackStack(TDrivesKey)
-   val selectedTopLevel = rememberSaveable { mutableStateOf(TopLevel.PEOPLE) }
-   var currentPopReason by remember { mutableStateOf(PopReason.CANCEL) }
-   val navigationAnimations = remember(timing.animationDuration) { NavigationAnimations(timing.animationDuration) }
+   // State and navigation rules outlive individual destinations.
+   val navigationState = rememberNavigationState()
+   val navigator = remember(navigationState) { Navigator(navigationState) }
+
+   // Lists have one ViewModel each, independent of detail visits and tab changes.
+   val peopleViewModel = koinViewModel<PeopleViewModel>()
+   val carsViewModel = koinViewModel<CarsViewModel>()
+   val tDrivesViewModel = koinViewModel<TDrivesViewModel>()
+
+   // The controller scope keeps current messages, queued messages and actions alive.
    val snackbarHostState = remember { SnackbarHostState() }
-   // The controller and pending action continuations outlive all destinations.
    val snackbarController = rememberSnackbarController(snackbarHostState)
+   LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   fun backStackFor(owner: TopLevel) = when (owner) {
-      TopLevel.PEOPLE -> peopleBackStack
-      TopLevel.CARS -> carsBackStack
-      TopLevel.TDRIVES -> tDrivesBackStack
-   }
-
-   fun providerFor(owner: TopLevel) = appNavEntryProvider(
-      owner = owner,
-      backStack = backStackFor(owner),
-      selectedTopLevel = selectedTopLevel,
-      onTopLevelSelected = {
-         selectedTopLevel.value = it
-         val stack = backStackFor(it)
-         logNavigationOperation("select $it", stack.lastOrNull(), stack)
-      },
-      onNavigateTo = { origin, from, destination ->
-         val stack = backStackFor(origin)
-         if (selectedTopLevel.value == origin && stack.lastOrNull() == from) {
-            add(destination, stack)
+   // Bind every entry to its actual history owner, including hidden histories.
+   AppNavDisplay(
+      navState = navigationState,
+      onSystemBack = navigator::onSystemBack,
+   ) { owner ->
+      entryProvider {
+         entry<PeopleKey> { key ->
+            PeopleAdapter(
+               viewModel = peopleViewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               selectedTopLevel = navigationState.selectedTopLevel,
+               onTopLevelSelected = navigator::selectTab,
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               onConfirmRemove = { message, actionLabel, personId ->
+                  snackbarController.showAction(
+                     message = message,
+                     actionLabel = actionLabel,
+                     onAction = { peopleViewModel.onIntent(PeopleIntent.ConfirmRemove(personId)) },
+                  )
+               },
+               onNavigateTo = { personId ->
+                  navigator.navigateTo(
+                     owner = owner,
+                     from = key,
+                     destination = PersonKey(personId = personId),
+                  )
+               },
+            )
          }
-      },
-      onNavigateBack = { origin, from, reason ->
-         val stack = backStackFor(origin)
-         if (selectedTopLevel.value == origin && stack.lastOrNull() == from && stack.size > 1) {
-            currentPopReason = reason
-            remove(stack)
+
+         entry<PersonKey> { key ->
+            // The decorator supplies a separate ViewModelStore for this visit.
+            val viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) }
+            PersonAdapter(
+               viewModel = viewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               onNavigateBack = { reason ->
+                  // Save/Cancel and busy/image-session guards have already run in the feature.
+                  navigator.navigateBack(
+                     owner = owner,
+                     from = key,
+                     reason = reason.toPopReason(),
+                  )
+               },
+               onNavigateToCar = { carId ->
+                  // A car opened from a person stays in that person's history.
+                  navigator.navigateTo(
+                     owner = owner,
+                     from = key,
+                     destination = CarKey(carId = carId),
+                  )
+               },
+            )
          }
-      },
-      snackbarHostState = snackbarHostState,
-      onMessage = snackbarController::showMessage,
-      onError = snackbarController::showError,
-      onConfirmRemove = { message, actionLabel, onAction ->
-         snackbarController.showAction(message, actionLabel, onAction)
-      },
-   )
 
-   // All three calls stay composed at fixed positions, including inactive histories.
-   val peopleEntries = rememberDecoratedNavEntries(
-      backStack = peopleBackStack,
-      entryDecorators = listOf(
-         rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
-         rememberViewModelStoreNavEntryDecorator<NavKey>(),
-      ),
-      entryProvider = providerFor(TopLevel.PEOPLE),
-   )
-   val carsEntries = rememberDecoratedNavEntries(
-      backStack = carsBackStack,
-      entryDecorators = listOf(
-         rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
-         rememberViewModelStoreNavEntryDecorator<NavKey>(),
-      ),
-      entryProvider = providerFor(TopLevel.CARS),
-   )
-   val tDrivesEntries = rememberDecoratedNavEntries(
-      backStack = tDrivesBackStack,
-      entryDecorators = listOf(
-         rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
-         rememberViewModelStoreNavEntryDecorator<NavKey>(),
-      ),
-      entryProvider = providerFor(TopLevel.TDRIVES),
-   )
-
-   LaunchedEffect(peopleBackStack, carsBackStack, tDrivesBackStack) {
-      logNavigationOperation("initial people", peopleBackStack.lastOrNull(), peopleBackStack)
-      logNavigationOperation("initial cars", carsBackStack.lastOrNull(), carsBackStack)
-      logNavigationOperation("initial test drives", tDrivesBackStack.lastOrNull(), tDrivesBackStack)
-   }
-
-   // Retain exit-through-People, including the previous scene for predictive Back.
-   val entries = when (selectedTopLevel.value) {
-      TopLevel.PEOPLE -> peopleEntries
-      TopLevel.CARS -> peopleEntries + carsEntries
-      TopLevel.TDRIVES -> peopleEntries + tDrivesEntries
-   }
-   NavDisplay(
-      modifier = Modifier.fillMaxSize(),
-      entries = entries,
-      onBack = {
-         val owner = selectedTopLevel.value
-         val stack = backStackFor(owner)
-         currentPopReason = PopReason.CANCEL
-         if (stack.size > 1) {
-            remove(stack)
-         } else if (owner != TopLevel.PEOPLE) {
-            selectedTopLevel.value = TopLevel.PEOPLE
-            logNavigationOperation("back to PEOPLE from $owner", peopleBackStack.lastOrNull(), peopleBackStack)
-         } else {
-            remove(stack) // Root protection; Android handles Back when no previous scene exists.
+         entry<CarsKey> { key ->
+            CarsAdapter(
+               viewModel = carsViewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               selectedTopLevel = navigationState.selectedTopLevel,
+               onTopLevelSelected = navigator::selectTab,
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               onConfirmRemove = { message, actionLabel, carId ->
+                  snackbarController.showAction(
+                     message = message,
+                     actionLabel = actionLabel,
+                     onAction = { carsViewModel.onIntent(CarsIntent.ConfirmRemove(carId)) },
+                  )
+               },
+               onNavigateTo = { carId ->
+                  navigator.navigateTo(
+                     owner = owner,
+                     from = key,
+                     destination = CarKey(carId = carId),
+                  )
+               },
+            )
          }
-      },
-      transitionSpec = navigationAnimations.enterTransitionSpec,
-      popTransitionSpec = navigationAnimations.popTransitionSpec(currentPopReason),
-      predictivePopTransitionSpec = navigationAnimations.predictivePopTransitionSpec,
-   )
+
+         entry<CarKey> { key ->
+            // The decorator supplies a separate ViewModelStore for this visit.
+            val viewModel = koinViewModel<CarViewModel> { parametersOf(key.carId) }
+            CarAdapter(
+               viewModel = viewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               onNavigateBack = { reason ->
+                  // Save/Cancel and busy/image-session guards have already run in the feature.
+                  navigator.navigateBack(
+                     owner = owner,
+                     from = key,
+                     reason = reason.toPopReason(),
+                  )
+               },
+            )
+         }
+
+         entry<TDrivesKey> { key ->
+            TDrivesAdapter(
+               viewModel = tDrivesViewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               selectedTopLevel = navigationState.selectedTopLevel,
+               onTopLevelSelected = navigator::selectTab,
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               onConfirmRemove = { message, actionLabel, tDriveId ->
+                  snackbarController.showAction(
+                     message = message,
+                     actionLabel = actionLabel,
+                     onAction = { tDrivesViewModel.onIntent(TDrivesIntent.ConfirmRemove(tDriveId)) },
+                  )
+               },
+               onNavigateTo = { tDriveId ->
+                  navigator.navigateTo(
+                     owner = owner,
+                     from = key,
+                     destination = TDriveKey(tDriveId = tDriveId),
+                  )
+               },
+            )
+         }
+
+         entry<TDriveKey> { key ->
+            // The decorator supplies a separate ViewModelStore for this visit.
+            val viewModel = koinViewModel<TDriveViewModel> { parametersOf(key.tDriveId) }
+            TDriveAdapter(
+               viewModel = viewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               onNavigateBack = { reason ->
+                  // Save/Cancel and busy/image-session guards have already run in the feature.
+                  navigator.navigateBack(
+                     owner = owner,
+                     from = key,
+                     reason = reason.toPopReason(),
+                  )
+               },
+            )
+         }
+
+      }
+   }
+}
+
+// Translate the completed feature close into the presentation reason only.
+private fun BackReason.toPopReason(): PopReason = when (this) {
+   BackReason.Save -> PopReason.SAVE
+   BackReason.Cancel -> PopReason.CANCEL
 }
 
 /*
  * Didaktik und Lernziele
  *
- * AppNavigation erzeugt Zustand und verarbeitet Wünsche; nur hier werden Stack-
- * Operationen aufgerufen. Provider lesen lediglich Besitzer-Stack und Auswahl.
- * Der gleiche Fach-Key in einer anderen Historie darf keinen fremden Pop auslösen.
- * Jeder Detailbesuch besitzt eine restaurierbare entryId statt Referenzgleichheit.
- * People bleibt vor Cars/TestDrives dargestellt: Back an deren Wurzel wechselt
- * zu People, ohne Stacks zu leeren; Predictive Back zeigt den passenden Vorgänger.
- * BottomNavigation und SnackbarHost liegen lokal in den Adapter-Scaffolds.
- * Nur Listen zeigen die BottomNavigation. SAVE folgt erfolgreichem Closing,
- * CANCEL akzeptiertem Abbruch; fehlgeschlagene oder gesperrte Aktionen poppen nicht.
- * Der zentrale Controller erhält Queue und Actions. Ein Hostwechsel startet den
- * Material-3-Timeout erneut; es gibt keine manuelle Queue oder Abstandsrechnung.
+ * AppNavigation verdrahtet die sechs fachlichen Ziele, ihre ViewModels und Callbacks.
+ * NavigationState hält drei Historien und die Auswahl; Navigator prüft Besitzer
+ * und auslösenden Besuch vor jeder Operation. NavigationEntries dekoriert alle
+ * Historien dauerhaft, AppNavDisplay übernimmt Darstellung, Transitionen und Back.
+ * Die Listen-ViewModels leben oberhalb der Ziele; Detail-ViewModels gehören ihrem
+ * konkreten Entry. Die fachlichen Koin-Parameter bleiben die jeweiligen IDs.
+ * Person -> Fahrzeug bleibt im People-Stack. Fahrzeug-Back kehrt zur unveränderten
+ * Person zurück. Personen-/Fahrzeugauswahl in Formularen bleibt fachliche UI.
+ * Save und Cancel werden zuerst im Feature verarbeitet; Busy-Guards, Bildsession
+ * und NavigationBackHandler bleiben in den Adaptern. Erst ein akzeptiertes Closing
+ * meldet SAVE beziehungsweise CANCEL. Der Navigator führt keine Fachlogik aus.
+ * Snackbar-State und Controller-Scope überleben Ziel- und Bereichswechsel.
+ * Actions behalten Listen-ViewModel und Entitäts-ID. Nur der aktive Entry zeigt
+ * einen Host; beim Hostwechsel startet dessen akzeptierter Material-Timeout neu.
+ * Scaffolds, FAB, BottomNavigation, IME und Insets bleiben bei den Adaptern.
  */

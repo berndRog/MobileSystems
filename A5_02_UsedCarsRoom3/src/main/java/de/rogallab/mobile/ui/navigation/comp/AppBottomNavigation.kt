@@ -8,31 +8,39 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import de.rogallab.mobile.ui.navigation.*
+import de.rogallab.mobile.ui.navigation.TopLevelKey
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 
-/** Pure selection UI. History and stack mutations belong to AppNavigation. */
+// Selection and navigation operations remain with the caller.
 @Composable
 fun AppBottomNavigation(
-   selectedTopLevel: TopLevel,
-   onTopLevelSelected: (TopLevel) -> Unit,
+   selectedTopLevel: TopLevelKey,
+   onTopLevelSelected: (TopLevelKey) -> Unit,
 ) {
    NavigationBar(modifier = Modifier.testTag("bottomNavigationBar")) {
-      TopLevel.entries.forEach { owner ->
-         val item = when (owner) {
-            TopLevel.PEOPLE -> PeopleTopLevel
-            TopLevel.CARS -> CarsTopLevel
-            TopLevel.TDRIVES -> TDrivesTopLevel
-         }
-         val selected = selectedTopLevel == owner
-         val label = stringResource(item.labelResourceId)
+      topLevelKeys.forEach { key ->
+         val selected = key == selectedTopLevel
+         val label = stringResource(key.labelRes)
          NavigationBarItem(
             selected = selected,
-            onClick = { onTopLevelSelected(owner) },
+            onClick = { onTopLevelSelected(key) },
             icon = {
-               Icon(if (selected) item.iconActive else item.iconOutlined, contentDescription = label)
+               Icon(
+                  imageVector = key.icon,
+                  contentDescription = label,
+               )
             },
             label = { Text(label) },
          )
       }
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Die Einträge werden aus topLevelKeys erzeugt; Icon und Text liefert der Key.
+ * selected steuert die Material-3-Hervorhebung; das Icon bleibt unverändert.
+ * Auswahl und Wechsel-Callback kommen aus AppNavigation; diese Komponente
+ * kennt weder Backstacks noch fachliche ViewModels.
+ */

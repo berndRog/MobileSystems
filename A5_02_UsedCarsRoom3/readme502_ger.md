@@ -72,19 +72,61 @@ Die Editoren für Person, Car und TDrive verwalten eigene Formularzustände. Tex
 
 ## Gemeinsamer Navigationsstandard
 
-AppNavigation() erzeugt drei benannte Navigation-3-Backstacks, ausgewählten TopLevel und PopReason intern. SaveableState-/ViewModelStore-Decorators aller Historien bleiben an festen Kompositionsstellen erhalten. AppNavigator und AppNavigationState werden durch denselben ausdrücklichen Aufbau wie in A5_10/A5_11/A5_12 ersetzt. NavigationKeys und AppBottomNavigation verwenden dieselben Dateinamen; Bereichs-Icons und Beschriftungen bleiben Darstellungsdaten.
+Die Navigation-3-Architektur folgt der abgeschlossenen A5_11-Referenz. Navigationszustand, Navigationsoperationen und Darstellung haben getrennte Verantwortlichkeiten:
 
-Jeder Stack bindet seinen AppNavEntryProvider(owner, backStack: List<NavKey>, selectedTopLevel: State<TopLevel>, ...). Der Provider liest nur diese lebende Sicht und meldet onNavigateTo(owner, from, destination) beziehungsweise onNavigateBack(owner, from, reason). Nur AppNavigation prüft ausgewählten Besitzer und auslösenden Besuch und ruft danach BackStackOperations.add/remove mit Root-Schutz und Logging auf. Detail-Keys behalten Fach-IDs und ergänzen serialisierte Besuchs-IDs. Wertgleiche restaurierte Keys funktionieren ohne Referenzgleichheit; alte Callbacks adressieren keinen fremden Besuch. Die Migration alter Formularzustände über diese Key-Schemaänderung ist nicht garantiert.
+```text
+ui/navigation/
+├── NavigationState.kt
+├── Navigator.kt
+├── RememberNavKey.kt
+├── NavigationEntries.kt
+├── NavigationKeys.kt
+├── TopLevelKey.kt
+├── BackStackOperations.kt
+├── NavigationAnimations.kt
+├── PopReason.kt
+└── comp/
+    ├── AppNavigation.kt
+    ├── AppNavDisplay.kt
+    └── AppBottomNavigation.kt
+```
 
-Person -> Fahrzeug bleibt in der People-Historie; Zurück führt zum unveränderten Personenformular. Cars-/TestDrives-Wurzeln führen zu People, ohne andere Stacks zu leeren. People-Entries bleiben diesen Historien vorangestellt, damit Navigation 3 an ihren Wurzeln den Vorgänger für Predictive Back behält. Root-Schutz erhält den Listen-Key und ist von Androids Standard-App-Back an der Gesamtwurzel zu unterscheiden.
+| Komponente | Verantwortung |
+|---|---|
+| AppNavigation | App-spezifische Keys, ViewModels, Callbacks und gemeinsamer Snackbar-Zustand/Controller |
+| NavigationState | Drei unabhängige Historien, ausgewählter TopLevelKey, PopReason und reaktive lesende Abfragen |
+| Navigator | Bereichsauswahl, geschütztes Push/Pop, System Back und Navigationslogging |
+| RememberNavKey | Typisierte Serialisierung der Auswahl und Saveable-State-Wiederherstellung |
+| NavigationEntries | Dauerhafte Decorators je Historie und Zusammensetzung der dargestellten Entries |
+| AppNavDisplay | NavDisplay, Transitionen, Predictive Back und Activity-Exit-Callback |
 
-Alle sechs Adapter besitzen Scaffolds, Standard-Insets von Toolbar/Systemleisten und einen aktiven SnackbarHost. Nur die drei Listen besitzen AppBottomNavigation und FAB-Slots. Formulare/Details haben keine BottomNavigation; vor einem Bereichswechsel werden sie über Zurück oder akzeptiertes Save/Cancel verlassen. Das ersetzt ausdrücklich den früheren Tabwechsel bei offenen Entwürfen. Detail-Scaffolds verwenden imePadding; innerPadding wird einmal angewendet und konsumiert und direkt an den Content übergeben. Boxen dienen tatsächlicher Fortschrittsausrichtung statt reiner Padding-Weitergabe. Äußeres Scaffold, FAB-Messungen und manuelle Snackbar-/IME-Abstände entfallen.
+AppNavigation erzeugt NavigationState und den zugehörigen Navigator intern mit remember. NavigationKeys definiert PeopleKey, CarsKey und TDrivesKey in dieser Reihenfolge. People ist die Startdestination. Jede Wurzel liefert ein Icon und eine Beschriftung über Getter ohne Backing Fields; diese UI-Eigenschaften werden nicht serialisiert. Die Reihenfolge bleibt statisch: Sie definiert BottomNavigation, Startdestination und stabile Kompositionspositionen gespeicherter Backstacks und Decorators. Eine Umordnung zwischen App-Versionen erfordert eigene Migrationsarbeit.
 
-SnackbarHostState und Controller-Scope bleiben oberhalb von NavDisplay und erhalten aktuelle Meldung, Queue und ursprüngliche Entitäts-Action-Callbacks. Nur der oberste Besuch der ausgewählten Historie komponiert einen Host, auch wenn People-Präfix oder ausgehende Transitionen komponiert sind. Material 3 startet bei Hostwechseln den vollständigen Timeout erneut; diese Verlängerung wird ohne eigene Queue akzeptiert.
+Die Auswahl wird direkt als MutableState<TopLevelKey> gespeichert, unabhängig von einem numerischen Tab-Index. rememberNavKey verwendet rememberSerializable und TopLevelKeyStateSerializer mit NavKeySerializer. Ein lesbarer restaurierter Key, der keine zulässige Top-Level-Destination ist, fällt auf People zurück. rememberNavBackStack erhält jede Historie einschließlich serialisierter Besuchs-IDs. Saveable-State-Tests prüfen die Wiederherstellung; sie belegen keinen vollständigen Android-Process-Death-Ablauf.
 
-Erfolgreiches fachliches Closing nach Persistenz-/Session-Verarbeitung wird SAVE, akzeptiertes Cancel wird CANCEL. Fehler und Busy-Sperren lösen keinen Pop aus. Ein Predictive-Back-Abbruch verändert weder Stack noch Grund. Kamera-/Galerie-Handler und Bildsession-Regeln bleiben erhalten. Room, ReadModels, Repositories und Use Cases bleiben unverändert.
+Öffentliche Stack-Abfragen liefern stabile, unveränderbare lebende Ansichten. Veränderbare Stacks und Setter bleiben modul-intern. Navigator prüft Besitzer-Historie und aktuellen Besuch, bevor BackStackOperations etwas verändert. Inaktive Besitzer, entfernte Besuche und überholte Callbacks werden ohne Änderung des PopReason abgewiesen. Keys verwenden Wertgleichheit einschließlich entryId; jeder neue PersonKey, CarKey oder TDriveKey erhält eine eigene Besuchs-ID. Die Fach-ID identifiziert die Entität, entryId den Formularbesuch und dessen ViewModelStore.
 
-Layout-/Navigationstests verwenden isolierte Datenports und echte Adapter/ViewModels. Sie prüfen BottomNavigation nur auf Listen, Formular-Cancel/neue Besuche, Root-Rückkehr zu People, Person -> Fahrzeug -> unveränderte Person, gleiche Entitäten in verschiedenen Historien, verspätete Closing-Effects bei überlappenden Transitionen, einen aktiven Host, Queue/Actions, Tastaturgeometrie, Save/Cancel, Retry und Picker-Rückgabe. Operationstests prüfen restaurierte Besuchsidentität, Root-Schutz und protokolliertes Push/Pop.
+AppNavigation bindet einen EntryProvider an jeden tatsächlichen Besitzer. Der Besitzer bezeichnet die Navigationshistorie, nicht den Typ der dargestellten Entität. Die bestehenden Pfade bleiben erhalten:
+- Personenliste → neue oder vorhandene Person.
+- Fahrzeugliste → neues oder vorhandenes Fahrzeug.
+- Probefahrtenliste → neue oder vorhandene Probefahrt.
+- Person → Fahrzeug in derselben People-Historie → Zurück zum unveränderten Personenformular.
+
+Personen-/Fahrzeugauswahl in bestehenden fachlichen Selektoren bleibt in Dialogen beziehungsweise Sheets; sie erzeugt keine zusätzlichen Navigationsziele. Save und Cancel führen zum Vorgänger der Besitzer-Historie. Akzeptiertes erfolgreiches Closing nach Persistenz-/Bildsession-Verarbeitung verwendet SAVE, akzeptiertes Cancel verwendet CANCEL. Fehler und Busy-Sperren verhindern das Closing. Toolbar-Back und die bestehenden fachlichen Back-Handler behalten ihre Validierungs-/Session-Regeln. Abgeschlossenes System-/Predictive-Back verwendet CANCEL; ein Gestenabbruch verändert weder Historie noch Grund. System Back an Cars-/TestDrives-Wurzeln führt zu People, ohne andere Historien zu leeren. Erst Back an der People-Wurzel fordert das Beenden der Activity an. Reselect erhält keine neue Reset- oder Pop-Regel.
+
+NavigationEntries dekoriert **alle drei Historien bei jeder Komposition**, einschließlich der verdeckten dritten Historie. Jede besitzt eigene SaveableStateHolder- und ViewModelStore-Decorators. Bei People-Auswahl wird dessen vollständige Historie dargestellt; andernfalls steht diese vollständig vor der ausgewählten Historie. Damit bleibt die People-Vorgängerszene für Predictive Back erhalten, ohne verdeckte Historien zu zerstören. Die Besitzerbindung bleibt für jeden Entry erhalten.
+
+Die drei Listen-ViewModels werden oberhalb von AppNavDisplay erzeugt und überleben Detailbesuche und Bereichswechsel. Detail-ViewModels entstehen in ihren dekorierten Entries mit den bestehenden fachlichen Koin-ID-Parametern. Verdeckte Entries behalten ihre Stores; ein Pop gibt den Store frei, ein neuer Besuch erhält ein neues Detail-ViewModel. Repositories, Room, ReadModels, Use Cases und fachliches MVI-Verhalten bleiben unverändert.
+
+Alle sechs Adapter behalten ihre eigenen Scaffolds, Toolbar-/System-Insets und aktiven SnackbarHost. Nur die drei Listen besitzen AppBottomNavigation und FAB-Slots. Details/Formulare haben keine BottomNavigation und werden über Zurück oder akzeptiertes Save/Cancel verlassen. Detail-Scaffolds behalten imePadding; innerPadding wird einmal angewendet und konsumiert an den Screen weitergegeben. Es entstehen weder äußeres Scaffold noch manuelle Snackbar-/FAB-/IME-Abstände.
+
+Gemeinsamer SnackbarHostState und Controller-Scope bleiben oberhalb der Zielkomposition. Aktuelle Meldung, wartende Meldungen und ursprüngliche Entitäts-Action-Callbacks überleben Navigation. Nur der oberste Besuch der ausgewählten Historie komponiert einen Host, auch während Transitionen und der People-Präfix-Komposition. Material 3 positioniert die Snackbar relativ zu lokalem FAB, BottomNavigation und IME. Bei Hostwechsel startet der vollständige Anzeige-Timeout erneut; diese akzeptierte Verlängerung benötigt keine eigene Queue. Kamera-/Galerie-Handler und Bildsession-Regeln bleiben unverändert.
+
+Der Navigationscode folgt den Referenzkonventionen: drei Leerzeichen, mehrzeilige Deklarationen ab zwei Parametern, Trailing Commas, hilfreiche Named Arguments, kurze englische Erläuterungen und deutsche Didaktikblöcke. Die zehn gemeinsamen Produktionsdateien entsprechen A5_11; NavigationKeys und AppNavigation bleiben app-spezifisch. Der bisherige separate AppNavEntryProvider und die Top-Level-Item-Wrapper entfallen.
+
+Lokale Navigationstests prüfen Zustand, Operationen, Logging, Besuchsidentität aller drei Entitätstypen, restaurierte Keys, Root-Schutz und fachbereichsübergreifende Besitzerbindung. Compose-Tests für BottomNavigation, tatsächliche StateRestorationTester-Wiederherstellung und Decorator-/ViewModel-Lebensdauer laufen instrumentiert mit den vorhandenen A5_02-Abhängigkeiten; zusätzliche Dependencies sind nicht nötig. Sie berücksichtigen die sonst unsichtbare dritte Historie, Scroll-/Saveable-State-Erhaltung, Store-Freigabe nach Pop und neue Besuche.
+
+Die bestehenden Methoden von AppNavigationLayoutTest bleiben erhalten und verwenden isolierte Datenports mit echten Adaptern/ViewModels. Abgedeckt sind BottomNavigation nur auf Listen, Person → Fahrzeug → unveränderte Person, verspätete Effects, Snackbar-Queue/Actions und Host-Eindeutigkeit, Tastaturgeometrie, Save/Cancel, Retry und Picker-Rückgabe. Die bekannte sporadische Methode allDetailsSaveWithKeyboardOpen_andSnackbarSurvivesNavigationAboveFabAndBar bleibt unverändert. Ein erfolgreicher Lauf belegt keine dauerhafte Behebung ihres gelegentlichen Timeouts; die gezielte Untersuchung gehört zu AP 5b.
 
 ## Effect-Verarbeitung
 

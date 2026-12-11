@@ -31,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import de.rogallab.mobile.ui.navigation.TopLevel
+import de.rogallab.mobile.ui.navigation.TopLevelKey
 import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
@@ -45,8 +45,8 @@ fun CarsAdapter(
    viewModel: CarsViewModel,
    snackbarHostState: SnackbarHostState,
    isActiveDestination: Boolean,
-   selectedTopLevel: TopLevel,
-   onTopLevelSelected: (TopLevel) -> Unit,
+   selectedTopLevel: TopLevelKey,
+   onTopLevelSelected: (TopLevelKey) -> Unit,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -82,7 +82,11 @@ fun CarsAdapter(
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("snackbarHost"))
          }
       },
-      bottomBar = { AppBottomNavigation(selectedTopLevel, onTopLevelSelected)
+      bottomBar = {
+         AppBottomNavigation(
+            selectedTopLevel = selectedTopLevel,
+            onTopLevelSelected = onTopLevelSelected,
+         )
       },
       floatingActionButton = {
          ExtendedFloatingActionButton(
