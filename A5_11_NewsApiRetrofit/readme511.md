@@ -113,27 +113,54 @@ News, Article, and Articles ViewModels use Shared's existing EffectDispatcher. N
 
 ## Navigation, Scaffold ownership and snackbars
 
-AppNavigation owns the selected tab, two independently decorated saveable back stacks, and one SnackbarHostState/Controller. The controller's coroutine scope lives above NavDisplay, so current and queued messages and pending actions survive destination and tab changes. There is no outer Scaffold or central layout arithmetic.
+`AppNavigation` creates `NavigationState` with `rememberNavigationState()` and remembers one `Navigator(navigationState)`. State queries use `navigationState`; navigation callbacks use `navigator`. The list ViewModels remain above the destinations, ArticleViewModels remain entry-scoped, and one shared SnackbarHostState/Controller owns the long-lived coroutine scope. No Navigator is passed to feature ViewModels, adapters or screens; they keep their existing values, callbacks, intents and effects.
 
 ```text
-AppNavigation: tabs + back stacks + decorators + shared snackbar state/controller
-└─ NavDisplay
-   ├─ NewsAdapter: Scaffold → toolbar, active host, bottom navigation, search/list
-   ├─ ArticlesAdapter: Scaffold → toolbar, active host, bottom navigation, saved list
-   └─ ArticleAdapter: Scaffold → toolbar, active host, optional save FAB, WebView
+ui/navigation/
+├─ NavigationState.kt: state, queries, rememberNavigationState()
+├─ Navigator.kt: guarded operations and navigation logging
+├─ NavigationKeys.kt, TopLevelKey.kt: unchanged keys and visit identity
+├─ BackStackOperations.kt, PopReason.kt, NavigationAnimations.kt: unchanged
+└─ comp/
+   ├─ AppNavigation.kt: state + navigator + ViewModels + shared snackbar state/controller
+   ├─ AppNavDisplay.kt: per-stack decorated entries, transitions, Back callback
+   └─ AppBottomNavigation.kt: stateless tab selection
+
+AppNavDisplay
+├─ NewsAdapter: Scaffold → toolbar, active host, bottom navigation, search/list
+├─ ArticlesAdapter: Scaffold → toolbar, active host, bottom navigation, saved list
+└─ ArticleAdapter: Scaffold → toolbar, active host, optional save FAB, WebView
 ```
 
-Both lists use the same stateless AppBottomNavigation. It receives selection and a callback; only navigation changes tabs and stacks. Article details have no bottom navigation and return to their source tab through Back. Each stack keeps its own SaveableState and ViewModelStore decorators even while invisible. Screens render content and emit user actions; the adapters own layout slots.
+### State and operations
 
-Each ArticleKey carries its source tab and a saveable visit ID. The article URL remains the domain/Room identity; two visits to the same article have different navigation identities. The entry provider reads the selected tab and source stack's last key inside composition. Only the exact active visit composes a SnackbarHost, including during push/pop and overlapping tab transitions. A restored equal key retains the same visit identity. Predictive Back keeps the current owner until a committed pop; cancellation keeps that owner.
+`NavigationState` exposes `selectedTopLevel`, `startTopLevel`, `backStack`, `popReason`, `stackFor(owner)` and `isActive(owner, key)`. Its public stack queries return stable, live, unmodifiable List views, preserving Snapshot reads rather than making frozen copies. Mutable stack storage, the MutableIntState and the pop-reason setter are module-internal. This limits accidental mutation through the public UI API without adding interfaces or a separate global navigation object.
 
-AppNavigation() creates both back stacks and the selected TopLevel internally and injects AppTiming for animations. Each stack has its own permanently composed decorators and owner-bound AppNavEntryProvider. The provider receives only a live List<NavKey> and State<TopLevel>; it never mutates a stack. onNavigateTo(owner, from, destination) and onNavigateBack(owner, from, reason) carry values, not mutable lists. AppNavigation validates the selected owner and complete originating visit key before calling BackStackOperations.add/remove with root protection and Alog logging. The serialized ArticleKey.sourceTab and entryId remain intact; the bound owner identifies the history independently of article type or allowSave. No AppNavigator, public state injection or global navigation object is needed. A late effect from an outgoing tab is ignored. SAVE/CANCEL and predictive Back follow A5_10; News save remains open on success and failure and does not pop.
+The factory retains the existing `rememberNavBackStack(...)` calls and `rememberSaveable { mutableIntStateOf(0) }`. Selection is still saved as an index, not a NavigationKey. Visit keys and serialization are unchanged. `AppNavigationState.kt` and `rememberAppNavigationState()` have been replaced, without compatibility wrappers.
 
-Scaffolds use Material 3's standard system insets, apply innerPadding once and consume it. The article's host and FAB share one Scaffold, so Material 3 positions the snackbar above the actual FAB. List hosts share their Scaffold with the bottom navigation. NewsAdapter applies imePadding to the entire Scaffold: search/results, snackbar and bottom navigation use the remaining viewport, and the navigation bar remains reachable above the keyboard. ArticleAdapter also adapts its Scaffold to IME input inside the WebView. No manual FAB/IME/snackbar offsets are used. WebView construction, settings and URL-update behavior are preserved.
+`Navigator` owns `selectTab`, `navigateTo(owner, from, destination)`, `navigateBack(owner, from, reason)` and `onSystemBack()`, with their previous return values and rules. Each push/pop checks the selected owner and the complete originating key at invocation time. Covered entries, inactive owners and old visits are rejected; an equal restored visit remains valid. Operations use the owner's stack and the existing BackStackOperations/root protection. `logStacks("initial")`, tab switches, push/pop and return-to-start keep the existing Alog logger/tag.
 
-A new Material 3 SnackbarHost restarts the full timeout for the current message. Switching hosts may therefore extend its duration; this is accepted, as in the People examples. The shared state retains the queue and action continuation. Delete actions capture the original saved-list ViewModel and URL, so navigation does not retarget a confirmation. There is no custom queue or countdown.
+An accepted feature close after saving may request `PopReason.SAVE`; Back/default close uses `CANCEL`. Rejected navigation does not change the reason. System Back retains its previous CANCEL behavior: pop the selected stack first, otherwise select the start tab without clearing any history; only the start stack's root returns false. `AppNavDisplay` receives `navigator::onSystemBack` as a callback and finishes the Activity only on false. News save remains open on both success and failure; no automatic SAVE-pop or new tab-reselect behavior is introduced.
 
-AppNavigationLayoutTest composes production navigation, adapters and ViewModels with isolated data ports and inline HTML, without NewsAPI requests or external webpages. It covers list/detail/tab layout, retained search state, FAB/bottom-navigation/IME geometry, queued messages, actions after navigation, repeated article visits in both stacks, restored key equality, rapid transitions, predictive-back cancellation/completion and timeout restart. NavigationKeysTest verifies distinct visit IDs and serialization. The live API tests remain separate and opt-in.
+### Display and the Android reference
+
+This split follows the Android team's [Navigation 3 multiple-backstacks recipe](https://developer.android.com/guide/navigation/navigation-3/recipes/multiple-backstacks): navigation data belongs to NavigationState and operations to Navigator. Project-specific guards, visit identity, root protection, PopReason and logging remain stricter than the basic example. Its key-based selected route and reselect flow are not adopted in this work package. The index representation remains unchanged, and decorated-entry extraction is deferred.
+
+`AppNavDisplay` still creates every stack's entries using `rememberDecoratedNavEntries`, `rememberSaveableStateHolderNavEntryDecorator` and `rememberViewModelStoreNavEntryDecorator`, even when a tab is hidden. It retains the start stack as a prefix for a selected non-start tab, including Predictive Back from that tab's root. Decorator ownership, entry composition and transition functions stay here. Predictive Back cancellation does not call the completed Back operation, so neither stack nor PopReason changes.
+
+Both lists use the same stateless AppBottomNavigation; details have no bottom navigation. An ArticleKey contains the article, allowSave and a serialized entryId. The URL is the domain/Room identity; the entryId distinguishes visits. The history owner comes from the owner-bound entry provider, not a serialized sourceTab field. Inside each entry's composition, `navigationState.isActive(owner, key)` reads current selection and stack end. Only the exact active visit renders the shared snackbar state, including overlapping transitions.
+
+### Layout and message lifetime
+
+Scaffolds remain in adapters. Material 3 uses standard system insets, innerPadding is applied/consumed once, and the article host shares its Scaffold with the actual FAB. List hosts share theirs with bottom navigation. NewsAdapter applies imePadding to its entire Scaffold so search/results, snackbar and bottom navigation remain in the keyboard-adjusted viewport. ArticleAdapter retains IME handling and the existing WebView construction/settings/URL updates. No outer Scaffold, manual offsets or layout changes are introduced.
+
+The snackbar controller/scope remains above destinations. A new Material 3 SnackbarHost restarts the full timeout for the current message; a host switch may extend its duration. This accepted behavior keeps the shared message, queue and action continuation intact. Delete actions capture the original saved-list ViewModel and URL, so navigation cannot retarget the confirmation. There is no custom queue or countdown.
+
+### Navigation verification
+
+`NavigationStateTest` checks initial/restored selection, start/root/owner queries, active visit equality, immutable live views and reactive Snapshot reads. `NavigatorTest` retains the previous operation coverage and adds rejected-callback/pop-reason, reselect-preservation and initial/push/pop logging regressions. Independent stacks, root safety, late effects, equal keys across owners and return through home remain covered. NavigationKeysTest continues to check visit identity and serialization.
+
+The existing AppNavigationLayoutTest still composes production navigation, adapters and ViewModels with isolated ports and inline HTML, without NewsAPI requests. It covers list/tab state, entry scoping, list-only bottom bars, snackbar/FAB/bar/IME geometry, queued messages/actions, rapid transitions and Predictive Back. The refactor requires no weakening or replacement of these UI tests. Full process-death restoration remains a separate runtime check; key equality and saved-index construction tests alone do not prove it. Live API tests remain separate and opt-in.
 
 ## Suggested learning path
 

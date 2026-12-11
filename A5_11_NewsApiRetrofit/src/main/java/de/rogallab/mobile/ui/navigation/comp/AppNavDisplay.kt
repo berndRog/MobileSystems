@@ -13,6 +13,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.ui.navigation.NavigationAnimations
+import de.rogallab.mobile.ui.navigation.NavigationState
 import de.rogallab.mobile.ui.navigation.TopLevelKey
 import de.rogallab.mobile.ui.navigation.topLevelKeys
 import org.koin.compose.koinInject
@@ -24,7 +25,8 @@ import org.koin.compose.koinInject
  */
 @Composable
 fun AppNavDisplay(
-   navState: AppNavigationState,
+   navState: NavigationState,
+   onSystemBack: () -> Boolean,
    modifier: Modifier = Modifier.fillMaxSize(),
    entryProviderFor: (owner: TopLevelKey) -> (NavKey) -> NavEntry<NavKey>,
 ) {
@@ -55,7 +57,7 @@ fun AppNavDisplay(
    NavDisplay(
       modifier = modifier,
       entries = entries,
-      onBack = { if (!navState.onSystemBack()) activity?.finish() },
+      onBack = { if (!onSystemBack()) activity?.finish() },
       transitionSpec = navigationAnimations.enterTransitionSpec,
       popTransitionSpec = navigationAnimations.popTransitionSpec(navState.popReason),
       predictivePopTransitionSpec = navigationAnimations.predictivePopTransitionSpec,
@@ -73,5 +75,6 @@ fun AppNavDisplay(
  * Der Besitzer-Tab wird über den Stack gebunden, auch nach Wiederherstellung.
  * Die Startseite (erster Tab) liegt unter jedem anderen Tab. Zurück an dessen Wurzel
  * zeigt sie als vorherige Szene, auch bei Predictive Back.
- * Die Datei ist in allen Projekten identisch.
+ * Die Back-Operation wird als Callback an Navigator weitergereicht.
+ * Die getrennten Decorators und die Entry-Zusammensetzung bleiben hier erhalten.
  */

@@ -28,7 +28,7 @@ class TopLevelKeyTest {
    }
 
    @Test fun indexRoundTripMatchesSavedSelection() {
-      // AppNavigationState saves the selected tab as index in topLevelKeys.
+      // NavigationState saves the selected tab as index in topLevelKeys.
       topLevelKeys.forEachIndexed { index, key ->
          assertEquals(index, topLevelKeys.indexOf(key))
          assertSame(key, topLevelKeys[index])

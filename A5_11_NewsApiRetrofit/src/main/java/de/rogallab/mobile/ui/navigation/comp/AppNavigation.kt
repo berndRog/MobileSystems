@@ -14,6 +14,8 @@ import de.rogallab.mobile.ui.articles.comp.ArticlesAdapter
 import de.rogallab.mobile.ui.navigation.ArticleKey
 import de.rogallab.mobile.ui.navigation.ArticlesKey
 import de.rogallab.mobile.ui.navigation.NewsKey
+import de.rogallab.mobile.ui.navigation.Navigator
+import de.rogallab.mobile.ui.navigation.rememberNavigationState
 import de.rogallab.mobile.ui.news.NewsViewModel
 import de.rogallab.mobile.ui.news.comp.NewsAdapter
 import org.koin.compose.viewmodel.koinViewModel
@@ -22,8 +24,9 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AppNavigation() {
 
-   // Navigation state (back stacks, selected tab, pop reason) lives in a testable class.
-   val navState = rememberAppNavigationState()
+   // Separate state ownership from navigation rules; both live above the destinations.
+   val navigationState = rememberNavigationState()
+   val navigator = remember(navigationState) { Navigator(navigationState) }
 
    // List ViewModels live above the navigation, so they survive tab changes.
    val newsViewModel = koinViewModel<NewsViewModel>()
@@ -34,21 +37,21 @@ fun AppNavigation() {
    val snackbarController = rememberSnackbarController(snackbarHostState)
 
    // Log the initial (or restored) state of every back stack once.
-   LaunchedEffect(Unit) { navState.logStacks("initial") }
+   LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
    // Called once per tab; owner is the tab whose stack contains the entry.
-   AppNavDisplay(navState) { owner ->
+   AppNavDisplay(navState = navigationState, onSystemBack = navigator::onSystemBack) { owner ->
       entryProvider {
          entry<NewsKey> { key ->
             NewsAdapter(
                viewModel = newsViewModel,
                snackbarHostState = snackbarHostState,
-               isActiveDestination = navState.isActive(owner, key),
-               selectedTopLevel = navState.selectedTopLevel,
-               onTopLevelSelected = navState::selectTab,
+               isActiveDestination = navigationState.isActive(owner, key),
+               selectedTopLevel = navigationState.selectedTopLevel,
+               onTopLevelSelected = navigator::selectTab,
                onError = snackbarController::showError,
                onNavigateToArticle = { article ->
-                  navState.navigateTo(owner, key, ArticleKey(article, allowSave = true))
+                  navigator.navigateTo(owner, key, ArticleKey(article, allowSave = true))
                },
             )
          }
@@ -56,9 +59,9 @@ fun AppNavigation() {
             ArticlesAdapter(
                viewModel = articlesViewModel,
                snackbarHostState = snackbarHostState,
-               isActiveDestination = navState.isActive(owner, key),
-               selectedTopLevel = navState.selectedTopLevel,
-               onTopLevelSelected = navState::selectTab,
+               isActiveDestination = navigationState.isActive(owner, key),
+               selectedTopLevel = navigationState.selectedTopLevel,
+               onTopLevelSelected = navigator::selectTab,
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
                onConfirmRemove = { message, actionLabel, url ->
@@ -69,7 +72,7 @@ fun AppNavigation() {
                   )
                },
                onNavigateToArticle = { article ->
-                  navState.navigateTo(owner, key, ArticleKey(article, allowSave = false))
+                  navigator.navigateTo(owner, key, ArticleKey(article, allowSave = false))
                },
             )
          }
@@ -80,9 +83,9 @@ fun AppNavigation() {
                viewModel = viewModel,
                allowSave = key.allowSave,
                snackbarHostState = snackbarHostState,
-               isActiveDestination = navState.isActive(owner, key),
+               isActiveDestination = navigationState.isActive(owner, key),
                entryId = key.entryId,
-               onBack = { navState.navigateBack(owner, key) },
+               onBack = { navigator.navigateBack(owner, key) },
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
             )
@@ -96,13 +99,13 @@ fun AppNavigation() {
  *
  * AppNavigation beschreibt nur die App: welche ViewModels, welche Snackbar und
  * welcher Key welchen Adapter zeigt. Die Technik steckt in AppNavDisplay
- * (dekorierte Entries je Tab) und AppNavigationState (Stacks, Tab, Guards).
- * Die Datei ist in A5_11 (Retrofit) und A5_12 (Paging 3) identisch; Paging
- * bleibt vollständig in NewsViewModel und NewsAdapter.
+ * (dekorierte Entries je Tab), NavigationState (Stacks, Tab, PopReason) und
+ * Navigator (Operationen und Guards). Der Navigator bleibt hier in der UI-Anbindung;
+ * fachliche ViewModels erhalten keine Navigationsabhängigkeit.
  *
  * Die Listen-ViewModels leben oberhalb der Navigation. Eine Snackbar-Action behält
  * ihr ursprüngliches ArticlesViewModel und die konkrete Artikel-URL.
- * AppNavigationState prüft Besitzer und Stack-Ende erst beim Callback-Aufruf;
+ * Navigator prüft Besitzer und Stack-Ende erst beim Callback-Aufruf;
  * ein später Effect eines ausgehenden Tabs verändert keinen der Stacks.
  * ArticleViewModel gehört seinem Entry und wird erst beim Pop entsorgt.
  *

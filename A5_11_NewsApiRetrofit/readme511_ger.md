@@ -113,27 +113,54 @@ News-, Article- und Articles-ViewModel verwenden den vorhandenen EffectDispatche
 
 ## Navigation, Scaffold-Verantwortung und Snackbars
 
-AppNavigation besitzt Tab-Auswahl, zwei unabhängig dekorierte speicherbare Backstacks und einen gemeinsamen SnackbarHostState/Controller. Dessen CoroutineScope lebt oberhalb von NavDisplay. Aktuelle und wartende Meldungen sowie ausstehende Actions überleben dadurch Ziel- und Tabwechsel. Ein äußeres Scaffold oder zentrale Layoutberechnungen gibt es nicht.
+`AppNavigation` erzeugt `NavigationState` mit `rememberNavigationState()` und merkt sich einen `Navigator(navigationState)`. Zustandsabfragen laufen über `navigationState`, Navigationscallbacks über `navigator`. Listen-ViewModels bleiben oberhalb der Ziele, ArticleViewModels Entry-gebunden; ein gemeinsamer SnackbarHostState/Controller besitzt den langlebigen CoroutineScope. Kein Navigator wird an fachliche ViewModels, Adapter oder Screens weitergereicht; ihre bisherigen Werte, Callbacks, Intents und Effects bleiben erhalten.
 
 ```text
-AppNavigation: Tabs + Backstacks + Decorators + gemeinsamer Snackbar-State/Controller
-└─ NavDisplay
-   ├─ NewsAdapter: Scaffold → TopAppBar, aktiver Host, BottomNavigation, Suche/Liste
-   ├─ ArticlesAdapter: Scaffold → TopAppBar, aktiver Host, BottomNavigation, gespeicherte Liste
-   └─ ArticleAdapter: Scaffold → TopAppBar, aktiver Host, optionaler Save-FAB, WebView
+ui/navigation/
+├─ NavigationState.kt: Zustand, Abfragen, rememberNavigationState()
+├─ Navigator.kt: geschützte Operationen und Navigationslogging
+├─ NavigationKeys.kt, TopLevelKey.kt: unveränderte Keys und Besuchsidentität
+├─ BackStackOperations.kt, PopReason.kt, NavigationAnimations.kt: unverändert
+└─ comp/
+   ├─ AppNavigation.kt: Zustand + Navigator + ViewModels + Snackbar-State/Controller
+   ├─ AppNavDisplay.kt: dekorierte Entries je Stack, Transitionen, Back-Callback
+   └─ AppBottomNavigation.kt: zustandslose Tab-Auswahl
+
+AppNavDisplay
+├─ NewsAdapter: Scaffold → Toolbar, aktiver Host, BottomNavigation, Suche/Liste
+├─ ArticlesAdapter: Scaffold → Toolbar, aktiver Host, BottomNavigation, gespeicherte Liste
+└─ ArticleAdapter: Scaffold → Toolbar, aktiver Host, optionaler Save-FAB, WebView
 ```
 
-Beide Listen verwenden dieselbe zustandslose AppBottomNavigation. Sie erhält Auswahl und Callback; nur die Navigation verändert Tabs und Backstacks. Die Artikeldetails besitzen keine BottomNavigation und kehren über Zurück zum Herkunfts-Tab zurück. Jeder Backstack behält auch im unsichtbaren Tab eigene SaveableState- und ViewModelStore-Decorators. Screens rendern Inhalt und melden Benutzeraktionen; die Adapter besitzen die Layout-Slots.
+### Zustand und Operationen
 
-Jeder ArticleKey enthält Herkunfts-Tab und speicherbare Besuchs-ID. Die URL bleibt fachliche Artikel-/Room-Identität; zwei Besuche desselben Artikels besitzen unterschiedliche Navigationsidentitäten. Der EntryProvider liest ausgewählten Tab und obersten Key des Herkunfts-Stacks erst innerhalb der Komposition. Nur der konkrete aktive Besuch komponiert einen SnackbarHost, auch während Push/Pop und überlappender Tabtransitionen. Ein wiederhergestellter wertgleicher Key behält dieselbe Besuchsidentität. Predictive Back wechselt den Besitzer erst beim tatsächlichen Pop; Abbruch behält den bisherigen Besitzer.
+`NavigationState` stellt `selectedTopLevel`, `startTopLevel`, `backStack`, `popReason`, `stackFor(owner)` und `isActive(owner, key)` bereit. Öffentliche Stack-Abfragen liefern stabile, lebendige, unveränderbare List-Ansichten. Diese erhalten Snapshot-Lesezugriffe statt eingefrorener Kopien. Veränderbare Stack-Daten, MutableIntState und der Setter des Pop-Grunds bleiben modul-intern. Das begrenzt versehentliche Änderungen über die öffentliche UI-API ohne zusätzliche Interfaces oder ein globales Navigationsobjekt.
 
-AppNavigation() erzeugt beide Backstacks und den ausgewählten TopLevel intern und injiziert AppTiming für Animationen. Jeder Stack besitzt dauerhaft komponierte Decorators und einen an seinen Besitzer gebundenen AppNavEntryProvider. Der Provider erhält nur eine lebende List<NavKey> und State<TopLevel>; er mutiert keinen Stack. onNavigateTo(owner, from, destination) und onNavigateBack(owner, from, reason) übertragen Werte statt veränderbarer Listen. AppNavigation prüft ausgewählten Besitzer und vollständigen auslösenden Besuchs-Key, bevor BackStackOperations.add/remove mit Root-Schutz und Alog-Logging aufgerufen wird. Die serialisierten ArticleKey-Felder sourceTab und entryId bleiben erhalten; der gebundene Besitzer identifiziert die Historie unabhängig von Artikeltyp und allowSave. AppNavigator, öffentliche State-Testparameter und globale Navigationsobjekte sind nicht erforderlich. Verspätete Effects eines ausgehenden Tabs werden ignoriert. SAVE/CANCEL und Predictive Back folgen A5_10; News-Save bleibt bei Erfolg und Fehler offen und führt keinen Pop aus.
+Die Factory behält `rememberNavBackStack(...)` und `rememberSaveable { mutableIntStateOf(0) }`. Die Auswahl wird weiterhin als Index gespeichert, nicht als NavigationKey. Besuchs-Keys und Serialisierung bleiben unverändert. `AppNavigationState.kt` und `rememberAppNavigationState()` werden ohne Kompatibilitätswrapper ersetzt.
 
-Scaffolds verwenden die Standard-System-Inset-Verarbeitung von Material 3, wenden innerPadding einmal an und konsumieren es. Artikel-Host und FAB liegen im selben Scaffold; Material 3 positioniert die Snackbar oberhalb des tatsächlichen FAB. Listen-Hosts teilen ihr Scaffold mit der BottomNavigation. NewsAdapter verwendet imePadding am gesamten Scaffold: Suche/Ergebnisse, Snackbar und BottomNavigation nutzen den verbleibenden Bereich; die Navigation bleibt oberhalb der Tastatur erreichbar. ArticleAdapter passt seinen Scaffold-Bereich ebenfalls an IME-Eingaben innerhalb der WebView an. Manuelle FAB-/IME-/Snackbar-Abstände entfallen. Erstellung, Einstellungen und URL-Update der WebView bleiben erhalten.
+`Navigator` besitzt `selectTab`, `navigateTo(owner, from, destination)`, `navigateBack(owner, from, reason)` und `onSystemBack()` mit bisherigen Rückgabewerten und Regeln. Push/Pop prüfen den ausgewählten Besitzer und vollständigen auslösenden Key erst beim Aufruf. Verdeckte Entries, inaktive Besitzer und alte Besuche werden abgewiesen; ein wertgleich restaurierter Besuch bleibt gültig. Operationen verwenden den Besitzer-Stack und vorhandene BackStackOperations samt Root-Schutz. `logStacks("initial")`, Tabwechsel, Push/Pop und Rückkehr zur Startseite verwenden denselben Alog-Logger/Tag.
 
-Ein neu komponierter Material-3-SnackbarHost startet den vollständigen Timeout der aktuellen Meldung erneut. Hostwechsel können ihre Anzeigedauer daher verlängern; das wird wie in den People-Beispielen akzeptiert. Der gemeinsame State erhält Queue und Action-Continuation. Lösch-Actions halten das ursprüngliche Listen-ViewModel und die konkrete URL fest; Navigation ändert das Bestätigungsziel nicht. Eine eigene Queue oder Restzeitberechnung ist nicht erforderlich.
+Ein akzeptiertes fachliches Schließen nach Save kann `PopReason.SAVE` anfordern; Zurück beziehungsweise normales Schließen verwendet `CANCEL`. Abgewiesene Navigation ändert den Grund nicht. System Back behält sein bisheriges CANCEL-Verhalten: zuerst den ausgewählten Stack poppen, andernfalls zur Startseite wechseln, ohne Historien zu leeren; nur deren Stack-Wurzel liefert false. `AppNavDisplay` erhält `navigator::onSystemBack` als Callback und beendet die Activity nur bei false. News-Save bleibt bei Erfolg und Fehler offen; kein automatischer SAVE-Pop und keine neue Tab-Reselect-Behandlung werden eingeführt.
 
-AppNavigationLayoutTest komponiert produktive Navigation, Adapter und ViewModels mit isolierten Datenports und eingebettetem HTML, ohne NewsAPI-Anfragen oder externe Webseiten. Geprüft werden Listen-/Detail-/Tablayout, erhaltener Suchzustand, FAB-/BottomNavigation-/IME-Geometrie, wartende Meldungen, Actions nach Navigation, wiederholte Artikelbesuche in beiden Stacks, wiederhergestellte Key-Gleichheit, schnelle Transitionen, Predictive-Back-Abbruch/-Abschluss und Timeout-Neustart. NavigationKeysTest prüft unterschiedliche Besuchs-IDs und Serialisierung. Die Live-API-Tests bleiben getrennt und benötigen ausdrückliches Opt-in.
+### Darstellung und Android-Referenz
+
+Die Trennung folgt dem [Navigation-3-Rezept für mehrere Backstacks des Android-Teams](https://developer.android.com/guide/navigation/navigation-3/recipes/multiple-backstacks): Navigationsdaten gehören zu NavigationState, Operationen zu Navigator. Projektspezifische Guards, Besuchsidentität, Root-Schutz, PopReason und Logging bleiben strenger als im Grundbeispiel. Dessen Key-basierte Bereichsauswahl und Reselect-Flow werden in diesem Arbeitspaket nicht übernommen. Die Indexdarstellung bleibt erhalten; die Auslagerung dekorierter Entries folgt später.
+
+`AppNavDisplay` erzeugt weiterhin Entries jedes Stacks über `rememberDecoratedNavEntries`, `rememberSaveableStateHolderNavEntryDecorator` und `rememberViewModelStoreNavEntryDecorator`, auch bei unsichtbaren Tabs. Bei einem anderen ausgewählten Tab bleibt der Start-Stack als Präfix erhalten, einschließlich Predictive Back von dessen Wurzel. Decorator-Besitz, Entry-Zusammensetzung und Transitionen bleiben hier. Ein Predictive-Back-Abbruch ruft die abgeschlossene Back-Operation nicht auf; Stack und PopReason ändern sich dadurch nicht.
+
+Beide Listen verwenden dieselbe zustandslose AppBottomNavigation; Details besitzen keine BottomNavigation. Ein ArticleKey enthält Artikel, allowSave und eine serialisierte entryId. Die URL ist Domain-/Room-Identität, entryId unterscheidet Besuche. Der Besitzer der Historie entsteht aus dem Besitzer-gebundenen EntryProvider, nicht aus einem serialisierten sourceTab-Feld. Innerhalb der Entry-Komposition liest `navigationState.isActive(owner, key)` aktuelle Auswahl und Stack-Ende. Nur der genaue aktive Besuch zeigt den gemeinsamen Snackbar-Zustand, auch bei überlappenden Transitionen.
+
+### Layout und Meldungslebensdauer
+
+Scaffolds bleiben in den Adaptern. Material 3 verwendet Standard-System-Inset-Verarbeitung, innerPadding wird einmal angewendet/konsumiert und der Artikel-Host teilt sein Scaffold mit dem tatsächlichen FAB. Listen-Hosts teilen ihres mit der BottomNavigation. NewsAdapter verwendet imePadding am gesamten Scaffold; Suche/Ergebnisse, Snackbar und BottomNavigation bleiben im tastaturangepassten Bereich. ArticleAdapter erhält IME-Behandlung sowie bisherige WebView-Erzeugung, Einstellungen und URL-Aktualisierung. Kein äußeres Scaffold, keine manuellen Abstände und keine Layoutänderungen kommen hinzu.
+
+SnackbarController und Scope bleiben oberhalb der Ziele. Ein neuer Material-3-SnackbarHost startet die volle Anzeigedauer der aktuellen Meldung erneut; ein Hostwechsel kann sie verlängern. Dieses akzeptierte Verhalten erhält gemeinsame Meldung, Queue und Action-Fortsetzung. Lösch-Actions halten das ursprüngliche Listen-ViewModel und die URL fest; Navigation ändert das Bestätigungsziel nicht. Es gibt weder eigene Queue noch Countdown.
+
+### Navigationsprüfung
+
+`NavigationStateTest` prüft initiale/restaurierte Auswahl, Start-/Root-/Besitzer-Abfragen, Gleichheit aktiver Besuche, unveränderbare lebendige Ansichten und reaktive Snapshot-Reads. `NavigatorTest` erhält die bisherigen Operationsprüfungen und ergänzt Regressionstests für abgewiesene Callbacks/PopReason, unveränderte Reselect-Regeln und Initial-/Push-/Pop-Logging. Unabhängige Stacks, Root-Schutz, späte Effects, gleiche Keys über Besitzer hinweg und Rückkehr über die Startseite bleiben abgedeckt. NavigationKeysTest prüft weiterhin Besuchsidentität und Serialisierung.
+
+Der vorhandene AppNavigationLayoutTest komponiert weiterhin produktive Navigation, Adapter und ViewModels mit isolierten Datenports und Inline-HTML ohne NewsAPI-Anfragen. Er prüft Listen-/Tabzustände, Entry-Scoping, BottomNavigation nur auf Listen, Snackbar-/FAB-/BottomBar-/IME-Geometrie, Queue/Actions, schnelle Wechsel und Predictive Back. Das Refactoring erfordert kein Abschwächen oder Ersetzen dieser UI-Tests. Vollständige Prozesswiederherstellung bleibt eine gesonderte Laufzeitprüfung; Key-Gleichheit und die Konstruktion mit gespeichertem Index belegen sie allein nicht. Live-API-Tests bleiben getrennt und opt-in.
 
 ## Vorgeschlagener Lernpfad
 
