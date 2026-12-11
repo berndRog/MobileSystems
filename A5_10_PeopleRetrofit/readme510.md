@@ -71,30 +71,66 @@ Create compensation is best effort: rollback uses the current coroutine, so canc
 
 System Back requests Cancel; the toolbar arrow requests Save when the form is available. Navigation follows the closing effect after processing. Only the delete-confirmation action sends ConfirmRemove; dismissal does not delete a person. State collection and effect handling have separate lifecycles.
 
-AppNavigation remembers the shared SnackbarHostState and SnackbarController, whose coroutine scope lives above NavDisplay. AppNavEntryProvider passes the shared state to both adapters. Each adapter owns its screen Scaffold with TopAppBar, SnackbarHost and, for People, the FAB slot. The controller queues messages; the active adapter renders them. Screens remain stateless and know neither navigation nor snackbar management.
+AppNavigation remembers the shared SnackbarHostState and SnackbarController, whose coroutine scope lives above NavDisplay. The EntryProvider defined in AppNavigation passes the shared state to both adapters. Each adapter owns its screen Scaffold with TopAppBar, SnackbarHost and, for People, the FAB slot. The controller queues messages; the active adapter renders them. Screens remain stateless and know neither navigation nor snackbar management.
 
-The provider reads the current back-stack end inside each composable entry and compares the complete key value, including personId. This remains reactive even when the provider is retained and several entries coexist during a transition. Different editor keys are distinguished; restored equal keys identify the same Navigation 3 content. Only the active entry composes a SnackbarHost. Predictive Back keeps the current owner until a committed pop; cancellation leaves that owner unchanged.
+The provider reads the current back-stack end inside each composable entry and compares the complete key value, including personId and entryId, through NavigationState.isActive. This remains reactive even when the provider is retained and several entries coexist during a transition. Different editor keys are distinguished; restored equal keys identify the same Navigation 3 content. Only the active entry composes a SnackbarHost. Predictive Back keeps the current owner until a committed pop; cancellation leaves that owner unchanged.
 
 Material 3's SnackbarHost restarts the full timeout of the current message when a new host enters composition. Host changes can therefore extend its display duration. This is accepted here: the shared state preserves the message, its action continuation and queued messages. No custom countdown or queue is added.
 
 PeopleAdapter delegates FAB/Snackbar clearance to Scaffold. PersonAdapter applies imePadding to its entire Scaffold; its snackbar and scrollable form remain above the keyboard. Both use standard TopAppBar insets, apply innerPadding once and consume it. AppNavigation contains no Scaffold, FAB sizes, IME arithmetic or manual snackbar padding. A Scaffold is a layout container, not an architectural boundary. This UI structure matches A5_01; Retrofit, snapshot updates and server-image handling remain independent.
 
 ```text
-AppNavigation: shared state + controller/scope + back stack
-└─ NavDisplay
+AppNavigation: NavigationState + Navigator + shared Snackbar state/controller
+└─ AppNavDisplay → NavDisplay + entry decorators
    ├─ PeopleAdapter: Scaffold → TopAppBar, active SnackbarHost, FAB, content
    └─ PersonAdapter: Scaffold + IME → TopAppBar, active SnackbarHost, content/overlay
 ```
 
-## Common navigation standard
+## Common single-back-stack standard
 
-AppNavigation() creates its back stack internally and injects AppTiming. NavigationKeys assigns a serialized entryId to every editor visit, independently of personId. Equal restored keys remain valid; a new visit cannot be closed by a stale callback from an older visit. Existing saved keys without an entryId receive one on decoding; restoring old draft state across this key-schema update is not guaranteed.
+A5_10 follows the single-back-stack reference in A5_01. **Navigation technique is source-identical; application navigation follows the same architecture.** REST persistence is not replaced by Room.
 
-AppNavEntryProvider receives List<NavKey> as a live read-only view. It reads activity inside entry composition and sends onNavigateTo(from, destination) / onNavigateBack(from, reason). Only AppNavigation validates the originating key and calls BackStackOperations.add/remove, including root protection and logging. Entries are explicitly decorated once with SaveableState and ViewModelStore decorators, matching the multi-stack examples. No public stack/state injection or separate navigator is used.
+```text
+ui/navigation/
+├── NavigationState.kt
+├── Navigator.kt
+├── NavigationKeys.kt
+├── BackStackOperations.kt
+├── NavigationAnimations.kt
+├── PopReason.kt
+└── comp/
+    ├── AppNavigation.kt
+    └── AppNavDisplay.kt
+```
 
-PopReason uses SAVE and CANCEL. Successful editor closing requests SAVE only after persistence and image-session processing; accepted Cancel requests CANCEL. Failed or blocked operations do not pop. A cancelled predictive gesture changes neither stack nor reason. Root protection does not intercept Android's default Back at the application root; the UI test checks Activity exit separately.
+| Group | Files and responsibility |
+| --- | --- |
+| Application navigation | NavigationKeys defines PeopleKey and PersonKey; AppNavigation maps entries to feature ViewModels/adapters and connects callbacks and Snackbar processing |
+| Navigation technique | NavigationState, Navigator, AppNavDisplay, BackStackOperations, NavigationAnimations and PopReason are copied unchanged from A5_01 |
 
-The shared SnackbarHostState and controller scope remain above NavDisplay; only the active adapter renders a host. Queued operations and original action callbacks survive navigation. Material 3 restarts the full timeout at host changes; that extension is accepted without a custom queue or timer.
+The six technical files include identical imports, comments and didactic blocks. Application keys and wiring remain application-owned even when their structure resembles A5_01. The old AppNavigationState, TopLevelKey and unused AppBottomNavigation are removed. A5_10 has no tab selection, owner parameter, one-element stack map, RememberNavKey, NavigationEntries or separate AppNavEntryProvider file.
+
+AppNavigation creates rememberNavigationState() and its remembered Navigator internally, without public test-state parameters. NavigationState owns one rememberNavBackStack(PeopleKey), a transient PopReason and a stable, unmodifiable live public stack view. Snapshot reads remain reactive through this view. There is no selected-destination state or numeric index to restore.
+
+PersonKey contains only personId for feature lookup and entryId for a specific visit. Create and repeated edit requests get fresh visit identities; serialized equal keys still identify the same restored visit. No response DTO, server image, form state or ViewModel is stored in a key. Removing the artificial top-level interface leaves the concrete root class and detail serialization unchanged.
+
+Navigator validates the originating key against the current stack end when a callback runs. Covered or removed entries, older visits and duplicate requests from a no-longer-active entry are rejected. Only an accepted pop changes PopReason. System Back delegates to navigateBack with CANCEL; at the sole root it returns false without changing the stack or reason. BackStackOperations retains root protection and the existing logging tag. There is no navigation-induced REST operation or image-session action.
+
+AppNavDisplay receives the read-only back stack, provider and explicit Back callback. NavDisplay internally creates decorated entries using the permanent SaveableStateHolder and ViewModelStore decorators. No entry-list concatenation is needed. Transition duration still comes from AppTiming. At the single root the internal handler may be disabled and Android handles normal Activity Back; a false callback result also permits Activity exit.
+
+PeopleViewModel remains above destination entries, retaining its read-model observation and shared snapshot through editor visits. PersonViewModel is resolved inside each decorated entry with parametersOf(key.personId). Covered visits retain their stores; popped visits release them after display disposal. Reopening the same person uses a fresh ViewModel. Koin, PersonSnapshotStore, read model, repository and use cases are unchanged.
+
+The existing feature controls closing. Toolbar Back requests Save for a usable form or Cancel after load failure. Editor System Back still sends PersonIntent.Cancel through NavigationBackHandler, including discard and busy guards. Successful Save completes the REST/server-image/session work before its closing effect; failed Save stays in the editor. Cancelling Predictive Back does not request completed closing.
+
+The adapters and screens retain their local Scaffolds, FAB, IME handling, Insets, padding, overlays, picker handlers and tags. Shared Snackbar state and controller scope remain above destinations. Activity is read reactively in entry content; only the active entry composes a host, including overlapping transitions. Current messages, queue and original action callbacks survive navigation. Host changes restart the accepted timeout. Deletion remains confirmation before removal; only the action sends ConfirmRemove.
+
+NavigationStateTest, NavigatorTest and BackStackOperationsTest follow the technical reference unchanged. NavigationRestorationTest uses StateRestorationTester with the production factory and full visit history; it is not a complete Process Death test. AppNavDisplayTest verifies actual decorator/store lifetime, hidden entry state, scrolling, pop cleanup and fresh visits. The old combined-state tests are replaced by state/operation tests; obsolete tab/index/icon expectations disappear with the removed abstraction. NavigationKeysTest retains root serialization and independent/restored visit checks. Existing feature tests remain unchanged.
+
+AppNavigationTest retains its existing assertions and isolated A5_10 data ports. Its technical provider harness uses production state, Navigator and AppNavDisplay without injecting state into AppNavigation. Additional cases check old closing effects and a failed Save followed by successful retry in the same editor. No Room fake or live API dependency is added.
+
+The learning path is Keys → NavigationState → Navigator → AppNavigation → AppNavDisplay, followed by saveable state and entry lifetime. Multiple-stack projects add top-level selection, owner checks, independently retained histories, entry composition and bottom navigation only when required. Shared extraction remains future work: the technical files still depend on this application's PeopleKey, AppTiming and Koin wiring. No root/timing abstraction is introduced here.
+
+Navigation code uses three-space indentation, multiline declarations from two parameters, trailing commas, helpful named arguments, English explanatory comments and German didactic blocks.
 
 ## Run and inspect
 

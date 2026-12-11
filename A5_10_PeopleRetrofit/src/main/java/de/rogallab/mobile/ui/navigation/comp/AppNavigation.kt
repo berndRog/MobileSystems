@@ -4,11 +4,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
+import de.rogallab.mobile.ui.navigation.Navigator
 import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
 import de.rogallab.mobile.ui.navigation.PopReason
+import de.rogallab.mobile.ui.navigation.rememberNavigationState
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
@@ -18,63 +21,84 @@ import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/**
- * [navState] holds back stacks, selected tab and pop reason in a testable class.
- * The app uses the default; tests may pass their own state to drive the real navigation.
- */
 @Composable
-fun AppNavigation(
-   navState: AppNavigationState = rememberAppNavigationState(),
-) {
-   // List ViewModel lives above the navigation, like in the multi-tab apps.
+fun AppNavigation() {
+   val navigationState = rememberNavigationState()
+   val navigator = remember(navigationState) {
+      Navigator(navigationState)
+   }
+
+   // Keep the read-model collection and its shared snapshot alive across editor visits.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Common Snackbar state; the controller survives destination changes.
+   // Keep messages, queued requests and action callbacks above destinations.
    val snackbarHostState = remember { SnackbarHostState() }
-   val snackbarController = rememberSnackbarController(snackbarHostState)
+   val snackbarController = rememberSnackbarController(
+      snackbarHostState = snackbarHostState,
+   )
 
-   // Log the initial (or restored) state of the back stack once.
-   LaunchedEffect(Unit) { navState.logStacks("initial") }
+   LaunchedEffect(navigator) {
+      navigator.logStack("initial")
+   }
 
-   // Called once per tab (here: only PeopleKey); owner is the tab whose stack contains the entry.
-   AppNavDisplay(navState) { owner ->
-      entryProvider {
-         entry<PeopleKey> { key ->
-            PeopleAdapter(
-               viewModel = peopleViewModel,
-               snackbarHostState = snackbarHostState,
-               isActiveDestination = navState.isActive(owner, key),
-               onMessage = snackbarController::showMessage,
-               onError = snackbarController::showError,
-               // Capture the id for the Snackbar action; dismissal does not send this intent.
-               onConfirmRemove = { message, actionLabel, personId ->
-                  snackbarController.showAction(
-                     message = message,
-                     actionLabel = actionLabel,
-                     onAction = { peopleViewModel.onIntent(PeopleIntent.ConfirmRemove(personId)) },
-                  )
-               },
-               // null -> create, id -> detail/edit.
-               onNavigateTo = { personId -> navState.navigateTo(owner, key, PersonKey(personId)) },
-            )
+   val provider = entryProvider<NavKey> {
+      entry<PeopleKey> { key ->
+         PeopleAdapter(
+            viewModel = peopleViewModel,
+            snackbarHostState = snackbarHostState,
+            isActiveDestination = navigationState.isActive(key),
+            onMessage = snackbarController::showMessage,
+            onError = snackbarController::showError,
+            onConfirmRemove = { message, actionLabel, personId ->
+               snackbarController.showAction(
+                  message = message,
+                  actionLabel = actionLabel,
+                  onAction = {
+                     peopleViewModel.onIntent(
+                        PeopleIntent.ConfirmRemove(personId),
+                     )
+                  },
+               )
+            },
+            onNavigateTo = { personId ->
+               navigator.navigateTo(
+                  from = key,
+                  destination = PersonKey(personId = personId),
+               )
+            },
+         )
+      }
+
+      entry<PersonKey> { key ->
+         // Resolve the editor inside its entry-specific ViewModelStore.
+         val personViewModel = koinViewModel<PersonViewModel> {
+            parametersOf(key.personId)
          }
-         entry<PersonKey> { key ->
-            // Detail ViewModel belongs to this entry (ViewModelStore decorator).
-            val viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) }
-            PersonAdapter(
-               viewModel = viewModel,
-               snackbarHostState = snackbarHostState,
-               isActiveDestination = navState.isActive(owner, key),
-               onMessage = snackbarController::showMessage,
-               onError = snackbarController::showError,
-               onNavigateBack = { reason -> navState.navigateBack(owner, key, reason.toPopReason()) },
-            )
-         }
+
+         PersonAdapter(
+            viewModel = personViewModel,
+            snackbarHostState = snackbarHostState,
+            isActiveDestination = navigationState.isActive(key),
+            onMessage = snackbarController::showMessage,
+            onError = snackbarController::showError,
+            onNavigateBack = { reason ->
+               // Validation, persistence and session closing happened in the feature.
+               navigator.navigateBack(
+                  from = key,
+                  reason = reason.toPopReason(),
+               )
+            },
+         )
       }
    }
+
+   AppNavDisplay(
+      navState = navigationState,
+      onSystemBack = navigator::onSystemBack,
+      entryProvider = provider,
+   )
 }
 
-// Feature result (save/cancel) -> presentation reason for the pop animation.
 private fun BackReason.toPopReason(): PopReason = when (this) {
    BackReason.Save -> PopReason.SAVE
    BackReason.Cancel -> PopReason.CANCEL
@@ -83,21 +107,14 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
 /*
  * Didaktik und Lernziele
  *
- * A5_10 ist der einfachste Fall des gemeinsamen Navigationskerns: ein Top-Level-Key,
- * ein Backstack, keine BottomNavigation. AppNavigation beschreibt nur die App:
- * welches ViewModel, welche Snackbar und welcher Key welchen Adapter zeigt.
- * Die Technik steckt in AppNavDisplay (dekorierte Entries, NavDisplay, Zurück,
- * Transitionen) und AppNavigationState (Stack, Guards, PopReason).
- * Aufbau wie in A5_02, A5_11 und A5_12; dort kommen weitere Tabs hinzu.
- *
- * isActive prüft Besitzer und Stack-Ende erst beim Aufruf. Der vollständige Key
- * inklusive Besuchs-ID unterscheidet auch Besuche derselben Person; wertgleiche
- * wiederhergestellte Keys behalten ihre Entry-Zuordnung. Nur der aktive Entry
- * komponiert einen SnackbarHost. Zurück an der Wurzel beendet die App.
- *
- * Snackbar-State und Controller-Scope leben oberhalb von NavDisplay und überleben
- * Zielwechsel. Material 3 startet beim Hostwechsel den Timeout der aktuellen
- * Meldung neu; Meldung, Queue und Action bleiben im gemeinsamen State.
- * Die Action einer Löschbestätigung sendet ConfirmRemove; Ablauf und Dismiss
- * verändern keine Daten. BackReason wird in den PopReason der Animation übersetzt.
+ * AppNavigation verbindet Keys, ViewModels, Adapter und Host-Callbacks.
+ * NavigationState besitzt Zustand, Navigator Operationen und Guards.
+ * Das Listen-ViewModel lebt oberhalb der Ziele; der Editor gehört seinem Entry.
+ * Snackbar-State und Controller-Scope überleben Zielwechsel. Nur der aktive
+ * Besuch komponiert einen Host; dessen Timeout startet beim Hostwechsel neu.
+ * Eine Löschbestätigung behält Listen-ViewModel und Person-ID. Erst ihre Action
+ * sendet ConfirmRemove; Ablauf und Dismiss verändern keine Daten.
+ * REST, SnapshotStore und Serverbilder bleiben in ihren bestehenden Datenports
+ * und Use Cases. Der Navigator kennt weder Netzwerk noch Bildsession-Regeln.
+ * Toolbar-Save, System-Back-Cancel und Closing-Guards bleiben beim Feature.
  */

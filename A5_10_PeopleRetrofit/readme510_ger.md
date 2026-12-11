@@ -71,30 +71,66 @@ Create-Rollback ist bestmöglich: Er nutzt den aktuellen Coroutine-Kontext. Canc
 
 System-Back fordert Cancel an; der Toolbar-Pfeil fordert bei verfügbarem Formular Save an. Erst der Closing-Effect nach der Verarbeitung löst Navigation aus. Nur die Action der Löschbestätigung sendet ConfirmRemove; Verwerfen löscht keine Person. State-Collection und Effect-Verarbeitung besitzen getrennte Lebenszyklen.
 
-AppNavigation besitzt den gemeinsamen SnackbarHostState und SnackbarController mit einem CoroutineScope oberhalb von NavDisplay. AppNavEntryProvider reicht den Zustand an beide Adapter weiter. Jeder Adapter besitzt sein Screen-Scaffold mit TopAppBar, SnackbarHost und bei People dem FAB-Slot. Der Controller reiht Meldungen ein; der aktive Adapter stellt sie dar. Screens bleiben zustandslos und kennen weder Navigation noch Snackbar-Verwaltung.
+AppNavigation besitzt den gemeinsamen SnackbarHostState und SnackbarController mit einem CoroutineScope oberhalb von NavDisplay. Der in AppNavigation definierte EntryProvider reicht den Zustand an beide Adapter weiter. Jeder Adapter besitzt sein Screen-Scaffold mit TopAppBar, SnackbarHost und bei People dem FAB-Slot. Der Controller reiht Meldungen ein; der aktive Adapter stellt sie dar. Screens bleiben zustandslos und kennen weder Navigation noch Snackbar-Verwaltung.
 
-Der Provider liest das aktuelle Backstack-Ende erst im komponierten Entry und vergleicht den vollständigen Key-Wert einschließlich personId. Das bleibt reaktiv, auch wenn der Provider erhalten bleibt und während einer Transition mehrere Einträge komponiert sind. Verschiedene Editor-Keys werden unterschieden; wiederhergestellte wertgleiche Keys bezeichnen denselben Navigation-3-Content. Nur der aktive Eintrag komponiert einen SnackbarHost. Predictive Back behält den bisherigen Besitzer bis zum tatsächlichen Pop; ein Gestenabbruch ändert ihn nicht.
+Der Provider liest das aktuelle Backstack-Ende erst im komponierten Entry und vergleicht den vollständigen Key-Wert einschließlich personId und entryId über NavigationState.isActive. Das bleibt reaktiv, auch wenn der Provider erhalten bleibt und während einer Transition mehrere Einträge komponiert sind. Verschiedene Editor-Keys werden unterschieden; wiederhergestellte wertgleiche Keys bezeichnen denselben Navigation-3-Content. Nur der aktive Eintrag komponiert einen SnackbarHost. Predictive Back behält den bisherigen Besitzer bis zum tatsächlichen Pop; ein Gestenabbruch ändert ihn nicht.
 
 Material 3s SnackbarHost startet den vollständigen Timeout der aktuellen Meldung beim Eintritt eines neuen Hosts erneut. Hostwechsel können ihre Anzeigedauer daher verlängern. Das wird hier akzeptiert: Meldung, Action-Continuation und wartende Nachrichten bleiben im gemeinsamen State. Eine eigene Restzeitberechnung oder Nachrichtenqueue ist nicht erforderlich.
 
 PeopleAdapter überlässt den Abstand zwischen FAB und Snackbar dem Scaffold. PersonAdapter verwendet imePadding am gesamten Scaffold, damit Snackbar und scrollbares Formular oberhalb der Tastatur bleiben. Beide verwenden die Standard-Insets der TopAppBar, wenden innerPadding einmal an und konsumieren es. AppNavigation enthält weder Scaffold noch FAB-Größen, IME-Arithmetik oder manuelle Snackbar-Abstände. Ein Scaffold ist ein Layout-Container und keine Architekturgrenze. Diese UI-Struktur entspricht A5_01; Retrofit, Snapshot-Updates und die Verwaltung von Serverbildern bleiben davon unabhängig.
 
 ```text
-AppNavigation: gemeinsamer State + Controller/Scope + Backstack
-└─ NavDisplay
+AppNavigation: NavigationState + Navigator + gemeinsamer Snackbar-State/Controller
+└─ AppNavDisplay → NavDisplay + Entry-Decorators
    ├─ PeopleAdapter: Scaffold → TopAppBar, aktiver SnackbarHost, FAB, Content
    └─ PersonAdapter: Scaffold + IME → TopAppBar, aktiver SnackbarHost, Content/Overlay
 ```
 
 ## Gemeinsamer Navigationsstandard
 
-AppNavigation() erzeugt den Backstack intern und injiziert AppTiming. NavigationKeys vergibt für jeden Editorbesuch eine serialisierte entryId unabhängig von personId. Wertgleiche restaurierte Keys bleiben gültig; ein alter Callback kann keinen neuen Besuch schließen. Alte gespeicherte Keys ohne entryId erhalten beim Dekodieren eine ID; die Wiederherstellung alter Formularzustände über diese Key-Schemaänderung ist nicht garantiert.
+A5_10 folgt der Ein-Backstack-Referenz aus A5_01. **Navigationstechnik ist quellcodeidentisch; anwendungsspezifische Navigation folgt derselben Architektur.** Die REST-Persistenz wird nicht durch Room ersetzt.
 
-AppNavEntryProvider erhält List<NavKey> als lebende lesende Sicht. Aktivität wird in der Entry-Komposition gelesen. onNavigateTo(from, destination) und onNavigateBack(from, reason) melden Wünsche; nur AppNavigation prüft den auslösenden Key und ruft BackStackOperations.add/remove mit Root-Schutz und Logging auf. Entries werden wie in den Mehr-Stack-Beispielen ausdrücklich mit SaveableState- und ViewModelStore-Decorators erhalten. Öffentliche Stack-/State-Testparameter und ein zusätzlicher Navigator entfallen.
+```text
+ui/navigation/
+├── NavigationState.kt
+├── Navigator.kt
+├── NavigationKeys.kt
+├── BackStackOperations.kt
+├── NavigationAnimations.kt
+├── PopReason.kt
+└── comp/
+    ├── AppNavigation.kt
+    └── AppNavDisplay.kt
+```
 
-PopReason verwendet SAVE und CANCEL. Erfolgreiches fachliches Closing fordert erst nach Persistenz und Bildsession-Verarbeitung SAVE an; akzeptiertes Cancel fordert CANCEL an. Fehler und Busy-Sperren lösen keinen Pop aus. Ein Predictive-Back-Abbruch verändert weder Stack noch Grund. Root-Schutz fängt Androids Standard-Back an der App-Wurzel nicht ab; der UI-Test prüft das Beenden der Activity separat.
+| Gruppe | Dateien und Verantwortung |
+| --- | --- |
+| Anwendungsspezifische Navigation | NavigationKeys definiert PeopleKey und PersonKey; AppNavigation ordnet Entries fachlichen ViewModels/Adaptern zu und verbindet Callbacks sowie Snackbar-Verarbeitung |
+| Navigationstechnik | NavigationState, Navigator, AppNavDisplay, BackStackOperations, NavigationAnimations und PopReason werden unverändert aus A5_01 übernommen |
 
-SnackbarHostState und Controller-Scope bleiben oberhalb von NavDisplay. Nur der aktive Adapter stellt einen Host dar; wartende Operationen und ursprüngliche Action-Callbacks überleben Navigation. Material 3 startet bei Hostwechseln den vollständigen Timeout erneut. Diese Verlängerung wird ohne eigene Queue oder Timer akzeptiert.
+Die sechs technischen Dateien enthalten identische Imports, Kommentare und Didaktikblöcke. Keys und Verdrahtung bleiben Teil der Anwendung, auch bei ähnlichem Aufbau wie A5_01. AppNavigationState, TopLevelKey und die ungenutzte AppBottomNavigation entfallen. A5_10 besitzt weder Tab-Auswahl noch Owner-Parameter, Ein-Element-Stack-Map, RememberNavKey, NavigationEntries oder separate AppNavEntryProvider-Datei.
+
+AppNavigation erzeugt rememberNavigationState() und den zugehörigen Navigator intern mit remember, ohne öffentliche Testzustandsparameter. NavigationState besitzt einen rememberNavBackStack(PeopleKey), flüchtigen PopReason und eine stabile, unveränderbare lebende öffentliche Stack-Ansicht. Snapshot-Zugriffe bleiben darüber reaktiv. Eine ausgewählte Destination oder ein numerischer Index muss nicht restauriert werden.
+
+PersonKey enthält nur personId für den fachlichen Einzelabruf und entryId für einen konkreten Besuch. Anlegen und erneutes Bearbeiten erhalten neue Besuchsidentitäten; serialisierte wertgleiche Keys bezeichnen weiterhin denselben restaurierten Besuch. Weder Response-DTO noch Serverbild, Formularzustand oder ViewModel wird im Key gespeichert. Das Entfernen des künstlichen Top-Level-Interfaces erhält konkrete Root-Klasse und Detailserialisierung.
+
+Navigator prüft den auslösenden Key beim Callback-Aufruf gegen das aktuelle Stack-Ende. Verdeckte oder entfernte Entries, alte Besuche und doppelte Wünsche eines nicht mehr aktiven Entries werden abgewiesen. Nur ein akzeptierter Pop verändert PopReason. System Back delegiert mit CANCEL an navigateBack; an der alleinigen Wurzel liefert es false, ohne Stack oder Grund zu ändern. BackStackOperations erhält Root-Schutz und vorhandenen Logging-Tag. Navigation selbst führt keine REST- oder Bildsession-Operationen aus.
+
+AppNavDisplay erhält lesenden Backstack, Provider und ausdrücklichen Back-Callback. NavDisplay erzeugt intern dekorierte Entries mit den dauerhaft erhaltenen SaveableStateHolder- und ViewModelStore-Decorators. Eine Entry-Listen-Zusammensetzung ist nicht erforderlich. Die Animationsdauer stammt weiterhin aus AppTiming. An der Einzelwurzel kann der interne Handler deaktiviert sein und Android normales Activity-Back übernehmen; auch false im Callback erlaubt das Beenden der Activity.
+
+PeopleViewModel bleibt oberhalb der Ziele und erhält ReadModel-Beobachtung und gemeinsamen Snapshot über Editorbesuche hinweg. PersonViewModel entsteht innerhalb seines dekorierten Entries mit parametersOf(key.personId). Verdeckte Besuche behalten ihre Stores; gepoppte Besuche geben sie nach Ende der Darstellung frei. Ein erneuter Besuch derselben Person erhält ein frisches ViewModel. Koin, PersonSnapshotStore, ReadModel, Repository und Use Cases bleiben unverändert.
+
+Das vorhandene Feature steuert das Closing. Toolbar-Back fordert bei benutzbarem Formular Save an, bei Ladefehler Cancel. Editor-System-Back sendet weiterhin über NavigationBackHandler PersonIntent.Cancel einschließlich Discard und Busy-Guards. Erfolgreiches Save schließt REST-/Serverbild-/Session-Verarbeitung vor dem Closing-Effect ab; fehlgeschlagenes Save bleibt im Editor. Ein Predictive-Back-Abbruch fordert kein abgeschlossenes Closing an.
+
+Adapter und Screens behalten lokale Scaffolds, FAB, IME-Verarbeitung, Insets, Padding, Overlays, Picker-Handler und Tags. Gemeinsamer Snackbar-Zustand und Controller-Scope bleiben oberhalb der Ziele. Aktivität wird im Entry-Inhalt reaktiv gelesen; nur der aktive Entry komponiert einen Host, auch während überlappender Transitionen. Aktuelle Meldung, Queue und ursprüngliche Action-Callbacks überleben Navigation. Beim Hostwechsel startet der akzeptierte Timeout neu. Löschen bleibt eine Bestätigung vor dem Entfernen; nur deren Action sendet ConfirmRemove.
+
+NavigationStateTest, NavigatorTest und BackStackOperationsTest entsprechen unverändert der technischen Referenz. NavigationRestorationTest verwendet StateRestorationTester mit produktiver Factory und vollständiger Besuchshistorie; dies ist kein vollständiger Process-Death-Test. AppNavDisplayTest prüft tatsächliche Decorator-/Store-Lebensdauer, verdeckten Zustand, Scrollposition, Pop-Freigabe und neue Besuche. Die bisherigen kombinierten Zustandstests werden durch Zustands-/Operationstests ersetzt; überholte Tab-/Index-/Icon-Erwartungen entfallen mit der entfernten Abstraktion. NavigationKeysTest behält Root-Serialisierung sowie unabhängige und restaurierte Besuchsprüfungen. Bestehende Feature-Tests bleiben unverändert.
+
+AppNavigationTest behält seine bestehenden Assertions und isolierten A5_10-Datenports. Sein technischer Provider-Harness verwendet produktiven Zustand, Navigator und AppNavDisplay, ohne Zustand in AppNavigation zu injizieren. Zusätzliche Fälle prüfen alte Closing-Effects und fehlgeschlagenes Save mit anschließend erfolgreichem Retry im selben Editor. Weder Room-Fake noch Live-API-Abhängigkeit wird ergänzt.
+
+Der Lernpfad lautet Keys → NavigationState → Navigator → AppNavigation → AppNavDisplay, danach folgen Saveable State und Entry-Lebensdauer. Mehr-Stack-Projekte ergänzen Auswahl, Owner-Prüfungen, unabhängig erhaltene Historien, Entry-Zusammensetzung und BottomNavigation erst bei Bedarf. Shared-Auslagerung bleibt eine Folgeaufgabe: Die technischen Dateien hängen weiterhin von PeopleKey dieser Anwendung sowie AppTiming und Koin-Verdrahtung ab. Hier entstehen keine Root-/Timing-Abstraktionen.
+
+Es gelten drei Leerzeichen, mehrzeilige Deklarationen ab zwei Parametern, Trailing Commas, hilfreiche Named Arguments, englische Erläuterungen und deutsche Didaktikblöcke.
 
 ## Ausführen und prüfen
 

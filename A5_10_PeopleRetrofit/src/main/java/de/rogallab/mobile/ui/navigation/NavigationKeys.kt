@@ -1,26 +1,14 @@
 package de.rogallab.mobile.ui.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.outlined.People
 import androidx.navigation3.runtime.NavKey
-import de.rogallab.mobile.R
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
-// Top-level key of this app (TopLevelKey is defined in TopLevelKey.kt).
+// The people list is the sole root; this app has no top-level selection.
 @Serializable
-data object PeopleKey : TopLevelKey {
-   // Getters without backing fields: UI data is not serialized with the key.
-   override val selectedIcon get() = Icons.Filled.People
-   override val unselectedIcon get() = Icons.Outlined.People
-   override val labelRes get() = R.string.people_list
-}
+data object PeopleKey : NavKey
 
-/** Only one tab: the people list is the start tab; the app shows no bottom bar. */
-val topLevelKeys: List<TopLevelKey> = listOf(PeopleKey)
-
-/** One editor destination: null selects create mode, an id selects loading/editing. */
+// Pass only the lookup ID; REST responses and image state stay in the feature.
 @Serializable
 data class PersonKey(
    val personId: String? = null,
@@ -31,9 +19,8 @@ data class PersonKey(
 /*
  * Didaktik und Lernziele
  *
- * Diese Datei enthält die app-spezifischen Keys. A5_10 ist der einfachste Fall:
- * ein einziger Top-Level-Key und damit ein einziger Backstack. Der gemeinsame
- * Navigationskern gilt unverändert; mit nur einem Tab gibt es keine BottomNavigation.
- * NavKeys enthalten nur die zur Zielbestimmung nötigen Werte. Formular und Bildsession
- * gehören zum ViewModel des jeweiligen Eintrags statt in den Navigationsschlüssel.
+ * PeopleKey ist die Wurzel eines einzigen Backstacks, kein künstlicher Tab.
+ * personId bestimmt die Person für den REST-Einzelabruf; entryId identifiziert
+ * den restaurierbaren Formularbesuch. Jeder neue Besuch erhält eine eigene ID.
+ * REST-Antworten, SnapshotStore, Formular und Bildsession gehören nicht in Keys.
  */
