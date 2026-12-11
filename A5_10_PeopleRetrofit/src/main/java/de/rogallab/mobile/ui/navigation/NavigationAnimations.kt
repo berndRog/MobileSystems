@@ -49,7 +49,7 @@ class NavigationAnimations(private val animationDuration: Int) {
             )
          }
 
-         PopReason.Cancel -> {
+         PopReason.CANCEL -> {
             Alog.d("<-popTransitionSpec","fadeIn+slideOutVertically popReason=$popReason")
             fadeIn(
                animationSpec = tween(animationDuration)

@@ -8,11 +8,6 @@ interface INewsReadModel {
    // Each collection represents a submitted query; Paging owns page loading and retry.
    fun searchPaged(searchText: String): Flow<PagingData<Article>>
 
-   // Loads one result page for the given search term from the news source.
-   suspend fun search(
-      searchText: String,
-      page: Int = 1,
-   ): Result<List<Article>>
 }
 
 /*
@@ -21,12 +16,12 @@ interface INewsReadModel {
  * - Das Interface bildet den Port zwischen ViewModel und entfernter Datenquelle.
  *   Weder Retrofit noch NewsAPI-Datentypen werden in die UI-Schicht weitergegeben.
  *
- * - searchPaged liefert PagingData für die Suche mit Nachladen. search bleibt
- *   für einzelne Seiten und die bestehenden Netzwerk-Vertragstests erhalten.
+ * - Die Suche erfolgt ausschließlich über searchPaged als Paging-Datenstrom.
+ *   Einzelne Seitenabrufe und Netzwerk-Vertragstests gehören zur PagingSource.
  * - Der Paging-Port verwendet bewusst PagingData; Retrofit-DTOs bleiben verborgen.
  *
  * Lernziele:
  *
  * - Lesende REST-Zugriffe durch einen ReadModel-Port von der UI entkoppeln.
- * - Einmalige Netzwerkzugriffe von beobachtbaren Datenströmen unterscheiden.
+ * - Seitenabrufe und Retry durch Paging statt durch die UI steuern.
  */

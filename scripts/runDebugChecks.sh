@@ -1,22 +1,33 @@
 #!/usr/bin/env bash
+# Reject sourcing/nesting before installing traps or allocating another run/log.
+if [[ ${BASH_SOURCE[0]} != "$0" ]]; then
+   printf 'runDebugChecks.sh darf nicht eingebunden werden; separat ausführen.\n' >&2
+   return 2
+fi
+if [[ -n ${DEBUG_CHECKS_ACTIVE_RUN:-} ]]; then
+   printf 'Verschachtelter Debug-Prüflauf verhindert (aktiver Hauptlauf: %s).\n' "$DEBUG_CHECKS_ACTIVE_RUN" >&2
+   exit 2
+fi
 set -euo pipefail
+export DEBUG_CHECKS_ACTIVE_RUN="$$:$0"
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo_root=$(cd -- "$script_dir/.." && pwd -P)
-
 scripts=(assembleDebug.sh testDebugUnitTest.sh connectedDebugAndroidTest.sh)
 durations=()
 statuses=()
+active_step=-1
 
-# Check prerequisites before starting any build.
-for script in "${scripts[@]}"; do
+for script in "${scripts[@]}" testReportHelpers.sh buildOutputHelpers.sh debugTestsReport.py; do
+   if [[ "$script_dir/$script" -ef "${BASH_SOURCE[0]}" && $script != debugTestsReport.py ]]; then
+      printf 'Ungültiger Aufrufweg: %s verweist auf das Hauptskript.\n' "$script" >&2
+      exit 2
+   fi
    if [[ ! -r "$script_dir/$script" ]]; then
-      printf 'Skript fehlt oder ist nicht lesbar: %s\n' \
-         "$script_dir/$script" >&2
+      printf 'Skript fehlt oder ist nicht lesbar: %s\n' "$script_dir/$script" >&2
       exit 1
    fi
 done
-
 if ! command -v python3 >/dev/null 2>&1; then
    printf 'Python 3 wird zur Auswertung der Tests benötigt.\n' >&2
    exit 1
@@ -24,172 +35,101 @@ fi
 
 log_dir="$repo_root/logs"
 mkdir -p -- "$log_dir"
-
-log_file="$log_dir/debug-checks-$(date '+%Y%m%d-%H%M%S')-$$.log"
+# A unique directory keeps snapshots separate from earlier runs.
+run_dir=$(mktemp -d "$log_dir/debug-checks-$(date '+%Y%m%d-%H%M%S')-XXXXXX")
+log_file="$run_dir.log"
+export DEBUG_CHECKS_LOG_FILE="$log_file"
+export DEBUG_CHECKS_REPORT_DIR="$run_dir"
+# Replay already logged Gradle errors directly to the console, outside the tee.
+exec 3>&2
+export DEBUG_CHECKS_CONSOLE_FD=3
 started_at=$(date '+%Y-%m-%d %H:%M:%S %Z')
 SECONDS=0
 
 format_duration() {
    local seconds=$1
-   printf '%02d:%02d:%02d' \
-      "$((seconds / 3600))" \
-      "$((seconds / 60 % 60))" \
-      "$((seconds % 60))"
-}
-
-# Read and aggregate JUnit XML test reports.
-summarize_tests() {
-   python3 - "$repo_root" \
-      "${statuses[1]:-}" \
-      "${statuses[2]:-}" <<'PYTHON'
-import sys
-from pathlib import Path
-import xml.etree.ElementTree as ET
-
-repo_root = Path(sys.argv[1])
-unit_status = sys.argv[2]
-android_status = sys.argv[3]
-
-
-def count_tests(pattern, status):
-    if not status:
-        return None
-
-    reports = sorted(repo_root.glob(pattern))
-
-    if not reports:
-        return None
-
-    tests = 0
-    failures = 0
-    errors = 0
-    skipped = 0
-
-    for report in reports:
-        root = ET.parse(report).getroot()
-
-        for case in root.iter("testcase"):
-            tests += 1
-
-            if case.find("failure") is not None:
-                failures += 1
-            elif case.find("error") is not None:
-                errors += 1
-            elif case.find("skipped") is not None:
-                skipped += 1
-
-    failed = failures + errors
-    passed = tests - failed - skipped
-
-    return tests, passed, failed, skipped
-
-
-def print_result(label, result):
-    if result is None:
-        print(f"{label:<24} {'Keine Testdaten':>30}")
-    else:
-        print(
-            f"{label:<24}"
-            f"{result[0]:>7}"
-            f"{result[1]:>7}"
-            f"{result[2]:>8}"
-            f"{result[3]:>9}"
-        )
-
-
-unit = count_tests(
-    "**/build/test-results/testDebugUnitTest/TEST-*.xml",
-    unit_status
-)
-
-android = count_tests(
-    "**/build/outputs/androidTest-results/connected/**/TEST-*.xml",
-    android_status
-)
-
-print("\nTestprotokoll")
-print(
-    f"{'':24}"
-    f"{'Tests':>7}"
-    f"{'OK':>7}"
-    f"{'Fehler':>8}"
-    f"{'Skipped':>9}"
-)
-print("-" * 55)
-
-print_result("Unit-Tests", unit)
-print_result("Android-Tests", android)
-
-print("-" * 55)
-
-if unit is not None and android is not None:
-    total = tuple(a + b for a, b in zip(unit, android))
-    print_result("Gesamt", total)
-else:
-    print("Gesamt: Testdaten unvollständig")
-
-PYTHON
+   printf '%02d:%02d:%02d' "$((seconds / 3600))" "$((seconds / 60 % 60))" "$((seconds % 60))"
 }
 
 summarize() {
-   local exit_code=$? total_seconds=$SECONDS i
-   trap - EXIT
-
+   local exit_code=$? total_seconds=$SECONDS i summary_code=0
+   trap - EXIT INT TERM
+   # Reporting must never hide the original build/test/interrupt exit code.
+   set +e
+   if ((active_step >= 0)); then
+      durations[$active_step]=$((SECONDS - step_started))
+      statuses[$active_step]="Nicht abgeschlossen (Exit-Code $exit_code)"
+      if ((exit_code == 130 || exit_code == 143)); then
+         statuses[$active_step]="ABGEBROCHEN (Exit-Code $exit_code)"
+      fi
+   fi
+   python3 "$script_dir/debugTestsReport.py" summary "$run_dir" "$exit_code" > "$run_dir/summary.txt" 2>&1
+   summary_code=$?
+   if ((exit_code == 0 && summary_code != 0)); then exit_code=1; fi
    {
-      printf '\nZeitprotokoll (HH:MM:SS)\n'
-      printf 'Start: %s\n' "$started_at"
-      printf 'Ende:  %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')"
-
-      printf '\n%-32s %-10s %s\n' \
-         'Skript' 'Dauer' 'Status'
-
-      printf '%s\n' \
-         '--------------------------------------------------------'
-
+      printf '\nZeitprotokoll (HH:MM:SS)\nStart: %s\nEnde:  %s\n' \
+         "$started_at" "$(date '+%Y-%m-%d %H:%M:%S %Z')"
+      printf '\n%-32s %-10s %s\n' Skript Dauer Status
+      printf '%s\n' '--------------------------------------------------------'
       for i in "${!scripts[@]}"; do
          if [[ -n ${durations[$i]:-} ]]; then
-            printf '%-32s %s  %s\n' \
-               "${scripts[$i]}" \
-               "$(format_duration "${durations[$i]}")" \
-               "${statuses[$i]}"
+            printf '%-32s %s  %s\n' "${scripts[$i]}" \
+               "$(format_duration "${durations[$i]}")" "${statuses[$i]}"
          else
-            printf '%-32s --:--:--  Nicht ausgeführt\n' \
-               "${scripts[$i]}"
+            printf '%-32s --:--:--  Nicht ausgeführt\n' "${scripts[$i]}"
          fi
       done
-
-      printf '%-32s %s\n' \
-         'Gesamt' "$(format_duration "$total_seconds")"
-
-      # Print the aggregated test results.
-      if ! summarize_tests; then
-         printf '\nTeststatistik konnte nicht ermittelt werden.\n'
+      printf '%-32s %s\n' Gesamt "$(format_duration "$total_seconds")"
+      cat "$run_dir/summary.txt"
+      if ((summary_code != 0)); then
+         printf '\nTeststatistik ist unvollständig oder nicht verfügbar.\n'
       fi
-
-      printf '\nExit-Code: %s\n' "$exit_code"
-      printf 'Logdatei: %s\n' "$log_file"
-
-   } | tee -a "$log_file"
-
+      printf '\nExit-Code: %s\nLogdatei: %s\nTestberichte: %s\n' "$exit_code" "$log_file" "$run_dir"
+   } | tee -i -a "$log_file"
+   local report_code=$?
+   if ((exit_code == 0 && report_code != 0)); then exit_code=$report_code; fi
    exit "$exit_code"
 }
 
 trap summarize EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Initialization output belongs to the same log, including planning failures.
+plan_run() {
+   source "$script_dir/testReportHelpers.sh" || return
+   plan_tests unit || return
+   plan_tests android
+}
+if plan_run 2>&1 | tee -i -a "$log_file"; then
+   pipeline_codes=("${PIPESTATUS[@]}")
+else
+   pipeline_codes=("${PIPESTATUS[@]}")
+fi
+if ((pipeline_codes[0] != 0)); then exit "${pipeline_codes[0]}"; fi
+if ((pipeline_codes[1] != 0)); then exit "${pipeline_codes[1]}"; fi
 
 for i in "${!scripts[@]}"; do
-   printf '\nStarte: %s\n' "${scripts[$i]}" | tee -a "$log_file"
-
+   printf '\nStarte: %s\n' "${scripts[$i]}" | tee -i -a "$log_file"
+   active_step=$i
    step_started=$SECONDS
-   exit_code=0
-
-   bash "$script_dir/${scripts[$i]}" || exit_code=$?
-
+   # Capture stdout AND stderr; read PIPESTATUS immediately in either branch.
+   if bash "$script_dir/${scripts[$i]}" 2>&1 | tee -i -a "$log_file"; then
+      pipeline_codes=("${PIPESTATUS[@]}")
+   else
+      pipeline_codes=("${PIPESTATUS[@]}")
+   fi
+   exit_code=${pipeline_codes[0]}
+   if ((exit_code == 0)); then exit_code=${pipeline_codes[1]}; fi
    durations[$i]=$((SECONDS - step_started))
-
+   active_step=-1
    if ((exit_code != 0)); then
-      statuses[$i]="FEHLER (Exit-Code $exit_code)"
+      if ((exit_code == 130 || exit_code == 143)); then
+         statuses[$i]="ABGEBROCHEN (Exit-Code $exit_code)"
+      else
+         statuses[$i]="FEHLER (Exit-Code $exit_code)"
+      fi
       exit "$exit_code"
    fi
-
-   statuses[$i]='OK'
+   statuses[$i]=OK
 done

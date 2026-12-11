@@ -27,6 +27,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -36,6 +39,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,6 +62,8 @@ import de.rogallab.mobile.shared.R as SharedR
 @Composable
 fun PersonAdapter(
    viewModel: PersonViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onNavigateBack: (BackReason) -> Unit,
@@ -111,7 +117,7 @@ fun PersonAdapter(
          )
 
          Scaffold(
-            modifier = modifier,
+            modifier = modifier.fillMaxSize().imePadding(),
             topBar = {
                TopAppBar(
                   navigationIcon = {
@@ -130,13 +136,18 @@ fun PersonAdapter(
                   },
                )
             },
+            snackbarHost = {
+               if (isActiveDestination) {
+                  SnackbarHost(snackbarHostState, modifier = Modifier.testTag("personSnackbarHost:${viewModel.personId}"))
+               }
+            },
          ) { innerPadding ->
             // Show initial loading before the form is available.
             if (personUiState.isLoading) {
                Box(
                   modifier = Modifier
                      .fillMaxSize()
-                     .padding(innerPadding),
+                     .padding(innerPadding).consumeWindowInsets(innerPadding),
                   contentAlignment = Alignment.TopCenter,
                ) {
                   CircularProgressIndicator(modifier = Modifier.size(64.dp))
@@ -145,7 +156,7 @@ fun PersonAdapter(
             // load failure screen
             else if (loadFailure != null) {
                Column(
-                  modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+                  modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding).padding(24.dp),
                   verticalArrangement = Arrangement.Center,
                   horizontalAlignment = Alignment.CenterHorizontally,
                ) {
@@ -172,7 +183,7 @@ fun PersonAdapter(
             else {
                Box(
                   modifier = Modifier
-                     .fillMaxSize().padding(innerPadding),
+                     .fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
                ) {
 
                   // Connect the current UI state and all user actions to PersonScreen.
@@ -207,7 +218,7 @@ fun PersonAdapter(
 
                      modifier = Modifier
                         .fillMaxSize().padding(horizontal = 16.dp)
-                        .verticalScroll(rememberScrollState()).imePadding()
+                        .verticalScroll(rememberScrollState())
                   )
 
                   if (personUiState.isSaving) {
@@ -233,3 +244,16 @@ fun PersonAdapter(
       }
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Der Adapter besitzt Screen-Scaffold, TopAppBar und aktiven SnackbarHost.
+ * AppNavigation behält gemeinsamen State, Controller und dessen CoroutineScope.
+ * imePadding begrenzt das gesamte Scaffold: Formular und Snackbar bleiben
+ * oberhalb der Tastatur. innerPadding wird einmal angewendet und konsumiert.
+ * Die Box im Formularzweig ist für SavingOverlay und Interaktionssperre nötig;
+ * Loading verwendet eine Box zur Ausrichtung. Reine Padding-Wrapper entfallen.
+ * Gallery- und Camera-Handler bleiben außerhalb aller Content-Zweige komponiert.
+ * Bildsession, Save/Cancel und Datenversorgung werden nicht verändert.
+ */

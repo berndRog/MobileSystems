@@ -67,7 +67,7 @@ class NewsNetworkErrorTest {
                return fake.search(searchText, page)
             }
          }
-         val vm = NewsViewModel(readModel, strings, EffectDelegate(), AppTiming(0, 0))
+         val vm = NewsViewModel(readModel, strings, EffectDelegate())
          val store = ViewModelStore().also { it.put("news", vm) }
          try {
             vm.effects.test {
@@ -111,7 +111,7 @@ class NewsNetworkErrorTest {
             }
             val vm = NewsViewModel(readModel,
                StringProvider(ApplicationProvider.getApplicationContext<Context>()),
-               EffectDelegate(), AppTiming(0, 0))
+               EffectDelegate())
             val store = ViewModelStore().also { it.put("news", vm) }
             try {
                vm.effects.test {

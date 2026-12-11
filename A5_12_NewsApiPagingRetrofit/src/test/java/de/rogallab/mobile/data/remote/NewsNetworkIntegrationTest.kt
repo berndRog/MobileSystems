@@ -5,7 +5,8 @@ import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.mapping.toDomainOrNull
 import de.rogallab.mobile.data.remote.dtos.NewsResponseDto
-import de.rogallab.mobile.data.readmodels.NewsReadModel
+import androidx.paging.PagingSource
+import de.rogallab.mobile.data.readmodels.NewsPagingSource
 import de.rogallab.mobile.shared.data.network.*
 import de.rogallab.mobile.shared.di.networkModule
 import kotlinx.coroutines.test.runTest
@@ -88,6 +89,8 @@ class NewsNetworkIntegrationTest {
          .create(INewsWebservice::class.java)
    }
 
+   private fun refresh() = PagingSource.LoadParams.Refresh<Int>(null, Globals.pageSize, false)
+
    @Test fun sharedModule_reusesSingletonsAndOrdersProjectInterceptors() {
       assertSame(client, app.koin.get<OkHttpClient>())
       assertSame(client, app.koin.get<Retrofit>().callFactory())
@@ -151,13 +154,17 @@ class NewsNetworkIntegrationTest {
          for (level in HttpLoggingInterceptor.Level.entries) {
             // Conversion and authentication must work independently of logging.
             logger.level = level
-            val readModel = NewsReadModel(service(body = """{
+            val source = NewsPagingSource(service(body = """{
                "status":"ok","articles":[{"url":"https://example.test/story","title":"News"}]
-            }"""), app.koin.get())
-            assertEquals("News", readModel.search("kotlin").getOrThrow().single().title)
+            }"""), "  kotlin  ", app.koin.get())
+            val page = source.load(refresh()) as PagingSource.LoadResult.Page
+            assertEquals("News", page.data.single().title)
             assertEquals(credential, captured!!.header("X-Api-Key"))
             assertEquals("kotlin", captured!!.url.queryParameter("q"))
             assertEquals("de", captured!!.url.queryParameter("language"))
+            assertEquals("1", captured!!.url.queryParameter("page"))
+            assertEquals(Globals.pageSize.toString(), captured!!.url.queryParameter("pageSize"))
+            assertEquals("publishedAt", captured!!.url.queryParameter("sortBy"))
             assertNull(captured!!.url.queryParameter("apiKey"))
             assertFalse(captured!!.url.toString().contains(credential))
          }
@@ -219,18 +226,18 @@ class NewsNetworkIntegrationTest {
 
    @Test fun http401And429Bodies_areClassifiedBeforeDtoConversion() = runTest {
       for (code in listOf(401, 429, 503)) {
-         val readModel = NewsReadModel(service(code, """{
+         val source = NewsPagingSource(service(code, """{
             "status":"error","code":"fixture","message":"remote technical detail"
-         }"""), app.koin.get())
-         val failure = readModel.search("kotlin").exceptionOrNull() as HttpRequestException
+         }"""), "kotlin", app.koin.get())
+         val failure = (source.load(refresh()) as PagingSource.LoadResult.Error).throwable as HttpRequestException
          assertEquals(code, failure.code)
          assertTrue(failure.cause is retrofit2.HttpException)
       }
    }
 
    @Test fun invalidSuccessJson_remainsASerializationFailure() = runTest {
-      val failure = NewsReadModel(service(body = """{"articles":["""), app.koin.get())
-         .search("kotlin").exceptionOrNull()
+      val source = NewsPagingSource(service(body = """{"articles":["""), "kotlin", app.koin.get())
+      val failure = (source.load(refresh()) as PagingSource.LoadResult.Error).throwable
       assertTrue(failure is SerializationException)
       assertFalse(failure is NetworkException)
    }
@@ -256,7 +263,8 @@ class NewsNetworkIntegrationTest {
                }.build()
                val web = release.koin.get<Retrofit>().newBuilder().client(testClient).build()
                   .create(INewsWebservice::class.java)
-               val failure = NewsReadModel(web, release.koin.get()).search("kotlin").exceptionOrNull()
+               val source = NewsPagingSource(web, "kotlin", release.koin.get())
+               val failure = (source.load(refresh()) as PagingSource.LoadResult.Error).throwable
                assertEquals(401, (failure as HttpRequestException).code)
                assertNull(captured!!.header("X-Api-Key"))
             }

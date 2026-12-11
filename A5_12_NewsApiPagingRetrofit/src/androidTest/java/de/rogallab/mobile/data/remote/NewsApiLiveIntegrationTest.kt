@@ -2,6 +2,8 @@ package de.rogallab.mobile.data.remote
 
 import android.app.Application
 import android.os.Bundle
+import androidx.paging.PagingSource
+import de.rogallab.mobile.data.readmodels.NewsPagingSource
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -80,7 +82,7 @@ class NewsApiLiveIntegrationTest {
          "NEWS_API_KEY is not configured in BuildConfig; authenticated live test skipped.",
          BuildConfig.NEWS_API_KEY.isNotBlank(),
       )
-      val result = searchOnce(readModel(), label = "configured key")
+      val result = loadOnce(pagingSource(), label = "configured key")
       val failure = result.exceptionOrNull()
       // A configured but rejected key is a missing prerequisite, not a passing request.
       assumeTrue(
@@ -103,7 +105,7 @@ class NewsApiLiveIntegrationTest {
    }
 
    @Test fun invalidKey_http401RetainsCauseAndResolvesLocalizedMessage() = runBlocking {
-      val result = searchOnce(readModel(invalidKey = true), label = "invalid key")
+      val result = loadOnce(pagingSource(invalidKey = true), label = "invalid key")
       assertTrue("An invalid key must produce Result.failure.", result.isFailure)
       val failure = result.exceptionOrNull()
       assertTrue(safeFailure("Expected HttpRequestException", failure), failure is HttpRequestException)
@@ -120,7 +122,7 @@ class NewsApiLiveIntegrationTest {
       assertFalse("The technical exception message must not reach the UI.", message == httpFailure.message)
    }
 
-   private fun readModel(invalidKey: Boolean = false): NewsReadModel {
+   private fun pagingSource(invalidKey: Boolean = false): NewsPagingSource {
       val koin = GlobalContext.get()
       val productionClient = koin.get<OkHttpClient>()
       val expectedKey = if (invalidKey) "invalid-newsapi-live-test-key" else BuildConfig.NEWS_API_KEY
@@ -150,20 +152,25 @@ class NewsApiLiveIntegrationTest {
          chain.proceed(request).also { receivedStatus = it.code }
       }
       val retrofit = koin.get<Retrofit>().newBuilder().client(builder.build()).build()
-      return NewsReadModel(
+      return NewsPagingSource(
          retrofit.create(INewsWebservice::class.java),
+         "Android",
          koin.get<NetworkExceptionMapper>(),
       )
    }
 
-   private suspend fun searchOnce(readModel: NewsReadModel, label: String): Result<List<Article>> {
+   private suspend fun loadOnce(source: NewsPagingSource, label: String): Result<List<Article>> {
       val result = try {
-         readModel.search("Android", page = 1)
+         when (val load = source.load(PagingSource.LoadParams.Refresh(null, Globals.pageSize, false))) {
+            is PagingSource.LoadResult.Page -> Result.success(load.data)
+            is PagingSource.LoadResult.Error -> Result.failure(load.throwable)
+            is PagingSource.LoadResult.Invalid -> error("Unexpected invalid PagingSource")
+         }
       } catch (cancelled: CancellationException) {
          throw cancelled
       } catch (failure: Throwable) {
          // Do not attach raw exceptions to JUnit output: external details may be sensitive.
-         throw AssertionError(safeFailure("ReadModel unexpectedly threw", failure))
+         throw AssertionError(safeFailure("PagingSource unexpectedly threw", failure))
       }
       InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
          putString("stream", "NewsAPI live ($label): HTTP ${receivedStatus ?: "not received"}\n")

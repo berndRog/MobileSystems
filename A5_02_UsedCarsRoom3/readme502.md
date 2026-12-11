@@ -70,6 +70,22 @@ In `di/appModules.kt`, Koin registers one `single<AppDatabase>`, three DAO singl
 
 Person, Car, and TDrive editors keep their own form state. Text input remains unchanged during editing; Save normalizes and validates a snapshot before persistence. Read models provide projections for lists and selection fields, including related seller, participant, and vehicle data. Entity repositories and use cases handle persistence and image operations. The Room relationships and integrity rules above remain unchanged.
 
+## Common navigation standard
+
+AppNavigation() creates three named Navigation 3 back stacks, selected TopLevel and PopReason internally. It retains SaveableState/ViewModelStore decorators for all histories at fixed composition positions, including invisible ones. AppNavigator and AppNavigationState are replaced by the same explicit structure as A5_10/A5_11/A5_12; NavigationKeys and AppBottomNavigation use the same file names. Existing top-level icon/label data remain presentation-only.
+
+Each stack binds its own AppNavEntryProvider(owner, backStack: List<NavKey>, selectedTopLevel: State<TopLevel>, ...). The provider only reads this live view and emits onNavigateTo(owner, from, destination) / onNavigateBack(owner, from, reason). Only AppNavigation checks selected history and originating visit, then calls BackStackOperations.add/remove with root protection and logging. Detail keys retain entity IDs and add serialized visit IDs, so restored equal keys work without reference equality and old callbacks cannot address another visit. Migration of pre-existing draft state across this key-schema change is not guaranteed.
+
+Person -> Car remains in the People history; Back returns to the unchanged Person editor. Cars/TestDrives roots return to People without clearing another stack. People entries stay prefixed to those histories so Navigation 3 retains the previous scene for predictive Back at their roots. Root protection preserves the list key and is distinct from Android's default app-exit Back at the overall root.
+
+All six adapters own Scaffolds, standard toolbar/system insets and an active SnackbarHost. Only the three lists own AppBottomNavigation and FAB slots. Forms/details have no bottom navigation; leave them through Back or accepted Save/Cancel before selecting another section. This deliberately replaces the former tab switch from open drafts. The detail Scaffolds apply imePadding; content receives and consumes innerPadding once. Boxes are used for actual progress alignment rather than padding-only screen wrappers. The outer Scaffold, FAB measurements and manual snackbar/keyboard offsets are removed.
+
+The common SnackbarHostState/controller scope stays above NavDisplay, retaining current messages, queue and original entity action callbacks. Only the selected history's top visit composes a host, even while the People prefix or outgoing transitions are composed. Material 3 restarts a message's full timeout at host changes; that extension is accepted without a custom queue.
+
+Successful editor closing after persistence/session work maps to SAVE; accepted Cancel to CANCEL. Failures and busy guards do not pop. A cancelled predictive gesture changes neither stack nor reason. Camera/gallery handlers and image-session rules are unchanged. Room, read models, repositories and use cases are untouched.
+
+Layout/navigation tests use isolated data ports and real adapters/ViewModels. They cover list-only bottom bars, form Cancel/new visits, root return to People, Person -> Car -> unchanged Person, same entity across histories, late closing effects during overlapping transitions, one active host, queued messages/actions, keyboard geometry, Save/Cancel, retry and picker-result delivery. Operation tests cover restored visit identity, root protection and logged push/pop.
+
 ## Effect handling
 
 People, Cars, and TDrives ViewModels use Shared's EffectDispatcher. launchShowError and launchEmit start delivery from intents; showError, showMessage, and emit stay in running operations. Success messages precede navigation. ShowCars, selection state, and delete confirmations remain feature responsibilities. Persistent load failures are still localized in UiState. Persistence, image processing, and Result handling remain intact; save guards are also reset when delivery is cancelled. Technical cleanup already logged by its owner is not logged again.

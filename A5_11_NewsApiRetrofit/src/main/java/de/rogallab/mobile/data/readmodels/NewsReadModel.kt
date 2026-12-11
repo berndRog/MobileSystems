@@ -23,8 +23,7 @@ class NewsReadModel(
             // Keep request normalization and DTO mapping at the read boundary.
             val newsResponseDto = _newsWebservice.getEverything(  //: NewsResponseDto
                searchText = searchText.trim(),
-               page = page,
-               pageSize = Globals.pageSize,
+               page = page
             )
             // newsResponseDto.status : String
             // newsResponseDto.articles : List<ArticleRemoteDto>

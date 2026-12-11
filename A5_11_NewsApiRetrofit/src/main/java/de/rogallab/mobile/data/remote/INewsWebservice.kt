@@ -1,5 +1,6 @@
 package de.rogallab.mobile.data.remote
 
+import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.remote.dtos.NewsResponseDto
 import retrofit2.http.GET
 import retrofit2.http.Query
@@ -10,9 +11,9 @@ interface INewsWebservice {
    suspend fun getEverything(
       @Query("q") searchText: String,
       @Query("page") page: Int,
-      @Query("pageSize") pageSize: Int,
+      @Query("pageSize") pageSize: Int = Globals.pageSize,
       @Query("sortBy") sortBy: String = "publishedAt",
-      @Query("language") language: String = "de",
+      @Query("language") language: String = Globals.language,
    ): NewsResponseDto
 }
 

@@ -99,7 +99,7 @@
   <string name="message_car_saved">%1$s was saved.</string>
   <string name="message_test_drive_saved">Test drive was saved.</string>
   <string name="message_person_remove_confirm">Really delete %1$s?</string>
-  <string name="message_car_remove_confirm">Really delete %1$s %2$s?</string>
+  <string name="message_car_remove_confirm">Really delete %1$s?</string>
   <string name="message_test_drive_remove_confirm">Really delete test drive?</string>
 
   <string name="error_people_load">People could not be loaded.</string>

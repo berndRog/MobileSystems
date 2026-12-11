@@ -22,6 +22,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -49,6 +53,8 @@ import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 @Composable
 fun PersonAdapter(
    viewModel: PersonViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
    modifier: Modifier = Modifier,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
@@ -75,7 +81,7 @@ fun PersonAdapter(
    }
 
    Scaffold(
-      modifier = modifier,
+      modifier = modifier.fillMaxSize().imePadding(),
       topBar = {
          TopAppBar(
             navigationIcon = {
@@ -101,6 +107,11 @@ fun PersonAdapter(
             }
          )
       },
+      snackbarHost = {
+         if (isActiveDestination) {
+            SnackbarHost(snackbarHostState, modifier = Modifier.testTag("personSnackbarHost:${viewModel.personId}"))
+         }
+      },
    ) { innerPadding ->
 
       // Initial loading has no form data to display yet.
@@ -108,7 +119,7 @@ fun PersonAdapter(
          Box(
             modifier = Modifier
                .fillMaxSize()
-               .padding(innerPadding),
+               .padding(innerPadding).consumeWindowInsets(innerPadding),
             contentAlignment = Alignment.TopCenter,
          ) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
@@ -120,7 +131,7 @@ fun PersonAdapter(
          Column(
             modifier = Modifier
                .fillMaxSize()
-               .padding(innerPadding)
+               .padding(innerPadding).consumeWindowInsets(innerPadding)
                .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -152,7 +163,7 @@ fun PersonAdapter(
          Box(
             modifier = Modifier
                .fillMaxSize()
-               .padding(innerPadding),
+               .padding(innerPadding).consumeWindowInsets(innerPadding),
          ) {
             PersonScreen(
                isNew = personUiState.isNew,
@@ -179,7 +190,6 @@ fun PersonAdapter(
                modifier = Modifier
                   .fillMaxSize()
                   .padding(horizontal = 16.dp)
-                  .imePadding()
                   .verticalScroll(rememberScrollState())
             )
 
@@ -221,6 +231,13 @@ fun PersonAdapter(
  *   der Cancel-Button erzeugt PersonIntent.Cancel. Bei einem Ladefehler führt
  *   der Toolbar-Pfeil zurück. Der Fehlerzustand bietet je nach Ursache einen
  *   Rückweg oder Retry. Während Save läuft, bleiben die Aktionen gesperrt.
+ *
+ * - Das Editor-Scaffold besitzt den aktiven SnackbarHost. imePadding liegt am
+ *   gesamten Scaffold, damit Formular und Snackbar oberhalb der Tastatur bleiben.
+ *   innerPadding wird einmal angewendet und konsumiert. Die Formular-Box bleibt
+ *   für das vorhandene SavingOverlay und die Interaktionssperre erforderlich.
+ * - System-Back behält den direkten Navigations-Fallback ohne Save; während Save
+ *   konsumiert BackHandler die Aktion. Keine Bildsession-Closing-Logik nötig.
  *
  * Lernziele:
  *

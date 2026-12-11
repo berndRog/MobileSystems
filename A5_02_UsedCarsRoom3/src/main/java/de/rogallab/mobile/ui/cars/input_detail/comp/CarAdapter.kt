@@ -16,8 +16,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
@@ -52,6 +58,8 @@ import org.koin.compose.koinInject
 @Composable
 fun CarAdapter(
    viewModel: CarViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onNavigateBack: (BackReason) -> Unit,
@@ -77,16 +85,20 @@ fun CarAdapter(
 
    // Keep launchers composed, including during Save and image processing.
    GalleryPickerHandlerSingle(
-      onImageSelected = { viewModel.onIntent(CarIntent.GalleryImagesSelected(listOf(it))) },
+      onImageSelected = { viewModel.onIntent(CarIntent.GalleryImagesSelected(listOf(it)))
+      },
    ) { singleGalleryActions ->
       GalleryPickerHandlerMultiple(
          maxSelectionCount = remainingSlots.coerceAtLeast(2),
-         onImagesSelected = { viewModel.onIntent(CarIntent.GalleryImagesSelected(it)) },
+         onImagesSelected = { viewModel.onIntent(CarIntent.GalleryImagesSelected(it))
+         },
       ) { multipleGalleryActions ->
          CameraPickerHandler(
             imageFileStorage = imageFileStorage,
-            onPhotoStored = { viewModel.onIntent(CarIntent.CameraImageTaken(it)) },
-            onError = { viewModel.onIntent(CarIntent.ImageFailed(imageSaveError)) },
+            onPhotoStored = { viewModel.onIntent(CarIntent.CameraImageTaken(it))
+            },
+            onError = { viewModel.onIntent(CarIntent.ImageFailed(imageSaveError))
+            },
          ) { cameraActions ->
             val imageBusy = carUiState.isEditingImages || cameraActions.isBusy
 
@@ -99,13 +111,15 @@ fun CarAdapter(
                },
             )
 
+            // This adapter owns its Scaffold, system insets and active SnackbarHost.
             Scaffold(
-               modifier = Modifier.fillMaxSize(),
+               modifier = Modifier.fillMaxSize().imePadding(),
+               containerColor = MaterialTheme.colorScheme.surface,
                topBar = {
                   TopAppBar(
                      title = {
                         Text(stringResource(
-                           if (carUiState.isNew) R.string.car_create_title else R.string.car_edit_title
+                              if (carUiState.isNew) R.string.car_create_title else R.string.car_edit_title
                         ))
                      },
                      navigationIcon = {
@@ -129,17 +143,21 @@ fun CarAdapter(
                      },
                   )
                },
+               snackbarHost = {
+                  if (isActiveDestination) {
+                     SnackbarHost(snackbarHostState, modifier = Modifier.testTag("snackbarHost"))
+                  }
+               },
             ) { innerPadding ->
+               val contentModifier = Modifier.fillMaxSize()
+                  .padding(innerPadding).consumeWindowInsets(innerPadding)
                if (carUiState.isLoading) {
-                  Box(
-                     modifier = Modifier.fillMaxSize().padding(innerPadding),
-                     contentAlignment = Alignment.TopCenter,
-                  ) {
+                  Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
                      CircularProgressIndicator(modifier = Modifier.size(64.dp))
                   }
                } else if (loadFailure != null) {
                   Column(
-                     modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+                     modifier = contentModifier.padding(24.dp),
                      verticalArrangement = Arrangement.Center,
                      horizontalAlignment = Alignment.CenterHorizontally,
                   ) {
@@ -154,8 +172,8 @@ fun CarAdapter(
                         },
                      ) {
                         Text(stringResource(
-                           if (loadFailure is CarLoadFailure.NotFound) R.string.action_back
-                           else R.string.action_retry
+                              if (loadFailure is CarLoadFailure.NotFound) R.string.action_back
+                              else R.string.action_retry
                         ))
                      }
                   }
@@ -174,9 +192,9 @@ fun CarAdapter(
                         if (!imageBusy && canAddMoreImages) cameraActions.takePhoto()
                      },
                      onIntent = viewModel::onIntent,
-                     modifier = Modifier.fillMaxSize().padding(innerPadding)
+                     modifier = contentModifier
                         .padding(horizontal = 16.dp)
-                        .verticalScroll(rememberScrollState()).imePadding(),
+                        .verticalScroll(rememberScrollState()),
                   )
                }
             }
@@ -188,12 +206,11 @@ fun CarAdapter(
 /*
  * Didaktik und Lernziele
  *
- * - CarAdapter bindet beide Galerie-Handler abhängig von den freien
- *   Bildplätzen an: einer für einen Platz, der andere für mehrere Plätze.
- * - CarAdapter bindet die Shared-Picker an das Fahrzeug-Feature und enthält
- *   zusätzlich den Scaffold der Detailansicht.
- * - TopAppBar und Loading liegen im Adapter; der SnackbarHost liegt
- *   navigationweit oberhalb von NavDisplay.
- * - CarScreen bleibt für Eingabefelder, Bildvorschau und Benutzeraktionen
- *   zuständig und erhält diese Abhängigkeiten nur über Parameter und Callbacks.
+ * AppNavigation hält Navigation, gemeinsamen Snackbar-State und Controller-Scope.
+ * Dieser Adapter besitzt Scaffold, Standard-Insets, Toolbar und aktiven Host.
+ * imePadding gilt für das gesamte Scaffold; Formular und Snackbar bleiben oberhalb der Tastatur.
+ * innerPadding wird einmal angewendet und konsumiert und direkt an den Screen gegeben.
+ * Boxen bleiben nur für zentrierte Fortschrittsanzeigen erhalten.
+ * Fachliche Effects, Closing-Guards, Picker und Bildsessions behalten ihre Aufgaben.
+ * Ein Hostwechsel startet den Snackbar-Timeout erneut; Queue und Actions bleiben zentral.
  */

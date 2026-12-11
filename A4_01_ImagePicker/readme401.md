@@ -78,6 +78,18 @@ Shared's existing Room infrastructure remains supplied infrastructure here. Chap
 
 The Save overlay, image progress indicator, picker handlers, Back behavior, and Snackbar clearance above keyboard and FAB form the common UI baseline with A5. Delete confirmation receives one full name; tests use the real StringProvider with English and German resources.
 
+## Screen layout and shared snackbar state
+
+AppNavigation owns the People back stack, entry decorators, existing Save/Cancel and predictive-back transitions, and one SnackbarHostState/Controller. The controller's scope lives above NavDisplay. Each adapter owns its Scaffold, toolbar and active SnackbarHost; PeopleAdapter also owns the FAB slot. There is no navigation Scaffold or manual FAB/IME/snackbar distance calculation.
+
+The provider reads the current stack end inside entry composition and compares the complete key, including personId and the serialized entryId. Only the active destination composes a host. Predictive Back keeps its owner until a committed pop; cancellation keeps the current owner. Current/queued messages and action callbacks remain in the shared state/controller. A new Material 3 host restarts the full current-message timeout; that possible extension is accepted without a custom queue or countdown.
+
+Adapters apply and consume Scaffold padding once. PeopleScreen receives its modifier directly. PersonAdapter applies imePadding to the entire Scaffold and scrolls the form inside it; the form Box remains necessary for the saving overlay and interaction blocker. Loading Boxes remain for alignment. Camera/gallery handlers stay composed outside loading, failure and saving content branches.
+
+The single-stack structure follows A5_10. Only UI and navigation responsibilities are transferred; Retrofit, server images, top-level navigation and additional features are outside A4_01. PeopleUiState.people still comes directly from repository observation; no read model, projection or snapshot store is introduced.
+
+AppNavigationTest exercises production navigation/adapters with a fake IPersonRepository, including create/edit/save, toolbar/system Back, load/retry, saving guards, snackbar/FAB/IME geometry, queued messages and actions across transitions, concrete editor keys, predictive-back cancellation/completion and timeout restart. Existing gallery-import, image-session and use-case tests remain in place. External camera/gallery applications are not automated by these navigation tests.
+
 ## Suggested learning path
 
 1. **Select and display:** Open the form, select a gallery image, and trace URI → internal path → state → preview.
@@ -90,3 +102,15 @@ The Save overlay, image progress indicator, picker handlers, Back behavior, and 
 As a learning outcome, draw both acquisition paths and annotate original/replacement ownership during Save and Cancel.
 
 Source basis: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A4_01_ImagePicker), including image components, file storage, and FileProvider configuration in `Shared`.
+
+## Common single-back-stack standard
+
+Navigation follows A5_10 without importing its Retrofit or server-image logic. AppNavigation() creates its stack internally and injects AppTiming. NavigationKeys.kt defines PeopleKey and PersonKey; each navigation request creates a serialized entryId for a distinct editor visit. Restored equal keys retain that visit identity, while separate visits to the same person remain independent.
+
+AppNavEntryProvider reactively reads List<NavKey> inside entry content and reports (originating key, destination) or (originating key, PopReason). Only AppNavigation checks freshness and calls add/remove in BackStackOperations. Operations protect the root and log the resulting stack. rememberDecoratedNavEntries preserves entry saveable state and ViewModelStores; NavDisplay receives the decorated entries. There is no public stack injection for tests.
+
+Accepted Save with closing uses SAVE; accepted Cancel uses CANCEL. Toolbar Back still requests feature Save; editor system Back requests Cancel including image-session discard. Failures and busy guards still prevent closing. Cancelling predictive Back changes neither the stack nor the pop reason. Root protection never removes PeopleKey; Android system Back at the sole root still finishes the Activity.
+
+PeopleAdapter passes Scaffold padding directly to PeopleScreen; its loading Box aligns progress. The editor Box remains necessary for the saving overlay and interaction blocker. Shared Snackbar state and controller scope live above destinations. Only the current entry composes a host. Host changes restart the current timeout while preserving messages, queued operations and actions. Repository observation without a read model and local image sessions remain unchanged.
+
+BackStackOperationsTest covers independent visits, serialization, root protection and logging. AppNavigationTest additionally covers root Back, restored equal keys and late closing effects during overlapping visits to the same person. Key serialization does not replace a full process-death restoration test; that requires separate device verification.

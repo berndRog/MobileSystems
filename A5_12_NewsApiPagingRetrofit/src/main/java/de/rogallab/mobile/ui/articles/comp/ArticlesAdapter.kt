@@ -1,6 +1,20 @@
 package de.rogallab.mobile.ui.articles.comp
 
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import de.rogallab.mobile.ui.navigation.TopLevelKey
+import de.rogallab.mobile.R
+import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -9,10 +23,14 @@ import de.rogallab.mobile.shared.ui.effects.EffectHandler
 import de.rogallab.mobile.ui.articles.ArticlesEffect
 import de.rogallab.mobile.ui.articles.ArticlesViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ArticlesAdapter(
    viewModel: ArticlesViewModel,
-   contentPadding: PaddingValues,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
+   selectedTopLevel: TopLevelKey,
+   onTopLevelSelected: (TopLevelKey) -> Unit,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -33,9 +51,33 @@ fun ArticlesAdapter(
       }
    }
 
-   ArticlesScreen(
-      state = state,
-      contentPadding = contentPadding,
-      onIntent = viewModel::onIntent,
-   )
+   Scaffold(
+      modifier = Modifier.fillMaxSize(),
+      topBar = { TopAppBar(title = { Text(stringResource(R.string.articles_title)) }) },
+      bottomBar = { AppBottomNavigation(selectedTopLevel, onTopLevelSelected) },
+      snackbarHost = {
+         if (isActiveDestination) {
+            SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articlesSnackbarHost"))
+         }
+      },
+   ) { innerPadding ->
+      ArticlesScreen(
+         state = state,
+         onIntent = viewModel::onIntent,
+         modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding),
+      )
+   }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * AppNavigation besitzt Snackbar-Zustand, Controller-Scope und Tab-Auswahl.
+ * Der Adapter besitzt Scaffold, TopAppBar, aktiven Host und BottomNavigation.
+ * innerPadding wird einmal angewendet und konsumiert. Der Screen rendert Inhalt.
+ * Das Scaffold positioniert die Snackbar automatisch oberhalb der BottomNavigation.
+ * Effects und fachliche ViewModel-Verarbeitung bleiben unverändert.
+ */

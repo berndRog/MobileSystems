@@ -1,13 +1,6 @@
 package de.rogallab.mobile.ui.navigation.comp
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,13 +9,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
@@ -36,10 +27,14 @@ import org.koin.compose.koinInject
 
 private const val TAG = "<-AppNavigation"
 
+/**
+ * Owns the saveable back stack, shared Snackbar state and navigation-wide controller.
+ * Feature adapters request host actions through callbacks; NavEntry decorators
+ * preserve entry state and supply a separate ViewModelStore for each entry.
+ */
 @Composable
-fun AppNavigation(
-   timing: AppTiming = koinInject()
-) {
+fun AppNavigation() {
+   val timing = koinInject<AppTiming>()
 
    val navigationAnimations = remember(timing.animationDuration) {
       NavigationAnimations(timing.animationDuration)
@@ -50,7 +45,7 @@ fun AppNavigation(
    // Creates the standard saveable Navigation 3 back stack.
    val backStack = rememberNavBackStack(PeopleKey)
 
-   // One SnackbarHostState and one visible host are shared by all destinations.
+   // One SnackbarHostState survives host changes between destination Scaffolds.
    val snackbarHostState = remember { SnackbarHostState() }
    // The controller and its CoroutineScope live above NavDisplay. Therefore a
    // Snackbar started by one destination can remain active after navigation.
@@ -59,24 +54,25 @@ fun AppNavigation(
    )
 
    // Selects the visible remove animation for Save or Cancel.
-   var currentPopReason by remember { mutableStateOf(PopReason.Cancel) }
+   var currentPopReason by remember { mutableStateOf(PopReason.CANCEL) }
 
    val navEntryProvider = appNavEntryProvider(
       backStack = backStack,
+      snackbarHostState = snackbarHostState,
       onMessage = snackbarController::showMessage,
       onError = snackbarController::showError,
       onConfirmRemove = { message, actionLabel, onAction ->
          snackbarController.showAction(message, actionLabel, onAction)
       },
-      onNavigateBack = { reason ->
-         currentPopReason = reason
-         remove(backStack)
+      onNavigateBack = { from, reason ->
+         if (backStack.lastOrNull() == from && backStack.size > 1) {
+            currentPopReason = reason
+            remove(backStack)
+         }
       },
-      onNavigateTo = { destination -> add(destination, backStack) },
-   )
-
-   val snackbarBottomPadding = calculateSnackbarBottomPadding(
-      showListFab = backStack.lastOrNull() is PeopleKey,
+      onNavigateTo = { from, destination ->
+         if (backStack.lastOrNull() == from) add(destination, backStack)
+      },
    )
 
    // Logs the initial or restored back stack.
@@ -84,105 +80,56 @@ fun AppNavigation(
       logNavigationOperation("initial", backStack.lastOrNull(), backStack)
    }
 
-   Scaffold(
+   val entries = rememberDecoratedNavEntries(
+      backStack = backStack,
+      entryDecorators = listOf(
+         rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+         rememberViewModelStoreNavEntryDecorator<NavKey>(),
+      ),
+      entryProvider = navEntryProvider,
+   )
+
+   NavDisplay(
       modifier = Modifier.fillMaxSize(),
-      snackbarHost = {
-         SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.padding(bottom = snackbarBottomPadding),
-         )
+      entries = entries,
+
+      // Fallback for unhandled Back: remove the top destination with Cancel animation.
+      // The editor's NavigationBackHandler normally routes Back through its Cancel intent.
+      onBack = {
+         currentPopReason = PopReason.CANCEL
+         remove(backStack)
       },
-   ) { innerPadding ->
-      NavDisplay(
-         modifier = Modifier
-            .padding(innerPadding)
-            .consumeWindowInsets(innerPadding),
-         backStack = backStack,
 
-         // Handles system back navigation as a cancel operation.
-         onBack = {
-            currentPopReason = PopReason.Cancel
-            remove(backStack)
-         },
+      // Direction and the completed Save/Cancel reason select the visual transition.
+      transitionSpec = navigationAnimations.enterTransitionSpec,
+      popTransitionSpec =
+         navigationAnimations.popTransitionSpec(currentPopReason),
+      predictivePopTransitionSpec =
+         navigationAnimations.predictivePopTransitionSpec,
 
-         // Preserves saveable Compose state and ViewModels per NavEntry.
-         entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(
-               rememberSaveableStateHolder()
-            ),
-            rememberViewModelStoreNavEntryDecorator(),
-         ),
-
-         // Keeps the visible navigation animations from the previous project.
-         transitionSpec = navigationAnimations.enterTransitionSpec,
-         popTransitionSpec =
-            navigationAnimations.popTransitionSpec(currentPopReason),
-         predictivePopTransitionSpec =
-            navigationAnimations.predictivePopTransitionSpec,
-
-         entryProvider = navEntryProvider,
-      )
-   }
-}
-
-@Composable
-private fun calculateSnackbarBottomPadding(showListFab: Boolean): Dp {
-   val listFabSnackbarClearance = 88.dp // 56 dp FAB + 16 dp edge + 16 dp gap
-
-   // Scaffold already keeps the snackbar above the system bar. Add the larger
-   // of the remaining IME height and the clearance required for the list FAB.
-   val density = LocalDensity.current
-   val systemBarBottom = ScaffoldDefaults.contentWindowInsets.getBottom(density)
-   val imeBottom = WindowInsets.ime.getBottom(density)
-   val fabClearance = with(density) {
-      if (showListFab) listFabSnackbarClearance.roundToPx() else 0
-   }
-   return with(density) {
-      maxOf((imeBottom - systemBarBottom).coerceAtLeast(0), fabClearance).toDp()
-   }
+   )
 }
 
 /*
  * Didaktik und Lernziele
  *
- * - Die Navigation ist wie in A3_03 auf drei Dateien verteilt:
- *   AppNavigation hält Backstack und UI-Rahmen, AppNavEntryProvider ordnet
- *   NavKeys den Screens zu, BackStackOperations enthält add/remove und Logging.
- *   Zusätzliche Screen-Aktionen werden als Callback an den Provider übergeben.
+ * AppNavigation besitzt Backstack, SnackbarHostState und SnackbarController.
+ * Dessen CoroutineScope lebt oberhalb von NavDisplay und überlebt Zielwechsel.
+ * Der EntryProvider reicht Zustand und Callbacks an die Screen-Adapter weiter.
+ * Layout, FAB, Insets und IME gehören zu deren Scaffolds, nicht zur Navigation.
  *
- * - A4_01_ImagePicker baut auf Navigation und Swipe-Gesten auf, übernimmt aber
- *   bewusst nicht die zusätzliche Undo-Mechanik. Neu ist in diesem Schritt der
- *   Bild-Lebenszyklus im Person-Feature.
+ * Der Provider liest das Backstack-Ende reaktiv im jeweiligen Entry-Inhalt und
+ * vergleicht den vollständigen Key inklusive Besuchs-ID. Verschiedene Editoren werden
+ * unterschieden; wiederhergestellte wertgleiche Keys behalten ihre Entry-Zuordnung.
+ * Während Predictive Back bleibt der aktuelle Eintrag bis zum tatsächlichen Pop
+ * zuständig; ein Gestenabbruch ändert den aktiven SnackbarHost nicht.
  *
- * - Ein navigationweit lebender SnackbarHost zeigt Meldungen auch nach einem
- *   Wechsel des Navigation-3-Backstacks weiter an. Sein unterer Abstand hält
- *   die Snackbar oberhalb der Tastatur und des Listen-FAB.
- *   Save und Cancel behalten unterschiedliche Pop-Animationen.
+ * Material-3-SnackbarHost startet beim Eintritt seinen Timeout für die aktuelle
+ * Meldung neu. Ein Hostwechsel kann ihre Anzeigedauer daher verlängern.
+ * Das ist hier akzeptiert: Meldung, Queue und Action bleiben im gemeinsamen State.
+ * Es gibt weder konkurrierende Hosts noch eine eigene Timeout- oder Queue-Verwaltung.
  *
- * - Navigation und Meldungsausgabe bleiben getrennt:
- *
- *      NavigateTo / NavigateBack -> Navigation-3-Back-Stack
- *      ShowMessage / ShowError   -> SnackbarController
- *      ConfirmRemove             -> Action-Snackbar
- *
- * - Swipe-to-Delete verändert die sichtbare Liste nicht vorzeitig. Das ViewModel
- *   erzeugt ConfirmRemove; nur die Action der Snackbar führt anschließend zu
- *   PeopleIntent.ConfirmRemove und damit zur Repository-Operation.
- *
- * - Wird die Snackbar verworfen oder läuft sie ab, bleibt das Repository
- *   unverändert. Deshalb werden weder VisualRemovalDelegate noch pending
- *   Removals oder ein Restore-State benötigt.
- *
- * - PeopleViewModel kann wieder im PeopleKey-Eintrag erzeugt werden. Erst
- *   A4_02_ImagePickerUndo benötigt den länger lebenden temporären Removal-State.
- *
- * - Der Person-Screen ergänzt unabhängig davon Gallery/Camera und temporäre
- *   Bilddateien. Save bestätigt die Edit-Session, Cancel und System-Back
- *   verwerfen sie.
- *
- * Lernziele:
- *
- * - ImagePicker und Swipe-to-Delete ohne Undo-Komplexität kombinieren.
- * - Eine destruktive Aktion mit einer Action-Snackbar bestätigen.
- * - Delete-Bestätigung und Undo als unterschiedliche Ausbaustufen verstehen.
+ * Save/Cancel, Decorators und Transitionen behalten ihre bisherige Aufgabe.
+ * Die Action einer Löschbestätigung sendet ConfirmRemove; Ablauf und Dismiss
+ * verändern keine Daten. Scaffolds sind Layout-Container, keine Architekturgrenzen.
  */

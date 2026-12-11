@@ -17,8 +17,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.background
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.Lifecycle
@@ -58,6 +63,8 @@ import org.koin.compose.koinInject
 @Composable
 fun PersonAdapter(
    viewModel: PersonViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onNavigateBack: (BackReason) -> Unit,
@@ -70,7 +77,7 @@ fun PersonAdapter(
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val personUiState: PersonUiState
-      by viewModel.stateFlow.collectAsStateWithLifecycle()
+   by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    val person = personUiState.form
    val loadFailure = personUiState.loadFailure
@@ -90,12 +97,15 @@ fun PersonAdapter(
 
    // Keep picker callbacks alive while Save or image processing hides the form.
    GalleryPickerHandlerSingle(
-      onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it)) },
+      onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it))
+      },
    ) { galleryActions ->
       CameraPickerHandler(
          imageFileStorage = imageFileStorage,
-         onPhotoStored = { viewModel.onIntent(PersonIntent.CameraImageTaken(it)) },
-         onError = { viewModel.onIntent(PersonIntent.ImageFailed(imageSaveError)) },
+         onPhotoStored = { viewModel.onIntent(PersonIntent.CameraImageTaken(it))
+         },
+         onError = { viewModel.onIntent(PersonIntent.ImageFailed(imageSaveError))
+         },
       ) { cameraActions ->
          val imageBusy = personUiState.isEditingImages || cameraActions.isBusy
 
@@ -108,8 +118,10 @@ fun PersonAdapter(
             },
          )
 
+         // This adapter owns its Scaffold, system insets and active SnackbarHost.
          Scaffold(
-            modifier = modifier,
+            modifier = modifier.fillMaxSize().imePadding(),
+            containerColor = MaterialTheme.colorScheme.surface,
             topBar = {
                TopAppBar(
                   navigationIcon = {
@@ -130,27 +142,29 @@ fun PersonAdapter(
                   title = {
                      Text(
                         text = if (personUiState.isNew)
-                           stringResource(R.string.person_create)
+                        stringResource(R.string.person_create)
                         else
-                           stringResource(R.string.person_detail),
+                        stringResource(R.string.person_detail),
                      )
                   },
                )
             },
+            snackbarHost = {
+               if (isActiveDestination) {
+                  SnackbarHost(snackbarHostState, modifier = Modifier.testTag("snackbarHost"))
+               }
+            },
          ) { innerPadding ->
+            val contentModifier = Modifier.fillMaxSize()
+               .padding(innerPadding).consumeWindowInsets(innerPadding)
             if (personUiState.isLoading || personUiState.isSaving) {
-               Box(
-                  modifier = Modifier
-                     .fillMaxSize()
-                     .padding(innerPadding),
-                  contentAlignment = Alignment.TopCenter,
-               ) {
+               Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
                   CircularProgressIndicator(modifier = Modifier.size(64.dp))
                }
             }
             else if (loadFailure != null) {
                Column(
-                  modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+                  modifier = contentModifier.padding(24.dp),
                   verticalArrangement = Arrangement.Center,
                   horizontalAlignment = Alignment.CenterHorizontally,
                ) {
@@ -161,14 +175,14 @@ fun PersonAdapter(
                      modifier = Modifier.padding(bottom = 16.dp),
                   )
                   Button(enabled = !imageBusy, onClick = {
-                     viewModel.onIntent(
-                        if (loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
-                        else PersonIntent.RetryLoad
-                     )
+                        viewModel.onIntent(
+                           if (loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
+                           else PersonIntent.RetryLoad
+                        )
                   }) {
                      Text(text = stringResource(
-                        if (loadFailure is PersonLoadFailure.NotFound) R.string.action_back
-                        else R.string.action_retry
+                           if (loadFailure is PersonLoadFailure.NotFound) R.string.action_back
+                           else R.string.action_retry
                      ))
                   }
                }
@@ -205,7 +219,8 @@ fun PersonAdapter(
                   cars = personUiState.cars,
                   isCarsLoading = personUiState.isCarsLoading,
                   carsLoadFailure = personUiState.carsLoadFailure,
-                  onRetryCars = { viewModel.onIntent(PersonIntent.RetryCars) },
+                  onRetryCars = { viewModel.onIntent(PersonIntent.RetryCars)
+                  },
                   showCars = showCars,
                   onCarsRequested = {
                      viewModel.onIntent(PersonIntent.CarsRequested)
@@ -217,17 +232,28 @@ fun PersonAdapter(
                      showCars = false
                      onNavigateToCar(carId)
                   },
-                  onSave = { viewModel.onIntent(PersonIntent.Save) },
-                  onCancel = { viewModel.onIntent(PersonIntent.Cancel) },
-                  modifier = Modifier
-                     .fillMaxSize()
-                     .padding(innerPadding)
+                  onSave = { viewModel.onIntent(PersonIntent.Save)
+                  },
+                  onCancel = { viewModel.onIntent(PersonIntent.Cancel)
+                  },
+                  modifier = contentModifier
                      .padding(horizontal = 16.dp)
-                     .verticalScroll(rememberScrollState())
-                     .imePadding(),
+                     .verticalScroll(rememberScrollState()),
                )
             }
          }
       }
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * AppNavigation hält Navigation, gemeinsamen Snackbar-State und Controller-Scope.
+ * Dieser Adapter besitzt Scaffold, Standard-Insets, Toolbar und aktiven Host.
+ * imePadding gilt für das gesamte Scaffold; Formular und Snackbar bleiben oberhalb der Tastatur.
+ * innerPadding wird einmal angewendet und konsumiert und direkt an den Screen gegeben.
+ * Boxen bleiben nur für zentrierte Fortschrittsanzeigen erhalten.
+ * Fachliche Effects, Closing-Guards, Picker und Bildsessions behalten ihre Aufgaben.
+ * Ein Hostwechsel startet den Snackbar-Timeout erneut; Queue und Actions bleiben zentral.
+ */

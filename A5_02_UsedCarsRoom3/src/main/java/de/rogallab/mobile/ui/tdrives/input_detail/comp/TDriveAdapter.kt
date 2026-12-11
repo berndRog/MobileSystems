@@ -16,8 +16,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
@@ -46,6 +52,8 @@ import org.koin.compose.koinInject
 @Composable
 fun TDriveAdapter(
    viewModel: TDriveViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onNavigateBack: (BackReason) -> Unit,
@@ -67,11 +75,14 @@ fun TDriveAdapter(
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
       isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
-      onBackCompleted = { viewModel.onIntent(TDriveIntent.Cancel) },
+      onBackCompleted = { viewModel.onIntent(TDriveIntent.Cancel)
+      },
    )
 
+   // This adapter owns its Scaffold, system insets and active SnackbarHost.
    Scaffold(
-      modifier = Modifier.fillMaxSize(),
+      modifier = Modifier.fillMaxSize().imePadding(),
+      containerColor = MaterialTheme.colorScheme.surface,
       topBar = {
          TopAppBar(
             title = {
@@ -92,33 +103,35 @@ fun TDriveAdapter(
             },
          )
       },
+      snackbarHost = {
+         if (isActiveDestination) {
+            SnackbarHost(snackbarHostState, modifier = Modifier.testTag("snackbarHost"))
+         }
+      },
    ) { innerPadding ->
+      val contentModifier = Modifier.fillMaxSize()
+         .padding(innerPadding).consumeWindowInsets(innerPadding)
       if (tDriveUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
+         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
       }
       else if (loadFailure != null) {
          Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+            modifier = contentModifier.padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
             Text(text = loadFailure.message)
             Button(onClick = {
-               viewModel.onIntent(
-                  if (loadFailure is TDriveLoadFailure.NotFound) TDriveIntent.Cancel
-                  else TDriveIntent.RetryLoad
-               )
+                  viewModel.onIntent(
+                     if (loadFailure is TDriveLoadFailure.NotFound) TDriveIntent.Cancel
+                     else TDriveIntent.RetryLoad
+                  )
             }) {
                Text(stringResource(
-                  if (loadFailure is TDriveLoadFailure.NotFound) R.string.action_back
-                  else R.string.action_retry
+                     if (loadFailure is TDriveLoadFailure.NotFound) R.string.action_back
+                     else R.string.action_retry
                ))
             }
          }
@@ -128,12 +141,9 @@ fun TDriveAdapter(
             tDriveUiState = tDriveUiState,
             validator = validator,
             onIntent = viewModel::onIntent,
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding)
+            modifier = contentModifier
                .padding(horizontal = 16.dp)
-               .verticalScroll(rememberScrollState())
-               .imePadding(),
+               .verticalScroll(rememberScrollState()),
          )
       }
    }
@@ -142,8 +152,11 @@ fun TDriveAdapter(
 /*
  * Didaktik und Lernziele
  *
- * - TDriveAdapter enthält analog zu PersonAdapter und CarAdapter den Scaffold
- *   der Detailansicht.
- * - TopAppBar, Loading und Bottom-Navigation bleiben damit aus
- *   dem zustandslosen TDriveScreen heraus.
+ * AppNavigation hält Navigation, gemeinsamen Snackbar-State und Controller-Scope.
+ * Dieser Adapter besitzt Scaffold, Standard-Insets, Toolbar und aktiven Host.
+ * imePadding gilt für das gesamte Scaffold; Formular und Snackbar bleiben oberhalb der Tastatur.
+ * innerPadding wird einmal angewendet und konsumiert und direkt an den Screen gegeben.
+ * Boxen bleiben nur für zentrierte Fortschrittsanzeigen erhalten.
+ * Fachliche Effects, Closing-Guards, Picker und Bildsessions behalten ihre Aufgaben.
+ * Ein Hostwechsel startet den Snackbar-Timeout erneut; Queue und Actions bleiben zentral.
  */

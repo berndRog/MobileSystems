@@ -17,8 +17,14 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -30,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.rogallab.mobile.ui.navigation.TopLevel
+import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
@@ -42,6 +50,10 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
+   selectedTopLevel: TopLevel,
+   onTopLevelSelected: (TopLevel) -> Unit,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -53,7 +65,7 @@ fun PeopleAdapter(
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val peopleUiState: PeopleUiState
-      by viewModel.stateFlow.collectAsStateWithLifecycle()
+   by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
    EffectHandler(viewModel.effects) { peopleEffect ->
@@ -72,14 +84,16 @@ fun PeopleAdapter(
 
    var activity = LocalActivity.current
 
+   // This adapter owns its Scaffold, system insets and active SnackbarHost.
    Scaffold(
       modifier = modifier.fillMaxSize(),
+      containerColor = MaterialTheme.colorScheme.surface,
       topBar = {
          TopAppBar(
             navigationIcon = {
                IconButton(onClick = {
-                  Alog.d(tag, "Exit Application")
-                  activity?.finish()
+                     Alog.d(tag, "Exit Application")
+                     activity?.finish()
                }) {
                   Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                      contentDescription = "Exit")
@@ -88,30 +102,37 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
+      snackbarHost = {
+         if (isActiveDestination) {
+            SnackbarHost(snackbarHostState, modifier = Modifier.testTag("snackbarHost"))
+         }
+      },
+      bottomBar = { AppBottomNavigation(selectedTopLevel, onTopLevelSelected)
+      },
       floatingActionButton = {
          ExtendedFloatingActionButton(
+            modifier = Modifier.testTag("peopleCreateFab"),
             containerColor = colorScheme.secondary,
-            onClick = { viewModel.onIntent(PeopleIntent.Create) },
+            onClick = { viewModel.onIntent(PeopleIntent.Create)
+            },
             icon = {
                Icon(imageVector = Icons.Default.Add,
                   contentDescription = null)
             },
-            text = { Text(text = stringResource(R.string.action_create)) },
+            text = { Text(text = stringResource(R.string.action_create))
+            },
          )
       },
    ) { innerPadding ->
+      val contentModifier = Modifier.fillMaxSize()
+         .padding(innerPadding).consumeWindowInsets(innerPadding)
       if (peopleUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
+         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
       } else if (loadFailure != null) {
          Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+            modifier = contentModifier.padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
@@ -129,9 +150,7 @@ fun PeopleAdapter(
             onDelete = { personId ->
                viewModel.onIntent(PeopleIntent.RequestRemove(personId))
             },
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding)
+            modifier = contentModifier
                .padding(horizontal = 16.dp),
          )
       }
@@ -141,11 +160,11 @@ fun PeopleAdapter(
 /*
  * Didaktik und Lernziele
  *
- * - Der PeopleAdapter verbindet PeopleViewModel und PeopleScreen und enthält
- *   wie in A5_01 den Scaffold für diesen Bildschirm.
- * - TopAppBar und FAB gehören zum stateful Adapter; der PeopleScreen
- *   bleibt zustandslos und enthält nur die eigentliche Liste.
- * - AppNavigation besitzt den einzigen SnackbarHost für alle Ziele.
- * - Die Bottom-Navigation wird als Composable für alle drei Bereiche übergeben.
- *   Ladefehler bleiben im State sichtbar und bieten RetryLoad an.
+ * AppNavigation hält Navigation, gemeinsamen Snackbar-State und Controller-Scope.
+ * Dieser Adapter besitzt Scaffold, Standard-Insets, Toolbar und aktiven Host.
+ * BottomNavigation und FAB liegen in den Scaffold-Slots; Details haben keine BottomBar.
+ * innerPadding wird einmal angewendet und konsumiert und direkt an den Screen gegeben.
+ * Boxen bleiben nur für zentrierte Fortschrittsanzeigen erhalten.
+ * Fachliche Effects, Closing-Guards, Picker und Bildsessions behalten ihre Aufgaben.
+ * Ein Hostwechsel startet den Snackbar-Timeout erneut; Queue und Actions bleiben zentral.
  */
