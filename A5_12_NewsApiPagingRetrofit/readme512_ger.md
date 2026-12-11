@@ -99,6 +99,14 @@ Aus dem Repository-Verzeichnis ausführen:
 
 Unit-Tests prüfen feste Seitengröße, konfiguriertes Ergebnislimit, Next-/Refresh-Schlüssel, gefilterte/leere Seiten, Cancellation und ursprüngliche Ursachen, wiederholte Suchen, Wiederverwendung nach erneuter Collection, lokalisierte Fehler, serialisierte Besuchsidentität und lokale Persistenz. Bestehende Paging-Fixtures verwenden Globals.pageSize/maxResults statt der früheren Annahmen 50/105. Der erweiterte NewsImageCacheTest prüft Memory-/Disk-/Netzwerk-/Offline-Verhalten und das Fehlen des API-Key-Headers bei Bildabrufen. Ein echter NewsAPI-Aufruf ist nicht erforderlich.
 
+`src/test/.../AppNavigationTest` führt sechs Compose-Integrationstests mit Robolectric (API 35) aus: echte AppNavigation, Adapter, ViewModels und Pager/PagingSource bei isolierten Datenports. Geprüft werden Seiten-/Scrollpositionserhalt ohne neue Requests, Herkunfts-Tabs, unabhängige Besuche, verspätete Effects, Snackbar-Queue und die Identität einer Lösch-Action. Compose-Effects verwenden explizit einen UnconfinedTestDispatcher; Transitionen laufen mit virtueller Zeit. Lokal ohne Emulator starten:
+
+```bash
+./gradlew -p A5_12_NewsApiPagingRetrofit :testDebugUnitTest --tests 'de.rogallab.mobile.ui.navigation.AppNavigationTest'
+```
+
+Die JVM-Tests ergänzen Gerätetests. Native IME-/Insets-Eigenschaften, WebView-Rendering und Predictive-Back-Gesten belegen sie nicht.
+
 AppNavigationLayoutTest prüft produktive Navigation und Adapter mit isolierten Datenports: BottomNavigation nur auf Listen, Herkunfts-Tabs, erhaltene Entry-ViewModels, wiederholte Artikelbesuche, Snackbar-/FAB-/BottomBar-/IME-Geometrie, Systemleisten, genau einen Host während Transitionen, Meldungsreihenfolge, Lösch-Actions nach Navigation, Timeout-Neustart und Predictive Back mit Abbruch/Abschluss. Die Paging-Prüfungen ergänzen Nachladen, Seiten-/Scrollpositionserhalt ohne neue Requests, erfolgreichen Retry und erneutes Absenden derselben Suche. Live-NewsAPI ist nicht erforderlich. Prozessende, WebView-Darstellung auf physischen Geräten, Accessibility-/Schriftgrößenvarianten und Bilder über reale Netze bleiben gesonderte Prüfungen.
 
 Der ausdrücklich zu aktivierende Live-Test prüft den Retrofit-/Authentifizierungsvertrag und das Mapping über einen NewsPagingSource-Ladevorgang. Er benötigt Gerät, Internet und API-Kontingent und gehört nicht zum Unit-Test-Lauf:

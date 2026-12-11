@@ -99,6 +99,14 @@ Run from the repository directory:
 
 Unit tests cover fixed page sizes, the configured result limit, next/refresh keys, filtered/empty pages, cancellation and original causes, repeated searches, caching across collection, localized errors, serialized visit identity and local persistence. Existing Paging fixtures use Globals.pageSize/maxResults rather than the previous 50/105 assumptions. The extended NewsImageCacheTest covers memory/disk/network/offline behavior and verifies that image requests contain no API-key header. No real NewsAPI request is needed.
 
+`src/test/.../AppNavigationTest` runs six Compose integration tests with Robolectric (API 35): real AppNavigation/adapters/ViewModels and Pager/PagingSource, isolated data ports, retained pages/scroll position without extra requests, origin tabs, independent visits, late effects, Snackbar queue and delete action identity. Compose effects use an explicit UnconfinedTestDispatcher; transitions use virtual time. Run locally without an emulator:
+
+```bash
+./gradlew -p A5_12_NewsApiPagingRetrofit :testDebugUnitTest --tests 'de.rogallab.mobile.ui.navigation.AppNavigationTest'
+```
+
+These JVM tests complement the device tests; they do not prove native IME/insets, WebView rendering or predictive-back gestures.
+
 AppNavigationLayoutTest exercises production navigation and adapters with isolated data ports: list-only bottom bars, origin tabs, retained entry ViewModels, repeated article visits, Snackbar/FAB/bar/IME geometry, system insets, one host during transitions, message order, delete actions after navigation, timeout restart and predictive Back cancellation/completion. Paging tests additionally check append, scroll/page retention without new requests, successful retry and resubmitting the same query. No live NewsAPI is required. Process death, physical-device WebView rendering, accessibility/font-size variants and real-network image behavior remain separate checks.
 
 The opt-in live test checks the Retrofit/authentication and mapping contract through a NewsPagingSource load. It requires a device, internet access and API quota and is not part of the unit-test run:
