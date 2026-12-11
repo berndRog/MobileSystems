@@ -119,12 +119,13 @@ News-, Article- und Articles-ViewModel verwenden den vorhandenen EffectDispatche
 ui/navigation/
 ├─ NavigationState.kt: Zustand, Abfragen, rememberNavigationState()
 ├─ RememberNavKey.kt: typisierter Auswahl-Key, Saved-State-Serialisierung
+├─ NavigationEntries.kt: NavigationState.toDecoratedEntries(), Besitzer-gebundene Dekoration und Zusammensetzung
 ├─ Navigator.kt: geschützte Operationen und Navigationslogging
 ├─ NavigationKeys.kt, TopLevelKey.kt: unveränderte Keys und Besuchsidentität
 ├─ BackStackOperations.kt, PopReason.kt, NavigationAnimations.kt: unverändert
 └─ comp/
    ├─ AppNavigation.kt: Zustand + Navigator + ViewModels + Snackbar-State/Controller
-   ├─ AppNavDisplay.kt: dekorierte Entries je Stack, Transitionen, Back-Callback
+   ├─ AppNavDisplay.kt: Anzeige der Entries, Transitionen, Back-Callback
    └─ AppBottomNavigation.kt: zustandslose Tab-Auswahl
 
 AppNavDisplay
@@ -147,9 +148,13 @@ Ein akzeptiertes fachliches Schließen nach Save kann `PopReason.SAVE` anfordern
 
 ### Darstellung und Android-Referenz
 
-Die Trennung folgt dem [Navigation-3-Rezept für mehrere Backstacks des Android-Teams](https://developer.android.com/guide/navigation/navigation-3/recipes/multiple-backstacks): Navigationsdaten gehören zu NavigationState, Operationen zu Navigator. Projektspezifische Guards, Besuchsidentität, Root-Schutz, PopReason und Logging bleiben strenger als im Grundbeispiel. Auch Key-basierte Auswahl und rememberNavKey folgen jetzt dem Rezept. Gegenüber dessen allgemeinem MutableState<NavKey> stellt dieses Projekt MutableState<TopLevelKey> mit Validierung restaurierter Auswahlen bereit. Es wird kein Reselect-Flow eingeführt; die Auslagerung dekorierter Entries folgt weiterhin später.
+Die Trennung folgt dem [Navigation-3-Rezept für mehrere Backstacks des Android-Teams](https://developer.android.com/guide/navigation/navigation-3/recipes/multiple-backstacks): Navigationsdaten gehören zu NavigationState, Operationen zu Navigator. Projektspezifische Guards, Besuchsidentität, Root-Schutz, PopReason und Logging bleiben strenger als im Grundbeispiel. Auch Key-basierte Auswahl und rememberNavKey folgen jetzt dem Rezept. Gegenüber dessen allgemeinem MutableState<NavKey> stellt dieses Projekt MutableState<TopLevelKey> mit Validierung restaurierter Auswahlen bereit. Es wird kein Reselect-Flow eingeführt. Dekoration und Zusammensetzung der Entries liegen jetzt als Composable Extension von NavigationState in NavigationEntries.kt; die Zustandsklasse selbst bleibt auf Daten und Abfragen beschränkt.
 
-`AppNavDisplay` erzeugt weiterhin Entries jedes Stacks über `rememberDecoratedNavEntries`, `rememberSaveableStateHolderNavEntryDecorator` und `rememberViewModelStoreNavEntryDecorator`, auch bei unsichtbaren Tabs. Bei einem anderen ausgewählten Tab bleibt der Start-Stack als Präfix erhalten, einschließlich Predictive Back von dessen Wurzel. Decorator-Besitz, Entry-Zusammensetzung und Transitionen bleiben hier. Ein Predictive-Back-Abbruch ruft die abgeschlossene Back-Operation nicht auf; Stack und PopReason ändern sich dadurch nicht.
+`NavigationState.toDecoratedEntries(entryProviderFor)` erzeugt Entries jedes Stacks über `rememberDecoratedNavEntries`, `rememberSaveableStateHolderNavEntryDecorator` und `rememberViewModelStoreNavEntryDecorator`, auch bei unsichtbaren Tabs. Alle Stacks werden unbedingt mit unabhängigen gemerkten Decorator-Instanzen an stabilen Kompositionspositionen dekoriert, bevor die angezeigten Entries ausgewählt werden. Die öffentlichen lesenden Stack-Ansichten bleiben reaktiv. Die Extension verändert weder Navigationszustand noch führt sie Navigationsoperationen aus.
+
+Bei ausgewählter Startseite wird nur deren vollständiger dekorierter Stack zurückgegeben. Andernfalls steht der vollständige Start-Stack vor dem ausgewählten Stack. Damit bleiben auch Start-Details und die vorherige Szene für Predictive Back an einer anderen Tab-Wurzel erhalten. `entryProviderFor(owner)` bindet jeden Provider unabhängig vom ausgewählten Tab an den tatsächlichen Historienbesitzer; verdeckte/restaurierte Entries und verspätete Callbacks behalten ihre Herkunft. Für diesen kurzen Ausdruck mit zwei Zweigen ist kein zusätzlicher Routes-in-use-Helfer nötig.
+
+`AppNavDisplay` ruft jetzt die Extension auf und behält nur NavDisplay, AppTiming/NavigationAnimations, PopReason, System-Back-Callback und Activity-Ende. Die unbedingt ausgeführte Decorator-Schleife bleibt innerhalb seiner Komposition erhalten; sie wird nicht erst bei Tab-Auswahl erzeugt. Ein Predictive-Back-Abbruch ruft die abgeschlossene Back-Operation nicht auf; Stack und PopReason ändern sich dadurch nicht.
 
 Beide Listen verwenden dieselbe zustandslose AppBottomNavigation; Details besitzen keine BottomNavigation. Ein ArticleKey enthält Artikel, allowSave und eine serialisierte entryId. Die URL ist Domain-/Room-Identität, entryId unterscheidet Besuche. Der Besitzer der Historie entsteht aus dem Besitzer-gebundenen EntryProvider, nicht aus einem serialisierten sourceTab-Feld. Innerhalb der Entry-Komposition liest `navigationState.isActive(owner, key)` aktuelle Auswahl und Stack-Ende. Nur der genaue aktive Besuch zeigt den gemeinsamen Snackbar-Zustand, auch bei überlappenden Transitionen.
 
@@ -160,6 +165,8 @@ Scaffolds bleiben in den Adaptern. Material 3 verwendet Standard-System-Inset-Ve
 SnackbarController und Scope bleiben oberhalb der Ziele. Ein neuer Material-3-SnackbarHost startet die volle Anzeigedauer der aktuellen Meldung erneut; ein Hostwechsel kann sie verlängern. Dieses akzeptierte Verhalten erhält gemeinsame Meldung, Queue und Action-Fortsetzung. Lösch-Actions halten das ursprüngliche Listen-ViewModel und die URL fest; Navigation ändert das Bestätigungsziel nicht. Es gibt weder eigene Queue noch Countdown.
 
 ### Navigationsprüfung
+
+`NavigationEntriesTest` verwendet Robolectric-Compose-Tests mit produktiven Decorators und NavDisplay. Geprüft werden Start-/Auswahl-Reihenfolge, vollständiges Start-Stack-Präfix, Reaktivität bei Push/Pop/Tabwechsel, unveränderte Stack-Inhalte und explizite Provider-Besitzer einschließlich gleicher Keys in verschiedenen Historien. Der Fall gleicher Keys untersucht die dekorierte Liste und behauptet keine Unterstützung gleichzeitig dargestellter doppelter Content-Keys als getrennte Szenen. Lebensdauertests entfernen Entries aus der sichtbaren Komposition und prüfen danach denselben Entry-ViewModel/ViewModelStore, gespeicherten Zähler und LazyList-Scrollposition über wiederholte Tabwechsel. Ein verdeckter Entry erhält seinen Zustand nach Pop zurück; nur gepoppte ViewModels werden aufgeräumt, ein neuer Besuch startet frisch. Das belegt die beobachtbare Decorator-Lebensdauer ohne zusätzliche Produktionsschnittstellen für Tests.
 
 `NavigationStateTest` prüft initiale/restaurierte Auswahl, Start-/Root-/Besitzer-Abfragen, Gleichheit aktiver Besuche, unveränderbare lebendige Ansichten und reaktive Snapshot-Reads. `NavigatorTest` erhält die bisherigen Operationsprüfungen und ergänzt Regressionstests für abgewiesene Callbacks/PopReason, unveränderte Reselect-Regeln und Initial-/Push-/Pop-Logging. Unabhängige Stacks, Root-Schutz, späte Effects, gleiche Keys über Besitzer hinweg und Rückkehr über die Startseite bleiben abgedeckt. NavigationKeysTest prüft weiterhin Besuchsidentität und Serialisierung.
 

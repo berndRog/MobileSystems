@@ -39,7 +39,7 @@ fun AppNavigation() {
    // Log the initial (or restored) state of every back stack once.
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Called once per tab; owner is the tab whose stack contains the entry.
+   // Bind each provider to its stack owner, including hidden stacks.
    AppNavDisplay(navState = navigationState, onSystemBack = navigator::onSystemBack) { owner ->
       entryProvider {
          entry<NewsKey> { key ->
@@ -98,9 +98,10 @@ fun AppNavigation() {
  * Didaktik und Lernziele
  *
  * AppNavigation beschreibt nur die App: welche ViewModels, welche Snackbar und
- * welcher Key welchen Adapter zeigt. Die Technik steckt in AppNavDisplay
- * (dekorierte Entries je Tab), NavigationState (Stacks, Tab, PopReason) und
- * Navigator (Operationen und Guards). Der Navigator bleibt hier in der UI-Anbindung;
+ * welcher Key welchen Adapter zeigt. NavigationEntries dekoriert die Stacks;
+ * AppNavDisplay zeigt die Entries mit Transitionen und System Back an.
+ * NavigationState besitzt Stacks, Tab und PopReason, Navigator Operationen und Guards.
+ * Der Navigator bleibt hier in der UI-Anbindung;
  * fachliche ViewModels erhalten keine Navigationsabhängigkeit.
  *
  * Die Listen-ViewModels leben oberhalb der Navigation. Eine Snackbar-Action behält

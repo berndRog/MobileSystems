@@ -63,5 +63,6 @@ fun rememberNavigationState(): NavigationState {
  * speichert rememberNavKey direkt als TopLevelKey mit rememberSerializable;
  * die Tab-Reihenfolge bestimmt nur Darstellung und Startseite, nicht die Auswahl.
  * Schlüssel, Besuchsidentität und deren Serialisierung bleiben unverändert.
- * Decorators und die Zusammensetzung der Entries bleiben in AppNavDisplay.
+ * NavigationEntries übernimmt Decorators und Zusammensetzung der Entries;
+ * NavigationState selbst bleibt auf Zustand und Abfragen beschränkt.
  */
