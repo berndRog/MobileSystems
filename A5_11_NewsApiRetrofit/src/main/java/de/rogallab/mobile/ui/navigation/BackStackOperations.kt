@@ -26,7 +26,10 @@ internal fun remove(
       logNavigationOperation("pop", removedDestination, backStack)
    } else {
       logNavigationOperation(
-         "pop ignored - root remains", backStack.lastOrNull(), backStack)
+         "pop ignored - root remains",
+         backStack.lastOrNull(),
+         backStack,
+      )
    }
 }
 

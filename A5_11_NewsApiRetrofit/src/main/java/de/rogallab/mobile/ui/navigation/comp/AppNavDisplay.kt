@@ -15,7 +15,7 @@ import de.rogallab.mobile.ui.navigation.TopLevelKey
 import de.rogallab.mobile.ui.navigation.toDecoratedEntries
 import org.koin.compose.koinInject
 
-/** Displays owner-bound entries with the existing transitions and System Back callback. */
+// Display owner-bound entries; navigation operations remain behind the Back callback.
 @Composable
 fun AppNavDisplay(
    navState: NavigationState,
@@ -24,7 +24,9 @@ fun AppNavDisplay(
    entryProviderFor: (owner: TopLevelKey) -> (NavKey) -> NavEntry<NavKey>,
 ) {
    val timing = koinInject<AppTiming>()
-   val navigationAnimations = remember(timing.animationDuration) { NavigationAnimations(timing.animationDuration) }
+   val navigationAnimations = remember(timing.animationDuration) {
+      NavigationAnimations(timing.animationDuration)
+   }
    val activity = LocalActivity.current
    val entries = navState.toDecoratedEntries(entryProviderFor)
 

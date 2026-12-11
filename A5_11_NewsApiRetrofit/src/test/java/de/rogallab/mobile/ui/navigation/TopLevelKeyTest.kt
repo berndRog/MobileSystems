@@ -2,7 +2,6 @@ package de.rogallab.mobile.ui.navigation
 
 import android.app.Application
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,7 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** App-independent: uses only topLevelKeys. Identical in every project. */
+// Check top-level descriptions and stack ownership using only topLevelKeys.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class TopLevelKeyTest {
@@ -20,17 +19,18 @@ class TopLevelKeyTest {
       assertEquals(topLevelKeys.size, topLevelKeys.toSet().size)
    }
 
-   @Test fun everyTabHasItsOwnLabel_andDistinctSelectedAndUnselectedIcons() {
+   @Test fun everyTabHasItsOwnLabel_andAnIconWithPositiveDimensions() {
       assertEquals(topLevelKeys.size, topLevelKeys.map { it.labelRes }.toSet().size)
       topLevelKeys.forEach { key ->
-         assertNotEquals("$key icons", key.selectedIcon, key.unselectedIcon)
+         assertTrue("$key icon width", key.icon.defaultWidth.value > 0)
+         assertTrue("$key icon height", key.icon.defaultHeight.value > 0)
       }
    }
 
    @Test fun firstKeyDefinesTheStartDestination_andEveryKeyOwnsAStack() {
       val state = NavigationState(
-         topLevelKeys.associateWith { mutableListOf<androidx.navigation3.runtime.NavKey>(it) },
-         androidx.compose.runtime.mutableStateOf(topLevelKeys.last()),
+         backStacks = topLevelKeys.associateWith { mutableListOf<androidx.navigation3.runtime.NavKey>(it) },
+         selectedTopLevelState = androidx.compose.runtime.mutableStateOf(topLevelKeys.last()),
       )
       assertSame(topLevelKeys.first(), state.startTopLevel)
       topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }

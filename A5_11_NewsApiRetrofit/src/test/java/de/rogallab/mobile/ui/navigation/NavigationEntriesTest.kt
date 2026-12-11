@@ -34,7 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Production decorators and NavDisplay under Compose, without feature ViewModels or I/O. */
+// Production decorators and NavDisplay under Compose, without feature ViewModels or I/O.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NavigationEntriesTest {
@@ -61,7 +61,8 @@ class NavigationEntriesTest {
    )
 
    private fun visit(id: String) = ArticleKey(
-      Article(url = "https://example.test/$id"), allowSave = true,
+      article = Article(url = "https://example.test/$id"),
+      allowSave = true,
    )
 
    private fun show(render: Boolean = true) {
@@ -72,7 +73,7 @@ class NavigationEntriesTest {
             { key ->
                provided += owner to key
                NavEntry(key, metadata = mapOf("owner" to owner, "key" to key)) {
-                  ProbeContent(owner, it)
+                  ProbeContent(owner = owner, key = it)
                }
             }
          }
@@ -83,14 +84,25 @@ class NavigationEntriesTest {
    }
 
    @Composable
-   private fun ProbeContent(owner: TopLevelKey, key: NavKey) {
+   private fun ProbeContent(
+      owner: TopLevelKey,
+      key: NavKey,
+   ) {
       val model = viewModel { EntryModel() }
       val store = checkNotNull(LocalViewModelStoreOwner.current).viewModelStore
       val counter = rememberSaveable { mutableIntStateOf(0) }
       val scroll = rememberLazyListState()
       val token = remember { Any() }
       val slot = owner to key
-      SideEffect { probes[slot] = Probe(model, store, counter, scroll, token) }
+      SideEffect {
+         probes[slot] = Probe(
+            model = model,
+            store = store,
+            counter = counter,
+            scroll = scroll,
+            compositionToken = token,
+         )
+      }
       DisposableEffect(slot) {
          composed += slot
          onDispose { composed -= slot }
@@ -99,14 +111,17 @@ class NavigationEntriesTest {
          Text("Count: ${counter.intValue}")
          LazyColumn(
             state = scroll,
-            modifier = Modifier.weight(1f).testTag(listTag(owner, key)),
+            modifier = Modifier.weight(1f).testTag(listTag(owner = owner, key = key)),
          ) {
             items(100) { Text("Row $it") }
          }
       }
    }
 
-   private fun listTag(owner: TopLevelKey, key: NavKey) = "list:$owner:$key"
+   private fun listTag(
+      owner: TopLevelKey,
+      key: NavKey,
+   ) = "list:$owner:$key"
 
    private fun change(action: () -> Unit) {
       compose.runOnIdle(action)
@@ -131,14 +146,14 @@ class NavigationEntriesTest {
          assertEquals(listOf(ArticlesKey), state.stackFor(ArticlesKey))
       }
       val news = visit("news")
-      change { assertTrue(navigator.navigateTo(NewsKey, NewsKey, news)) }
+      change { assertTrue(navigator.navigateTo(owner = NewsKey, from = NewsKey, destination = news)) }
       assertEntries(NewsKey to NewsKey, NewsKey to news)
       change { navigator.selectTab(ArticlesKey) }
       assertEntries(NewsKey to NewsKey, NewsKey to news, ArticlesKey to ArticlesKey)
       val saved = visit("saved")
-      change { assertTrue(navigator.navigateTo(ArticlesKey, ArticlesKey, saved)) }
+      change { assertTrue(navigator.navigateTo(owner = ArticlesKey, from = ArticlesKey, destination = saved)) }
       assertEntries(NewsKey to NewsKey, NewsKey to news, ArticlesKey to ArticlesKey, ArticlesKey to saved)
-      change { assertTrue(navigator.navigateBack(ArticlesKey, saved)) }
+      change { assertTrue(navigator.navigateBack(owner = ArticlesKey, from = saved)) }
       assertEntries(NewsKey to NewsKey, NewsKey to news, ArticlesKey to ArticlesKey)
       change { navigator.selectTab(NewsKey) }
       assertEntries(NewsKey to NewsKey, NewsKey to news)
@@ -154,15 +169,15 @@ class NavigationEntriesTest {
       show(render = false)
       val shared = visit("same")
       change {
-         assertTrue(navigator.navigateTo(NewsKey, NewsKey, shared))
+         assertTrue(navigator.navigateTo(owner = NewsKey, from = NewsKey, destination = shared))
          navigator.selectTab(ArticlesKey)
-         assertTrue(navigator.navigateTo(ArticlesKey, ArticlesKey, shared.copy()))
+         assertTrue(navigator.navigateTo(owner = ArticlesKey, from = ArticlesKey, destination = shared.copy()))
       }
       assertEntries(NewsKey to NewsKey, NewsKey to shared, ArticlesKey to ArticlesKey, ArticlesKey to shared)
       change { navigator.selectTab(NewsKey) }
       assertEntries(NewsKey to NewsKey, NewsKey to shared)
       compose.runOnIdle {
-         assertFalse(navigator.navigateBack(ArticlesKey, shared))
+         assertFalse(navigator.navigateBack(owner = ArticlesKey, from = shared))
          assertEquals(listOf(ArticlesKey, shared), state.stackFor(ArticlesKey))
       }
    }
@@ -174,10 +189,10 @@ class NavigationEntriesTest {
       val saved = visit("saved")
       change {
          navigator.selectTab(ArticlesKey)
-         assertTrue(navigator.navigateTo(ArticlesKey, ArticlesKey, saved))
+         assertTrue(navigator.navigateTo(owner = ArticlesKey, from = ArticlesKey, destination = saved))
       }
       change { probes.getValue(ArticlesKey to saved).counter.intValue = 37 }
-      compose.onNodeWithTag(listTag(ArticlesKey, saved)).performScrollToIndex(20)
+      compose.onNodeWithTag(listTag(owner = ArticlesKey, key = saved)).performScrollToIndex(20)
       lateinit var original: Probe
       compose.runOnIdle {
          original = probes.getValue(ArticlesKey to saved)
@@ -209,12 +224,12 @@ class NavigationEntriesTest {
       show()
       val first = visit("first")
       val second = visit("second")
-      change { assertTrue(navigator.navigateTo(NewsKey, NewsKey, first)) }
+      change { assertTrue(navigator.navigateTo(owner = NewsKey, from = NewsKey, destination = first)) }
       change { probes.getValue(NewsKey to first).counter.intValue = 13 }
-      compose.onNodeWithTag(listTag(NewsKey, first)).performScrollToIndex(12)
+      compose.onNodeWithTag(listTag(owner = NewsKey, key = first)).performScrollToIndex(12)
       lateinit var previous: Probe
       compose.runOnIdle { previous = probes.getValue(NewsKey to first) }
-      change { assertTrue(navigator.navigateTo(NewsKey, first, second)) }
+      change { assertTrue(navigator.navigateTo(owner = NewsKey, from = first, destination = second)) }
       lateinit var popped: Probe
       compose.runOnIdle {
          popped = probes.getValue(NewsKey to second)
@@ -222,7 +237,7 @@ class NavigationEntriesTest {
          assertNotSame(previous.store, popped.store)
          assertFalse(previous.model.cleared)
       }
-      change { assertTrue(navigator.navigateBack(NewsKey, second, PopReason.SAVE)) }
+      change { assertTrue(navigator.navigateBack(owner = NewsKey, from = second, reason = PopReason.SAVE)) }
       compose.runOnIdle {
          val restored = probes.getValue(NewsKey to first)
          assertSame(previous.model, restored.model)
@@ -233,9 +248,9 @@ class NavigationEntriesTest {
          assertEquals(PopReason.SAVE, state.popReason)
       }
       val nextVisit = first.copy(entryId = "new-visit")
-      change { assertTrue(navigator.navigateBack(NewsKey, first)) }
+      change { assertTrue(navigator.navigateBack(owner = NewsKey, from = first)) }
       compose.runOnIdle { assertTrue(previous.model.cleared) }
-      change { assertTrue(navigator.navigateTo(NewsKey, NewsKey, nextVisit)) }
+      change { assertTrue(navigator.navigateTo(owner = NewsKey, from = NewsKey, destination = nextVisit)) }
       compose.runOnIdle {
          val fresh = probes.getValue(NewsKey to nextVisit)
          assertNotSame(previous.model, fresh.model)

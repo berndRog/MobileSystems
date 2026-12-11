@@ -7,7 +7,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 
-/** Decorates every owner's stack permanently, then selects the entries for display. */
+// Decorate all stacks before selecting the entries to display.
 @Composable
 fun NavigationState.toDecoratedEntries(
    entryProviderFor: (TopLevelKey) -> (NavKey) -> NavEntry<NavKey>,

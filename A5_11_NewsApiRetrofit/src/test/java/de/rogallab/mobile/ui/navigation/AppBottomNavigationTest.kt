@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** App-independent: uses only topLevelKeys. Identical in every project. */
+// App-independent: uses only topLevelKeys. Identical in every project.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class AppBottomNavigationTest {
@@ -29,14 +29,14 @@ class AppBottomNavigationTest {
    private fun label(key: TopLevelKey) = context.getString(key.labelRes)
 
    @Test fun rendersOneItemPerTopLevelKey() {
-      compose.setContent { AppBottomNavigation(home) {} }
+      compose.setContent { AppBottomNavigation(selectedTopLevel = home) {} }
 
       compose.onNodeWithTag("bottomNavigationBar").assertExists()
       topLevelKeys.forEach { compose.onNodeWithText(label(it)).assertExists() }
    }
 
    @Test fun marksOnlyTheSelectedKeyAsSelected() {
-      compose.setContent { AppBottomNavigation(other) {} }
+      compose.setContent { AppBottomNavigation(selectedTopLevel = other) {} }
 
       compose.onNodeWithText(label(other)).assertIsSelected()
       topLevelKeys.filter { it != other }.forEach {
@@ -46,7 +46,7 @@ class AppBottomNavigationTest {
 
    @Test fun clickReportsTheClickedKey_withoutChangingSelectionItself() {
       val clicks = mutableListOf<TopLevelKey>()
-      compose.setContent { AppBottomNavigation(home) { clicks += it } }
+      compose.setContent { AppBottomNavigation(selectedTopLevel = home) { clicks += it } }
 
       compose.onNodeWithText(label(other)).performClick()
       // v2 rule (StandardTestDispatcher): let queued work run before plain assertions.

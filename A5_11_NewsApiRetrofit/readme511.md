@@ -156,13 +156,17 @@ When the start tab is selected, only its complete decorated stack is returned. O
 
 `AppNavDisplay` now calls the extension and retains only NavDisplay, AppTiming/NavigationAnimations, PopReason, the System Back callback and Activity exit. Moving the unconditional decoration loop into the extension preserves its lifetime within AppNavDisplay's composition; it is not recreated only on tab selection. Predictive Back cancellation does not call the completed Back operation, so neither stack nor PopReason changes.
 
-Both lists use the same stateless AppBottomNavigation; details have no bottom navigation. An ArticleKey contains the article, allowSave and a serialized entryId. The URL is the domain/Room identity; the entryId distinguishes visits. The history owner comes from the owner-bound entry provider, not a serialized sourceTab field. Inside each entry's composition, `navigationState.isActive(owner, key)` reads current selection and stack end. Only the exact active visit renders the shared snackbar state, including overlapping transitions.
+Both lists use the same stateless AppBottomNavigation; details have no bottom navigation. Each TopLevelKey provides one filled icon and a label via getters without backing fields, so these UI properties are not serialized. NavigationBarItem highlights selection through its selected parameter; selecting a tab does not replace its icon. An ArticleKey contains the article, allowSave and a serialized entryId. The URL is the domain/Room identity; the entryId distinguishes visits. The history owner comes from the owner-bound entry provider, not a serialized sourceTab field. Inside each entry's composition, `navigationState.isActive(owner, key)` reads current selection and stack end. Only the exact active visit renders the shared snackbar state, including overlapping transitions.
 
 ### Layout and message lifetime
 
 Scaffolds remain in adapters. Material 3 uses standard system insets, innerPadding is applied/consumed once, and the article host shares its Scaffold with the actual FAB. List hosts share theirs with bottom navigation. NewsAdapter applies imePadding to its entire Scaffold so search/results, snackbar and bottom navigation remain in the keyboard-adjusted viewport. ArticleAdapter retains IME handling and the existing WebView construction/settings/URL updates. No outer Scaffold, manual offsets or layout changes are introduced.
 
 The snackbar controller/scope remains above destinations. A new Material 3 SnackbarHost restarts the full timeout for the current message; a host switch may extend its duration. This accepted behavior keeps the shared message, queue and action continuation intact. Delete actions capture the original saved-list ViewModel and URL, so navigation cannot retarget the confirmation. There is no custom queue or countdown.
+
+### Navigation coding conventions
+
+Use three-space indentation. Function declarations with at least two parameters put each parameter on its own line and use a trailing comma; constructors follow the same layout where useful. Calls to project functions and constructors use named arguments when several values have different roles, especially owner/from/destination and booleans. Short calls can stay on one line. Familiar library/collection functions, simple logging and Java methods may retain positional arguments. English // comments explain guards, lifetime and non-obvious branches immediately before the relevant code; KDoc is reserved for useful interface documentation. German didactic blocks remain at the end of files. These conventions apply to navigation and its tests, without a project-wide formatting pass.
 
 ### Navigation verification
 

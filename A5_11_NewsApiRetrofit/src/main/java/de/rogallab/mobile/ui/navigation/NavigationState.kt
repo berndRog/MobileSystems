@@ -12,7 +12,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import java.util.Collections
 
-/** Navigation data and reactive queries. Only Navigator applies navigation operations. */
+// Hold navigation data and reactive queries; Navigator applies navigation operations.
 @Stable
 class NavigationState internal constructor(
    internal val backStacks: Map<TopLevelKey, MutableList<NavKey>>,
@@ -25,31 +25,41 @@ class NavigationState internal constructor(
    val selectedTopLevel: TopLevelKey
       get() = selectedTopLevelState.value
 
-   /** Start tab (home): the first top-level key. */
+   // The first top-level key is the start destination (home).
    val startTopLevel: TopLevelKey
       get() = topLevelKeys.first()
 
-   /** Selected stack; AppNavDisplay also retains the start stack as its prefix. */
+   // NavigationEntries combines this selected stack with the start stack when needed.
    val backStack: List<NavKey>
       get() = stackFor(selectedTopLevel)
 
-   /** Reason used by the pop transition; transient just as before the responsibility split. */
+   // The pop animation uses this transient presentation reason.
    var popReason by mutableStateOf(PopReason.CANCEL)
       internal set
 
    fun stackFor(key: TopLevelKey): List<NavKey> = stackViews.getValue(key)
 
-   /** Read owner and top entry NOW, including restored visit identity through value equality. */
-   fun isActive(owner: TopLevelKey, key: NavKey): Boolean =
+   // Read the current owner and top visit when the callback or composition queries activity.
+   // Value equality also accepts a restored key with the same serialized visit identity.
+   fun isActive(
+      owner: TopLevelKey,
+      key: NavKey,
+   ): Boolean =
       selectedTopLevel == owner && stackFor(owner).lastOrNull() == key
 }
 
-/** Saves each back stack and the selected top-level key independently. */
+// Save each back stack and the selected top-level key independently.
 @Composable
 fun rememberNavigationState(): NavigationState {
-   val backStacks: Map<TopLevelKey, NavBackStack<NavKey>> = topLevelKeys.associateWith { rememberNavBackStack(it) }
+   val backStacks: Map<TopLevelKey, NavBackStack<NavKey>> =
+      topLevelKeys.associateWith { rememberNavBackStack(it) }
    val selectedTopLevel = rememberNavKey(topLevelKeys.first())
-   return remember { NavigationState(backStacks, selectedTopLevel) }
+   return remember {
+      NavigationState(
+         backStacks = backStacks,
+         selectedTopLevelState = selectedTopLevel,
+      )
+   }
 }
 
 /*

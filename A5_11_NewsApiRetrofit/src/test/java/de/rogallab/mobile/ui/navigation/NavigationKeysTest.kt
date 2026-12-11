@@ -1,6 +1,9 @@
 package de.rogallab.mobile.ui.navigation
 
 import android.app.Application
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Search
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
 import de.rogallab.mobile.domain.entities.Article
@@ -15,29 +18,32 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** App-specific keys of the News apps (A5_11, A5_12). */
+// App-specific keys of the News apps (A5_11, A5_12).
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NavigationKeysTest {
 
    private val article = Article(url = "https://example.test/article", title = "Same article")
 
-   @Test fun newsIsTheStartTab_followedBySavedArticles() {
+   @Test fun newsIsTheStartTab_followedBySavedArticles_withTheExpectedIcons() {
       assertEquals(listOf(NewsKey, ArticlesKey), topLevelKeys)
+      assertEquals(Icons.Filled.Search, NewsKey.icon)
+      assertEquals(Icons.Filled.Bookmarks, ArticlesKey.icon)
    }
 
    @Test fun topLevelKeysSerializeWithoutUiData_andRestoreToTheSameObject() {
       val json = Json.encodeToString(NewsKey.serializer(), NewsKey)
       // Icons and labels are getters without backing fields: nothing is serialized.
       assertEquals("{}", json)
+      assertEquals("{}", Json.encodeToString(ArticlesKey.serializer(), ArticlesKey))
       assertSame(NewsKey, Json.decodeFromString(NewsKey.serializer(), json))
       assertSame(ArticlesKey, Json.decodeFromString(ArticlesKey.serializer(), "{}"))
    }
 
    @Test fun repeatedVisitsAndDifferentListsHaveDifferentEntryIdentity() {
-      val first = ArticleKey(article, allowSave = true)
-      val second = ArticleKey(article, allowSave = true)
-      val saved = ArticleKey(article, allowSave = false)
+      val first = ArticleKey(article = article, allowSave = true)
+      val second = ArticleKey(article = article, allowSave = true)
+      val saved = ArticleKey(article = article, allowSave = false)
 
       assertNotEquals(first, second)
       assertNotEquals(first.entryId, second.entryId)
@@ -47,7 +53,7 @@ class NavigationKeysTest {
    }
 
    @Test fun serializedVisitRestoresItsIdentity() {
-      val key = ArticleKey(article, allowSave = true)
+      val key = ArticleKey(article = article, allowSave = true)
       val restored = Json.decodeFromString<ArticleKey>(Json.encodeToString(key))
 
       assertEquals(key, restored)
@@ -82,8 +88,8 @@ class NavigationKeysTest {
    )
 
    @Test fun previousSavedStateWithSourceTabRetainsTheSerializedVisit() {
-      val visit = ArticleKey(article, allowSave = true)
-      val previous = PreviousArticleKey(article, visit.allowSave, 0, visit.entryId)
+      val visit = ArticleKey(article = article, allowSave = true)
+      val previous = PreviousArticleKey(article = article, allowSave = visit.allowSave, sourceTab = 0, entryId = visit.entryId)
       val saved = encodeToSavedState(previous)
       val restored = decodeFromSavedState<ArticleKey>(saved)
       assertEquals(visit, restored)

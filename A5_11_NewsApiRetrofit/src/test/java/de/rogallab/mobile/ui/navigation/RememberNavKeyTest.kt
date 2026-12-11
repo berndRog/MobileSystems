@@ -37,7 +37,7 @@ class RememberNavKeyTest {
    }
 
    @Test fun aRestoredDetailKeyFallsBackToTheStartDestination() {
-      val detail = ArticleKey(Article(url = "https://example.test/article"), allowSave = true)
+      val detail = ArticleKey(article = Article(url = "https://example.test/article"), allowSave = true)
       val saved = encodeToSavedState(NavKeySerializer<NavKey>(), detail)
       assertSame(topLevelKeys.first(), decodeFromSavedState(serializer, saved))
    }
@@ -50,7 +50,10 @@ class RememberNavKeyTest {
       assertSelectionRestores(initial = ArticlesKey, selected = NewsKey)
    }
 
-   private fun assertSelectionRestores(initial: TopLevelKey, selected: TopLevelKey) {
+   private fun assertSelectionRestores(
+      initial: TopLevelKey,
+      selected: TopLevelKey,
+   ) {
       val restoration = StateRestorationTester(compose)
       lateinit var selection: MutableState<TopLevelKey>
       restoration.setContent { selection = rememberNavKey(initial) }
@@ -71,14 +74,14 @@ class RememberNavKeyTest {
       val restoration = StateRestorationTester(compose)
       lateinit var state: NavigationState
       restoration.setContent { state = rememberNavigationState() }
-      val newsVisit = ArticleKey(Article(url = "https://example.test/news"), allowSave = true)
-      val savedVisit = ArticleKey(Article(url = "https://example.test/saved"), allowSave = false)
+      val newsVisit = ArticleKey(article = Article(url = "https://example.test/news"), allowSave = true)
+      val savedVisit = ArticleKey(article = Article(url = "https://example.test/saved"), allowSave = false)
       lateinit var original: NavigationState
       compose.runOnIdle {
          val navigator = Navigator(state)
-         assertTrue(navigator.navigateTo(NewsKey, NewsKey, newsVisit))
+         assertTrue(navigator.navigateTo(owner = NewsKey, from = NewsKey, destination = newsVisit))
          navigator.selectTab(ArticlesKey)
-         assertTrue(navigator.navigateTo(ArticlesKey, ArticlesKey, savedVisit))
+         assertTrue(navigator.navigateTo(owner = ArticlesKey, from = ArticlesKey, destination = savedVisit))
          original = state
       }
       restoration.emulateSavedInstanceStateRestore()
@@ -87,13 +90,13 @@ class RememberNavKeyTest {
          assertSame(ArticlesKey, state.selectedTopLevel)
          assertEquals(listOf(NewsKey, newsVisit), state.stackFor(NewsKey))
          assertEquals(listOf(ArticlesKey, savedVisit), state.backStack)
-         assertTrue(state.isActive(ArticlesKey, savedVisit.copy()))
+         assertTrue(state.isActive(owner = ArticlesKey, key = savedVisit.copy()))
          val navigator = Navigator(state)
-         assertFalse(navigator.navigateBack(NewsKey, newsVisit, PopReason.SAVE))
+         assertFalse(navigator.navigateBack(owner = NewsKey, from = newsVisit, reason = PopReason.SAVE))
          assertEquals(PopReason.CANCEL, state.popReason)
-         assertTrue(navigator.navigateBack(ArticlesKey, savedVisit.copy()))
+         assertTrue(navigator.navigateBack(owner = ArticlesKey, from = savedVisit.copy()))
          navigator.selectTab(NewsKey)
-         assertTrue(state.isActive(NewsKey, newsVisit.copy()))
+         assertTrue(state.isActive(owner = NewsKey, key = newsVisit.copy()))
       }
    }
 }

@@ -1,6 +1,6 @@
 package de.rogallab.mobile.ui.navigation
 
-/** Presentation reason for choosing a pop animation, not a persistence command. */
+// Choose a pop animation; this value does not execute Save or Cancel.
 enum class PopReason {
    SAVE,
    CANCEL,

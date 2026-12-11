@@ -40,18 +40,28 @@ fun AppNavigation() {
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
    // Bind each provider to its stack owner, including hidden stacks.
-   AppNavDisplay(navState = navigationState, onSystemBack = navigator::onSystemBack) { owner ->
+   AppNavDisplay(
+      navState = navigationState,
+      onSystemBack = navigator::onSystemBack,
+   ) { owner ->
       entryProvider {
          entry<NewsKey> { key ->
             NewsAdapter(
                viewModel = newsViewModel,
                snackbarHostState = snackbarHostState,
-               isActiveDestination = navigationState.isActive(owner, key),
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
                selectedTopLevel = navigationState.selectedTopLevel,
                onTopLevelSelected = navigator::selectTab,
                onError = snackbarController::showError,
                onNavigateToArticle = { article ->
-                  navigator.navigateTo(owner, key, ArticleKey(article, allowSave = true))
+                  navigator.navigateTo(
+                     owner = owner,
+                     from = key,
+                     destination = ArticleKey(
+                        article = article,
+                        allowSave = true,
+                     ),
+                  )
                },
             )
          }
@@ -59,7 +69,7 @@ fun AppNavigation() {
             ArticlesAdapter(
                viewModel = articlesViewModel,
                snackbarHostState = snackbarHostState,
-               isActiveDestination = navigationState.isActive(owner, key),
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
                selectedTopLevel = navigationState.selectedTopLevel,
                onTopLevelSelected = navigator::selectTab,
                onMessage = snackbarController::showMessage,
@@ -72,7 +82,14 @@ fun AppNavigation() {
                   )
                },
                onNavigateToArticle = { article ->
-                  navigator.navigateTo(owner, key, ArticleKey(article, allowSave = false))
+                  navigator.navigateTo(
+                     owner = owner,
+                     from = key,
+                     destination = ArticleKey(
+                        article = article,
+                        allowSave = false,
+                     ),
+                  )
                },
             )
          }
@@ -83,9 +100,9 @@ fun AppNavigation() {
                viewModel = viewModel,
                allowSave = key.allowSave,
                snackbarHostState = snackbarHostState,
-               isActiveDestination = navigationState.isActive(owner, key),
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
                entryId = key.entryId,
-               onBack = { navigator.navigateBack(owner, key) },
+               onBack = { navigator.navigateBack(owner = owner, from = key) },
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
             )

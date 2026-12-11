@@ -11,7 +11,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-/** Saves a top-level key through the saved-instance-state mechanism, without a tab index. */
+// Persist the selected key through Saved Instance State, independently of tab order.
 @Composable
 fun rememberNavKey(initialKey: TopLevelKey): MutableState<TopLevelKey> {
    require(initialKey in topLevelKeys) { "The initial key must be a configured top-level destination." }
@@ -20,16 +20,20 @@ fun rememberNavKey(initialKey: TopLevelKey): MutableState<TopLevelKey> {
    }
 }
 
-/** Uses Navigation 3's wire format, but only accepts this app's configured top-level keys. */
+// Keep Navigation 3's wire format while restricting restored selections to valid tabs.
 internal object TopLevelKeyStateSerializer : KSerializer<TopLevelKey> {
    private val navKeySerializer = NavKeySerializer<NavKey>()
    override val descriptor: SerialDescriptor = navKeySerializer.descriptor
 
-   override fun serialize(encoder: Encoder, value: TopLevelKey) {
+   override fun serialize(
+      encoder: Encoder,
+      value: TopLevelKey,
+   ) {
       navKeySerializer.serialize(encoder, value)
    }
 
    override fun deserialize(decoder: Decoder): TopLevelKey {
+      // A readable detail key is not a valid selection; fall back to the start destination.
       val restored = navKeySerializer.deserialize(decoder)
       return if (restored is TopLevelKey && restored in topLevelKeys) restored else topLevelKeys.first()
    }

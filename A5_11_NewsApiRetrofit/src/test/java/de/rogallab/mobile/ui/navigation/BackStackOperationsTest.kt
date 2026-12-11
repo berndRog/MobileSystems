@@ -35,11 +35,11 @@ class BackStackOperationsTest {
    @Test fun pushAndPopTargetOnlyTheGivenStack_andKeepBothRoots() {
       val news = stackFor(NewsKey)
       val saved = stackFor(ArticlesKey)
-      val newsVisit = ArticleKey(article, allowSave = true)
-      val savedVisit = ArticleKey(article, allowSave = false)
+      val newsVisit = ArticleKey(article = article, allowSave = true)
+      val savedVisit = ArticleKey(article = article, allowSave = false)
 
-      add(newsVisit, news)
-      add(savedVisit, saved)
+      add(destination = newsVisit, backStack = news)
+      add(destination = savedVisit, backStack = saved)
       remove(news)
       assertEquals(listOf(NewsKey), news)
       assertEquals(listOf(ArticlesKey, savedVisit), saved)
@@ -53,11 +53,11 @@ class BackStackOperationsTest {
 
    @Test fun nestedVisitsPopInReverseOrder() {
       val stack = stackFor(NewsKey)
-      val first = ArticleKey(article, allowSave = true)
-      val second = ArticleKey(otherArticle, allowSave = true)
+      val first = ArticleKey(article = article, allowSave = true)
+      val second = ArticleKey(article = otherArticle, allowSave = true)
 
-      add(first, stack)
-      add(second, stack)
+      add(destination = first, backStack = stack)
+      add(destination = second, backStack = stack)
       assertEquals(listOf(NewsKey, first, second), stack)
 
       remove(stack)
@@ -68,11 +68,11 @@ class BackStackOperationsTest {
 
    @Test fun repeatedVisitsPopIndependently_andAnEqualRestoredKeyKeepsIdentity() {
       val stack = stackFor(NewsKey)
-      val first = ArticleKey(article, allowSave = true)
-      val second = ArticleKey(article, allowSave = true)
+      val first = ArticleKey(article = article, allowSave = true)
+      val second = ArticleKey(article = article, allowSave = true)
 
-      add(first, stack)
-      add(second, stack)
+      add(destination = first, backStack = stack)
+      add(destination = second, backStack = stack)
       assertNotEquals(first.entryId, second.entryId)
       assertNotEquals(first, second)
 
@@ -85,9 +85,9 @@ class BackStackOperationsTest {
 
    @Test fun loggingRecordsPushPopAndIgnoredRoot_withTheResultingStack() {
       val stack = stackFor(NewsKey)
-      val visit = ArticleKey(article, allowSave = true)
+      val visit = ArticleKey(article = article, allowSave = true)
 
-      add(visit, stack)
+      add(destination = visit, backStack = stack)
       remove(stack)
       remove(stack)
 
