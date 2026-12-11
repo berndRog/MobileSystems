@@ -23,7 +23,8 @@ data object ArticlesKey : TopLevelKey {
    override val labelRes get() = R.string.nav_saved
 }
 
-// Bottom-bar order; the first key is the start destination.
+// This order defines the bottom bar; the first key is the start destination.
+// Keep it stable: back stacks and decorators are restored by composition position.
 val topLevelKeys: List<TopLevelKey> = listOf(NewsKey, ArticlesKey)
 
 @Serializable
@@ -38,6 +39,8 @@ data class ArticleKey(
  * Didaktik und Lernziele
  *
  * Diese Datei enthält die app-spezifischen Keys. News ist die Startseite (erster Tab).
+ * Die Reihenfolge muss für die positionsgebundene Wiederherstellung von Backstacks
+ * und Decorators stabil bleiben.
  * Icon und Text sind Getter ohne Backing Field und werden nicht serialisiert.
  * NavigationBarItem verwendet dasselbe Icon und hebt die Auswahl über selected hervor.
  *

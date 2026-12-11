@@ -1,9 +1,6 @@
 package de.rogallab.mobile.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
-import de.rogallab.mobile.ui.navigation.comp.add
-import de.rogallab.mobile.ui.navigation.comp.logNavigationOperation
-import de.rogallab.mobile.ui.navigation.comp.remove
 
 // Apply navigation rules to state without performing feature actions or persistence.
 class Navigator(

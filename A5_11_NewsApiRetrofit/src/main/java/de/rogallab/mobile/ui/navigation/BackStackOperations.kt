@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.navigation.comp
+package de.rogallab.mobile.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import de.rogallab.mobile.shared.domain.utilities.Alog

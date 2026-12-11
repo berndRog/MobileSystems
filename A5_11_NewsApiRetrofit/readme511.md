@@ -20,7 +20,7 @@ ArticleRepository and IArticleRepository remain responsible for the local Room c
 
 **Teaching principle:** Consistent architecture principles do not require identical implementations.
 
-resultOf and NetworkExceptionMapper classify failures once at the data boundary and propagate cancellation. ViewModels resolve localized messages through Shared. PagingSource retains LoadResult.Error and existing retry/refresh behavior. ConnectionPolicy, authentication, UiState, intents, effects and Coil caching are preserved.
+resultOf and NetworkExceptionMapper classify failures once at the data boundary and propagate cancellation. ViewModels resolve localized messages through Shared. A5_11 uses a single suspending, non-paged search request; paging is introduced in A5_12. ConnectionPolicy, authentication, UiState, intents, effects and Coil caching are preserved.
 
 The webservice defaults to `language = "de"` and `sortBy = "publishedAt"`. A5_12 preserves both parameters for initial load, append, refresh, and retry. Shared configures Authorization, Cookie, Set-Cookie, and X-Api-Key redaction independently of the logging level. Actual HTTP headers remain unchanged. The existing security tests verify logging and transmission separately.
 

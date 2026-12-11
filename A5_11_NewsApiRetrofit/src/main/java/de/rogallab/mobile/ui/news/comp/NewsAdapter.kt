@@ -47,7 +47,12 @@ fun NewsAdapter(
    Scaffold(
       modifier = Modifier.fillMaxSize().imePadding(),
       topBar = { TopAppBar(title = { Text(stringResource(R.string.news_title)) }) },
-      bottomBar = { AppBottomNavigation(selectedTopLevel, onTopLevelSelected) },
+      bottomBar = {
+         AppBottomNavigation(
+            selectedTopLevel = selectedTopLevel,
+            onTopLevelSelected = onTopLevelSelected,
+         )
+      },
       snackbarHost = {
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("newsSnackbarHost"))

@@ -3,8 +3,6 @@ package de.rogallab.mobile.ui.navigation
 import android.app.Application
 import androidx.navigation3.runtime.NavKey
 import de.rogallab.mobile.domain.entities.Article
-import de.rogallab.mobile.ui.navigation.comp.add
-import de.rogallab.mobile.ui.navigation.comp.remove
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue

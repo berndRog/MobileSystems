@@ -51,7 +51,12 @@ fun ArticlesAdapter(
    Scaffold(
       modifier = Modifier.fillMaxSize(),
       topBar = { TopAppBar(title = { Text(stringResource(R.string.articles_title)) }) },
-      bottomBar = { AppBottomNavigation(selectedTopLevel, onTopLevelSelected) },
+      bottomBar = {
+         AppBottomNavigation(
+            selectedTopLevel = selectedTopLevel,
+            onTopLevelSelected = onTopLevelSelected,
+         )
+      },
       snackbarHost = {
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articlesSnackbarHost"))
