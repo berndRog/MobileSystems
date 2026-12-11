@@ -118,6 +118,7 @@ News, Article, and Articles ViewModels use Shared's existing EffectDispatcher. N
 ```text
 ui/navigation/
 ├─ NavigationState.kt: state, queries, rememberNavigationState()
+├─ RememberNavKey.kt: typed selected key, Saved State serialization
 ├─ Navigator.kt: guarded operations and navigation logging
 ├─ NavigationKeys.kt, TopLevelKey.kt: unchanged keys and visit identity
 ├─ BackStackOperations.kt, PopReason.kt, NavigationAnimations.kt: unchanged
@@ -134,9 +135,11 @@ AppNavDisplay
 
 ### State and operations
 
-`NavigationState` exposes `selectedTopLevel`, `startTopLevel`, `backStack`, `popReason`, `stackFor(owner)` and `isActive(owner, key)`. Its public stack queries return stable, live, unmodifiable List views, preserving Snapshot reads rather than making frozen copies. Mutable stack storage, the MutableIntState and the pop-reason setter are module-internal. This limits accidental mutation through the public UI API without adding interfaces or a separate global navigation object.
+`NavigationState` exposes `selectedTopLevel`, `startTopLevel`, `backStack`, `popReason`, `stackFor(owner)` and `isActive(owner, key)`. Its public stack queries return stable, live, unmodifiable List views, preserving Snapshot reads rather than making frozen copies. Mutable stack storage, the MutableState<TopLevelKey> and the pop-reason setter are module-internal. This limits accidental mutation through the public UI API without adding interfaces or a separate global navigation object.
 
-The factory retains the existing `rememberNavBackStack(...)` calls and `rememberSaveable { mutableIntStateOf(0) }`. Selection is still saved as an index, not a NavigationKey. Visit keys and serialization are unchanged. `AppNavigationState.kt` and `rememberAppNavigationState()` have been replaced, without compatibility wrappers.
+The factory retains the existing `rememberNavBackStack(...)` calls and obtains the selected destination from `rememberNavKey(topLevelKeys.first())`. Selection is now saved directly as a TopLevelKey in MutableState<TopLevelKey>, rather than an integer position. The order of topLevelKeys still defines bottom-bar order and the start destination; it no longer defines the identity of the saved selection. Navigator assigns keys directly on tab selection and return to the start tab. Visit keys and their serialization are unchanged.
+
+`rememberNavKey` uses `rememberSerializable(stateSerializer = ...)` and `mutableStateOf(...)`. Its small TopLevelKeyStateSerializer delegates the wire format to Navigation 3's NavKeySerializer<NavKey>, which saves the concrete class name and serialized key data. Deserialization checks that the result is a configured TopLevelKey, without unchecked application casts. A readable but invalid selection (for example ArticleKey) falls back to the start destination. Malformed data or missing key classes still report deserialization errors; these are not silently hidden. No numeric-index migration is introduced.
 
 `Navigator` owns `selectTab`, `navigateTo(owner, from, destination)`, `navigateBack(owner, from, reason)` and `onSystemBack()`, with their previous return values and rules. Each push/pop checks the selected owner and the complete originating key at invocation time. Covered entries, inactive owners and old visits are rejected; an equal restored visit remains valid. Operations use the owner's stack and the existing BackStackOperations/root protection. `logStacks("initial")`, tab switches, push/pop and return-to-start keep the existing Alog logger/tag.
 
@@ -144,7 +147,7 @@ An accepted feature close after saving may request `PopReason.SAVE`; Back/defaul
 
 ### Display and the Android reference
 
-This split follows the Android team's [Navigation 3 multiple-backstacks recipe](https://developer.android.com/guide/navigation/navigation-3/recipes/multiple-backstacks): navigation data belongs to NavigationState and operations to Navigator. Project-specific guards, visit identity, root protection, PopReason and logging remain stricter than the basic example. Its key-based selected route and reselect flow are not adopted in this work package. The index representation remains unchanged, and decorated-entry extraction is deferred.
+This split follows the Android team's [Navigation 3 multiple-backstacks recipe](https://developer.android.com/guide/navigation/navigation-3/recipes/multiple-backstacks): navigation data belongs to NavigationState and operations to Navigator. Project-specific guards, visit identity, root protection, PopReason and logging remain stricter than the basic example. Key-based selection and rememberNavKey now follow the recipe as well. Unlike its general MutableState<NavKey>, this app exposes MutableState<TopLevelKey> with validation of restored selections. No reselect flow is introduced, and decorated-entry extraction remains deferred.
 
 `AppNavDisplay` still creates every stack's entries using `rememberDecoratedNavEntries`, `rememberSaveableStateHolderNavEntryDecorator` and `rememberViewModelStoreNavEntryDecorator`, even when a tab is hidden. It retains the start stack as a prefix for a selected non-start tab, including Predictive Back from that tab's root. Decorator ownership, entry composition and transition functions stay here. Predictive Back cancellation does not call the completed Back operation, so neither stack nor PopReason changes.
 
@@ -160,7 +163,7 @@ The snackbar controller/scope remains above destinations. A new Material 3 Snack
 
 `NavigationStateTest` checks initial/restored selection, start/root/owner queries, active visit equality, immutable live views and reactive Snapshot reads. `NavigatorTest` retains the previous operation coverage and adds rejected-callback/pop-reason, reselect-preservation and initial/push/pop logging regressions. Independent stacks, root safety, late effects, equal keys across owners and return through home remain covered. NavigationKeysTest continues to check visit identity and serialization.
 
-The existing AppNavigationLayoutTest still composes production navigation, adapters and ViewModels with isolated ports and inline HTML, without NewsAPI requests. It covers list/tab state, entry scoping, list-only bottom bars, snackbar/FAB/bar/IME geometry, queued messages/actions, rapid transitions and Predictive Back. The refactor requires no weakening or replacement of these UI tests. Full process-death restoration remains a separate runtime check; key equality and saved-index construction tests alone do not prove it. Live API tests remain separate and opt-in.
+The existing AppNavigationLayoutTest still composes production navigation, adapters and ViewModels with isolated ports and inline HTML, without NewsAPI requests. It covers list/tab state, entry scoping, list-only bottom bars, snackbar/FAB/bar/IME geometry, queued messages/actions, rapid transitions and Predictive Back. The refactor requires no weakening or replacement of these UI tests. RememberNavKeyTest checks both keys with the production serializer using SavedState and JSON, invalid-key fallback, and Compose StateRestorationTester save/dispose/restore cycles. The latter recreates the selection and both histories, retaining serialized visit identity and guards; it also restores either selected key independently of its initial value. This verifies Saveable-State integration, not real process death or Activity lifecycle callbacks. Android's Saved Instance State mechanism supports configuration/process recreation, but a full device process-death check remains separate. Live API tests remain separate and opt-in.
 
 ## Suggested learning path
 

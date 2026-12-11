@@ -1,13 +1,11 @@
 package de.rogallab.mobile.ui.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -18,14 +16,14 @@ import java.util.Collections
 @Stable
 class NavigationState internal constructor(
    internal val backStacks: Map<TopLevelKey, MutableList<NavKey>>,
-   internal val selectedIndexState: MutableIntState,
+   internal val selectedTopLevelState: MutableState<TopLevelKey>,
 ) {
    // Stable, live views preserve Snapshot reads while preventing mutation through the UI API.
    private val stackViews: Map<TopLevelKey, List<NavKey>> =
       backStacks.mapValues { (_, stack) -> Collections.unmodifiableList(stack) }
 
    val selectedTopLevel: TopLevelKey
-      get() = topLevelKeys[selectedIndexState.intValue]
+      get() = selectedTopLevelState.value
 
    /** Start tab (home): the first top-level key. */
    val startTopLevel: TopLevelKey
@@ -46,12 +44,12 @@ class NavigationState internal constructor(
       selectedTopLevel == owner && stackFor(owner).lastOrNull() == key
 }
 
-/** Back stacks and the tab index retain their existing saveable representation. */
+/** Saves each back stack and the selected top-level key independently. */
 @Composable
 fun rememberNavigationState(): NavigationState {
    val backStacks: Map<TopLevelKey, NavBackStack<NavKey>> = topLevelKeys.associateWith { rememberNavBackStack(it) }
-   val selectedIndex: MutableIntState = rememberSaveable { mutableIntStateOf(0) }
-   return remember { NavigationState(backStacks, selectedIndex) }
+   val selectedTopLevel = rememberNavKey(topLevelKeys.first())
+   return remember { NavigationState(backStacks, selectedTopLevel) }
 }
 
 /*
@@ -61,8 +59,9 @@ fun rememberNavigationState(): NavigationState {
  * für dessen Änderungen. Öffentliche Stack-Abfragen liefern unveränderbare,
  * weiterhin reaktive Ansichten statt Kopien. Die veränderbaren Daten und Setter
  * bleiben modul-intern; dies ist keine zusätzliche Architekturgrenze im UI-Modul.
- * rememberNavigationState verwendet unverändert rememberNavBackStack und einen
- * mit rememberSaveable gespeicherten MutableIntState für die Tab-Auswahl.
+ * rememberNavigationState verwendet weiterhin rememberNavBackStack. Die Auswahl
+ * speichert rememberNavKey direkt als TopLevelKey mit rememberSerializable;
+ * die Tab-Reihenfolge bestimmt nur Darstellung und Startseite, nicht die Auswahl.
  * Schlüssel, Besuchsidentität und deren Serialisierung bleiben unverändert.
  * Decorators und die Zusammensetzung der Entries bleiben in AppNavDisplay.
  */

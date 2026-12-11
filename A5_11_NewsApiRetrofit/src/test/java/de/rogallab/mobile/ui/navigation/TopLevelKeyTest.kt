@@ -27,12 +27,14 @@ class TopLevelKeyTest {
       }
    }
 
-   @Test fun indexRoundTripMatchesSavedSelection() {
-      // NavigationState saves the selected tab as index in topLevelKeys.
-      topLevelKeys.forEachIndexed { index, key ->
-         assertEquals(index, topLevelKeys.indexOf(key))
-         assertSame(key, topLevelKeys[index])
-      }
+   @Test fun firstKeyDefinesTheStartDestination_andEveryKeyOwnsAStack() {
+      val state = NavigationState(
+         topLevelKeys.associateWith { mutableListOf<androidx.navigation3.runtime.NavKey>(it) },
+         androidx.compose.runtime.mutableStateOf(topLevelKeys.last()),
+      )
+      assertSame(topLevelKeys.first(), state.startTopLevel)
+      topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
+      assertSame(topLevelKeys.last(), state.selectedTopLevel)
    }
 }
 
@@ -40,6 +42,6 @@ class TopLevelKeyTest {
  * Didaktik und Lernziele
  *
  * TopLevelKeys sind Navigationsziele und Beschreibung der BottomNavigation zugleich.
- * Der Test sichert eindeutige Tabs, Texte und Icons sowie die Speicherung als Index.
+ * Der Test sichert eindeutige Tabs, Texte und Icons sowie Startdestination und Stack-Zuordnung.
  * Reihenfolge und Serialisierung der konkreten Keys prüft NavigationKeysTest.
  */

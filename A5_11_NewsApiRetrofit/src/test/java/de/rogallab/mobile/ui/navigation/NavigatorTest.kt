@@ -1,7 +1,7 @@
 package de.rogallab.mobile.ui.navigation
 
 import android.app.Application
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,9 +30,9 @@ class NavigatorTest {
    private val other = topLevelKeys.last()
 
    // Same structure as rememberNavigationState, but with plain lists.
-   private fun newState(selectedIndex: Int = 0) = NavigationState(
+   private fun newState(selected: TopLevelKey = home) = NavigationState(
       backStacks = topLevelKeys.associateWith { mutableListOf<NavKey>(it) },
-      selectedIndexState = mutableIntStateOf(selectedIndex),
+      selectedTopLevelState = mutableStateOf(selected),
    )
 
    @Before fun clearLogs() = ShadowLog.clear()
@@ -280,7 +280,7 @@ class NavigatorTest {
 /*
  * Didaktik und Lernziele
  *
- * Navigator wird mit NavigationState, einfachen Listen und MutableIntState geprüft.
+ * Navigator wird mit NavigationState, einfachen Listen und MutableState<TopLevelKey> geprüft.
  * Die ursprünglichen Operationsprüfungen bleiben erhalten: Besitzer- und Besuchs-
  * Guards, Tab-Historien, Root-Schutz, SAVE/CANCEL und System-Back zur Startseite.
  * Hinzu kommen abgewiesene Callbacks nach SAVE, unveränderte Reselect-Regeln

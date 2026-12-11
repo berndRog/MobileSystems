@@ -2,7 +2,7 @@ package de.rogallab.mobile.ui.navigation
 
 import android.app.Application
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.navigation3.runtime.NavKey
 import org.junit.Assert.*
@@ -23,7 +23,7 @@ class NavigationStateTest {
       topLevelKeys.associateWith { mutableStateListOf<NavKey>(it) }
 
    @Test fun startsOnTheStartTab_withOneRootPerStack() {
-      val state = NavigationState(stacks(), mutableIntStateOf(0))
+      val state = NavigationState(stacks(), mutableStateOf<TopLevelKey>(home))
       assertTrue(topLevelKeys.size >= 2)
       assertSame(home, state.startTopLevel)
       assertSame(home, state.selectedTopLevel)
@@ -31,8 +31,8 @@ class NavigationStateTest {
       assertSame(state.stackFor(home), state.backStack)
    }
 
-   @Test fun restoredIndexSelectsTheSavedTab() {
-      val state = NavigationState(stacks(), mutableIntStateOf(topLevelKeys.lastIndex))
+   @Test fun savedKeySelectsItsOwnStack() {
+      val state = NavigationState(stacks(), mutableStateOf<TopLevelKey>(other))
       assertSame(other, state.selectedTopLevel)
       assertSame(home, state.startTopLevel)
       assertEquals(listOf(other), state.backStack)
@@ -44,7 +44,7 @@ class NavigationStateTest {
       val second = VisitKey("same article", "second")
       stacks.getValue(home).add(first)
       stacks.getValue(other).add(second)
-      val state = NavigationState(stacks, mutableIntStateOf(0))
+      val state = NavigationState(stacks, mutableStateOf<TopLevelKey>(home))
       assertEquals(listOf(home, first), state.stackFor(home))
       assertEquals(listOf(other, second), state.stackFor(other))
       assertEquals(first, state.backStack.last())
@@ -54,7 +54,7 @@ class NavigationStateTest {
       val stacks = stacks()
       val visit = VisitKey("article", "visit")
       stacks.getValue(home).add(visit)
-      val state = NavigationState(stacks, mutableIntStateOf(0))
+      val state = NavigationState(stacks, mutableStateOf<TopLevelKey>(home))
       assertTrue(state.isActive(home, visit.copy()))
       assertFalse(state.isActive(home, home))
       assertFalse(state.isActive(other, visit))
@@ -64,20 +64,20 @@ class NavigationStateTest {
 
    @Test fun activityReadsTheCurrentSelectionAndStackEnd() {
       val stacks = stacks()
-      val index = mutableIntStateOf(0)
-      val state = NavigationState(stacks, index)
+      val selection = mutableStateOf<TopLevelKey>(home)
+      val state = NavigationState(stacks, selection)
       val visit = VisitKey("article", "visit")
       assertTrue(state.isActive(home, home))
       stacks.getValue(home).add(visit)
       assertFalse(state.isActive(home, home))
       assertTrue(state.isActive(home, visit))
-      index.intValue = topLevelKeys.lastIndex
+      selection.value = other
       assertFalse(state.isActive(home, visit))
       assertTrue(state.isActive(other, other))
    }
 
    @Test fun publicStackViewsAreStableAndCannotBeMutated() {
-      val state = NavigationState(stacks(), mutableIntStateOf(0))
+      val state = NavigationState(stacks(), mutableStateOf<TopLevelKey>(home))
       val view = state.stackFor(home)
       assertSame(view, state.stackFor(home))
       assertSame(view, state.backStack)
@@ -89,8 +89,8 @@ class NavigationStateTest {
 
    @Test fun liveViewsPreserveSnapshotReadsForDerivedState() {
       val stacks = stacks()
-      val index = mutableIntStateOf(0)
-      val state = NavigationState(stacks, index)
+      val selection = mutableStateOf<TopLevelKey>(home)
+      val state = NavigationState(stacks, selection)
       val top = derivedStateOf { state.backStack.last() }
       val view = state.backStack
       assertEquals(home, top.value)
@@ -98,12 +98,21 @@ class NavigationStateTest {
       stacks.getValue(home).add(visit)
       assertEquals(visit, top.value)
       assertEquals(listOf(home, visit), view)
-      index.intValue = topLevelKeys.lastIndex
+      selection.value = other
       assertEquals(other, top.value)
    }
 
+   @Test fun selectionDoesNotDependOnTheOrderOfStackEntries() {
+      val selection = mutableStateOf<TopLevelKey>(other)
+      val state = NavigationState(stacks().entries.reversed().associate { it.toPair() }, selection)
+      assertSame(other, state.selectedTopLevel)
+      assertEquals(listOf(other), state.backStack)
+      assertSame(home, state.startTopLevel)
+      assertSame(other, selection.value)
+   }
+
    @Test fun initialPopReasonIsCancelEvenWithRestoredSelection() {
-      val state = NavigationState(stacks(), mutableIntStateOf(topLevelKeys.lastIndex))
+      val state = NavigationState(stacks(), mutableStateOf<TopLevelKey>(other))
       assertEquals(PopReason.CANCEL, state.popReason)
    }
 }
@@ -111,7 +120,7 @@ class NavigationStateTest {
 /*
  * Didaktik und Lernziele
  *
- * NavigationState beschreibt Zustand: Startseite, gespeicherter Tab-Index,
+ * NavigationState beschreibt Zustand: Startseite, gespeicherter TopLevelKey,
  * Besitzer-Stacks, aktiver Entry und PopReason. Die Tests brauchen keine UI,
  * Navigationseffekte, ViewModels oder Persistenz.
  * Wertgleiche wiederhergestellte Besuche bleiben aktiv; neue Besuchs-IDs nicht.

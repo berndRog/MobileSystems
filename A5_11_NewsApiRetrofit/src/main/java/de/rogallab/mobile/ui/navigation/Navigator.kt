@@ -10,7 +10,7 @@ class Navigator(
    private val navigationState: NavigationState,
 ) {
    fun selectTab(key: TopLevelKey) {
-      navigationState.selectedIndexState.intValue = topLevelKeys.indexOf(key)
+      navigationState.selectedTopLevelState.value = key
       logNavigationOperation("select tab", key, navigationState.backStack)
    }
 
@@ -43,7 +43,7 @@ class Navigator(
       }
       if (navigationState.selectedTopLevel != navigationState.startTopLevel) {
          val from = navigationState.selectedTopLevel
-         navigationState.selectedIndexState.intValue = topLevelKeys.indexOf(navigationState.startTopLevel)
+         navigationState.selectedTopLevelState.value = navigationState.startTopLevel
          logNavigationOperation("back to start from $from", navigationState.backStack.lastOrNull(), navigationState.backStack)
          return true
       }
