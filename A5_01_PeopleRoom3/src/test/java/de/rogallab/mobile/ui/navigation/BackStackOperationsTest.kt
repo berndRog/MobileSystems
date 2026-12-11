@@ -1,8 +1,6 @@
 package de.rogallab.mobile.ui.navigation
 
 import android.app.Application
-import de.rogallab.mobile.ui.navigation.comp.add
-import de.rogallab.mobile.ui.navigation.comp.remove
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import org.junit.Assert.*

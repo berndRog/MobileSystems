@@ -9,9 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -22,16 +19,21 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.runtime.entryProvider
+import de.rogallab.mobile.ui.navigation.comp.AppNavDisplay
+import de.rogallab.mobile.ui.people.list.PeopleIntent
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
+import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import androidx.test.platform.app.InstrumentationRegistry
 import de.rogallab.mobile.di.peopleEffectQualifier
 import de.rogallab.mobile.di.personEffectQualifier
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
-import de.rogallab.mobile.ui.navigation.comp.appNavEntryProvider
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.people.list.PeopleEffect
@@ -85,6 +87,8 @@ class AppNavigationTest {
    private val peopleEffects = EffectDelegate<PeopleEffect>()
    private val personEffects = mutableListOf<EffectDelegate<PersonEffect>>()
    private val harnessBackStack = mutableStateListOf<NavKey>(PeopleKey)
+   private val harnessState = NavigationState(mutableBackStack = harnessBackStack)
+   private val harnessNavigator = Navigator(harnessState)
    private val harnessSnackbarState = SnackbarHostState()
 
    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -371,14 +375,26 @@ class AppNavigationTest {
    }
 
    @Test fun providerUsesConcreteKeysDuringEditorToEditorTransitions() {
-      compose.runOnIdle { harnessBackStack += PersonKey("test-person") }
+      compose.runOnIdle {
+         assertTrue(harnessNavigator.navigateTo(
+            from = PeopleKey,
+            destination = PersonKey(personId = "test-person"),
+         ))
+      }
       checkTransition()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
-      compose.runOnIdle { harnessBackStack += PersonKey("second-person") }
+      compose.runOnIdle {
+         assertTrue(harnessNavigator.navigateTo(
+            from = harnessBackStack.last(),
+            destination = PersonKey(personId = "second-person"),
+         ))
+      }
       checkTransition()
       compose.onNodeWithTag("personSnackbarHost:second-person").assertExists()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertDoesNotExist()
-      compose.runOnIdle { harnessBackStack.removeAt(harnessBackStack.lastIndex) }
+      compose.runOnIdle {
+         assertTrue(harnessNavigator.navigateBack(from = harnessBackStack.last()))
+      }
       checkTransition()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
       // Restoration may supply a new but equal key instance for the same entry content.
@@ -395,35 +411,61 @@ class AppNavigationTest {
    @Composable
    private fun ProviderHarness() {
       val controller = rememberSnackbarController(harnessSnackbarState)
-      // Deliberately keep this provider: entry activity must not be frozen at construction.
+      val peopleViewModel = koinViewModel<PeopleViewModel>()
+      // Keep this provider: entry activity must be read when its content is composed.
       val provider = remember {
-         appNavEntryProvider(
-            backStack = harnessBackStack,
-            snackbarHostState = harnessSnackbarState,
-            onMessage = controller::showMessage,
-            onError = controller::showError,
-            onConfirmRemove = { message, action, callback -> controller.showAction(message, action, callback) },
-            onNavigateBack = { from, _ ->
-               if (harnessBackStack.lastOrNull() == from) harnessBackStack.removeAt(harnessBackStack.lastIndex)
-            },
-            onNavigateTo = { from, destination ->
-               if (harnessBackStack.lastOrNull() == from) harnessBackStack += destination
-            },
-         )
+         entryProvider<NavKey> {
+            entry<PeopleKey> { key ->
+               PeopleAdapter(
+                  viewModel = peopleViewModel,
+                  snackbarHostState = harnessSnackbarState,
+                  isActiveDestination = harnessState.isActive(key),
+                  onMessage = controller::showMessage,
+                  onError = controller::showError,
+                  onConfirmRemove = { message, actionLabel, personId ->
+                     controller.showAction(
+                        message = message,
+                        actionLabel = actionLabel,
+                        onAction = {
+                           peopleViewModel.onIntent(PeopleIntent.ConfirmRemove(personId))
+                        },
+                     )
+                  },
+                  onNavigateTo = { personId ->
+                     harnessNavigator.navigateTo(
+                        from = key,
+                        destination = PersonKey(personId = personId),
+                     )
+                  },
+               )
+            }
+            entry<PersonKey> { key ->
+               val viewModel = koinViewModel<PersonViewModel> {
+                  parametersOf(key.personId)
+               }
+               PersonAdapter(
+                  viewModel = viewModel,
+                  snackbarHostState = harnessSnackbarState,
+                  isActiveDestination = harnessState.isActive(key),
+                  onMessage = controller::showMessage,
+                  onError = controller::showError,
+                  onNavigateBack = { reason ->
+                     harnessNavigator.navigateBack(
+                        from = key,
+                        reason = when (reason) {
+                           BackReason.Save -> PopReason.SAVE
+                           BackReason.Cancel -> PopReason.CANCEL
+                        },
+                     )
+                  },
+               )
+            }
+         }
       }
-      val animations = remember { NavigationAnimations(600) }
-      NavDisplay(
-         modifier = Modifier.fillMaxSize(),
-         backStack = harnessBackStack,
+      AppNavDisplay(
+         navState = harnessState,
+         onSystemBack = harnessNavigator::onSystemBack,
          entryProvider = provider,
-         onBack = { harnessBackStack.removeAt(harnessBackStack.lastIndex) },
-         entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(rememberSaveableStateHolder()),
-            rememberViewModelStoreNavEntryDecorator(),
-         ),
-         transitionSpec = animations.enterTransitionSpec,
-         popTransitionSpec = animations.popTransitionSpec(PopReason.CANCEL),
-         predictivePopTransitionSpec = animations.predictivePopTransitionSpec,
       )
    }
 

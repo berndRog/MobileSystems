@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.navigation.comp
+package de.rogallab.mobile.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import de.rogallab.mobile.shared.domain.utilities.Alog
@@ -26,7 +26,10 @@ internal fun remove(
       logNavigationOperation("pop", removedDestination, backStack)
    } else {
       logNavigationOperation(
-         "pop ignored - root remains", backStack.lastOrNull(), backStack)
+         "pop ignored - root remains",
+         backStack.lastOrNull(),
+         backStack,
+      )
    }
 }
 
