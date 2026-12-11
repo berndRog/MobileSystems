@@ -2,107 +2,102 @@
 
 [English](readme.md) | Deutsch
 
-Diese Skripte bauen und testen die eigenständigen Android-Apps, erstellen eine neue App oder exportieren das gesamte Repository als ZIP. Der Projektstamm ist kein gemeinsamer Gradle-Build aller Apps. Die Build-/Testskripte verarbeiten die App-Verzeichnisse in sortierter Reihenfolge; jede App bindet `Shared` ein.
+Diese Skripte bauen/testen eigenständige Android-Apps, erstellen eine Starter-App oder exportieren das Repository. Der Stamm ist kein gemeinsamer Gradle-Build. Build-/Testskripte verarbeiten passende `A[0-9]*_*`-Verzeichnisse in Namensreihenfolge; Shared-Tests laufen einmal über die Settings der ersten App. Bash und PowerShell verwenden jetzt dieselbe Python-Implementierung für Berichtsvalidierung und Zählung.
 
 ## Voraussetzungen und Aufruf
 
-- **PowerShell 7** (`pwsh`), nicht Windows PowerShell 5.1. Der ZIP-Export benötigt **mindestens Version 7.4** und Git im `PATH`.
-- Vollständiger Checkout einschließlich `gradlew.bat`, `gradle/`, `build-logic/` und `Shared/`.
-- Für Builds und Tests: ein passendes JDK (das Projekt verwendet eine Java-21-Toolchain), Android SDK und die laut Gradle benötigten Plattformen. Beim ersten Lauf kann Gradle Abhängigkeiten herunterladen.
-- SDK-Pfad über `ANDROID_HOME` oder passende app-lokale `local.properties` bereitstellen.
-- Für instrumentierte Tests: gestarteter Emulator oder autorisiertes Android-Gerät.
-- Nur für die Projektgenerierung unter Windows: Entwicklermodus oder Berechtigung zum Erstellen symbolischer Links. Ohne diese Rechte bricht das Skript ab und entfernt den temporären Projektordner.
-- Die lokale Ausführungsrichtlinie muss die geprüften Skripte zulassen. Die Skripte ändern keine systemweite Execution Policy.
+- **PowerShell ab 7.0** (`pwsh`), nicht Windows PowerShell 5.1. ZIP-Export benötigt **ab 7.4** und Git im `PATH`.
+- `runDebugChecks.ps1` ermittelt die Anwendung `pwsh` über den `PATH` und unterstützt reguläre Installationen sowie globale .NET-Tool-Launcher. Das Installations-/Toolverzeichnis muss im `PATH` liegen; fehlt der Launcher, erscheint vor jeder Phase eine verständliche Fehlermeldung.
+- **Python 3** für `testDebugUnitTest.ps1`, `connectedDebugAndroidTest.ps1` und `runDebugChecks.ps1`. Der Berichtshelfer ermittelt zuerst `python3`, dann `python` und prüft auf Version 3. Es wird nur die Standardbibliothek verwendet; reine Build-, Generator- und ZIP-Skripte benötigen kein Python.
+- Vollständiger Checkout einschließlich Wrappern im Stamm, `gradle/`, `build-logic/`, `Shared/` und `scripts/debugTestsReport.py`.
+- Builds/App-Tests benötigen ein geeignetes JDK (hier Java 21), Android-SDK/Plattformen und lokale SDK-Konfiguration über `ANDROID_HOME` oder app-lokale `local.properties`. Erste Gradle-Downloads können Internetzugriff benötigen.
+- Instrumentierte Android-Tests benötigen zusätzlich einen gestarteten Emulator oder ein autorisiertes Android-Gerät. Lokale JVM-/Robolectric-Tests benötigen kein verbundenes Gerät.
+- App-Erstellung unter Windows benötigt Entwicklermodus oder Rechte für symbolische Links. Die lokale Execution Policy muss die geprüften Skripte zulassen; diese verändern sie nicht.
 
-Unter Windows werden Bash, WSL, Git Bash und Unix-Werkzeuge nicht benötigt. Unter macOS/Linux verwenden die Build-/Testskripte den vorhandenen ausführbaren Unix-Wrapper `gradlew`, unter Windows `gradlew.bat`. Die [Bash-Anleitungen](../scripts/readme_ger.md) erklären die Shell-Varianten.
-
-Beispiele aus dem Projektstamm, ausgeführt in PowerShell:
+Windows-Starter benötigen weder Bash/WSL/Git Bash noch Unix-Werkzeuge. Sie verwenden unter Windows `gradlew.bat`, unter macOS/Linux das ausführbare `gradlew`. Siehe die [Bash- und gemeinsame Berichtsdokumentation](../scripts/readme_ger.md).
 
 ~~~powershell
-# SDK-Pfad an den eigenen Rechner anpassen
-$env:ANDROID_HOME = "C:\Users\Name\AppData\Local\Android\Sdk"
-pwsh -NoProfile -File .\scripts_powershell\assembleDebug.ps1
-~~~
-
-Alle Skripte ermitteln ihren Projektstamm über `$PSScriptRoot` und funktionieren aus einem fremden Arbeitsverzeichnis. Pfade mit Leerzeichen in Anführungszeichen setzen:
-
-~~~powershell
-pwsh -NoProfile -File "C:\Android Projekte\MobileSystems\scripts_powershell\runDebugChecks.ps1"
-# Innerhalb einer PowerShell-Sitzung:
-& "C:\Android Projekte\MobileSystems\scripts_powershell\create-app-project.ps1" A6_01_Sensors
-$LASTEXITCODE
-~~~
-
-Skripte ausführen, nicht dot-sourcen. Unter macOS/Linux sind die fünf Build-/Test-/Generatorskripte dank Shebang und Ausführungsrecht auch direkt startbar, sofern `pwsh` im `PATH` liegt:
-
-~~~sh
-./scripts_powershell/assembleDebug.ps1
-./scripts_powershell/create-app-project.ps1 A6_01_Sensors
-# Expliziter PowerShell-Aufruf funktioniert ebenfalls:
-pwsh -NoProfile -File ./scripts_powershell/exportZip.ps1
-~~~
-
-## Was die einzelnen Skripte tun
-
-| Skript | Zweck | Geänderte oder erzeugte Dateien |
-| --- | --- | --- |
-| [assembleDebug.ps1](assembleDebug.ps1) | Baut die Debug-Version aller Apps. | Entfernt zunächst die lokalen Gradle-Konfigurationscaches aller Apps; Gradle erzeugt Buildausgaben. |
-| [testDebugUnitTest.ps1](testDebugUnitTest.ps1) | Führt lokale JVM-Tests für Shared einmal und danach für jede App aus. | Gradle-Testergebnisse und Berichte. |
-| [connectedDebugAndroidTest.ps1](connectedDebugAndroidTest.ps1) | Führt Geräte-/Emulatortests für Shared einmal und danach für Apps mit Android-Tests aus. | Ersetzt die jeweiligen Connected-Testergebnisse und erzeugt Berichte. |
-| [runDebugChecks.ps1](runDebugChecks.ps1) | Führt Build, lokale Tests und Android-Tests in dieser Reihenfolge aus. | Ausgaben der Einzelschritte und ein Zeitprotokoll unter `logs/`. |
-| [create-app-project.ps1](create-app-project.ps1) | Erstellt eine Starter-App aus vorhandenen Gradle-Vorlagen. | Ein neues App-Verzeichnis; vorhandene Apps und Shared bleiben unverändert. |
-| [exportZip.ps1](exportZip.ps1) | Exportiert den aktuellen gespeicherten Dateistand des Projekts als ZIP. | Ein Archiv; Projektquelldateien bleiben unverändert. |
-
-## Bauen und testen
-
-~~~powershell
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk" # Windows-Beispiel; anpassen
 pwsh -NoProfile -File .\scripts_powershell\assembleDebug.ps1
 pwsh -NoProfile -File .\scripts_powershell\testDebugUnitTest.ps1
 pwsh -NoProfile -File .\scripts_powershell\connectedDebugAndroidTest.ps1
-
-# Alle drei Phasen mit Abbruch beim ersten Fehler und Zeitprotokoll:
 pwsh -NoProfile -File .\scripts_powershell\runDebugChecks.ps1
 $LASTEXITCODE
 ~~~
 
-Die drei Einzelaufrufe sind unabhängig. Für eine automatisch beim ersten Fehler stoppende Gesamtfolge `runDebugChecks.ps1` verwenden.
+Die Skripte bestimmen Pfade über `$PSScriptRoot`; andere Arbeitsverzeichnisse sind möglich. Pfade mit Leerzeichen in Anführungszeichen setzen. Starter ausführen, nicht dot-sourcen; die beiden Helfer werden intern eingebunden und starten selbst keine Prüfung. Ein ausdrücklicher Aufruf `pwsh -NoProfile -File /Pfad/zum/Skript.ps1` funktioniert auch unter macOS/Linux.
 
-`assembleDebug.ps1` entfernt zuerst nur `.gradle/configuration-cache` aus allen passenden Apps und ruft anschließend den Wrapper mit `-p <App> assembleDebug` auf. Der globale Gradle-Abhängigkeitscache bleibt erhalten.
+## Was die einzelnen Skripte tun
 
-`testDebugUnitTest.ps1` führt über die Settings der ersten App `:Shared:testDebugUnitTest` genau einmal aus. Danach läuft `:testDebugUnitTest` für jede App. Der führende Doppelpunkt wählt nur die App-Task, ohne die Tests von Shared erneut auszuführen.
+| Skript | Zweck | Ausgaben |
+| --- | --- | --- |
+| [assembleDebug.ps1](assembleDebug.ps1) | Entfernt lokale App-Konfigurationscaches und baut danach Debug-Apps. | Buildausgaben und vollständiges Gradle-Log; globaler Abhängigkeitscache bleibt erhalten. |
+| [testDebugUnitTest.ps1](testDebugUnitTest.ps1) | Führt einmal `:Shared:testDebugUnitTest` und danach je App `:testDebugUnitTest` aus. | Bestätigte XML-Snapshots und Logs; der führende Doppelpunkt vermeidet erneute Shared-Tests. |
+| [connectedDebugAndroidTest.ps1](connectedDebugAndroidTest.ps1) | Führt einmal Shared-Gerätetests und danach Apps mit Android-Testquellen aus. | Derselbe Berichtsvertrag; erhält Alt-XML zur ausdrücklichen Cache-Bestätigung. |
+| [runDebugChecks.ps1](runDebugChecks.ps1) | Koordiniert Build → lokale Tests → Android-Tests und stoppt beim ersten Fehler. | Eindeutiges Laufverzeichnis, vollständiges Log, Zeit- und bestätigtes Testprotokoll. |
+| [buildOutputHelpers.ps1](buildOutputHelpers.ps1) | Kompakter Fortschritt, vollständiges stdout-/stderr-Logging und reine Konsolenausgabe vorhandener Fehler. | Das Einbinden startet keine Prüfung. |
+| [testReportHelpers.ps1](testReportHelpers.ps1) | Steuert Planung, Ausgangsbestand, Task-Ausführung und Berichtsereignisse. | Ruft die gemeinsame [debugTestsReport.py](../scripts/debugTestsReport.py) auf; keine doppelte XML-/Zähllogik. |
+| [create-app-project.ps1](create-app-project.ps1) | Erstellt eine Starter-App aus vorhandenen Vorlagen. | Neues App-Verzeichnis im Repository. |
+| [exportZip.ps1](exportZip.ps1) | Exportiert den aktuellen gespeicherten Dateistand. | ZIP-Archiv; keine Quellcodeänderung. |
 
-`connectedDebugAndroidTest.ps1` verwendet dasselbe Prinzip mit `:Shared:connectedDebugAndroidTest` und `:connectedDebugAndroidTest`. Module ohne Kotlin-/Java-Dateien unter `src/androidTest` werden übersprungen. Vor dem Testlauf werden alte Ergebnisse unter `build/outputs/androidTest-results/connected/debug` entfernt. Nach erfolgreichem Gradle-Lauf muss mindestens eine `TEST-*.xml` direkt in diesem Ordner liegen; sonst endet das Skript mit einem Fehler.
+## Bauen und testen
 
-Bei mehreren Geräten eines ausdrücklich auswählen. Die Umgebungsvariable gilt in der aktuellen PowerShell-Sitzung bis zum Entfernen und wird an die Kindprozesse weitergereicht:
+Einzelskript-Aufrufe sind unabhängig; der Koordinator führt die drei Phasen in getrennten PowerShell-Prozessen aus. Auswahl und Reihenfolge bleiben unverändert. Module ohne Kotlin-/Java-Dateien in `src/androidTest` erhalten `NO-SOURCE` ohne Gradle-Aufruf. Unit-Tasks werden immer aufgerufen und können selbst `NO-SOURCE` melden. Anders als früher löscht der Android-Starter keine Alt-XML und prüft nicht nur auf eine oberste Berichtsdatei: Python validiert Berichte rekursiv gegen Ausgangsbestand und genauen Gradle-Task-Status.
 
 ~~~powershell
-$env:ANDROID_SERIAL = "emulator-5554"
-pwsh -NoProfile -File .\scripts_powershell\connectedDebugAndroidTest.ps1
-# Alternativ die vollständige Folge:
+$env:ANDROID_SERIAL = 'emulator-5554'
 pwsh -NoProfile -File .\scripts_powershell\runDebugChecks.ps1
 Remove-Item Env:ANDROID_SERIAL
 ~~~
 
-Typische Berichte liegen unter `<App>/build/reports/tests/testDebugUnitTest/index.html` und `<App>/build/reports/androidTests/connected/debug/index.html`; für Shared entsprechend unter `Shared/build/`.
+App-Builds und diese Starter nicht gleichzeitig ausführen: Shared und build-logic besitzen gemeinsame Ausgabeverzeichnisse.
 
-Die Skripte brechen beim ersten Fehler ab und verwenden `--quiet --warning-mode=none`. Zur Diagnose eine einzelne Task mit normaler Gradle-Ausgabe starten:
+### Kompakte Konsole und vollständige Logs
 
-~~~powershell
-# Windows
-.\gradlew.bat -p A3_05_SwipeDeleteUndo :testDebugUnitTest
-# macOS/Linux in PowerShell
-./gradlew -p A3_05_SwipeDeleteUndo :testDebugUnitTest
+Der Projektname erscheint vor seinem Aufruf; die Zeile endet mit `OK`, `NO-SOURCE` oder Fehler/Exit-Code. Gradle-Task-/Cache-Zeilen, Warnungen und wiederholte Erfolgsmeldungen bleiben im Log. Der Wrapper verwendet `--console=plain`, ohne `--quiet` oder `--warning-mode=none`. Beispielhafter Ausschnitt, keine protokollierten Testergebnisse:
+
+~~~text
+Unit-Tests
+--------------------------------------------------------
+Shared                               OK
+A2_01_Count                          NO-SOURCE
+A5_12_NewsApiPagingRetrofit           OK
 ~~~
 
-Mehrere App-Builds oder diese Skripte nicht gleichzeitig ausführen: Shared und build-logic verwenden gemeinsame Ausgabeverzeichnisse.
+Gradles vollständiges stdout und stderr werden fortlaufend protokolliert. Die gesamte Ausgabe eines fehlgeschlagenen Aufrufs, Projekt/Prüfungsart, Exit-Code und Logpfad erscheinen zusätzlich in der Konsole, ohne dieselbe Ausgabe ein zweites Mal ans Log anzuhängen. Neue Validierungsdiagnosen werden einmal protokolliert.
 
-### Zeitprotokoll und Fehlercodes
+Der Koordinator erstellt `logs/debug-checks-<yyyyMMdd-HHmmss>-<GUID>/` und daneben die `.log`-Datei. Das Verzeichnis enthält `tests.jsonl`, `summary.txt`, `<kind>-<module>-before.json`, Task-/Validierungslogs und XML-Snapshots unter `unit/<module>/` beziehungsweise `android/<module>/`. Log- und Berichtsverzeichnispfad erscheinen zum Schluss. Direkte Starter erzeugen ein eigenes vollständiges Log unter `logs/`, sofern kein interner Logpfad geerbt wurde. Direkte Teststarter verwenden temporäre Berichtsverzeichnisse, validieren jedes Modul und drucken kein gemeinsames Zeit-/Testprotokoll.
 
-`runDebugChecks.ps1` startet die drei Schritte in getrennten PowerShell-Prozessen und stoppt beim ersten Fehler. Ein `finally`-Block schreibt Start-/Endzeiten, Laufzeiten, Status, nicht ausgeführte Phasen und Exit-Code nach `logs/debug-checks-<Zeitstempel>-<PID>.log` und auf die Konsole. Die Zeitzone wird als UTC-Offset angegeben.
+Gradles ursprüngliche XML-/HTML-Berichte bleiben unter `<App>/build/test-results/testDebugUnitTest/`, `<App>/build/reports/tests/testDebugUnitTest/`, `<App>/build/outputs/androidTest-results/connected/debug/` und `<App>/build/reports/androidTests/connected/debug/`; entsprechende Shared-Pfade liegen unter `Shared/build/`.
 
-Die Datei enthält Startmeldungen und Zusammenfassung, nicht die vollständige Gradle-Ausgabe. Bei regulärem Ctrl+C wird die Zusammenfassung bestmöglich geschrieben; gewaltsames Beenden kann nicht abgefangen werden.
+### Gemeinsame Teststatistik
 
-Native Exit-Codes werden ausdrücklich geprüft und weitergereicht. Erfolg liefert 0, eigene Fehler normalerweise 1; ungültige Generatorargumente liefern 2. Den Code eines Aufrufs mit `$LASTEXITCODE` prüfen.
+Der Koordinator plant beide Testphasen vor dem Build. Die gemeinsamen Python-Befehle `plan`, `event`, `prepare`, `finish` und `summary` bilden denselben Vertrag wie unter Bash:
+
+- Vor jeder Test-Task Alt-XML-Signaturen erfassen. Ausgeführte Tasks zählen nur neue/geänderte Berichte; unveränderte Altdateien werden ausgeschlossen.
+- Eine ausdrückliche `UP-TO-DATE`-/`FROM-CACHE`-Bestätigung erlaubt unverändertes XML. Die Zahlen können wiederverwendete Ergebnisse statt jetzt erneut ausgeführter Tests darstellen.
+- `NO-SOURCE` trägt null bei; Altdateien werden ausgeschlossen. Eine Gradle-Task mit `SKIPPED` ist unbestätigt und scheitert an der Validierung, anders als ein einzelner JUnit-Test mit `<skipped>`.
+- Fehlende/beschädigte/widersprüchliche XML-Dateien oder fehlende/nicht erfolgreiche Task-Bestätigung lassen die Validierung scheitern. Akzeptiertes XML wird vor dem Zählen in lauflokale Snapshots kopiert; spätere Builds können diese nicht überschreiben.
+- Erfolgreiche und übersprungene Testfälle aus bestätigten Berichten zählen. Gradle-Fehler oder XML-Fehler trotz Gradle-Exit 0 machen das Modul ungültig; fehlgeschlagene, abgebrochene und nicht erreichte Module tragen keine Alt-/Teilzahlen bei.
+- Nur bestätigte Module gehen in die Übersicht ein. Ein unvollständiger Lauf kann daher trotz Modulfehlern `Fehler = 0` anzeigen; dessen Diagnose/XML prüfen. Unvollständige Läufe zeigen nie eine vollständige Gesamtsumme. Nicht erreichte Module werden aufgeführt, nicht gezählt.
+
+Die bisherige repositoryweite PowerShell-XML-Suche entfällt. Details stehen in der [gemeinsamen Snapshot-Dokumentation](../scripts/readme_ger.md#gemeinsame-teststatistik-und-snapshots).
+
+### Zeitprotokoll, Exit-Codes und Abbruch
+
+Der Koordinator zeigt Start-/Endzeit mit UTC-Offset, Phasendauern/-status, nicht gestartete Phasen, Gesamtdauer (`HH:MM:SS`), Teststatistik und Exit-Code. Gradle-/Kindprozess-Fehlercodes bleiben erhalten. Validierungs-/unvollständige Berichte führen zu Exit 1, wenn kein früherer Fehler vorliegt. Fehlendes Python 3 oder `pwsh` wird vor dem Start der Phasen gemeldet.
+
+Eine gestoppte Pipeline/Strg+C wird innerhalb von `finally` mit Code 130 abgeschlossen, schreibt eine partielle Python-Zusammenfassung und stellt geerbte Log-/Berichtsvariablen wieder her. Dies wird unter macOS geprüft; natives Windows-Abbruchverhalten wurde nicht ausgeführt. Erzwungenes Beenden garantiert keine abschließende Übersicht; bestätigte Snapshots/Journalereignisse bleiben verfügbar. Gegenüber Bash verwendet PowerShell GUID-Laufkennungen, akzeptiert neben `python3` auch eine Python-3-Anwendung namens `python` und besitzt keinen eigenen SIGTERM-Trap oder Rekursionsschutz. Die Statistikregeln sind identisch.
+
+### Skript-Regressionstests
+
+Auf einem Unix-Host mit Bash, Python 3 und optional `pwsh`:
+
+~~~bash
+python3 -B scripts/tests/test_debug_checks.py -v
+~~~
+
+Temporäre Testprojekte kopieren produktive Skripte unverändert und simulieren nur Gradle. Sie vergleichen Bash-/PowerShell-Zahlen, Zustände und Zusammenfassung bei identischen Erfolg-/Cache-/NO-SOURCE-/SKIPPED-/Fehler-/Abbruch-/Nichterreicht-Eingaben, außerdem Snapshots, kompakte Ausgabe, vollständiges Logging und fehlende Diagnoseduplikate. PowerShell-Syntax wird geparst; ein echter SIGINT-Abbruch wird unter macOS simuliert. PowerShell-Fälle werden ohne `pwsh` übersprungen. Dies sind keine echten Gradle-, Android- oder nativen Windows-Tests.
 
 ## Eine weitere App erstellen
 

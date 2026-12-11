@@ -18,7 +18,7 @@ durations=()
 statuses=()
 active_step=-1
 
-for script in "${scripts[@]}" testReportHelpers.sh debugTestsReport.py; do
+for script in "${scripts[@]}" testReportHelpers.sh buildOutputHelpers.sh debugTestsReport.py; do
    if [[ "$script_dir/$script" -ef "${BASH_SOURCE[0]}" && $script != debugTestsReport.py ]]; then
       printf 'Ungültiger Aufrufweg: %s verweist auf das Hauptskript.\n' "$script" >&2
       exit 2
@@ -38,7 +38,11 @@ mkdir -p -- "$log_dir"
 # A unique directory keeps snapshots separate from earlier runs.
 run_dir=$(mktemp -d "$log_dir/debug-checks-$(date '+%Y%m%d-%H%M%S')-XXXXXX")
 log_file="$run_dir.log"
+export DEBUG_CHECKS_LOG_FILE="$log_file"
 export DEBUG_CHECKS_REPORT_DIR="$run_dir"
+# Replay already logged Gradle errors directly to the console, outside the tee.
+exec 3>&2
+export DEBUG_CHECKS_CONSOLE_FD=3
 started_at=$(date '+%Y-%m-%d %H:%M:%S %Z')
 SECONDS=0
 

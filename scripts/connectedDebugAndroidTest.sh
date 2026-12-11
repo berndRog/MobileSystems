@@ -3,6 +3,8 @@ set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 source "$repo_root/scripts/testReportHelpers.sh"
+init_check_log
+check_heading Android-Tests
 plan_tests android
 
 run_android_tests() {
@@ -10,7 +12,8 @@ run_android_tests() {
    local name=${source_dir##*/}
    if [[ ! -d "$source_dir/src/androidTest" ]] ||
       [[ -z $(find "$source_dir/src/androidTest" -type f \( -name '*.kt' -o -name '*.java' \) -print -quit) ]]; then
-      printf 'Übersprungen (keine Android-Tests): %s\n' "$name"
+      check_start "$name"
+      check_result 'NO-SOURCE (keine Android-Testquellen)'
       test_event android "$name" no-tests
       return
    fi

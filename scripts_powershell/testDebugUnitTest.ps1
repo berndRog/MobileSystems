@@ -2,12 +2,16 @@
 #requires -Version 7.0
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-# Inspect native exit codes explicitly, regardless of the caller's preferences.
 $PSNativeCommandUseErrorActionPreference = $false
+
+. (Join-Path $PSScriptRoot 'testReportHelpers.ps1')
 
 $scriptExitCode = 0
 try {
     $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).ProviderPath
+    Initialize-TestReports $repoRoot
+    Initialize-CheckLog
+    Write-CheckHeading 'Unit-Tests'
     $projects = @(Get-ChildItem -LiteralPath $repoRoot -Directory |
         Where-Object { $_.Name -cmatch '^A[0-9].*_.*$' } |
         Sort-Object -Property Name -CaseSensitive)
@@ -16,34 +20,21 @@ try {
     if ($projects.Count -gt 0 -and -not (Test-Path -LiteralPath $gradleWrapper -PathType Leaf)) {
         throw "Gradle-Wrapper fehlt: $gradleWrapper"
     }
+    Plan-TestModules 'unit' $projects
 
     $sharedTested = $false
     foreach ($project in $projects) {
         if (-not $sharedTested) {
-            [Console]::WriteLine('Unit-Tests: Shared')
-            & $gradleWrapper '-p' $project.FullName ':Shared:testDebugUnitTest' '--quiet' '--warning-mode=none'
-            $gradleExitCode = $LASTEXITCODE
-            if ($gradleExitCode -ne 0) {
-                $scriptExitCode = $gradleExitCode
-                throw "Gradle fehlgeschlagen für Shared (Exit-Code $gradleExitCode)."
-            }
-            [Console]::WriteLine('OK: Shared')
+            $scriptExitCode = Invoke-TestTask 'unit' (Join-Path $repoRoot 'Shared') $project.FullName ':Shared:testDebugUnitTest'
+            if ($scriptExitCode -ne 0) { break }
             $sharedTested = $true
         }
-
-        [Console]::WriteLine("Unit-Tests: {0}", $project.Name)
-        & $gradleWrapper '-p' $project.FullName ':testDebugUnitTest' '--quiet' '--warning-mode=none'
-        $gradleExitCode = $LASTEXITCODE
-        if ($gradleExitCode -ne 0) {
-            $scriptExitCode = $gradleExitCode
-            throw "Gradle fehlgeschlagen für $($project.Name) (Exit-Code $gradleExitCode)."
-        }
-        [Console]::WriteLine("OK: {0}", $project.Name)
+        $scriptExitCode = Invoke-TestTask 'unit' $project.FullName $project.FullName ':testDebugUnitTest'
+        if ($scriptExitCode -ne 0) { break }
     }
-
 }
 catch {
-    [Console]::Error.WriteLine($_.Exception.Message)
+    Write-CheckText $_.Exception.Message
     if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
 }
 exit $scriptExitCode

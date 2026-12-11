@@ -5,9 +5,13 @@ $ErrorActionPreference = 'Stop'
 # Inspect native exit codes explicitly, regardless of the caller's preferences.
 $PSNativeCommandUseErrorActionPreference = $false
 
+. (Join-Path $PSScriptRoot 'buildOutputHelpers.ps1')
+
 $scriptExitCode = 0
 try {
     $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).ProviderPath
+    Initialize-CheckLog
+    Write-CheckHeading 'Builds'
     $projects = @(Get-ChildItem -LiteralPath $repoRoot -Directory |
         Where-Object { $_.Name -cmatch '^A[0-9].*_.*$' } |
         Sort-Object -Property Name -CaseSensitive)
@@ -26,19 +30,22 @@ try {
     }
 
     foreach ($project in $projects) {
-        [Console]::WriteLine("Build: {0}", $project.Name)
-        & $gradleWrapper '-p' $project.FullName 'assembleDebug' '--quiet' '--warning-mode=none'
-        $gradleExitCode = $LASTEXITCODE
+        Start-CheckRow $project.Name
+        $result = Invoke-LoggedGradle $project.FullName 'assembleDebug'
+        $gradleExitCode = $result.ExitCode
         if ($gradleExitCode -ne 0) {
             $scriptExitCode = $gradleExitCode
+            Write-CheckFailure 'Builds' $project.Name $gradleExitCode $result.TaskLog
+            Remove-Item -LiteralPath $result.TaskLog
             throw "Gradle fehlgeschlagen für $($project.Name) (Exit-Code $gradleExitCode)."
         }
-        [Console]::WriteLine("OK: {0}", $project.Name)
+        Remove-Item -LiteralPath $result.TaskLog
+        Write-CheckText 'OK'
     }
 
 }
 catch {
-    [Console]::Error.WriteLine($_.Exception.Message)
+    Write-CheckText $_.Exception.Message
     if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
 }
 exit $scriptExitCode

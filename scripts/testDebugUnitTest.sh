@@ -3,6 +3,8 @@ set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 source "$repo_root/scripts/testReportHelpers.sh"
+init_check_log
+check_heading Unit-Tests
 plan_tests unit
 
 shared_tested=false
