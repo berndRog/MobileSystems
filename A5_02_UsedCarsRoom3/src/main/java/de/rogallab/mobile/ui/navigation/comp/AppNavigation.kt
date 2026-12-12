@@ -16,7 +16,7 @@ import de.rogallab.mobile.ui.navigation.CarsKey
 import de.rogallab.mobile.ui.navigation.Navigator
 import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
-import de.rogallab.mobile.ui.navigation.PopReason
+import de.rogallab.mobile.shared.ui.navigation.PopReason
 import de.rogallab.mobile.ui.navigation.TDriveKey
 import de.rogallab.mobile.ui.navigation.TDrivesKey
 import de.rogallab.mobile.ui.navigation.rememberNavigationState

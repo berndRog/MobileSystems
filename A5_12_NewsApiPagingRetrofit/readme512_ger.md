@@ -67,15 +67,13 @@ ui/navigation/
 ├── RememberNavKey.kt
 ├── TopLevelKey.kt
 ├── BackStackOperations.kt
-├── NavigationAnimations.kt
-├── PopReason.kt
 └── comp/
     ├── AppNavigation.kt
     ├── AppNavDisplay.kt
     └── AppBottomNavigation.kt
 ```
 
-NavigationKeys und AppNavigation sind anwendungsspezifisch. Die übrigen zehn Dateien bilden die wiederverwendbare Navigationstechnik einschließlich Kommentaren und Formatierung. Sie bleiben lokal im jeweiligen Lehrprojekt; die Shared-Auslagerung ist ein eigenes Arbeitspaket.
+NavigationKeys und AppNavigation sind anwendungsspezifisch. Acht lokale Dateien und die beiden Shared-Typen bilden die wiederverwendbare Navigationstechnik einschließlich Kommentaren und Formatierung. NavigationAnimations und PopReason kommen seit AP 7b.1 aus Shared; die Variantenkomponenten bleiben bis AP 7b.3 lokal.
 
 | Komponente | Verantwortung |
 | --- | --- |
@@ -171,3 +169,11 @@ Der ausdrücklich zu aktivierende Live-Test prüft den Retrofit-/Authentifizieru
 - Fehlgeschlagenes Nachladen wiederholen, ohne geladene Artikel zu verlieren.
 - Seiten-Cache, Bildcache und dauerhaft gespeicherte Benutzerauswahl unterscheiden.
 - Gemeinsame Lokalisierung aus Shared nutzen und technische Ursachen für Diagnose erhalten.
+
+## Gemeinsame Navigationskomponenten in Shared – AP 7b.1
+
+NavigationAnimations und PopReason liegen ausschließlich unter Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/. Enter-, SAVE-, CANCEL- und Predictive-Transitionen sind unverändert; die Anwendung liefert weiterhin ihre bisherige Animationsdauer.
+
+BackStackOperations liegt zusätzlich als internal-Helfer in Shared. Die unveränderte lokale Kopie und ihre Tests bleiben bis AP 7b.2 (Single) bzw. AP 7b.3 (Multiple), weil lokale Navigatoren keine internen Shared-Funktionen aufrufen dürfen. Die lokale Dateistruktur oben enthält deshalb zwei Dateien weniger. Die vollständige State-/Navigator-/Display-Auslagerung ist noch nicht erfolgt; AppTiming-Injection und konkrete Keys bleiben vorläufig lokal.
+
+Fachliches Closing, Navigationseffekte, ViewModel-/Decorator-Lebensdauer, Snackbar, Scaffold und Persistenz bleiben unverändert. Die zentralen Helper-Tests verwenden ausschließlich technische serialisierbare Keys. Laufnachweise und Übergangsliste: [AP-7b.1-Prüfbericht](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).

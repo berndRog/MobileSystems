@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.navigation
 
+import de.rogallab.mobile.shared.ui.navigation.PopReason
 import androidx.navigation3.runtime.NavKey
 
 // Apply navigation rules without performing feature actions.

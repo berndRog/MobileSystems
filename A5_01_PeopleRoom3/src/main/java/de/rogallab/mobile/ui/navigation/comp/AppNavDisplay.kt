@@ -11,7 +11,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.ui.navigation.NavigationAnimations
+import de.rogallab.mobile.shared.ui.navigation.NavigationAnimations
 import de.rogallab.mobile.ui.navigation.NavigationState
 import org.koin.compose.koinInject
 

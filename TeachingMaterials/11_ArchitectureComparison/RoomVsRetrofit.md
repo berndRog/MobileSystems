@@ -1200,3 +1200,5 @@ class PersonRepository(
 ```
 
 Der vollständige unveränderte Save-/Closing-Pfad von A5_10 einschließlich AppNavigation steht in [CodeExamples](../05_Retrofit/CodeExamples.md). Save erzeugt keinen direkten Zugriff auf das Listen-ViewModel. Beim Room-Beispiel genügt die laufende Collection; beim Retrofit-Beispiel löst die erneute Aktivierung einen GET aus.
+
+AP 7b.1: Quellkopien und SHA-256 auf die gemeinsamen Shared-Navigationstypen aktualisiert. Die REST-/Room-Verarbeitung bleibt unverändert. Gemeinsame Navigationsquellen und aktueller Prüfstand: [Shared-Navigation](../03_Navigation3/SharedNavigationValidation7b1.md).

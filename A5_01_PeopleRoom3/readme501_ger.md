@@ -145,8 +145,6 @@ ui/navigation/
 ├── Navigator.kt
 ├── NavigationKeys.kt
 ├── BackStackOperations.kt
-├── NavigationAnimations.kt
-├── PopReason.kt
 └── comp/
     ├── AppNavigation.kt
     └── AppNavDisplay.kt
@@ -159,7 +157,7 @@ ui/navigation/
 | AppNavigation | ViewModels, EntryProvider, Adapter-Callbacks und gemeinsamer Snackbar-Zustand/Controller |
 | AppNavDisplay | Direkte Stack-Darstellung, dauerhafte Decorators, Transitionen und Back-Callback |
 
-Die drei technischen Hilfsdateien BackStackOperations, NavigationAnimations und PopReason sind identisch zur Mehr-Backstack-Referenz. Eine separate AppNavEntryProvider-Datei entfällt: AppNavigation enthält die app-spezifische Key-Adapter-Zuordnung. Sie erzeugt NavigationState und Navigator intern mit remember und bietet keine öffentlichen Testzustandsparameter.
+NavigationAnimations und PopReason werden über Shared mit den Mehr-Backstack-Projekten gemeinsam verwendet. BackStackOperations bleibt bis zur Navigator-Migration als identischer lokaler internal-Helfer erhalten. Eine separate AppNavEntryProvider-Datei entfällt: AppNavigation enthält die app-spezifische Key-Adapter-Zuordnung. Sie erzeugt NavigationState und Navigator intern mit remember und bietet keine öffentlichen Testzustandsparameter.
 
 rememberNavigationState verwendet rememberNavBackStack(PeopleKey). Die öffentliche Stack-Ansicht bleibt stabil, unveränderbar und reaktiv; veränderbare Daten und PopReason-Setter bleiben modul-intern. Aktivitätsprüfungen lesen keine Listenkopie. PersonKey behält fachliche personId und serialisierte entryId, die bei jedem Navigationswunsch neu entsteht. Ein neuer Besuch derselben Person erhält eine neue Entry-Identität; restaurierte wertgleiche Keys bezeichnen den ursprünglichen Besuch.
 
@@ -177,4 +175,12 @@ NavigationStateTest prüft Initialzustand, unveränderbare lebende Ansichten und
 
 Der didaktische Weg beginnt mit Keys → NavigationState → Navigator → AppNavigation → AppNavDisplay, danach folgen Saveable State und Entry-Lebensdauer. Mehrere Backstacks ergänzen TopLevelKeys, gespeicherte Key-Auswahl, Owner-Prüfungen, unabhängig erhaltene Decorators, Entry-Zusammensetzung und BottomNavigation. A5_01 benötigt ausdrücklich weder Auswahlserializer noch TopLevelKey, Owner-Parameter, Stack-Map oder BottomNavigation. Das Ein-Stack-Modell kann später auf A5_10 übertragen werden, ohne Netzwerk- oder Serverbildlogik zu übernehmen.
 
-Es gelten drei Leerzeichen, mehrzeilige Deklarationen ab zwei Parametern, Trailing Commas, hilfreiche Named Arguments, englische Erläuterungen und deutsche Didaktikblöcke. Navigation bleibt lokal im Lehrmodul; es entstehen weder generisches Framework noch Shared-Auslagerung.
+Es gelten drei Leerzeichen, mehrzeilige Deklarationen ab zwei Parametern, Trailing Commas, hilfreiche Named Arguments, englische Erläuterungen und deutsche Didaktikblöcke. State, Navigator und Display bleiben in diesem Migrationsschritt lokal; gemeinsame Animationen und PopReason kommen aus Shared. Ein generisches Framework entsteht nicht.
+
+## Gemeinsame Navigationskomponenten in Shared – AP 7b.1
+
+NavigationAnimations und PopReason liegen ausschließlich unter Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/. Enter-, SAVE-, CANCEL- und Predictive-Transitionen sind unverändert; die Anwendung liefert weiterhin ihre bisherige Animationsdauer.
+
+BackStackOperations liegt zusätzlich als internal-Helfer in Shared. Die unveränderte lokale Kopie und ihre Tests bleiben bis AP 7b.2 (Single) bzw. AP 7b.3 (Multiple), weil lokale Navigatoren keine internen Shared-Funktionen aufrufen dürfen. Die lokale Dateistruktur oben enthält deshalb zwei Dateien weniger. Die vollständige State-/Navigator-/Display-Auslagerung ist noch nicht erfolgt; AppTiming-Injection und konkrete Keys bleiben vorläufig lokal.
+
+Fachliches Closing, Navigationseffekte, ViewModel-/Decorator-Lebensdauer, Snackbar, Scaffold und Persistenz bleiben unverändert. Die zentralen Helper-Tests verwenden ausschließlich technische serialisierbare Keys. Laufnachweise und Übergangsliste: [AP-7b.1-Prüfbericht](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).

@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.navigation
 
+import de.rogallab.mobile.shared.ui.navigation.PopReason
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue

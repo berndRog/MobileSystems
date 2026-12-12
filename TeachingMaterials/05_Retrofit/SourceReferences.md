@@ -56,3 +56,12 @@ Version: AP 6f.2b.1, geprüfter Arbeitsstand auf Basis von `0215d168`. Noch kein
 | A5_10 | [src/test/java/de/rogallab/mobile/ui/people/list/SnackbarDeleteConfirmationTest.kt](../../A5_10_PeopleRetrofit/src/test/java/de/rogallab/mobile/ui/people/list/SnackbarDeleteConfirmationTest.kt) | SnackbarDeleteConfirmationTest | REST-Vertrag, Bildsession oder unveränderte Navigation/fachlicher Ablauf | Validation, SourceIndex; Tests sind ausführbare Spezifikation |
 
 Aktualisierung: abschließende Ergänzung AP 6f.2b.1, Basis 0215d168, noch nicht committed. Codekopien und SHA-256 wurden gegen den endgültigen Arbeitsstand aktualisiert. Tests verwenden Request-Gates statt künstlicher REST-Verzögerungen.
+
+## Navigationsbezug AP 7b.1
+
+Arbeitsstand auf Basis von `c458552e`: Die REST-Verarbeitung bleibt unverändert. AppNavigation importiert PopReason aus Shared; die vollständige Kopie und ihre SHA-256-Angabe in [CodeExamples](CodeExamples.md) sind aktualisiert. Aktuelle Modulprüfungen stehen im [AP-7b.1-Bericht](../03_Navigation3/SharedNavigationValidation7b1.md); die oben verlinkte Validation.md dokumentiert weiterhin die historischen AP-6f.2b.1-Läufe.
+
+| Projekt | Relativer Pfad | Klasse/Funktion | Lernziel | Zugehörige Lehrmaterialien |
+|---|---|---|---|---|
+| Shared | [src/main/java/de/rogallab/mobile/shared/ui/navigation/PopReason.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/PopReason.kt) | PopReason | Persistenzunabhängiger Save-/Cancel-Grund | CodeExamples, Navigation3 |
+| Shared | [src/main/java/de/rogallab/mobile/shared/ui/navigation/NavigationAnimations.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/NavigationAnimations.kt) | NavigationAnimations | Gemeinsame technische Übergänge | Navigation3 |

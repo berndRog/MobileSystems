@@ -1673,7 +1673,7 @@ fun PersonAdapter(
 Projekt: A5_10_PeopleRetrofit  
 Pfad: [src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)  
 Beschreibung/Lernziel: Navigation und Snackbar über Entries hinweg verbinden, keine REST-Aufgaben im Navigator.  
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `e09c878fc5f7746f7e7cab65b78b2c5acd1a220a8fe73f73845ca04696ff2e90`. Kein neuer Commit behauptet.
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `e5d2c34096910b57d74f5f9d42d35fa55b3f830d17f5a32239349053b1c6d9c7`. Kein neuer Commit behauptet.
 
 ```kotlin
 package de.rogallab.mobile.ui.navigation.comp
@@ -1688,7 +1688,7 @@ import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
 import de.rogallab.mobile.ui.navigation.Navigator
 import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
-import de.rogallab.mobile.ui.navigation.PopReason
+import de.rogallab.mobile.shared.ui.navigation.PopReason
 import de.rogallab.mobile.ui.navigation.rememberNavigationState
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
@@ -2077,3 +2077,5 @@ data class AppTiming(
  * Tests koordinieren laufende Requests durch kontrollierte Gates.
  */
 ```
+
+AP 7b.1: Quellkopien und SHA-256 auf die gemeinsamen Shared-Navigationstypen aktualisiert. Die REST-/Room-Verarbeitung bleibt unverändert. Gemeinsame Navigationsquellen und aktueller Prüfstand: [Shared-Navigation](../03_Navigation3/SharedNavigationValidation7b1.md).

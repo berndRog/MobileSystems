@@ -145,8 +145,6 @@ ui/navigation/
 ├── Navigator.kt
 ├── NavigationKeys.kt
 ├── BackStackOperations.kt
-├── NavigationAnimations.kt
-├── PopReason.kt
 └── comp/
     ├── AppNavigation.kt
     └── AppNavDisplay.kt
@@ -159,7 +157,7 @@ ui/navigation/
 | AppNavigation | ViewModels, EntryProvider, adapter callbacks and shared Snackbar state/controller |
 | AppNavDisplay | Direct back-stack display, permanent decorators, transitions and Back callback |
 
-The three technical helpers BackStackOperations, NavigationAnimations and PopReason are identical to the multiple-back-stack reference. There is no separate AppNavEntryProvider file: AppNavigation contains the app-specific key-to-adapter mapping. It internally remembers NavigationState and Navigator; it exposes no public test-state parameters.
+NavigationAnimations and PopReason are shared with the multiple-back-stack projects through Shared. BackStackOperations remains the identical local internal helper until the navigator migration. There is no separate AppNavEntryProvider file: AppNavigation contains the app-specific key-to-adapter mapping. It internally remembers NavigationState and Navigator; it exposes no public test-state parameters.
 
 rememberNavigationState uses rememberNavBackStack(PeopleKey). Its public stack view is stable, unmodifiable and still reactive; mutable data and the PopReason setter remain module-internal. No copied list is used for activity checks. PersonKey retains the business personId and a serialized entryId generated for each navigation request. A new visit to the same person receives a new entry identity; restored equal keys identify the original visit.
 
@@ -177,4 +175,12 @@ NavigationStateTest checks initial state, unmodifiable live views and restored v
 
 The didactic path starts with Keys → NavigationState → Navigator → AppNavigation → AppNavDisplay, followed by saveable state and entry lifetime. Multiple back stacks then add TopLevelKeys, selected-key persistence, owner checks, independently retained decorators, entry-list composition and bottom navigation. A5_01 deliberately has no selection serializer, TopLevelKey, owner parameter, stack map or bottom bar. The single-stack design can later be applied to A5_10 without importing network or server-image logic.
 
-Code follows three-space indentation, multiline declarations from two parameters, trailing commas, helpful named arguments, English explanatory comments and German didactic blocks. Navigation remains local to the teaching module; no generic framework or Shared extraction is introduced.
+Code follows three-space indentation, multiline declarations from two parameters, trailing commas, helpful named arguments, English explanatory comments and German didactic blocks. State, Navigator and Display remain local for this migration step; common animations and PopReason now come from Shared. No generic framework is introduced.
+
+## Shared navigation components – AP 7b.1
+
+NavigationAnimations and PopReason now exist only under Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/. Enter, SAVE, CANCEL and predictive transitions are unchanged; each application still supplies its existing animation duration.
+
+BackStackOperations is also present as an internal Shared helper. Its unchanged local copy and tests remain until AP 7b.2 (single) or AP 7b.3 (multiple), because local navigators cannot call Shared-internal functions. The local tree above therefore contains two fewer files. State, Navigator and Display have not yet moved; AppTiming injection and concrete keys remain local.
+
+Feature closing, navigation effects, ViewModel/decorator lifetime, Snackbar, Scaffold and persistence remain unchanged. Central helper tests use only technical serializable keys. Execution evidence and temporary copies: [AP 7b.1 validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).

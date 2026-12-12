@@ -9,7 +9,11 @@ dependencies {
    implementation(libs.androidx.media3.exoplayer)
 
    // Navigation 3: https://developer.android.com/jetpack/androidx/releases/navigation3
-   implementation(libs.androidx.navigation3.runtime)
+   // Export types used by the shared navigation API without changing versions.
+   api(platform(libs.androidx.compose.bom))
+   api(libs.androidx.ui)
+   api(libs.androidx.animation)
+   api(libs.androidx.navigation3.runtime)
    implementation(libs.androidx.navigation3.ui)
    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
 

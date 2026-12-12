@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.navigation
 
+import de.rogallab.mobile.shared.ui.navigation.PopReason
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule

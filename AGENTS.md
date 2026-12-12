@@ -2,6 +2,14 @@
 
 Diese Regeln gelten für weitere Arbeitspakete im Projektbaum. Änderungen erfolgen ausschließlich im jeweils freigegebenen Umfang. Bestehende Abweichungen in anderen Lehrprojekten rechtfertigen keine ungefragten Änderungen.
 
+## AGENTS.md lesen und pflegen
+
+Vor Beginn jedes Arbeitspakets diese zentrale AGENTS.md lesen und sämtliche Regeln berücksichtigen. Nach Abschluss prüfen, ob neue, allgemein gültige und freigegebene Architekturentscheidungen oder Coding Conventions vorliegen.
+
+Nur freigegebene, projektübergreifend relevante Regeln aufnehmen. Bestehende Regeln bei Bedarf präzisieren oder aktualisieren; widersprüchliche und obsolete Festlegungen entfernen. Redundante Einträge vermeiden und die Datei kompakt, eindeutig und widerspruchsfrei halten.
+
+Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezifischen Implementierungsdetails aufnehmen. Änderungen an AGENTS.md im Abschlussbericht dokumentieren.
+
 ## Persistenz und Zustandsverarbeitung
 
 - Keine künstlichen `delayRead`- oder `delayWrite`-Verzögerungen bei REST-Lese- oder Schreiboperationen. Laufende Requests werden in Tests durch kontrollierte Gates dargestellt. Konfigurierbare Animationsdauern bleiben davon unabhängig.
@@ -17,7 +25,7 @@ Diese Regeln gelten für weitere Arbeitspakete im Projektbaum. Änderungen erfol
 
 - Navigationstechnik bleibt persistenzunabhängig und kennt keine Repositories, ReadModels oder fachlichen ViewModels.
 - Single- und Multiple-Backstack-Navigation bleiben getrennte Varianten. Keine gemeinsame generische Basisklasse erzwingen.
-- Die Auslagerung der Navigationstechnik nach Shared bleibt vorgesehen; Umsetzung erst im dafür freigegebenen Arbeitspaket.
+- Gemeinsame Navigationstechnik wird in Shared zentral gepflegt. Weitere Auslagerungen erfolgen ausschließlich im dafür freigegebenen Arbeitspaket.
 - Anwendungsspezifische NavigationKeys und AppNavigation verbleiben in den Anwendungen.
 
 ## Kotlin-Konventionen

@@ -122,7 +122,7 @@ ui/navigation/
 ├─ NavigationEntries.kt: NavigationState.toDecoratedEntries(), Besitzer-gebundene Dekoration und Zusammensetzung
 ├─ Navigator.kt: geschützte Operationen und Navigationslogging
 ├─ NavigationKeys.kt, TopLevelKey.kt: unveränderte Keys und Besuchsidentität
-├─ BackStackOperations.kt, PopReason.kt, NavigationAnimations.kt: unverändert
+├─ BackStackOperations.kt: befristeter lokaler internal-Helfer
 └─ comp/
    ├─ AppNavigation.kt: Zustand + Navigator + ViewModels + Snackbar-State/Controller
    ├─ AppNavDisplay.kt: Anzeige der Entries, Transitionen, Back-Callback
@@ -182,3 +182,11 @@ Der vorhandene AppNavigationLayoutTest komponiert weiterhin produktive Navigatio
 2. Ein nullable `ArticleRemoteDto` mit der validierten Domain-Entity `Article` und dem Room-`ArticleRoomDto` vergleichen.
 3. Ein Suchergebnis speichern und die einmalige entfernte Antwort mit der lokal beobachteten Artikelliste vergleichen.
 4. Die Stellen für Authentifizierung, HTTP-Fehler und Coroutine-Cancellation finden.
+
+## Gemeinsame Navigationskomponenten in Shared – AP 7b.1
+
+NavigationAnimations und PopReason liegen ausschließlich unter Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/. Enter-, SAVE-, CANCEL- und Predictive-Transitionen sind unverändert; die Anwendung liefert weiterhin ihre bisherige Animationsdauer.
+
+BackStackOperations liegt zusätzlich als internal-Helfer in Shared. Die unveränderte lokale Kopie und ihre Tests bleiben bis AP 7b.2 (Single) bzw. AP 7b.3 (Multiple), weil lokale Navigatoren keine internen Shared-Funktionen aufrufen dürfen. Die lokale Dateistruktur oben enthält deshalb zwei Dateien weniger. Die vollständige State-/Navigator-/Display-Auslagerung ist noch nicht erfolgt; AppTiming-Injection und konkrete Keys bleiben vorläufig lokal.
+
+Fachliches Closing, Navigationseffekte, ViewModel-/Decorator-Lebensdauer, Snackbar, Scaffold und Persistenz bleiben unverändert. Die zentralen Helper-Tests verwenden ausschließlich technische serialisierbare Keys. Laufnachweise und Übergangsliste: [AP-7b.1-Prüfbericht](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).

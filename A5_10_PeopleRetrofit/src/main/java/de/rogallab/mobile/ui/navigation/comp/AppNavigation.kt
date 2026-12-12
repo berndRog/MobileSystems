@@ -10,7 +10,7 @@ import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
 import de.rogallab.mobile.ui.navigation.Navigator
 import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
-import de.rogallab.mobile.ui.navigation.PopReason
+import de.rogallab.mobile.shared.ui.navigation.PopReason
 import de.rogallab.mobile.ui.navigation.rememberNavigationState
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel

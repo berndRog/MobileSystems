@@ -109,3 +109,11 @@ pwsh -NoProfile -File .\scripts_powershell\runDebugChecks.ps1
 Die [Bash-Anleitung](../scripts/ReadMe_ger.md) und [PowerShell-Anleitung](../scripts_powershell/ReadMe_ger.md) erklären Voraussetzungen, Fehlerverhalten und Zeitprotokolle. Shared-Berichte liegen üblicherweise unter `Shared/build/reports/tests/testDebugUnitTest/` und `Shared/build/reports/androidTests/connected/debug/`.
 
 Nach Änderungen an gemeinsamem Verhalten sowohl die Library-Tests als auch eine App prüfen, die die betroffene Funktion verwendet. App-Builds nacheinander ausführen: Shared und build-logic teilen ihre Ausgabeverzeichnisse. Die Testübersicht beschreibt vorhandene Abdeckung, garantiert aber keinen eigenen Test für jeden Medien- oder Berechtigungsablauf.
+
+## Gemeinsame Navigationstechnik – AP 7b.1
+
+ui/navigation enthält BackStackOperations.kt (internal), NavigationAnimations.kt und PopReason.kt. Die fünf migrierten Referenzanwendungen verwenden die gemeinsamen Animationen und PopReason; deren lokale Kopien entfallen. BackStackOperations bleibt in den Anwendungen nur als befristete Übergangskopie bis zur jeweiligen Navigator-Auslagerung.
+
+Shared exportiert die benötigten Navigation-Runtime-/Compose-Typen über api mit den vorhandenen Versionen. Die Technik kennt weder App-Keys noch AppTiming, Koin-Auflösung oder Persistenz. Single- und Multiple-State/Navigator/Display folgen erst in AP 7b.2 bzw. AP 7b.3.
+
+[Quellen, Tests und Laufnachweise](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).

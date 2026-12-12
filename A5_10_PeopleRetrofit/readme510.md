@@ -96,8 +96,6 @@ ui/navigation/
 ├── Navigator.kt
 ├── NavigationKeys.kt
 ├── BackStackOperations.kt
-├── NavigationAnimations.kt
-├── PopReason.kt
 └── comp/
     ├── AppNavigation.kt
     └── AppNavDisplay.kt
@@ -106,9 +104,9 @@ ui/navigation/
 | Group | Files and responsibility |
 | --- | --- |
 | Application navigation | NavigationKeys defines PeopleKey and PersonKey; AppNavigation maps entries to feature ViewModels/adapters and connects callbacks and Snackbar processing |
-| Navigation technique | NavigationState, Navigator, AppNavDisplay, BackStackOperations, NavigationAnimations and PopReason are copied unchanged from A5_01 |
+| Navigation technique | NavigationState, Navigator, AppNavDisplay and the transitional BackStackOperations match A5_01; NavigationAnimations and PopReason are supplied by Shared |
 
-The six technical files include identical imports, comments and didactic blocks. Application keys and wiring remain application-owned even when their structure resembles A5_01. The old AppNavigationState, TopLevelKey and unused AppBottomNavigation are removed. A5_10 has no tab selection, owner parameter, one-element stack map, RememberNavKey, NavigationEntries or separate AppNavEntryProvider file.
+The local variant components remain identical to A5_01. Two common types now come from Shared, while BackStackOperations remains local until AP 7b.2. Application keys and wiring remain application-owned even when their structure resembles A5_01. The old AppNavigationState, TopLevelKey and unused AppBottomNavigation are removed. A5_10 has no tab selection, owner parameter, one-element stack map, RememberNavKey, NavigationEntries or separate AppNavEntryProvider file.
 
 AppNavigation creates rememberNavigationState() and its remembered Navigator internally, without public test-state parameters. NavigationState owns one rememberNavBackStack(PeopleKey), a transient PopReason and a stable, unmodifiable live public stack view. Snapshot reads remain reactive through this view. There is no selected-destination state or numeric index to restore.
 
@@ -128,7 +126,7 @@ NavigationStateTest, NavigatorTest and BackStackOperationsTest follow the techni
 
 AppNavigationTest retains its existing assertions and isolated A5_10 data ports. Its technical provider harness uses production state, Navigator and AppNavDisplay without injecting state into AppNavigation. Additional cases check old closing effects and a failed Save followed by successful retry in the same editor. No Room fake or live API dependency is added.
 
-The learning path is Keys → NavigationState → Navigator → AppNavigation → AppNavDisplay, followed by saveable state and entry lifetime. Multiple-stack projects add top-level selection, owner checks, independently retained histories, entry composition and bottom navigation only when required. Shared extraction remains future work: the technical files still depend on this application's PeopleKey, AppTiming and Koin wiring. No root/timing abstraction is introduced here.
+The learning path is Keys → NavigationState → Navigator → AppNavigation → AppNavDisplay, followed by saveable state and entry lifetime. Multiple-stack projects add top-level selection, owner checks, independently retained histories, entry composition and bottom navigation only when required. Shared extraction has started with the common helpers. The remaining variant components still depend on this application's PeopleKey, AppTiming and Koin wiring until AP 7b.2. No root/timing abstraction is introduced here.
 
 Navigation code uses three-space indentation, multiline declarations from two parameters, trailing commas, helpful named arguments, English explanatory comments and German didactic blocks.
 
@@ -189,3 +187,11 @@ Read model tests cover request counts, direct projection, ordering, empty respon
 ## No artificial REST delays
 
 List reads, detail reads, Save and Delete start without delayRead or delayWrite. AppTiming contains only the unchanged animation duration; PeopleViewModel and PersonViewModel have no timing dependency. Tests coordinate in-flight requests through controlled gates. [AGENTS.md](../AGENTS.md) defines the shared architecture and maintenance rules.
+
+## Shared navigation components – AP 7b.1
+
+NavigationAnimations and PopReason now exist only under Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/. Enter, SAVE, CANCEL and predictive transitions are unchanged; each application still supplies its existing animation duration.
+
+BackStackOperations is also present as an internal Shared helper. Its unchanged local copy and tests remain until AP 7b.2 (single) or AP 7b.3 (multiple), because local navigators cannot call Shared-internal functions. The local tree above therefore contains two fewer files. State, Navigator and Display have not yet moved; AppTiming injection and concrete keys remain local.
+
+Feature closing, navigation effects, ViewModel/decorator lifetime, Snackbar, Scaffold and persistence remain unchanged. Central helper tests use only technical serializable keys. Execution evidence and temporary copies: [AP 7b.1 validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).

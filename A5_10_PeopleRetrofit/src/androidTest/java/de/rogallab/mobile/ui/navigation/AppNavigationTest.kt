@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.navigation
 
+import de.rogallab.mobile.shared.ui.navigation.PopReason
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent

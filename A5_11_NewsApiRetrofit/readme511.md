@@ -122,7 +122,7 @@ ui/navigation/
 ├─ NavigationEntries.kt: NavigationState.toDecoratedEntries(), owner-bound decoration and composition
 ├─ Navigator.kt: guarded operations and navigation logging
 ├─ NavigationKeys.kt, TopLevelKey.kt: unchanged keys and visit identity
-├─ BackStackOperations.kt, PopReason.kt, NavigationAnimations.kt: unchanged
+├─ BackStackOperations.kt: temporary local internal helper
 └─ comp/
    ├─ AppNavigation.kt: state + navigator + ViewModels + shared snackbar state/controller
    ├─ AppNavDisplay.kt: display of entries, transitions, Back callback
@@ -182,3 +182,11 @@ The existing AppNavigationLayoutTest still composes production navigation, adapt
 2. Compare a nullable `ArticleRemoteDto` with the validated domain `Article` and the Room `ArticleRoomDto`.
 3. Save a result, then compare the single remote search response with the locally observed saved-article list.
 4. Identify where authentication, HTTP errors, and coroutine cancellation are handled.
+
+## Shared navigation components – AP 7b.1
+
+NavigationAnimations and PopReason now exist only under Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/. Enter, SAVE, CANCEL and predictive transitions are unchanged; each application still supplies its existing animation duration.
+
+BackStackOperations is also present as an internal Shared helper. Its unchanged local copy and tests remain until AP 7b.2 (single) or AP 7b.3 (multiple), because local navigators cannot call Shared-internal functions. The local tree above therefore contains two fewer files. State, Navigator and Display have not yet moved; AppTiming injection and concrete keys remain local.
+
+Feature closing, navigation effects, ViewModel/decorator lifetime, Snackbar, Scaffold and persistence remain unchanged. Central helper tests use only technical serializable keys. Execution evidence and temporary copies: [AP 7b.1 validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).
