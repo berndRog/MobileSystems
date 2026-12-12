@@ -40,14 +40,14 @@ class AppBottomNavigationTest {
    private fun label(key: TopLevelKey) = context.getString(key.labelRes)
 
    @Test fun rendersOneItemPerTopLevelKey() {
-      compose.setContent { AppBottomNavigation(home) {} }
+      compose.setContent { AppBottomNavigation(selectedTopLevel = home) {} }
 
       compose.onNodeWithTag("bottomNavigationBar").assertExists()
       topLevelKeys.forEach { compose.onNodeWithText(label(it)).assertExists() }
    }
 
    @Test fun marksOnlyTheSelectedKeyAsSelected() {
-      compose.setContent { AppBottomNavigation(other) {} }
+      compose.setContent { AppBottomNavigation(selectedTopLevel = other) {} }
 
       compose.onNodeWithText(label(other)).assertIsSelected()
       topLevelKeys.filter { it != other }.forEach {
@@ -57,7 +57,7 @@ class AppBottomNavigationTest {
 
    @Test fun clickReportsTheClickedKey_withoutChangingSelectionItself() {
       val clicks = mutableListOf<TopLevelKey>()
-      compose.setContent { AppBottomNavigation(home) { clicks += it } }
+      compose.setContent { AppBottomNavigation(selectedTopLevel = home) { clicks += it } }
 
       compose.onNodeWithText(label(other)).performClick()
       // Complete queued UI work before plain JUnit assertions.

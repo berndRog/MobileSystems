@@ -56,27 +56,54 @@ Die Nachrichtensuche verwendet ausschließlich den Paging-Datenstrom aus `search
 
 ## Navigation und Screen-Layout
 
-Die Adapter besitzen wie in A5_11 die Scaffolds. AppNavigation hält zwei unabhängig dekorierte Backstacks, die Tab-Auswahl und den gemeinsamen SnackbarHostState samt Controller. Auch der unsichtbare Tab behält seinen ViewModelStore und Saveable State.
+Die Multiple-Backstack-Navigationstechnik ist in A5_02, A5_11 und A5_12 identisch. Paging benötigt keine navigationsspezifische Abhängigkeit oder Erweiterung.
 
 ```text
-AppNavigation: Tab-Stacks + Decorators + gemeinsamer Snackbar-State/Controller/Scope
-└─ NavDisplay
-   ├─ NewsAdapter: Scaffold → Toolbar, aktiver SnackbarHost, BottomNavigation, Paging-Inhalt
-   ├─ ArticlesAdapter: Scaffold → Toolbar, aktiver SnackbarHost, BottomNavigation, gespeicherte Artikel
-   └─ ArticleAdapter: Scaffold → Toolbar, aktiver SnackbarHost, optionaler Speichern-FAB, WebView
+ui/navigation/
+├── NavigationState.kt
+├── Navigator.kt
+├── NavigationKeys.kt
+├── NavigationEntries.kt
+├── RememberNavKey.kt
+├── TopLevelKey.kt
+├── BackStackOperations.kt
+├── NavigationAnimations.kt
+├── PopReason.kt
+└── comp/
+    ├── AppNavigation.kt
+    ├── AppNavDisplay.kt
+    └── AppBottomNavigation.kt
 ```
 
-Die zustandslose AppBottomNavigation erscheint nur auf den beiden Listen. TopLevelKey beschreibt Wurzel, Text und Icons jedes Tabs; topLevelKeys legt die Reihenfolge fest. Icons und Texte sind Getter ohne Backing Field und werden nicht serialisiert. ArticleKey behält article, allowSave und die serialisierte entryId für einen konkreten Besuch. Das bisherige sourceTab-Feld entfällt wie in A5_11; die Zugehörigkeit ergibt sich aus dem Besitzer-Backstack. Wiederholte Besuche erhalten unterschiedliche IDs, wertgleiche restaurierte Keys dieselbe Entry-Zuordnung.
+NavigationKeys und AppNavigation sind anwendungsspezifisch. Die übrigen zehn Dateien bilden die wiederverwendbare Navigationstechnik einschließlich Kommentaren und Formatierung. Sie bleiben lokal im jeweiligen Lehrprojekt; die Shared-Auslagerung ist ein eigenes Arbeitspaket.
 
-AppNavigation() erzeugt AppNavigationState über rememberAppNavigationState intern. Dies ist die bestehende gemeinsame Implementierung für Zustand und Operationen. Die Trennung in NavigationState/Navigator, direkte Speicherung des ausgewählten Keys und Auslagerung von NavigationEntries entsprechend der aktuellen A5_11-Referenz erfolgen erst in AP 6e. navigateTo/navigateBack prüfen den aktuell ausgewählten Besitzer und das Stack-Ende erst beim Aufruf; anschließend verwenden sie BackStackOperations mit Root-Schutz und Logging. Der EntryProvider ist wie in A5_11 inline definiert und in A5_12 je Besitzer-Stack gebunden. Die Listen-ViewModels leben oberhalb von NavDisplay: Paging und Lösch-Actions behalten damit ihre ursprünglichen ViewModels. SAVE/CANCEL bleiben Darstellungsgründe; News-Save lässt den Artikel offen.
+| Komponente | Verantwortung |
+| --- | --- |
+| AppNavigation | Owner-gebundene EntryProvider, übergeordnete Listen-ViewModels, Entry-bezogene ArticleViewModels, gemeinsamer Snackbar-State/Controller/Scope und fachliche Callbacks |
+| NavigationState | Zwei unabhängige Backstacks, ausgewählter TopLevelKey, Startdestination, transienter PopReason und reaktive lesende Abfragen |
+| Navigator | Push/Pop, Tab-Auswahl, System Back, Besitzer-/Besuchs-Guards und Logging |
+| RememberNavKey | Typisierte Auswahl mit rememberSerializable und NavKeySerializer speichern |
+| NavigationEntries | Dauerhaft unabhängige Decorators aller Stacks und Zusammensetzung der dargestellten Entries |
+| AppNavDisplay | NavDisplay, Transitionen, AppTiming und System-Back-Callback |
+| AppBottomNavigation | Zustandslose BottomNavigation nur auf Listen, mit einem Icon je Key und NavigationBarItem.selected |
 
-A5_12 behält ausdrücklich dauerhafte rememberDecoratedNavEntries mit Saveable-State- und ViewModelStore-Decorators für beide Stacks. Auch die aktuelle A5_11-Referenz dekoriert alle Stacks dauerhaft. Diese Lebensdauer ist für Entry-Zustand, geladene Seiten und Scrollposition erforderlich und muss bei AP 6e erhalten bleiben. ArticleViewModels und der Scrollzustand gehören weiterhin ihren Entries. Nur navState.isActive(owner, key) aktiviert den SnackbarHost; Push/Pop und Predictive Back einschließlich Abbruch behalten höchstens einen aktiven Host.
+NewsKey ist die Startdestination, gefolgt von ArticlesKey. Diese statische Reihenfolge bestimmt BottomNavigation und Kompositionspositionen der Backstacks/Decorators und muss stabil bleiben. Die Auswahl wird direkt als Key statt als numerischer Index gespeichert. Icons und Texte sind Getter ohne Backing Field und werden nicht serialisiert.
 
-Der Controller-Scope lebt oberhalb von NavDisplay. Aktuelle Meldungen, wartende Operationen und Actions überleben Hostwechsel. Lösch-Actions erfassen das ursprüngliche ViewModel und die konkrete Artikel-URL. Material 3 startet beim Eintritt eines neuen Hosts den vollständigen Timeout der aktuellen Meldung erneut. Diese akzeptierte Verlängerung benötigt keinen eigenen Timer und keine eigene Queue.
+ArticleKey enthält Article, allowSave und entryId. Die URL identifiziert den Artikel, entryId einen Besuch. Erneutes Öffnen desselben Artikels erzeugt einen neuen Entry und ViewModelStore. Wertgleiche wiederhergestellte Keys behalten ihre Besuchsidentität. Der Besitzer ergibt sich aus dem EntryProvider des tatsächlichen Backstacks, auch bei verdeckten und wiederhergestellten Entries, unabhängig vom Zieltyp oder aktuell ausgewählten Tab.
 
-Jeder Adapter übergibt Scaffold-innerPadding direkt an seinen Screen und konsumiert es genau einmal. Standard-Insets von Toolbar und BottomBar ersetzen die Zero-Inset-Ausnahmen. NewsAdapter verwendet imePadding am gesamten Scaffold: Suche, Liste, Snackbar und BottomNavigation liegen oberhalb der Tastatur. ArticleAdapter verwendet dieselbe IME-Behandlung; sein Scaffold positioniert Snackbar und FAB gemeinsam. ArticleScreen behält Zustand und Lebenszyklusbehandlung der WebView.
+Navigationscallbacks verwenden Navigator. Er prüft Besitzer und vollständigen auslösenden Key beim Aufruf: Verdeckte, entfernte, inaktive und alte Besuche dürfen keinen Push/Pop auslösen. Roots bleiben erhalten; abgewiesene Callbacks verändern weder Stacks noch PopReason. Erneute Tab-Auswahl erhält die Historie. System Back entfernt zuerst das oberste Ziel mit CANCEL, kehrt danach von einer anderen Tab-Wurzel zum erhaltenen Start-Stack zurück und erlaubt erst an dessen Wurzel das Activity-Ende. News-Save lässt den Artikel offen; Toolbar-Back bricht den Besuch ab. SAVE/CANCEL bleiben Darstellungsgründe.
 
-Tests der produktiven Navigation verwenden das echte ReadModel mit Pager/PagingSource und einen Fake-Webservice. Sie prüfen, dass geladene Seiten und Scrollposition Artikel- und Tabwechsel ohne zusätzlichen Pager und ohne weitere HTTP-Aufrufe überstehen. Das gilt für das erhaltene ViewModel und den Saveable State des Eintrags. cachedIn erzeugt weder dauerhaft offline verfügbare Ergebnisse noch eine Wiederherstellung nach Prozessende.
+NavigationEntries dekoriert beide Stacks vor der Auswahl der dargestellten Entries mit jeweils eigenem SaveableStateHolder- und ViewModelStore-Decorator. Bei ausgewählten News wird nur dessen vollständiger Stack dargestellt. Andernfalls liegt der vollständige News-Stack als Präfix unter dem ausgewählten Articles-Stack. Damit steht die vorherige Szene für System/Predictive Back bereit, einschließlich erhaltener News-Details. Ein Gestenabbruch verändert die Stacks nicht.
+
+AppNavigation erzeugt NewsViewModel und ArticlesViewModel oberhalb der Entries. ArticleViewModels gehören ihren dekorierten Besuchen: Verdeckte/inaktive Besuche behalten ihre Stores; Pop gibt den Store frei. Ein neuer Besuch erhält ein neues Detail-ViewModel. NewsViewModel erhält seinen vorhandenen cachedIn-Datenstrom und geladene Seiten über normale Detail-/Tabwechsel. Navigation startet weder Suchen noch Pager oder eine zusätzliche parallele Paging-Collection. Ein erneut dargestellter Entry kann den bestehenden gecachten Datenstrom erneut sammeln. NewsAdapter behält collectAsLazyPagingItems sowie LoadState-/Retry-Verarbeitung.
+
+Die Adapter besitzen die Scaffolds; es gibt kein äußeres Scaffold. Gemeinsamer SnackbarHostState und Controller-Scope leben oberhalb von NavDisplay. Die reaktive Abfrage navigationState.isActive(owner, key) aktiviert höchstens einen SnackbarHost, auch während überlappender Transitionen. BottomNavigation erscheint nur auf den beiden Listen; ArticleAdapter behält seinen optionalen Speichern-FAB.
+
+Aktuelle Meldungen, wartende Operationen und Actions überleben Hostwechsel. Lösch-Actions behalten ihr ursprüngliches ViewModel und die konkrete Artikel-URL. Material 3 startet beim Eintritt eines neuen Hosts den vollständigen Timeout der aktuellen Meldung erneut. Es gibt keine zusätzliche Queue oder Zeitsteuerung.
+
+Jeder Adapter übergibt Scaffold-innerPadding direkt an seinen Screen und konsumiert es genau einmal. NewsAdapter verwendet imePadding am gesamten Scaffold: Suche, Liste, Snackbar und BottomNavigation liegen oberhalb der Tastatur. ArticleAdapter verwendet dieselbe IME-Behandlung; sein Scaffold positioniert Snackbar und FAB gemeinsam. ArticleScreen behält Zustand und Lebenszyklusbehandlung der WebView.
+
+RememberNavBackStack speichert beide Historien und Besuchsidentitäten; RememberNavKey speichert die Auswahl und verwendet bei einer lesbaren, aber unzulässigen TopLevel-Auswahl den Start-Key. Tests unterscheiden Serializer-Roundtrips vom Saveable-State-Restore mit StateRestorationTester. Dies sind keine vollständigen Process-Death-Tests. Backstack-Restore persistiert keine cachedIn-Seiten: Ein neuer Prozess oder ein neues ViewModel kann Seiten erneut abrufen. Seiten- und Scrollpositionserhalt werden für normale Ziel- und Tabwechsel geprüft.
 
 ## Unterschiedliche Speicheraufgaben
 
@@ -113,13 +140,17 @@ Aus dem Repository-Verzeichnis ausführen:
 
 Unit-Tests prüfen feste Seitengröße, konfiguriertes Ergebnislimit, Next-/Refresh-Schlüssel, gefilterte/leere Seiten, Cancellation und ursprüngliche Ursachen, wiederholte Suchen, Wiederverwendung nach erneuter Collection, lokalisierte Fehler, serialisierte Besuchsidentität und lokale Persistenz. Der erweiterte NewsImageCacheTest prüft Memory-/Disk-/Netzwerk-/Offline-Verhalten und das Fehlen des API-Key-Headers bei Bildabrufen. Ein echter NewsAPI-Aufruf ist nicht erforderlich.
 
-`src/test/.../AppNavigationTest` führt sechs Compose-Integrationstests mit Robolectric (API 35) aus: echte AppNavigation, Adapter, ViewModels und Pager/PagingSource bei isolierten Datenports. Geprüft werden Seiten-/Scrollpositionserhalt ohne neue Requests, Herkunfts-Tabs, unabhängige Besuche, verspätete Effects, Snackbar-Queue und die Identität einer Lösch-Action. Compose-Effects und Main verwenden explizit denselben UnconfinedTestDispatcher; Transitionen laufen mit virtueller Zeit. Die Paging-UI-Testklassen instrumentieren androidx.paging.compose in ihrem Robolectric-Sandbox, um dessen statischen Android-UI-Dispatcher von anderen Test-Lebenszyklen zu isolieren. Der BottomNavigation-Test verwendet denselben Scheduler-Aufbau. Diese Isolierung ändert weder Produktionscode noch Assertions oder Timeouts. Lokal ohne Emulator starten:
+`src/test/.../AppNavigationTest` führt sieben Compose-Integrationstests mit Robolectric (API 35) aus: echte AppNavigation, Adapter, ViewModels und Pager/PagingSource bei isolierten Datenports. Geprüft werden Seiten-/Scrollpositionserhalt ohne neue Requests, Herkunfts-Tabs, unabhängige Besuche, verspätete Effects, Snackbar-Queue und die Identität einer Lösch-Action. Compose-Effects und Main verwenden explizit denselben UnconfinedTestDispatcher; Transitionen laufen mit virtueller Zeit. Die Paging-UI-Testklassen instrumentieren androidx.paging.compose in ihrem Robolectric-Sandbox, um dessen statischen Android-UI-Dispatcher von anderen Test-Lebenszyklen zu isolieren. Der BottomNavigation-Test verwendet denselben Scheduler-Aufbau. Diese Isolierung ändert weder Produktionscode noch Assertions oder Timeouts. Lokal ohne Emulator starten:
 
 ```bash
 ./gradlew -p A5_12_NewsApiPagingRetrofit :testDebugUnitTest --tests 'de.rogallab.mobile.ui.navigation.AppNavigationTest'
 ```
 
 `NewsPagingScreenTest` prüft zusätzlich produktives ViewModel, Pager/PagingSource und NewsScreen mit Robolectric. Ein kontrollierter Append-Fehler erhält die erste Seite; UI-Retry wiederholt nur Seite 2 ohne neue Suche, abgesichert durch Request-/Suchzähler. Doppelte URLs, Append, umsortierter Refresh, erhaltener positionsbezogener Scrollzustand und aktuelle Klickziele werden gemeinsam geprüft. Positions-Keys erhalten bei umsortierten Ergebnissen die Position statt der Artikelidentität; ArticleCard besitzt keinen lokalen editierbaren Item-Zustand. Reine URL-Keys würden bei Duplikaten kollidieren und werden nicht eingeführt.
+
+Ein zusätzlicher privater Stack-Harness verwendet NavigationState, Navigator und AppNavDisplay mit denselben produktiven Adaptern und Paging-Komponenten. Er wechselt zwischen zwei offenen Artikelbesuchen, prüft unabhängige ViewModels/Stores, entfernt die Besuche, öffnet denselben Artikel erneut und kontrolliert Seiten/Scrollposition ohne zusätzliche Requests. AppNavigation erhält keine Testparameter.
+
+NavigationStateTest, NavigatorTest, RememberNavKeyTest und NavigationEntriesTest prüfen lesende reaktive Ansichten, Navigations-Guards, Logging, Key-/Stack-Restore, Owner-gebundene Entries und Decorator-/ViewModel-Lebensdauer. Key- und BottomNavigation-Tests sichern den Ein-Icon-Vertrag. Die bisherigen kombinierten Zustandstests werden durch Zustands- und Operationstests ersetzt.
 
 Die JVM-Tests ergänzen Gerätetests. Native IME-/Insets-Eigenschaften, WebView-Rendering und Predictive-Back-Gesten belegen sie nicht.
 

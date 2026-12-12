@@ -1,6 +1,22 @@
 package de.rogallab.mobile.ui.navigation
 
 import android.app.Application
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel as entryViewModel
+import androidx.navigation3.runtime.entryProvider
+import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
+import de.rogallab.mobile.ui.article.comp.ArticleAdapter
+import de.rogallab.mobile.ui.articles.ArticlesIntent
+import de.rogallab.mobile.ui.articles.comp.ArticlesAdapter
+import de.rogallab.mobile.ui.navigation.comp.AppNavDisplay
+import de.rogallab.mobile.ui.news.comp.NewsAdapter
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.SemanticsActions
@@ -36,7 +52,6 @@ import de.rogallab.mobile.ui.theme.AppTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -80,6 +95,15 @@ class AppNavigationTest {
    private val visits = mutableListOf<ArticleViewModel>()
    private val pagerStarts = AtomicInteger()
    private val requests = CopyOnWriteArrayList<Pair<String, Int>>()
+   private lateinit var harnessState: NavigationState
+   private lateinit var harnessNavigator: Navigator
+   private val harnessVisits = mutableMapOf<ArticleKey, ArticleViewModel>()
+   private val harnessProbes = mutableMapOf<ArticleKey, EntryProbe>()
+
+   private class EntryProbe : ViewModel() {
+      var cleared = false
+      override fun onCleared() { cleared = true }
+   }
 
    private val dependencies = object : ExternalResource() {
       override fun before() {
@@ -127,7 +151,7 @@ class AppNavigationTest {
    // Dispose the Compose activity and its entry ViewModels before closing Koin.
    @get:Rule val rules: RuleChain = RuleChain.outerRule(mainDispatcherRule).around(dependencies).around(compose)
 
-   @Before fun showApp() {
+   private fun showApp() {
       compose.setContent {
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme { AppNavigation() }
@@ -138,6 +162,7 @@ class AppNavigationTest {
    }
 
    @Test fun tabsAndArticlesReturnToTheirOrigin_andSaveKeepsTheArticleOpen() {
+      showApp()
       search()
       openNews(0)
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
@@ -168,6 +193,7 @@ class AppNavigationTest {
    }
 
    @Test fun loadedPagesAndScrollPositionSurviveArticleAndTabChanges_withoutNewRequests() {
+      showApp()
       search()
       val list = compose.onNodeWithTag("newsPagingList")
       list.performScrollToIndex(15)
@@ -195,6 +221,7 @@ class AppNavigationTest {
    }
 
    @Test fun queueSurvivesNavigation_withOneHostDuringTransitions() {
+      showApp()
       search()
       emitNews(NewsEffect.ShowError("First queued"))
       awaitMessage("First queued")
@@ -218,6 +245,7 @@ class AppNavigationTest {
    }
 
    @Test fun deleteActionAfterTabAndArticleChanges_targetsOriginalUrlExactlyOnce() {
+      showApp()
       selectSaved()
       compose.onNodeWithText(fixtures[0].title).performTouchInput { swipeLeft() }
       val confirmation = text(R.string.confirm_article_delete)
@@ -244,6 +272,7 @@ class AppNavigationTest {
    }
 
    @Test fun lateNewsEffectDuringTabChange_cannotOpenAnArticleInEitherStack() {
+      showApp()
       search()
       compose.mainClock.autoAdvance = false
       selectSaved()
@@ -260,6 +289,7 @@ class AppNavigationTest {
    }
 
    @Test fun repeatedVisitsHaveIndependentEntries_inBothTabs() {
+      showApp()
       search()
       openNews(0)
       val firstHost = articleHostTag()
@@ -280,6 +310,209 @@ class AppNavigationTest {
       compose.onNodeWithTag("newsSearchField").assertTextContains("Kotlin")
       compose.runOnIdle { assertEquals(3, visits.size) }
    }
+
+   @Test fun bothOpenArticleStacksRetainTheirVisitsAndModels_withoutRestartingPaging() {
+      // Only this technical harness selects tabs while a detail hides the bottom bar.
+      compose.setContent {
+         CompositionLocalProvider(LocalAccessibilityManager provides null) {
+            AppTheme { StackHarness() }
+         }
+      }
+      search()
+      val list = compose.onNodeWithTag("newsPagingList")
+      list.performScrollToIndex(15)
+      compose.waitUntil(5_000) { requests.any { it.second == 2 } }
+      list.performScrollToIndex(25)
+      val row = compose.onNodeWithText(fixtures[25].title).assertIsDisplayed()
+      val position = row.getUnclippedBoundsInRoot().top
+      val requestsBefore = requests.toList()
+      row.performClick()
+      awaitArticle()
+
+      lateinit var newsVisit: ArticleKey
+      lateinit var newsModel: ArticleViewModel
+      lateinit var newsProbe: EntryProbe
+      val savedVisit = ArticleKey(article = fixtures[25], allowSave = false)
+      compose.runOnIdle {
+         newsVisit = harnessState.stackFor(NewsKey).last() as ArticleKey
+         newsModel = harnessVisits.getValue(newsVisit)
+         newsProbe = harnessProbes.getValue(newsVisit)
+         harnessNavigator.selectTab(ArticlesKey)
+         assertTrue(harnessNavigator.navigateTo(
+            owner = ArticlesKey,
+            from = ArticlesKey,
+            destination = savedVisit,
+         ))
+      }
+      awaitArticle()
+      lateinit var savedModel: ArticleViewModel
+      lateinit var savedProbe: EntryProbe
+      compose.runOnIdle {
+         savedModel = harnessVisits.getValue(savedVisit)
+         savedProbe = harnessProbes.getValue(savedVisit)
+         assertNotSame(newsModel, savedModel)
+         assertNotSame(newsProbe, savedProbe)
+         assertNotEquals(newsVisit.entryId, savedVisit.entryId)
+      }
+      repeat(2) {
+         compose.runOnIdle { harnessNavigator.selectTab(NewsKey) }
+         awaitArticle()
+         compose.runOnIdle {
+            assertSame(newsModel, harnessVisits.getValue(newsVisit))
+            assertTrue(harnessState.isActive(owner = NewsKey, key = newsVisit))
+            assertFalse(harnessState.isActive(owner = ArticlesKey, key = savedVisit))
+            assertFalse(newsProbe.cleared)
+            assertFalse(savedProbe.cleared)
+         }
+         assertEquals(1, hostCount())
+         compose.runOnIdle { harnessNavigator.selectTab(ArticlesKey) }
+         awaitArticle()
+         compose.runOnIdle {
+            assertSame(savedModel, harnessVisits.getValue(savedVisit))
+            assertEquals(listOf(NewsKey, newsVisit), harnessState.stackFor(NewsKey))
+            assertEquals(listOf(ArticlesKey, savedVisit), harnessState.stackFor(ArticlesKey))
+            assertEquals(requestsBefore, requests.toList())
+            assertEquals(1, pagerStarts.get())
+            assertEquals(2, visits.size)
+         }
+         assertEquals(1, hostCount())
+      }
+      compose.runOnIdle {
+         assertTrue(harnessNavigator.navigateBack(
+            owner = ArticlesKey,
+            from = savedVisit,
+            reason = PopReason.SAVE,
+         ))
+      }
+      compose.waitForIdle()
+      compose.runOnIdle {
+         assertTrue(savedProbe.cleared)
+         assertFalse(newsProbe.cleared)
+         harnessNavigator.selectTab(NewsKey)
+         assertTrue(harnessNavigator.navigateBack(owner = NewsKey, from = newsVisit))
+      }
+      compose.waitForIdle()
+      compose.onNodeWithText(fixtures[25].title).assertIsDisplayed()
+      assertEquals(position, compose.onNodeWithText(fixtures[25].title).getUnclippedBoundsInRoot().top)
+      compose.runOnIdle {
+         assertTrue(newsProbe.cleared)
+         assertEquals(requestsBefore, requests.toList())
+         assertEquals(1, pagerStarts.get())
+         assertEquals(1, newsInstances.size)
+         assertEquals(1, savedInstances.size)
+      }
+      openNews(25)
+      compose.runOnIdle {
+         val fresh = harnessState.backStack.last() as ArticleKey
+         assertNotEquals(newsVisit.entryId, fresh.entryId)
+         assertNotSame(newsModel, harnessVisits.getValue(fresh))
+         assertFalse(harnessProbes.getValue(fresh).cleared)
+         assertEquals(requestsBefore, requests.toList())
+         assertEquals(1, pagerStarts.get())
+      }
+   }
+
+   // Same adapters and hoisted ViewModels as the app, with private access to technical tab selection.
+   @Composable
+   private fun StackHarness() {
+
+      // Separate state ownership from navigation rules; both live above the destinations.
+      val navigationState = rememberNavigationState()
+      val navigator = remember(navigationState) { Navigator(navigationState) }
+
+      // List ViewModels live above the navigation, so they survive tab changes.
+      val newsViewModel = koinViewModel<NewsViewModel>()
+      val articlesViewModel = koinViewModel<ArticlesViewModel>()
+
+      // Common Snackbar state; the controller survives destination and tab changes.
+      val snackbarHostState = remember { SnackbarHostState() }
+      val snackbarController = rememberSnackbarController(snackbarHostState)
+
+      SideEffect {
+         harnessState = navigationState
+         harnessNavigator = navigator
+      }
+
+      // Log the initial (or restored) state of every back stack once.
+      LaunchedEffect(Unit) { navigator.logStacks("initial") }
+
+      // Bind each provider to its stack owner, including hidden stacks.
+      AppNavDisplay(
+         navState = navigationState,
+         onSystemBack = navigator::onSystemBack,
+      ) { owner ->
+         entryProvider {
+            entry<NewsKey> { key ->
+               NewsAdapter(
+                  viewModel = newsViewModel,
+                  snackbarHostState = snackbarHostState,
+                  isActiveDestination = navigationState.isActive(owner = owner, key = key),
+                  selectedTopLevel = navigationState.selectedTopLevel,
+                  onTopLevelSelected = navigator::selectTab,
+                  onError = snackbarController::showError,
+                  onNavigateToArticle = { article ->
+                     navigator.navigateTo(
+                        owner = owner,
+                        from = key,
+                        destination = ArticleKey(
+                           article = article,
+                           allowSave = true,
+                        ),
+                     )
+                  },
+               )
+            }
+            entry<ArticlesKey> { key ->
+               ArticlesAdapter(
+                  viewModel = articlesViewModel,
+                  snackbarHostState = snackbarHostState,
+                  isActiveDestination = navigationState.isActive(owner = owner, key = key),
+                  selectedTopLevel = navigationState.selectedTopLevel,
+                  onTopLevelSelected = navigator::selectTab,
+                  onMessage = snackbarController::showMessage,
+                  onError = snackbarController::showError,
+                  onConfirmRemove = { message, actionLabel, url ->
+                     snackbarController.showAction(
+                        message = message,
+                        actionLabel = actionLabel,
+                        onAction = { articlesViewModel.onIntent(ArticlesIntent.ConfirmRemove(url)) },
+                     )
+                  },
+                  onNavigateToArticle = { article ->
+                     navigator.navigateTo(
+                        owner = owner,
+                        from = key,
+                        destination = ArticleKey(
+                           article = article,
+                           allowSave = false,
+                        ),
+                     )
+                  },
+               )
+            }
+            entry<ArticleKey> { key ->
+               // Detail ViewModel belongs to this entry (ViewModelStore decorator).
+               val viewModel = koinViewModel<ArticleViewModel> { parametersOf(key.article) }
+               val probe = entryViewModel { EntryProbe() }
+               SideEffect {
+                  harnessVisits[key] = viewModel
+                  harnessProbes[key] = probe
+               }
+               ArticleAdapter(
+                  viewModel = viewModel,
+                  allowSave = key.allowSave,
+                  snackbarHostState = snackbarHostState,
+                  isActiveDestination = navigationState.isActive(owner = owner, key = key),
+                  entryId = key.entryId,
+                  onBack = { navigator.navigateBack(owner = owner, from = key) },
+                  onMessage = snackbarController::showMessage,
+                  onError = snackbarController::showError,
+               )
+            }
+         }
+      }
+   }
+
 
    private fun text(id: Int) = context.getString(id)
 
@@ -374,6 +607,9 @@ class AppNavigationTest {
  * Navigation auf der JVM: AppNavigation, AppNavDisplay, Adapter und ViewModels.
  * Nur Datenports sind isoliert; Pager/PagingSource und cachedIn bleiben produktiv.
  * Seiten, Scrollposition und Request-Zähler werden über Ziel- und Tabwechsel geprüft.
+ * Ein privater Harness verwendet NavigationState, Navigator und AppNavDisplay für
+ * zwei gleichzeitig offene Detail-Stacks. Entry-Probes prüfen die Freigabe ihrer
+ * ViewModelStores, ohne eine öffentliche Test-API in AppNavigation einzuführen.
  * Queue, aktive Hosts und Action-Ziele werden durch UI-Aktionen und Effects geprüft.
  * Koin lebt länger als die Compose-Activity. Keine öffentlichen Testparameter,
  * keine Live-API, keine eigenen Wartepausen. IME/Systemleisten, WebView-Rendering

@@ -11,7 +11,7 @@ import androidx.compose.ui.res.stringResource
 import de.rogallab.mobile.ui.navigation.TopLevelKey
 import de.rogallab.mobile.ui.navigation.topLevelKeys
 
-/** Renders tab selection without owning navigation state or changing a back stack. */
+// Selection and navigation operations remain with the caller.
 @Composable
 fun AppBottomNavigation(
    selectedTopLevel: TopLevelKey,
@@ -26,7 +26,7 @@ fun AppBottomNavigation(
             onClick = { onTopLevelSelected(key) },
             icon = {
                Icon(
-                  imageVector = if (selected) key.selectedIcon else key.unselectedIcon,
+                  imageVector = key.icon,
                   contentDescription = label,
                )
             },
@@ -39,7 +39,8 @@ fun AppBottomNavigation(
 /*
  * Didaktik und Lernziele
  *
- * Die Einträge werden aus topLevelKeys erzeugt; Icons und Texte liefert der Key.
+ * Die Einträge werden aus topLevelKeys erzeugt; Icon und Text liefert der Key.
+ * selected steuert die Material-3-Hervorhebung; das Icon bleibt unverändert.
  * Auswahl und Wechsel-Callback kommen aus AppNavigation; diese Komponente
  * kennt weder Backstacks noch fachliche ViewModels.
  */

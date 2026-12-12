@@ -13,17 +13,15 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-/**
- * Supplies NavDisplay transitions from navigation direction and the completed action.
- * Choosing an animation does not perform Save, Cancel or a back-stack mutation.
- */
+// Choose NavDisplay transitions from direction and the completed action.
+// Choosing an animation never performs Save, Cancel or a stack mutation.
 class NavigationAnimations(private val animationDuration: Int) {
 
    // Forward navigation:
    // - The new screen enters from the right.
    // - The current screen exits to the left.
    val enterTransitionSpec: AnimatedContentTransitionScope<*>.() -> ContentTransform = {
-      Alog.d("<-enterTransitionSpec","slideHorizontally")
+      Alog.d("<-enterTransitionSpec", "slideHorizontally")
       slideInHorizontally(
          initialOffsetX = { fullWidth -> fullWidth },
          animationSpec = tween(animationDuration),
@@ -39,7 +37,7 @@ class NavigationAnimations(private val animationDuration: Int) {
    ): AnimatedContentTransitionScope<*>.() -> ContentTransform = {
       when (popReason) {
          PopReason.SAVE -> {
-            Alog.d("<-popTransitionSpec","slideHorizontally popReason=$popReason")
+            Alog.d("<-popTransitionSpec", "slideHorizontally popReason=$popReason")
             slideInHorizontally(
                initialOffsetX = { fullWidth -> -fullWidth },
                animationSpec = tween(animationDuration),
@@ -50,15 +48,15 @@ class NavigationAnimations(private val animationDuration: Int) {
          }
 
          PopReason.CANCEL -> {
-            Alog.d("<-popTransitionSpec","fadeIn+slideOutVertically popReason=$popReason")
+            Alog.d("<-popTransitionSpec", "fadeIn+slideOutVertically popReason=$popReason")
             fadeIn(
-               animationSpec = tween(animationDuration)
+               animationSpec = tween(animationDuration),
             ) togetherWith (
                slideOutVertically(
                   targetOffsetY = { fullHeight -> fullHeight },
                   animationSpec = tween(animationDuration),
                ) + fadeOut(
-                  animationSpec = tween(animationDuration)
+                  animationSpec = tween(animationDuration),
                )
             )
          }
@@ -67,7 +65,7 @@ class NavigationAnimations(private val animationDuration: Int) {
 
    // Predictive back uses scale and fade to make the gesture visible.
    val predictivePopTransitionSpec: AnimatedContentTransitionScope<*>.(Int) -> ContentTransform = { _ ->
-      Alog.d("<-predictivePopTransitionSpec","scale+fade")
+      Alog.d("<-predictivePopTransitionSpec", "scale+fade")
       (
          scaleIn(
             initialScale = 0.5f,
