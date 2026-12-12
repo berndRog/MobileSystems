@@ -28,7 +28,7 @@ fun AppNavigation() {
       Navigator(navigationState)
    }
 
-   // Keep the read-model collection and its shared snapshot alive across editor visits.
+   // Retain the list UI state across editor visits; activation starts a new read.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
    // Keep messages, queued requests and action callbacks above destinations.
@@ -114,7 +114,7 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
  * Besuch komponiert einen Host; dessen Timeout startet beim Hostwechsel neu.
  * Eine Löschbestätigung behält Listen-ViewModel und Person-ID. Erst ihre Action
  * sendet ConfirmRemove; Ablauf und Dismiss verändern keine Daten.
- * REST, SnapshotStore und Serverbilder bleiben in ihren bestehenden Datenports
+ * REST, One-Shot Reads und Serverbilder bleiben in ihren bestehenden Datenports
  * und Use Cases. Der Navigator kennt weder Netzwerk noch Bildsession-Regeln.
  * Toolbar-Save, System-Back-Cancel und Closing-Guards bleiben beim Feature.
  */

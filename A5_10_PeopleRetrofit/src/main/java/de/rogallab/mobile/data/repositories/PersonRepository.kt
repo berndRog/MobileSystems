@@ -14,19 +14,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
-/**
- * Coordinates JSON and image requests.
- *
- * Successful server operations update the shared PersonSnapshotStore.
- * PersonReadModel observes the same snapshot and derives projections.
- *
- * Person and image requests are separate operations,
- * so partial server changes can occur.
- */
+// Coordinate JSON and image requests without retaining feature data.
 class PersonRepository(
    private val _webservice: IPersonWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
-   private val _snapshotStore: PersonSnapshotStore,
 ) : IPersonRepository {
 
    override suspend fun findById(id: String): Result<Person?> =
@@ -35,9 +26,6 @@ class PersonRepository(
             try {
                // Load a single person from the server.
                val person = _webservice.getById(id).toPerson()
-
-               // Synchronize the shared snapshot.
-               _snapshotStore.upsert(person)
 
                Alog.d(TAG, "findById: $person")
                person
@@ -49,7 +37,7 @@ class PersonRepository(
                else throw exception
             }
          },
-         mapException = _networkExceptionMapper::map
+         mapException = _networkExceptionMapper::map,
       )
 
    override suspend fun create(person: Person): Result<Unit> =
@@ -82,12 +70,9 @@ class PersonRepository(
                throw t
             }
 
-            // Publish the completed server result.
-            _snapshotStore.upsert(persisted)
-
             Alog.d(TAG, "create: $persisted")
          },
-         mapException = _networkExceptionMapper::map
+         mapException = _networkExceptionMapper::map,
       )
 
    override suspend fun update(person: Person): Result<Unit> =
@@ -123,13 +108,9 @@ class PersonRepository(
                      .toPerson()
             }
 
-            // Publish the completed server result.
-            _snapshotStore.upsert(updated)
-
             Alog.d(TAG, "update: $updated")
-            Unit
          },
-         mapException = _networkExceptionMapper::map
+         mapException = _networkExceptionMapper::map,
       )
 
    override suspend fun remove(person: Person): Result<Unit> =
@@ -142,13 +123,9 @@ class PersonRepository(
             if (!response.isSuccessful)
                throw HttpException(response)
 
-            // Remove the person from the shared snapshot.
-            _snapshotStore.remove(person.id)
-
             Alog.d(TAG, "remove: $person")
-            Unit
          },
-         mapException = _networkExceptionMapper::map
+         mapException = _networkExceptionMapper::map,
       )
 
    // POST Person and POST Image are independent HTTP operations.
@@ -177,75 +154,10 @@ class PersonRepository(
 /*
  * Didaktik und Lernziele
  *
- * REST-basierte Persistenz
- *
- * Das PersonRepository implementiert die CRUD-Operationen.
- * Personendaten werden als JSON übertragen, lokale Bilder
- * als separate Multipart-Requests.
- *
- * Die Antwort des letzten erfolgreichen Verarbeitungsschritts
- * liefert die maßgeblichen Personendaten einschließlich
- * der serverseitigen ImageUrl.
- *
- * Reaktive Pipeline
- *
- * Retrofit stellt im Gegensatz zu Room keine beobachtbare
- * Datenquelle bereit.
- *
- * Der PersonSnapshotStore simuliert eine reaktive Datenquelle
- * durch einen gemeinsamen StateFlow.
- *
- * Das Repository aktualisiert nach erfolgreichen HTTP-Requests
- * den gemeinsamen Personenbestand:
- *
- *    findById() -> snapshotStore.upsert()
- *    create()   -> snapshotStore.upsert()
- *    update()   -> snapshotStore.upsert()
- *    remove()   -> snapshotStore.remove()
- *
- * Das PersonReadModel beobachtet den gemeinsamen StateFlow
- * und erzeugt daraus die benötigten Projektionen.
- *
- * Repository und ReadModel sind voneinander unabhängig,
- * verwenden jedoch dieselbe Store-Instanz.
- *
- * Konsistenz und Transaktionen
- *
- * Mehrere HTTP-Requests bilden keine gemeinsame Transaktion.
- * Ein gescheiterter Bildrequest kann bereits gespeicherte
- * Personendaten auf dem Server zurücklassen.
- *
- * Create versucht einen kompensierenden DELETE.
- * Update besitzt keinen Rollback.
- * Auch die Kompensation kann scheitern.
- *
- * Erst das vollständig erfolgreiche Ergebnis aktualisiert
- * den gemeinsamen Personenbestand.
- *
- * Einheitliche Fehlerbehandlung
- *
- * resultOf() kapselt die technische Fehlerbehandlung und
- * stellt das Ergebnis als Result<T> bereit.
- *
- * NetworkExceptionMapper bildet technische Exceptions auf
- * einheitliche NetworkExceptions ab.
- *
- * Coroutine-Cancellation wird weitergeworfen und nicht
- * als fachlicher Fehler behandelt.
- *
- * Explizite try-catch-Blöcke dienen der Behandlung
- * fachlich notwendiger Sonderfälle:
- *
- *    findById()     -> HTTP 404 als gültiges Ergebnis
- *    create()       -> kompensierender DELETE
- *    rollbackCreate -> Fehlerprotokollierung
- *
- * Grenzen der Reaktivität
- *
- * Änderungen anderer REST-Clients werden nicht automatisch
- * erkannt. Die reaktive Pipeline ist auf den lokalen
- * Anwendungsprozess begrenzt.
- *
- * Die Synchronisation des vollständigen Personenbestands
- * erfolgt durch das PersonReadModel.
+ * Das Repository führt Einzelabrufe und REST-Schreiboperationen aus.
+ * Es hält keinen fachlichen Listenbestand. Änderungen werden durch einen
+ * expliziten Listen-Read im ViewModel sichtbar.
+ * JSON und Bildübertragung bleiben getrennte HTTP-Operationen.
+ * Die bestehende Kompensation einschließlich NonCancellable bleibt erhalten.
+ * Fehlerklassifikation, HTTP-404-Vertrag und Cancellation bleiben unverändert.
  */

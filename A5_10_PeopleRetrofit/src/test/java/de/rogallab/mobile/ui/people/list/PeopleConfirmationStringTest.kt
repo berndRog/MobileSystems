@@ -6,11 +6,9 @@ import android.content.res.Configuration
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
-import kotlinx.coroutines.flow.flowOf
 import de.rogallab.mobile.domain.usecases.PersonUcDelete
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -50,17 +48,18 @@ class PeopleConfirmationStringTest {
             val repository = FakePersonRepository()
             val viewModel = PeopleViewModel(
                _readModel = object : IPersonReadModel {
-                  override fun observeListItems() = flowOf(Result.success(listOf(
+                  override suspend fun selectListItems() = Result.success(listOf(
                      PersonListItem(person.id, person.fullName, null, null, null)
-                  )))
+                  ))
                },
                _personUcDelete = PersonUcDelete(repository, FakeImageFileStorage()),
                _stringProvider = StringProvider(context),
                _effectDelegate = EffectDelegate(),
-               _timing = AppTiming(delayRead = 0, delayWrite = 0),
+
             )
             val store = ViewModelStore().also { it.put("people", viewModel) }
             try {
+               viewModel.onIntent(PeopleIntent.Read)
                advanceUntilIdle()
                viewModel.effects.test {
                   viewModel.onIntent(PeopleIntent.RequestRemove(person.id))

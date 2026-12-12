@@ -13,8 +13,6 @@ import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.FakeStringProvider
 import de.rogallab.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -44,13 +42,13 @@ class PeopleViewModelSwipeTest {
    private val graceItem = PersonListItem(grace.id, "Grace Hopper", null, null, grace.imagePath)
 
    private class FakePersonReadModel(items: List<PersonListItem> = emptyList()) : IPersonReadModel {
-      val itemsFlow = MutableStateFlow(Result.success(items))
+      var result = Result.success(items)
       var observations = 0
          private set
 
-      override fun observeListItems(): Flow<Result<List<PersonListItem>>> {
+      override suspend fun selectListItems(): Result<List<PersonListItem>> {
          observations++
-         return itemsFlow
+         return result
       }
    }
 
@@ -62,18 +60,18 @@ class PeopleViewModelSwipeTest {
       _personUcDelete = PersonUcDelete(repository, imageFileStorage),
       _stringProvider = stringProvider,
       _effectDelegate = EffectDelegate(),
-   )
+   ).also { it.onIntent(PeopleIntent.Read) }
 
    @Test
    fun failedObservation_staysVisibleUntilRetry() = runTest(mainDispatcherRule.testDispatcher) {
       val readModel = FakePersonReadModel().apply {
-         itemsFlow.value = Result.failure(IllegalStateException("offline"))
+         result = Result.failure(IllegalStateException("offline"))
       }
       val viewModel = createViewModel(FakePersonRepository(), readModel)
       advanceUntilIdle()
       assertEquals(stringProvider.getString(R.string.error_people_observe),
          viewModel.stateFlow.value.loadFailure)
-      readModel.itemsFlow.value = Result.success(listOf(adaItem))
+      readModel.result = Result.success(listOf(adaItem))
       advanceUntilIdle()
       assertTrue(viewModel.stateFlow.value.listItems.isEmpty())
       viewModel.onIntent(PeopleIntent.RetryLoad)
@@ -138,6 +136,7 @@ class PeopleViewModelSwipeTest {
             val confirmation = awaitItem() as PeopleEffect.ConfirmRemove
             assertEquals(emptyList<Person>(), repository.removed)
 
+            readModel.result = Result.success(listOf(graceItem))
             viewModel.onIntent(PeopleIntent.ConfirmRemove(confirmation.personId))
             advanceUntilIdle()
             assertTrue(awaitItem() is PeopleEffect.ShowMessage)
@@ -146,10 +145,8 @@ class PeopleViewModelSwipeTest {
 
          assertEquals(listOf(ada), repository.removed)
          assertEquals(listOf(ada.imagePath), imageFileStorage.deletedPaths)
-         // Persistence does not change the projection until the read model emits it.
-         assertEquals(listOf(adaItem, graceItem), viewModel.stateFlow.value.listItems)
-         readModel.itemsFlow.value = Result.success(listOf(graceItem))
-         advanceUntilIdle()
+         // Successful deletion explicitly reads the current server projection.
+         assertEquals(2, readModel.observations)
          assertEquals(listOf(graceItem), viewModel.stateFlow.value.listItems)
       }
 
@@ -228,4 +225,31 @@ class PeopleViewModelSwipeTest {
             store.clear()
          }
       }
+   @Test
+   fun successfulDeleteWithFailedRead_retriesOnlyTheGet() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val repository = FakePersonRepository().apply { findResult = Result.success(ada) }
+         val readModel = FakePersonReadModel(listOf(adaItem))
+         val viewModel = createViewModel(repository, readModel)
+         advanceUntilIdle()
+         readModel.result = Result.failure(IllegalStateException("GET failed"))
+
+         viewModel.effects.test {
+            viewModel.onIntent(PeopleIntent.ConfirmRemove(ada.id))
+            advanceUntilIdle()
+            assertTrue(awaitItem() is PeopleEffect.ShowMessage)
+            assertEquals(listOf(ada), repository.removed)
+            assertEquals(listOf(adaItem), viewModel.stateFlow.value.listItems)
+            assertEquals(stringProvider.getString(R.string.error_people_observe),
+               viewModel.stateFlow.value.loadFailure)
+            readModel.result = Result.success(emptyList())
+            viewModel.onIntent(PeopleIntent.RetryLoad)
+            advanceUntilIdle()
+            assertEquals(3, readModel.observations)
+            assertEquals(listOf(ada), repository.removed)
+            assertTrue(viewModel.stateFlow.value.listItems.isEmpty())
+            expectNoEvents()
+         }
+      }
+
 }

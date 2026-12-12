@@ -39,7 +39,7 @@ class PersonDependencyInjectionTest {
          val repository = FakePersonRepository()
          var sessionsCreated = 0
          val application = koinApplication {
-            modules(appModule(dispatcherRule.testDispatcher), module {
+            modules(appModule(), module {
                single<IPersonRepository> { repository }
                single<IImageFileStorage> { FakeImageFileStorage() }
                factory<IImageEdit> {
@@ -78,7 +78,7 @@ class PersonDependencyInjectionTest {
          val repository = FakePersonRepository()
          val application = koinApplication {
             androidContext(ApplicationProvider.getApplicationContext())
-            modules(appModule(dispatcherRule.testDispatcher), effectModule(), module {
+            modules(appModule(), effectModule(), module {
                single<IPersonRepository> { repository }
                single<IStringProvider> { FakeStringProvider() }
                single<IImageFileStorage> { FakeImageFileStorage() }

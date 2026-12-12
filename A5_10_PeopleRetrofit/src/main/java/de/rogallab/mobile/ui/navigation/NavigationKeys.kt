@@ -22,5 +22,5 @@ data class PersonKey(
  * PeopleKey ist die Wurzel eines einzigen Backstacks, kein künstlicher Tab.
  * personId bestimmt die Person für den REST-Einzelabruf; entryId identifiziert
  * den restaurierbaren Formularbesuch. Jeder neue Besuch erhält eine eigene ID.
- * REST-Antworten, SnapshotStore, Formular und Bildsession gehören nicht in Keys.
+ * REST-Antworten, fachliche Bestände, Formular und Bildsession gehören nicht in Keys.
  */

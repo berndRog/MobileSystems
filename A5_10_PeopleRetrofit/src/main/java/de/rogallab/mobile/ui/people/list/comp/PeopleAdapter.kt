@@ -24,6 +24,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,10 +43,8 @@ import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
-/**
- * Connects list rendering state and typed effects to the screen and host callbacks.
- * AppNavigation owns navigation, Snackbar state and controller; this Scaffold owns their layout.
- */
+// Connect list state and typed effects to the screen and host callbacks.
+// AppNavigation owns Snackbar coordination; this Scaffold owns its layout.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleAdapter(
@@ -62,11 +61,18 @@ fun PeopleAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Pause this state collection with the lifecycle; the ViewModel retains its
-   // state and independently owns the list observation job.
+   // UI collection follows the lifecycle; requests belong to the ViewModel.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
+
+   // Only committed destination activation starts a request, never recomposition.
+   DisposableEffect(viewModel, isActiveDestination) {
+      if (isActiveDestination) viewModel.onIntent(PeopleIntent.Read)
+      onDispose {
+         if (isActiveDestination) viewModel.onIntent(PeopleIntent.CancelRead)
+      }
+   }
 
    // Collect transient effects through LaunchedEffect while composed. Forward them
    // to the host instead of storing navigation or Snackbar requests in UiState.
@@ -159,6 +165,8 @@ fun PeopleAdapter(
  * Material 3 koordiniert FAB-Position und Snackbar-Abstand.
  * innerPadding wird einmal angewendet und konsumiert; manuelle Abstandsformeln entfallen.
  * Loading und LoadFailure bleiben dauerhafte UiState-Darstellungen; Retry ist ein Intent.
+ * Aktivierung liest einmal; Recomposition und abgebrochenes Predictive Back lesen nicht.
+ * Ein erneuter Fehler erhält die letzte Liste im UiState; die bestehende Fehleransicht bleibt.
 
  * Effects übergeben Meldungen und Navigation an Host-Callbacks. Der Screen rendert
  * Zustand und meldet Aktionen zurück, ohne Snackbar- oder Navigationsverwaltung.

@@ -22,7 +22,7 @@ class PersonRepositoryNetworkContractTest {
       val webservice = object : IPersonWebservice by FakePersonWebservice() {
          override suspend fun getById(id: String): PersonDto = throw failure
       }
-      return PersonRepository(webservice, NetworkExceptionMapper(), PersonSnapshotStore())
+      return PersonRepository(webservice, NetworkExceptionMapper())
    }
 
    @Test fun findById_http404_remainsSuccessfulNull() = runTest {

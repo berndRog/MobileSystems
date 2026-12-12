@@ -1,9 +1,6 @@
 package de.rogallab.mobile
 
 object Globals {
-   const val delayRead = 1000L
-   const val delayWrite = 2000L
-
    // Show devices adb devices -l
 
    // adb reverse tcp:5081 tcp:5081 forwards this emulator loopback port to the Mac.

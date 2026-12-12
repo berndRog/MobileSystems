@@ -1,0 +1,39 @@
+# Verbindliche Arbeitsregeln für MobileSystems
+
+Diese Regeln gelten für weitere Arbeitspakete im Projektbaum. Änderungen erfolgen ausschließlich im jeweils freigegebenen Umfang. Bestehende Abweichungen in anderen Lehrprojekten rechtfertigen keine ungefragten Änderungen.
+
+## Persistenz und Zustandsverarbeitung
+
+- Keine künstlichen `delayRead`- oder `delayWrite`-Verzögerungen bei REST-Lese- oder Schreiboperationen. Laufende Requests werden in Tests durch kontrollierte Gates dargestellt. Konfigurierbare Animationsdauern bleiben davon unabhängig.
+- Room-ReadModels liefern reaktive Flows.
+- Retrofit-ReadModels verwenden grundsätzlich suspendierende One-Shot Reads. Paging bleibt eine eigenständige Variante.
+- Keine Simulation einer reaktiven Room-Datenquelle mittels SnapshotStores.
+- Relationale Leseprojektionen gehören auf den Server; keine Nachbildung relationaler Abfragen durch vollständige Client-Bestände.
+- Immutable UiStates und StateFlow im ViewModel verwenden. Veränderbare StateFlows bleiben privat.
+- Keine redundanten privaten `isLoading`- oder `isSaving`-Variablen neben dem UiState.
+- CancellationException muss weitergegeben werden, auch wenn sie in einem Result enthalten ist. Abbruch ist kein fachlicher Fehler.
+
+## Navigation
+
+- Navigationstechnik bleibt persistenzunabhängig und kennt keine Repositories, ReadModels oder fachlichen ViewModels.
+- Single- und Multiple-Backstack-Navigation bleiben getrennte Varianten. Keine gemeinsame generische Basisklasse erzwingen.
+- Die Auslagerung der Navigationstechnik nach Shared bleibt vorgesehen; Umsetzung erst im dafür freigegebenen Arbeitspaket.
+- Anwendungsspezifische NavigationKeys und AppNavigation verbleiben in den Anwendungen.
+
+## Kotlin-Konventionen
+
+- Drei Leerzeichen Einrückung.
+- Funktionsdeklarationen ab zwei Parametern mehrzeilig: ein Parameter pro Zeile, mit Trailing Comma. Mehrzeilige Argumentlisten ebenfalls mit Trailing Comma.
+- Sinnvolle Named Arguments verwenden, besonders bei gleichartigen Parametertypen oder unklarer Bedeutung.
+- Englische Inline-Kommentare unmittelbar vor dem erläuterten Abschnitt. Deutsche Didaktik- und Lernzielblöcke am Dateiende; KDoc nur bei tatsächlichem Bedarf.
+- Keine unnötigen generischen Abstraktionen, Basisklassen, Frameworks oder DSLs.
+
+## Lehrmaterialien und Abschluss
+
+Bei Quellcodeänderungen betroffene Lehrmaterialien in TeachingMaterials aktualisieren: vollständige Codebeispiele, Diagramme, didaktische Erläuterungen, Folientexte, Quellenreferenzen, Prüfsummen und Bearbeitungsstatus. Keine veralteten Beispiele als aktuelle Referenz belassen.
+
+Nach der Navigationsauslagerung in AP 7b insbesondere Pfade und Diagramme an die endgültige Shared-Struktur anpassen. Die Konsolidierung bleibt AP 9a–9d vorbehalten.
+
+Vorhandene AI-Ausschlussregeln beachten. Testergebnisse ausschließlich aus aktuellen, tatsächlich zugänglichen Laufdaten berichten; ausgeführte Tests von UP-TO-DATE- und Cache-Ergebnissen unterscheiden. Keine Assertions abschwächen oder künstliche Testverzögerungen bzw. pauschale Timeout-Erhöhungen zur Herstellung erfolgreicher Läufe einführen.
+
+Keine Commits, Merges, Pushes oder Branchwechsel ohne entsprechende ausdrückliche Freigabe.

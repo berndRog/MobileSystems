@@ -5,6 +5,8 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.material3.SnackbarHostState
@@ -68,7 +70,6 @@ import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import de.rogallab.mobile.ui.theme.AppTheme
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -83,6 +84,9 @@ import org.koin.dsl.module
 class AppNavigationTest {
    @get:Rule val compose = createComposeRule()
    @get:Rule val testName = TestName()
+   private var layoutDirection by androidx.compose.runtime.mutableStateOf(
+      androidx.compose.ui.unit.LayoutDirection.Ltr,
+   )
    private lateinit var rootView: View
    private val peopleEffects = EffectDelegate<PeopleEffect>()
    private val personEffects = mutableListOf<EffectDelegate<PersonEffect>>()
@@ -97,8 +101,7 @@ class AppNavigationTest {
    private val testModule = module {
       single<IPersonRepository> { repository }
       single<IPersonReadModel> { repository }
-      single { AppTiming(delayRead = 10L, delayWrite = 10L,
-         animationDuration = if (testName.methodName.contains("Transitions")) 600 else 10) }
+      single { AppTiming(animationDuration = if (testName.methodName.contains("Transitions")) 600 else 10) }
       factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) { peopleEffects }
       factory<EffectDelegate<PersonEffect>>(personEffectQualifier) {
          EffectDelegate<PersonEffect>().also { personEffects += it }
@@ -106,12 +109,15 @@ class AppNavigationTest {
    }
 
    @org.junit.Before fun setUp() {
-      // Override the repository and demonstration timing before creating the UI.
+      // Override the repository and transition duration before creating the UI.
       loadKoinModules(testModule)
       compose.setContent {
          rootView = LocalView.current
          // Keep timeout tests independent of the device's recommended accessibility duration.
-         CompositionLocalProvider(LocalAccessibilityManager provides null) {
+         CompositionLocalProvider(
+            LocalAccessibilityManager provides null,
+            androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection,
+         ) {
             AppTheme {
                if (testName.methodName == "providerUsesConcreteKeysDuringEditorToEditorTransitions") {
                   ProviderHarness()
@@ -120,6 +126,7 @@ class AppNavigationTest {
          }
       }
       awaitList()
+      compose.runOnIdle { assertEquals(1, repository.reads) }
    }
 
    @org.junit.After fun tearDown() {
@@ -135,12 +142,33 @@ class AppNavigationTest {
       assertTrue(activity.isFinishing || activity.isDestroyed)
    }
 
+   @Test fun recompositionAndCoveredListDoNotReadAgain() {
+      compose.runOnIdle {
+         layoutDirection = androidx.compose.ui.unit.LayoutDirection.Rtl
+      }
+      compose.waitForIdle()
+      compose.runOnIdle { assertEquals(1, repository.reads) }
+      openCreate()
+      compose.runOnIdle {
+         layoutDirection = androidx.compose.ui.unit.LayoutDirection.Ltr
+      }
+      compose.waitForIdle()
+      compose.runOnIdle { assertEquals(1, repository.reads) }
+      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+         .performClick()
+      awaitList()
+      compose.runOnIdle { assertEquals(2, repository.reads) }
+   }
+
    @Test fun createThenCancelReturnsToList() {
       openCreate()
       compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true).performClick()
       awaitList()
       compose.onNodeWithText("Test Person").assertIsDisplayed()
-      compose.runOnIdle { assertEquals(0, repository.created.size) }
+      compose.runOnIdle {
+         assertEquals(0, repository.created.size)
+         assertEquals(2, repository.reads)
+      }
    }
 
    @Test fun successfulSaveReturnsToListAndSnackbarSurvivesDestinationChange() {
@@ -159,7 +187,10 @@ class AppNavigationTest {
       compose.onNodeWithText(message).assertIsDisplayed()
       compose.onNodeWithText("Ada Lovelace").assertIsDisplayed()
       assertSnackbarAboveListFab(message)
-      compose.runOnIdle { assertEquals("Ada Lovelace", repository.created.single().fullName) }
+      compose.runOnIdle {
+         assertEquals("Ada Lovelace", repository.created.single().fullName)
+         assertEquals(2, repository.reads)
+      }
    }
 
    @Test fun failedSaveKeepsTheEditorOpen_andRetryClosesOnlyAfterSuccess() {
@@ -180,7 +211,10 @@ class AppNavigationTest {
       compose.onNodeWithText(context.getString(R.string.person_create)).assertIsDisplayed()
       compose.onNodeWithTag("personSnackbarHost:null").assertIsDisplayed()
       compose.onNodeWithText("Ada", useUnmergedTree = true).assertExists()
-      compose.runOnIdle { assertTrue(repository.created.isEmpty()) }
+      compose.runOnIdle {
+         assertTrue(repository.created.isEmpty())
+         assertEquals(1, repository.reads)
+      }
       dismissMessage(error)
 
       // Retry the same editor with its preserved form, not a new navigation visit.
@@ -191,7 +225,10 @@ class AppNavigationTest {
       val message = context.getString(R.string.message_person_saved, "Ada Lovelace")
       awaitMessage(message)
       assertSnackbarAboveListFab(message)
-      compose.runOnIdle { assertEquals("Ada Lovelace", repository.created.single().fullName) }
+      compose.runOnIdle {
+         assertEquals("Ada Lovelace", repository.created.single().fullName)
+         assertEquals(2, repository.reads)
+      }
    }
 
    @Test fun deleteConfirmationSnackbarStaysAboveListFab() {
@@ -212,7 +249,10 @@ class AppNavigationTest {
       Espresso.pressBack()
       awaitList()
       compose.onNodeWithText("Test Person").assertIsDisplayed()
-      compose.runOnIdle { assertEquals(0, repository.created.size) }
+      compose.runOnIdle {
+         assertEquals(0, repository.created.size)
+         assertEquals(2, repository.reads)
+      }
    }
 
    @Test fun loadingAndFailureStayBelowTheToolbar_andRetryRestoresTheForm() {
@@ -383,10 +423,12 @@ class AppNavigationTest {
       emitPerson(PersonEffect.ShowError("Predictive message"))
       awaitMessage("Predictive message")
       edgeBack(cancel = true)
+      compose.runOnIdle { assertEquals(1, repository.reads) }
       compose.onNodeWithTag("personSnackbarHost:null").assertIsDisplayed()
       awaitMessage("Predictive message")
       edgeBack(cancel = false)
       awaitList()
+      compose.runOnIdle { assertEquals(2, repository.reads) }
       awaitMessage("Predictive message")
       compose.onNodeWithTag("peopleSnackbarHost").assertIsDisplayed()
       dismissMessage("Predictive message")
@@ -592,12 +634,13 @@ class AppNavigationTest {
       var createGate: CompletableDeferred<Result<Unit>>? = null
       @Volatile var createStarted = false
 
-      override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
-         people.map { result ->
-            result.map { persons ->
-               persons.map { PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath) }
-            }
+      @Volatile var reads = 0
+      override suspend fun selectListItems(): Result<List<PersonListItem>> {
+         reads++
+         return people.value.map { persons ->
+            persons.map { PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath) }
          }
+      }
       override suspend fun findById(id: String): Result<Person?> =
          findGate?.await() ?: Result.success(people.value.getOrThrow().find { it.id == id })
       override suspend fun create(person: Person): Result<Unit> {

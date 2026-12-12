@@ -6,7 +6,6 @@ import android.util.Log
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.usecases.PersonUcCreate
@@ -41,7 +40,7 @@ import org.robolectric.shadows.ShadowLog
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -52,7 +51,6 @@ class NetworkErrorPresentationTest {
    private val context = ApplicationProvider.getApplicationContext<Context>()
    private val strings = StringProvider(context)
    private val person = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
-   private val timing = AppTiming(delayRead = 0, delayWrite = 0)
 
    @Before fun setUp() { Alog.set(useAndroidLog = true) }
    @After fun tearDown() { store.clear(); ShadowLog.clear() }
@@ -92,7 +90,7 @@ class NetworkErrorPresentationTest {
          id, repository, strings, PersonValidator(context), ImageEditDelegate(edit, storage,
             de.rogallab.mobile.shared.domain.images.ImageSelectionMode.REPLACE, 1),
          PersonUcCreate(repository, edit, storage), PersonUcUpdate(repository, edit, storage),
-         EffectDelegate(), timing,
+         EffectDelegate(),
       ).also { store.put("person", it) }
    }
 
@@ -101,14 +99,15 @@ class NetworkErrorPresentationTest {
       results: Flow<Result<List<Person>>>,
    ): PeopleViewModel {
       val readModel = object : IPersonReadModel {
-         override fun observeListItems() = results.map { result ->
-            result.map { people -> people.map {
+         override suspend fun selectListItems() = results.first().map { people -> people.map {
                PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath)
             } }
-         }
       }
       return PeopleViewModel(readModel, PersonUcDelete(repository, FakeImageFileStorage()),
-         strings, EffectDelegate(), timing).also { store.put("people", it) }
+         strings, EffectDelegate()).also {
+            store.put("people", it)
+            it.onIntent(PeopleIntent.Read)
+         }
    }
 
    @Test fun detailLoad_localizesPersistentFailure_withoutAnEffect_andRetryClearsIt() =

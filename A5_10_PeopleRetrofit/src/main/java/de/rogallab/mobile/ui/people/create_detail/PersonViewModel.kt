@@ -3,7 +3,6 @@ package de.rogallab.mobile.ui.people.create_detail
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.repositories.IPersonRepository
@@ -20,7 +19,6 @@ import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,7 +42,6 @@ class PersonViewModel(
    private val _personUcCreate: PersonUcCreate,
    private val _personUcUpdate: PersonUcUpdate,
    private val _effectDelegate: EffectDelegate<PersonEffect>,
-   private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<PersonEffect> by _effectDelegate {
 
    // Prepare messages without changing the operation's coroutine or effect transport.
@@ -109,7 +106,7 @@ class PersonViewModel(
 
       viewModelScope.launch {
          try {
-            delay(_timing.delayRead)
+
 
             val person = _repository.findById(id).getOrThrow()
             currentCoroutineContext().ensureActive()
@@ -248,7 +245,7 @@ class PersonViewModel(
       viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
          try {
             currentCoroutineContext().ensureActive()
-            delay(_timing.delayWrite)
+
             val result =
                if (_isNew) _personUcCreate(person)
                else _personUcUpdate(person)

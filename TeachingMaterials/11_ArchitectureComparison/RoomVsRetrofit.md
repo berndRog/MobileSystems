@@ -1,0 +1,1202 @@
+# Room und Retrofit anhand A5_01 und A5_10
+
+Stand: AP 6f.2b.1 auf Basis von 0215d168. A5_01 wurde ausschließlich gelesen; seine Tests wurden hier nicht erneut ausgeführt.
+
+| Thema | A5_01 Room | A5_10 Retrofit |
+|---|---|---|
+| Datenquelle | IPersonDao | IPersonWebservice |
+| Lesen | `Flow<Result<List<PersonListItem>>>` | `suspend selectListItems(): Result<List<PersonListItem>>` |
+| Mapping | lokales PersonDto → PersonListItem | Remote-PersonDto → PersonListItem |
+| Schreiben | Repository → DAO | Repository → HTTP |
+| Aktualisierung | Room-Invalidierung | expliziter erneuter Read |
+| UI-State | StateFlow im ViewModel | StateFlow im ViewModel |
+| Initiales Laden | init startet DAO-Collection | Adapteraktivierung sendet Read; kein VM-init-Read |
+| Nach Save | laufende Room-Collection erhält Änderung | Pop aktiviert Liste; neuer GET |
+| Nach Delete | DAO-Invalidierung | Delete-Erfolg startet neuen GET |
+| Navigation | Single Backstack | dieselbe Single-Backstack-Technik |
+
+```mermaid
+flowchart LR
+   subgraph ROOM[A5_01]
+      D[DAO / Room] --> RF[Flow / ReadModel]
+      RF --> RV[PeopleViewModel / UiState]
+      RP[Repository] --> D
+   end
+   subgraph REST[A5_10]
+      A[API / Webservice] --> RR[One-Shot ReadModel]
+      RR --> V[PeopleViewModel / UiState]
+      P[Repository] --> A
+      ACT[aktive Destination] -->|Read| V
+      V -->|expliziter GET| RR
+   end
+   RV --> C[Compose]
+   V --> C
+   classDef ui fill:#dbeafe,stroke:#2563eb
+   classDef data fill:#dcfce7,stroke:#16a34a
+   classDef domain fill:#fee2e2,stroke:#dc2626
+   class C,RV,V,ACT ui
+   class D,RF,RP,A,RR,P data
+```
+
+## Lesen, initiales Laden und Aktualisierung: vollständige Quellen
+
+A5_10 führt REST-Operationen ohne künstliche Wartezeiten aus. AppTiming konfiguriert dort nur Navigationstransitionen und wird nicht in ViewModels injiziert. Laufende Requests werden in Tests durch Gates kontrolliert. Die unveränderten A5_01-Auszüge enthalten noch Demonstrationsverzögerungen; diese sind kein notwendiger Bestandteil der Room-Architektur. A5_01 wird in diesem Arbeitspaket nicht geändert.
+
+Die folgenden Dateien stehen jeweils paarweise gegenüber. Im vollständigen Listen-ViewModel ist die Initialisierung sichtbar; im Repository der tatsächliche Schreibpfad. Die beiden Varianten werden bewusst nicht durch eine künstliche Flow-Schnittstelle vereinheitlicht.
+
+## ReadModel-Port – A5_01_PeopleRoom3
+
+Projekt: A5_01_PeopleRoom3  
+Pfad: [src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt)  
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `82c8d43236324cfb9d9f129508fc8413c6d0ea19110b4880e646d66c6a4823fe`. Kein neuer Commit behauptet.
+
+```kotlin
+package de.rogallab.mobile.domain.readmodels
+
+import kotlinx.coroutines.flow.Flow
+
+/** Read-only port supplying ordered display projections and observable load failures. */
+interface IPersonReadModel {
+   // Room changes produce new list values; consumers decide how to render failures.
+   fun observeListItems(): Flow<Result<List<PersonListItem>>>
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Das ReadModel liefert genau die Daten für die Personenliste.
+ * Flow beschreibt mehrere Ergebnisse über die Zeit; Result beschreibt Erfolg
+ * oder Fehler eines Ergebnisses. Schreiboperationen gehören zum Repository.
+ */
+```
+
+## ReadModel-Port – A5_10_PeopleRetrofit
+
+Projekt: A5_10_PeopleRetrofit  
+Pfad: [src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt)  
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `416598dfd70bd2cbb39945474bf936fc862c5167c1395d49baeeb1276686e5cf`. Kein neuer Commit behauptet.
+
+```kotlin
+package de.rogallab.mobile.domain.readmodels
+
+interface IPersonReadModel {
+   suspend fun selectListItems(): Result<List<PersonListItem>>
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Retrofit liest einmal pro Aufruf. Der reaktive UiState gehört dem ViewModel.
+ * Room verwendet dagegen weiterhin beobachtbare Abfragen.
+ */
+```
+
+## ReadModel – A5_01_PeopleRoom3
+
+Projekt: A5_01_PeopleRoom3  
+Pfad: [src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt)  
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `20e495b476111ce7c13093dc4f81454156edaaadfcb73730994403b8767ce674`. Kein neuer Commit behauptet.
+
+```kotlin
+package de.rogallab.mobile.data.readmodels
+
+import de.rogallab.mobile.data.IPersonDao
+import de.rogallab.mobile.data.local.dtos.PersonDto
+import de.rogallab.mobile.data.mapping.toPersonListItem
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * Projects the DAO's ordered rows for display, without a separate stored inventory.
+ * Successful writes become visible through Room invalidation of the observed query.
+ */
+class PersonReadModel(
+   private val _personDao: IPersonDao,
+   private val _dispatcherIo: CoroutineDispatcher,
+) : IPersonReadModel {
+
+   // Mapping runs upstream of flowOn on the injected dispatcher.
+   override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
+      _personDao.observeAll()
+         .map { dtos -> Result.success(dtos.map(PersonDto::toPersonListItem)) }
+         .flowOn(_dispatcherIo)
+         // A failed collection emits a Result failure; Retry starts a new collection.
+         .catch { throwable ->
+            if (throwable is CancellationException) throw throwable
+            emit(Result.failure(throwable))
+         }
+
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Die Leseseite erzeugt PersonListItem direkt aus den Room-Daten.
+ * Flow transportiert Datenänderungen zur Liste, ohne dass Compose SQL kennen muss.
+ * map erzeugt die Projektionen, flowOn verschiebt die vorgelagerte Verarbeitung,
+ * catch macht Ladefehler sichtbar. Cancellation beendet die Collection unverändert.
+ */
+```
+
+## ReadModel – A5_10_PeopleRetrofit
+
+Projekt: A5_10_PeopleRetrofit  
+Pfad: [src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt)  
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `2e593dfbae5f97f621bb76373f6a7b6df4e97ac591cf53b719dc46426b62976c`. Kein neuer Commit behauptet.
+
+```kotlin
+package de.rogallab.mobile.data.readmodels
+
+import de.rogallab.mobile.data.remote.dtos.PersonDto
+import de.rogallab.mobile.data.mapping.toPersonListItem
+import de.rogallab.mobile.data.remote.IPersonWebservice
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
+import de.rogallab.mobile.shared.domain.utilities.resultOf
+
+class PersonReadModel(
+   private val _webservice: IPersonWebservice,
+   private val _networkExceptionMapper: NetworkExceptionMapper,
+) : IPersonReadModel {
+   override suspend fun selectListItems(): Result<List<PersonListItem>> =
+      resultOf(
+         block = {
+            // Preserve the previous case-insensitive last-name/first-name list order.
+            _webservice.getAll()
+               .sortedWith(
+                  compareBy<PersonDto> { it.lastName.lowercase() }
+                     .thenBy { it.firstName.lowercase() },
+               )
+               .map { it.toPersonListItem() }
+         },
+         mapException = _networkExceptionMapper::map,
+      )
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Ein Read liefert genau die Antwort eines REST-Aufrufs.
+ * Remote-DTOs werden direkt auf ListItems projiziert.
+ * Es gibt keinen fachlichen Bestand, Flow oder eigenen CoroutineScope.
+ * resultOf reicht Cancellation weiter; der Mapper klassifiziert Netzwerkfehler.
+ */
+```
+
+## Listen-ViewModel einschließlich initialem Laden und Delete – A5_01_PeopleRoom3
+
+Projekt: A5_01_PeopleRoom3  
+Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt)  
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `a5d701d8fd48753efa08376b8e44269cfbf6a48563c8b392c5b4da8533176137`. Kein neuer Commit behauptet.
+
+```kotlin
+package de.rogallab.mobile.ui.people.list
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.usecases.PersonUcDelete
+import de.rogallab.mobile.shared.domain.IEffectSource
+import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * Observes display projections and coordinates retry and confirmed deletion.
+ * The read model owns the query projection; the delete use case owns row and file cleanup.
+ * List failures are persistent state, not transient error effects.
+ */
+class PeopleViewModel(
+   private val _readModel: IPersonReadModel,
+   private val _personUcDelete: PersonUcDelete,
+   private val _stringProvider: IStringProvider,
+   private val _effectDelegate: EffectDelegate<PeopleEffect>,
+   private val _timing: AppTiming = AppTiming(),
+) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
+
+   // Prepare messages without changing the operation's coroutine or effect transport.
+   private val _effects = EffectDispatcher<PeopleEffect>(
+      _scope = viewModelScope,
+      _effectDelegate = _effectDelegate,
+      _stringProvider = _stringProvider,
+      _errorEffect = { PeopleEffect.ShowError(it) },
+      _messageEffect = { PeopleEffect.ShowMessage(it) },
+      _tag = TAG,
+   )
+
+   private val _stateFlow = MutableStateFlow(PeopleUiState())
+   val stateFlow: StateFlow<PeopleUiState> = _stateFlow.asStateFlow()
+   private var _observeJob: Job? = null
+
+   init {
+      observePeople()
+   }
+
+   // Turn list actions into observation, confirmation or navigation requests.
+   fun onIntent(intent: PeopleIntent) {
+      Alog.d(TAG, "intent: $intent")
+      when (intent) {
+         PeopleIntent.RetryLoad ->
+            if (!_stateFlow.value.isLoading && _stateFlow.value.loadFailure != null) {
+               observePeople()
+            }
+         PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
+         is PeopleIntent.Detail -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
+         is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
+      }
+   }
+
+   // Publish a load failure before cancelling its collector. Retry first waits
+   // for the old collector's cleanup, so two Room observations do not overlap.
+   private fun observePeople() {
+      val previousJob = _observeJob
+
+      // Mark the attempt before another Retry intent can arrive.
+      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+
+      _observeJob = viewModelScope.launch {
+
+         // Wait until the previous collector has finished its cleanup
+         previousJob?.cancelAndJoin()
+         currentCoroutineContext().ensureActive()
+
+         try {
+
+            delay(_timing.delayRead)
+
+            _readModel.observeListItems().collect { result: Result<List<PersonListItem>> ->
+               // Ignore emissions received after this collector was cancelled.
+               currentCoroutineContext().ensureActive()
+
+               result
+                  .onSuccess { items: List<PersonListItem> ->
+                     _stateFlow.update {
+                        it.copy(listItems = items, isLoading = false, loadFailure = null)
+                     }
+                  }
+                  .onFailure { throwable ->
+                     if (throwable is CancellationException) throw throwable
+                     _stateFlow.update {
+                        it.copy(isLoading = false,
+                           loadFailure = _stringProvider.getString(R.string.error_people_observe))
+                     }
+                     // End this failed observation. Retained items are not removed;
+                     // Retry creates a new collection after cancelAndJoin completes.
+                     currentCoroutineContext().cancel()
+                     currentCoroutineContext().ensureActive()
+                  }
+            }
+         }
+         catch (e: CancellationException) { throw e }
+
+         catch (e: Exception) {
+            // Ensure that the coroutine is still active
+            currentCoroutineContext().ensureActive()
+            _stateFlow.update {
+               it.copy(isLoading = false,
+                  loadFailure = _stringProvider.getString(R.string.error_people_observe))
+            }
+         }
+      }
+   }
+
+   // Resolve display text from the projection, then request an action Snackbar.
+   // Its host callback sends ConfirmRemove only when the user chooses the action.
+   private fun requestRemove(personId: String) {
+      val item = findPerson(personId) ?: return
+      viewModelScope.launch {
+         val message = _stringProvider.getString(
+            R.string.message_person_remove_confirm,
+            item.fullName,
+         )
+         val actionLabel = _stringProvider.getString(R.string.action_confirm)
+         _effects.emit(PeopleEffect.ConfirmRemove(message, actionLabel, item.id))
+      }
+   }
+
+   // Keep the projection's name for feedback, but pass only the id for deletion.
+   // The use case reloads the current row and image path before removing it.
+   private fun confirmRemove(personId: String) {
+      val item = findPerson(personId) ?: return
+      viewModelScope.launch {
+
+         try {
+            delay(_timing.delayWrite)
+
+            _personUcDelete(item.id).getOrThrow()
+
+            // Ensure that the coroutine is still active.
+            currentCoroutineContext().ensureActive()
+
+            // Emit a success message.
+            _effects.showMessage(R.string.message_person_removed, item.fullName)
+         }
+
+         // Preserve cooperative coroutine cancellation.
+         catch(e: CancellationException) { throw e }
+
+         // Handle Result failures and directly thrown exceptions.
+         catch(e: Exception) {
+            if (e is CancellationException) throw e
+            currentCoroutineContext().ensureActive()
+
+            _effects.showError(R.string.error_person_remove, e)
+         }
+      }
+   }
+
+   // A row action may outlive its list item; report absence instead of deleting blindly.
+   private fun findPerson(personId: String): PersonListItem? {
+      val item = _stateFlow.value.listItems.find { it.id == personId }
+      if (item == null) _effects.launchShowMessage(R.string.error_person_not_found)
+      return item
+   }
+
+
+
+   companion object { private const val TAG = "<-PeopleViewModel" }
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * PeopleViewModel beobachtet PersonListItem-Projektionen statt Formularen.
+ * Room-Änderungen werden über das ReadModel in neue Listenwerte überführt.
+ * Der UiState unterscheidet Laden, persistenten Fehler und verfügbaren Inhalt.
+ *
+ * Retry setzt den Ladeguard synchron und wartet mit cancelAndJoin auf das Ende
+ * der vorherigen Collection. Result.failure und direkt geworfene Exceptions
+ * führen zur Fehlerdarstellung; Cancellation wird weitergegeben.
+ *
+ * Swipe fordert zunächst ConfirmRemove an. Adapter und Navigation reichen die
+ * Anforderung zur Snackbar. Nur deren Action löst den Bestätigungs-Intent aus.
+ * Der Delete-Use-Case erhält eine ID und lädt den aktuellen Datensatz nach.
+ * Die nächste Room-Emission aktualisiert die Liste nach erfolgreicher Löschung.
+ *
+ * EffectDispatcher versendet Meldungen und Navigation. Übergebene Fehlerursachen
+ * werden dort protokolliert; persistente Ladefehler werden hier nur im State abgebildet.
+ * Dieses ViewModel besitzt keine Formular- oder Bildbearbeitungssession.
+ */
+```
+
+## Listen-ViewModel einschließlich initialem Laden und Delete – A5_10_PeopleRetrofit
+
+Projekt: A5_10_PeopleRetrofit  
+Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt)  
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `eadf0b72b959d70e54af5e4bd954613533ac9371773b6865c920725547f93fe0`. Kein neuer Commit behauptet.
+
+```kotlin
+package de.rogallab.mobile.ui.people.list
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.usecases.PersonUcDelete
+import de.rogallab.mobile.shared.domain.IEffectSource
+import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.ui.network.userMessageOr
+import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+
+// Own the reactive list UI state; REST reads themselves are one-shot operations.
+class PeopleViewModel(
+   private val _readModel: IPersonReadModel,
+   private val _personUcDelete: PersonUcDelete,
+   private val _stringProvider: IStringProvider,
+   private val _effectDelegate: EffectDelegate<PeopleEffect>,
+) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
+
+   // Prepare messages without changing the operation's coroutine or effect transport.
+   private val _effects = EffectDispatcher<PeopleEffect>(
+      _scope = viewModelScope,
+      _effectDelegate = _effectDelegate,
+      _stringProvider = _stringProvider,
+      _errorEffect = { PeopleEffect.ShowError(it) },
+      _messageEffect = { PeopleEffect.ShowMessage(it) },
+      _tag = TAG,
+   )
+
+   private val _stateFlow = MutableStateFlow(PeopleUiState())
+   val stateFlow: StateFlow<PeopleUiState> = _stateFlow.asStateFlow()
+   private var _readJob: Job? = null
+
+   fun onIntent(intent: PeopleIntent) {
+      Alog.d(TAG, "intent: $intent")
+      when (intent) {
+         PeopleIntent.Read,
+         PeopleIntent.RetryLoad -> readPeople()
+         PeopleIntent.CancelRead -> cancelRead()
+         PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
+         is PeopleIntent.Detail -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
+         is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
+      }
+   }
+
+   private fun readPeople() {
+      // Main-thread intents replace an obsolete request, even while it is loading.
+      _readJob?.cancel()
+      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+
+      // Assign ownership before execution, including an immediately completed read.
+      val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+         try {
+            currentCoroutineContext().ensureActive()
+
+            val result = _readModel.selectListItems()
+            currentCoroutineContext().ensureActive()
+            val items = result.getOrThrow()
+            _stateFlow.update { it.copy(listItems = items, loadFailure = null) }
+         } catch (exception: CancellationException) {
+            throw exception
+         } catch (exception: Exception) {
+            currentCoroutineContext().ensureActive()
+            val fallback = _stringProvider.getString(R.string.error_people_observe)
+            val message = exception.userMessageOr(fallback, _stringProvider)
+            Alog.e(TAG, message, exception)
+            // Keep the last successful list; persistent read failures are not effects.
+            _stateFlow.update { it.copy(loadFailure = message) }
+         }
+      }
+      _readJob = job
+      job.invokeOnCompletion {
+         // Also runs when cancellation happens before the coroutine starts.
+         if (_readJob === job) {
+            _stateFlow.update { it.copy(isLoading = false) }
+         }
+      }
+      job.start()
+   }
+
+   private fun cancelRead() {
+      _readJob?.cancel()
+      _readJob = null
+      _stateFlow.update { it.copy(isLoading = false) }
+   }
+
+   // A swipe asks for confirmation before anything is deleted.
+   private fun requestRemove(personId: String) {
+      val item = findPerson(personId) ?: return
+      viewModelScope.launch {
+         val message = _stringProvider.getString(
+            R.string.message_person_remove_confirm,
+            item.fullName,
+         )
+         val actionLabel = _stringProvider.getString(R.string.action_confirm)
+         _effects.emit(PeopleEffect.ConfirmRemove(message, actionLabel, item.id))
+      }
+   }
+
+   // The confirmed action passes only the id; the use case reloads the person.
+   private fun confirmRemove(personId: String) {
+      val item = findPerson(personId) ?: return
+      viewModelScope.launch {
+
+         try {
+
+
+            _personUcDelete(item.id).getOrThrow()
+
+            // Ensure that the coroutine is still active.
+            currentCoroutineContext().ensureActive()
+
+            // A GET failure is handled independently and must not become a delete failure.
+            readPeople()
+
+            // Emit a success message.
+            _effects.showMessage(R.string.message_person_removed, item.fullName)
+         }
+
+         // Preserve cooperative coroutine cancellation.
+         catch(e: CancellationException) { throw e }
+
+         // Handle Result failures and directly thrown exceptions.
+         catch(e: Exception) {
+            if (e is CancellationException) throw e
+            currentCoroutineContext().ensureActive()
+
+            val fallback = _stringProvider.getString(R.string.error_person_remove)
+            val error = e.userMessageOr(fallback, _stringProvider)
+            _effects.showError(error, e)
+         }
+      }
+   }
+
+   private fun findPerson(personId: String): PersonListItem? {
+      val item = _stateFlow.value.listItems.find { it.id == personId }
+      if (item == null) _effects.launchShowMessage(R.string.error_person_not_found)
+      return item
+   }
+
+   companion object { private const val TAG = "<-PeopleViewModel" }
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Der einzige fachliche Listenbestand liegt im immutable UiState.
+ * Aktivierung und Retry verwenden denselben One-Shot Read, nicht einen Collector.
+ * Job-Cancellation und ensureActive weisen verspätete Ergebnisse ab.
+ * Nur der aktuelle Job darf isLoading zurücksetzen; auch Abbruch vor dem Start
+ * gibt den Loading-Zustand zuverlässig frei. Es gibt keinen Ladeversuchszähler.
+ * Delete-Erfolg startet einen eigenständigen Read. Dessen Fehler erhält ListItems
+ * und wird nicht als fehlgeschlagene Löschung oder zusätzliche Snackbar behandelt.
+ * EffectDispatcher, ursprüngliche Bestätigungs-ID und Schreibfehler bleiben erhalten.
+ */
+```
+
+## Aktivierung und State-Collection – A5_01_PeopleRoom3
+
+Projekt: A5_01_PeopleRoom3  
+Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt)  
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `705a46d846c3bd50153505bc1fb8b6f7904e0bf474a6027511492070186487c1`. Kein neuer Commit behauptet.
+
+```kotlin
+package de.rogallab.mobile.ui.people.list.comp
+
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.rogallab.mobile.R
+import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.ui.effects.EffectHandler
+import de.rogallab.mobile.ui.people.list.PeopleEffect
+import de.rogallab.mobile.ui.people.list.PeopleIntent
+import de.rogallab.mobile.ui.people.list.PeopleUiState
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+
+/**
+ * Connects list rendering state and typed effects to the screen and host callbacks.
+ * AppNavigation owns navigation, Snackbar state and controller; this Scaffold owns their layout.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PeopleAdapter(
+   viewModel: PeopleViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
+   onMessage: (String) -> Unit,
+   onError: (String) -> Unit,
+   onConfirmRemove: (String, String, String) -> Unit,
+   onNavigateTo: (String?) -> Unit,
+   modifier: Modifier = Modifier,
+) {
+   val tag = "<-PeopleAdapter"
+   val nComp = remember { mutableIntStateOf(1) }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
+
+   // Pause this state collection with the lifecycle; the ViewModel retains its
+   // state and independently owns the Room observation job.
+   val peopleUiState: PeopleUiState
+      by viewModel.stateFlow.collectAsStateWithLifecycle()
+   val loadFailure = peopleUiState.loadFailure
+
+   // Collect transient effects through LaunchedEffect while composed. Forward them
+   // to the host instead of storing navigation or Snackbar requests in UiState.
+   EffectHandler(viewModel.effects) { peopleEffect ->
+      when (peopleEffect) {
+         is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
+         is PeopleEffect.ShowError -> onError(peopleEffect.message)
+         // The controller queues the action Snackbar; its action sends ConfirmRemove back.
+         is PeopleEffect.ConfirmRemove -> onConfirmRemove(
+            peopleEffect.message,
+            peopleEffect.actionLabel,
+            peopleEffect.personId,
+         )
+         is PeopleEffect.NavigateTo -> onNavigateTo(peopleEffect.personId)
+      }
+   }
+
+   val activity = LocalActivity.current
+
+   Scaffold(
+      modifier = modifier.fillMaxSize(),
+      containerColor = colorScheme.surface,
+      topBar = {
+         TopAppBar(
+            navigationIcon = {
+               IconButton(onClick = {
+                  Alog.d(tag, "Exit Application")
+                  activity?.finish()
+               }) {
+                  Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                     contentDescription = "Exit")
+               }
+            },
+            title = { Text(text = stringResource(R.string.people_list)) }
+         )
+      },
+      snackbarHost = {
+         if (isActiveDestination) {
+            SnackbarHost(hostState = snackbarHostState, modifier = Modifier.testTag("peopleSnackbarHost"))
+         }
+      },
+      floatingActionButton = {
+         ExtendedFloatingActionButton(
+            modifier = Modifier
+               .testTag("peopleCreateFab"),
+            containerColor = colorScheme.secondary,
+            onClick = { viewModel.onIntent(PeopleIntent.Create) },
+            icon = {
+               Icon(imageVector = Icons.Default.Add,
+                  contentDescription = null)
+            },
+            text = { Text(text = stringResource(R.string.action_create)) },
+         )
+      },
+   ) { innerPadding ->
+      val contentModifier = Modifier.fillMaxSize()
+         .padding(innerPadding).consumeWindowInsets(innerPadding)
+      if (peopleUiState.isLoading) {
+         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
+            CircularProgressIndicator(modifier = Modifier.size(64.dp))
+         }
+      } else if (loadFailure != null) {
+         Column(
+            modifier = contentModifier.padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            Text(text = loadFailure)
+            Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
+               Text(text = stringResource(R.string.action_retry))
+            }
+         }
+      } else {
+         PeopleScreen(
+            people = peopleUiState.listItems,
+            onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
+            onDelete = { viewModel.onIntent(PeopleIntent.RequestRemove(it)) },
+            modifier = contentModifier.padding(horizontal = 16.dp),
+         )
+      }
+   }
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * AppNavigation besitzt SnackbarHostState, Controller und dessen CoroutineScope.
+ * Der Adapter besitzt das Screen-Scaffold mit TopAppBar und SnackbarHost sowie FAB.
+ * Nur der aktive Navigationseintrag komponiert einen Host für den gemeinsamen Zustand.
+ * Material 3 koordiniert FAB-Position und Snackbar-Abstand.
+ * innerPadding wird einmal angewendet und konsumiert; manuelle Abstandsformeln entfallen.
+ * Loading und LoadFailure bleiben dauerhafte UiState-Darstellungen; Retry ist ein Intent.
+
+ * Effects übergeben Meldungen und Navigation an Host-Callbacks. Der Screen rendert
+ * Zustand und meldet Aktionen zurück, ohne Snackbar- oder Navigationsverwaltung.
+ * Ein Scaffold ist ein Layout-Container und keine Architekturgrenze.
+ */
+```
+
+## Aktivierung und State-Collection – A5_10_PeopleRetrofit
+
+Projekt: A5_10_PeopleRetrofit  
+Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt)  
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `1bcb47028af1f52a77b5543c9c126b52b521325065604f5503b6f41b0d9f5aed`. Kein neuer Commit behauptet.
+
+```kotlin
+package de.rogallab.mobile.ui.people.list.comp
+
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.rogallab.mobile.R
+import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.ui.effects.EffectHandler
+import de.rogallab.mobile.ui.people.list.PeopleEffect
+import de.rogallab.mobile.ui.people.list.PeopleIntent
+import de.rogallab.mobile.ui.people.list.PeopleUiState
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+
+// Connect list state and typed effects to the screen and host callbacks.
+// AppNavigation owns Snackbar coordination; this Scaffold owns its layout.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PeopleAdapter(
+   viewModel: PeopleViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
+   onMessage: (String) -> Unit,
+   onError: (String) -> Unit,
+   onConfirmRemove: (String, String, String) -> Unit,
+   onNavigateTo: (String?) -> Unit,
+   modifier: Modifier = Modifier,
+) {
+   val tag = "<-PeopleAdapter"
+   val nComp = remember { mutableIntStateOf(1) }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
+
+   // UI collection follows the lifecycle; requests belong to the ViewModel.
+   val peopleUiState: PeopleUiState
+      by viewModel.stateFlow.collectAsStateWithLifecycle()
+   val loadFailure = peopleUiState.loadFailure
+
+   // Only committed destination activation starts a request, never recomposition.
+   DisposableEffect(viewModel, isActiveDestination) {
+      if (isActiveDestination) viewModel.onIntent(PeopleIntent.Read)
+      onDispose {
+         if (isActiveDestination) viewModel.onIntent(PeopleIntent.CancelRead)
+      }
+   }
+
+   // Collect transient effects through LaunchedEffect while composed. Forward them
+   // to the host instead of storing navigation or Snackbar requests in UiState.
+   EffectHandler(viewModel.effects) { peopleEffect ->
+      when (peopleEffect) {
+         is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
+         is PeopleEffect.ShowError -> onError(peopleEffect.message)
+         // The controller queues the action Snackbar; its action sends ConfirmRemove back.
+         is PeopleEffect.ConfirmRemove -> onConfirmRemove(
+            peopleEffect.message,
+            peopleEffect.actionLabel,
+            peopleEffect.personId,
+         )
+         is PeopleEffect.NavigateTo -> onNavigateTo(peopleEffect.personId)
+      }
+   }
+
+   val activity = LocalActivity.current
+
+   Scaffold(
+      modifier = modifier.fillMaxSize(),
+      containerColor = colorScheme.surface,
+      topBar = {
+         TopAppBar(
+            navigationIcon = {
+               IconButton(onClick = {
+                  Alog.d(tag, "Exit Application")
+                  activity?.finish()
+               }) {
+                  Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                     contentDescription = "Exit")
+               }
+            },
+            title = { Text(text = stringResource(R.string.people_list)) }
+         )
+      },
+      snackbarHost = {
+         if (isActiveDestination) {
+            SnackbarHost(hostState = snackbarHostState, modifier = Modifier.testTag("peopleSnackbarHost"))
+         }
+      },
+      floatingActionButton = {
+         ExtendedFloatingActionButton(
+            modifier = Modifier
+               .testTag("peopleCreateFab"),
+            containerColor = colorScheme.secondary,
+            onClick = { viewModel.onIntent(PeopleIntent.Create) },
+            icon = {
+               Icon(imageVector = Icons.Default.Add,
+                  contentDescription = null)
+            },
+            text = { Text(text = stringResource(R.string.action_create)) },
+         )
+      },
+   ) { innerPadding ->
+      val contentModifier = Modifier.fillMaxSize()
+         .padding(innerPadding).consumeWindowInsets(innerPadding)
+      if (peopleUiState.isLoading) {
+         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
+            CircularProgressIndicator(modifier = Modifier.size(64.dp))
+         }
+      } else if (loadFailure != null) {
+         Column(
+            modifier = contentModifier.padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            Text(text = loadFailure)
+            Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
+               Text(text = stringResource(R.string.action_retry))
+            }
+         }
+      } else {
+         PeopleScreen(
+            people = peopleUiState.listItems,
+            onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
+            onDelete = { viewModel.onIntent(PeopleIntent.RequestRemove(it)) },
+            modifier = contentModifier.padding(horizontal = 16.dp),
+         )
+      }
+   }
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * AppNavigation besitzt SnackbarHostState, Controller und dessen CoroutineScope.
+ * Der Adapter besitzt das Screen-Scaffold mit TopAppBar und SnackbarHost sowie FAB.
+ * Nur der aktive Navigationseintrag komponiert einen Host für den gemeinsamen Zustand.
+ * Material 3 koordiniert FAB-Position und Snackbar-Abstand.
+ * innerPadding wird einmal angewendet und konsumiert; manuelle Abstandsformeln entfallen.
+ * Loading und LoadFailure bleiben dauerhafte UiState-Darstellungen; Retry ist ein Intent.
+ * Aktivierung liest einmal; Recomposition und abgebrochenes Predictive Back lesen nicht.
+ * Ein erneuter Fehler erhält die letzte Liste im UiState; die bestehende Fehleransicht bleibt.
+
+ * Effects übergeben Meldungen und Navigation an Host-Callbacks. Der Screen rendert
+ * Zustand und meldet Aktionen zurück, ohne Snackbar- oder Navigationsverwaltung.
+ * Ein Scaffold ist ein Layout-Container und keine Architekturgrenze.
+ */
+```
+
+## Schreiben und Datenaktualisierung – A5_01_PeopleRoom3
+
+Projekt: A5_01_PeopleRoom3  
+Pfad: [src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)  
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `8fe330975794cafde579060e33ca286f391b606c27cbb26a3ae2b829a79f97c0`. Kein neuer Commit behauptet.
+
+```kotlin
+package de.rogallab.mobile.data.repositories
+
+import de.rogallab.mobile.data.IPersonDao
+import de.rogallab.mobile.data.mapping.toPerson
+import de.rogallab.mobile.data.mapping.toPersonDto
+import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.shared.data.local.checkInserted
+import de.rogallab.mobile.shared.data.local.checkUpdated
+import de.rogallab.mobile.shared.data.local.checkDeleted
+import de.rogallab.mobile.shared.domain.utilities.resultOf
+import de.rogallab.mobile.shared.domain.utilities.Alog
+
+/**
+ * Implements the domain write port and single-person lookup using Room.
+ * DTO mapping and DAO result checks stay here; image sessions belong to use cases.
+ * resultOf converts exceptions to failed results and rethrows coroutine cancellation.
+ */
+class PersonRepository(
+   private val _personDao: IPersonDao,
+) : IPersonRepository {
+   // Preserve a missing row as Result.success(null).
+   override suspend fun findById(id: String): Result<Person?> =
+      resultOf(
+         block = { _personDao.findById(id)?.toPerson() }
+      )
+
+   override suspend fun create(person: Person): Result<Unit> =
+      resultOf(
+         block = {
+            val rowId = _personDao.insert(person.toPersonDto())
+            // Treat an unsuccessful insert result as an operation failure.
+            checkInserted(rowId)
+            Alog.d(TAG, "create: $person")
+         }
+      )
+
+   override suspend fun update(person: Person): Result<Unit> =
+      resultOf(
+         block = {
+            val rowsAffected = _personDao.update(person.toPersonDto())
+            // No affected row means the intended update was not performed.
+            checkUpdated(rowsAffected)
+            Alog.d(TAG, "update: $person")
+         }
+      )
+
+   override suspend fun remove(person: Person): Result<Unit> =
+      resultOf(
+         block = {
+            val rowsAffected = _personDao.delete(person.toPersonDto())
+            // The use case starts image cleanup only after this check succeeds.
+            checkDeleted(rowsAffected)
+            Alog.d(TAG, "remove: $person")
+         }
+      )
+
+   companion object { private const val TAG = "<-PersonRepository" }
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Das Repository verbindet den Domain-Vertrag mit Room-DTOs und DAO-Aufrufen.
+ * Result vereinheitlicht Fehlerergebnisse, während Cancellation weitergegeben wird.
+ * Die Listenbeobachtung liegt im ReadModel; Bild-Commit und Dateicleanup liegen
+ * in Use Cases beziehungsweise Bildsession. Dadurch bleiben die Zuständigkeiten sichtbar.
+ */
+```
+
+## Schreiben und Datenaktualisierung – A5_10_PeopleRetrofit
+
+Projekt: A5_10_PeopleRetrofit  
+Pfad: [src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)  
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `766714376d2a28a271921f944aec01ba02246e980141e53225b1432c70e35b7d`. Kein neuer Commit behauptet.
+
+```kotlin
+package de.rogallab.mobile.data.repositories
+
+import de.rogallab.mobile.data.mapping.toPerson
+import de.rogallab.mobile.data.mapping.toPersonDto
+import de.rogallab.mobile.data.remote.IPersonWebservice
+import de.rogallab.mobile.data.remote.isRemoteImageUrl
+import de.rogallab.mobile.data.remote.toImageRequestPart
+import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
+import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.domain.utilities.resultOf
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import retrofit2.HttpException
+
+// Coordinate JSON and image requests without retaining feature data.
+class PersonRepository(
+   private val _webservice: IPersonWebservice,
+   private val _networkExceptionMapper: NetworkExceptionMapper,
+) : IPersonRepository {
+
+   override suspend fun findById(id: String): Result<Person?> =
+      resultOf(
+         block = {
+            try {
+               // Load a single person from the server.
+               val person = _webservice.getById(id).toPerson()
+
+               Alog.d(TAG, "findById: $person")
+               person
+            }
+            catch (exception: HttpException) {
+               // HTTP 404 represents the valid result
+               // "person does not exist".
+               if (exception.code() == 404) null
+               else throw exception
+            }
+         },
+         mapException = _networkExceptionMapper::map,
+      )
+
+   override suspend fun create(person: Person): Result<Unit> =
+      resultOf(
+         block = {
+            // Validate and build a possible file part
+            // before creating the resource.
+            val imagePart = person.imagePath
+               ?.takeUnless(String::isBlank)
+               ?.takeUnless(String::isRemoteImageUrl)
+               ?.toImageRequestPart()
+
+            // ImageUrl is managed by the server and is therefore
+            // not part of the JSON create operation.
+            val created = _webservice
+               .create(person.copy(imagePath = null).toPersonDto())
+               .toPerson()
+
+            // Upload the image if a local image file is available.
+            val persisted = try {
+               if (imagePart == null) created
+               else _webservice
+                  .uploadImage(created.id, imagePart)
+                  .toPerson()
+            }
+            catch (t: Throwable) {
+               // Attempt to remove the newly created person
+               // if the image request fails or is cancelled.
+               withContext(NonCancellable) { rollbackCreate(created.id) }
+               throw t
+            }
+
+            Alog.d(TAG, "create: $persisted")
+         },
+         mapException = _networkExceptionMapper::map,
+      )
+
+   override suspend fun update(person: Person): Result<Unit> =
+      resultOf(
+         block = {
+            // Update the person properties.
+            // The current ImageUrl is preserved by the server.
+            val jsonUpdated = _webservice.update(
+               id = person.id,
+               person = person.copy(imagePath = null).toPersonDto(),
+            ).toPerson()
+
+            // Determine whether the image must be deleted,
+            // retained or replaced.
+            val imagePath = person.imagePath
+               ?.takeUnless(String::isBlank)
+
+            val updated = when {
+
+               // No image: delete the existing server image.
+               imagePath == null ->
+                  _webservice.deleteImage(person.id)
+                     .toPerson()
+
+               // Remote image URL: retain the existing server image.
+               imagePath.isRemoteImageUrl() ->
+                  jsonUpdated
+
+               // Local image file: upload the replacement image.
+               else ->
+                  _webservice
+                     .uploadImage(person.id, imagePath.toImageRequestPart())
+                     .toPerson()
+            }
+
+            Alog.d(TAG, "update: $updated")
+         },
+         mapException = _networkExceptionMapper::map,
+      )
+
+   override suspend fun remove(person: Person): Result<Unit> =
+      resultOf(
+         block = {
+
+            // Delete the person from the server.
+            val response = _webservice.delete(person.id)
+
+            if (!response.isSuccessful)
+               throw HttpException(response)
+
+            Alog.d(TAG, "remove: $person")
+         },
+         mapException = _networkExceptionMapper::map,
+      )
+
+   // POST Person and POST Image are independent HTTP operations.
+   // If the image request fails, attempt to delete the newly
+   // created person before retrying.
+   //
+   // This is a best-effort compensation. Cancellation or a
+   // failing DELETE can leave the server resource in place.
+   private suspend fun rollbackCreate(id: String) {
+      try {
+         val response = _webservice.delete(id)
+
+         if (!response.isSuccessful)
+            Alog.e(TAG, "rollback create failed: HTTP ${response.code()}")
+      }
+      catch (throwable: Throwable) {
+         Alog.e(TAG, "rollback create failed: ${throwable.message}")
+      }
+   }
+
+   companion object {
+      private const val TAG = "<-PersonRepository"
+   }
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Das Repository führt Einzelabrufe und REST-Schreiboperationen aus.
+ * Es hält keinen fachlichen Listenbestand. Änderungen werden durch einen
+ * expliziten Listen-Read im ViewModel sichtbar.
+ * JSON und Bildübertragung bleiben getrennte HTTP-Operationen.
+ * Die bestehende Kompensation einschließlich NonCancellable bleibt erhalten.
+ * Fehlerklassifikation, HTTP-404-Vertrag und Cancellation bleiben unverändert.
+ */
+```
+
+Der vollständige unveränderte Save-/Closing-Pfad von A5_10 einschließlich AppNavigation steht in [CodeExamples](../05_Retrofit/CodeExamples.md). Save erzeugt keinen direkten Zugriff auf das Listen-ViewModel. Beim Room-Beispiel genügt die laufende Collection; beim Retrofit-Beispiel löst die erneute Aktivierung einen GET aus.

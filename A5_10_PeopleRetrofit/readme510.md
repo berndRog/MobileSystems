@@ -21,7 +21,7 @@ After studying the module, students should be able to:
 
 ## Person data and observable state
 
-In A5_10, `IPersonWebservice` uses Retrofit for GET, POST, PUT, and DELETE on `peopleapi/v1/people`. `PersonDto` maps the JSON contract to the domain `Person`. The UI uses `IPersonRepository` for individual reads and writes and `IPersonReadModel` for list projections. Unlike Room, HTTP GET returns one snapshot. `PersonReadModel` loads it into the shared in-memory `PersonSnapshotStore`; successful repository operations update that same store. It is not offline persistence.
+A5_10 uses Retrofit with the existing PeopleImagesAPI contract. PersonDto maps directly to PersonListItem for lists; details and writes still use Person and PersonForm. Repository and read model retain no feature inventory. The server remains authoritative. The immutable PeopleUiState in the ViewModel is reactive; HTTP reads are one-shot operations.
 
 Koin supplies the project-specific `IPersonWebservice` and repository while `Shared` supplies Retrofit, OkHttp, JSON conversion, and `NetworkExceptionMapper`. Network errors are mapped to domain-facing results; coroutine cancellation propagates.
 
@@ -61,11 +61,11 @@ The image download route is not declared in `IPersonWebservice`: the app display
 
 ## Collections, sessions and partial failures
 
-Each new collection of `observeListItems()` performs one initial list GET in `PersonReadModel`. The read model replaces the shared store snapshot, observes its StateFlow and maps it into `PersonListItem` values on its injected dispatcher. Successful repository operations publish their server result through the same store without another list GET. There is no polling or server push. Retry waits for the old collector before subscribing again.
+IPersonReadModel.selectListItems() is a suspending one-shot read: exactly one GET per call, direct DTO projection and network error classification through resultOf. A simple case-insensitive last-name/first-name sort of each response preserves the previous display order without retaining data. Retrofit suspend calls need no extra IO dispatcher.
 
-Koin supplies one shared `PersonSnapshotStore` to the repository and read model. Each editor receives one image session shared with its delegate and both save use cases. A5_10 wraps session storage so HTTP(S) URLs are never deleted as local files. Imported files are local transport state; after successful server operations the use case attempts cleanup and commits the session. Ordinary cleanup failures are logged; cancellation propagates.
+Koin connects stateless repositories and read models to the webservice and NetworkExceptionMapper. Each editor receives an isolated image session shared with its delegate and save use cases. HTTP(S) URLs are not deleted as local files. Temporary upload files, commit, discard and cleanup are unchanged.
 
-Create compensation is best effort: rollback uses the current coroutine, so cancellation or a failing DELETE can leave the newly created person on the server. Seed rollback has the same cancellation limit and does not explicitly inspect unsuccessful DELETE statuses. A nonempty count then prevents another automatic seed. Update has no compensating rollback: JSON fields may already be saved when upload or image deletion fails. The in-memory snapshot changes only after the full operation succeeds; it may therefore differ from partially changed server state. These requests do not form an atomic transaction.
+Create compensation remains best effort: the existing rollback runs in NonCancellable, but a failed DELETE can still leave server resources. Update has no atomic rollback across JSON and image requests. Person fields may already have changed on the server when a later request fails. Further seed, image and compensation analysis belongs to AP 6f.2c.
 
 `findById()` translates HTTP 404 into successful absence. Other network failures retain their technical cause and HTTP status through `NetworkExceptionMapper`; `userMessageOr` resolves user text through Shared resources. Persistent load errors stay in UiState and are logged there. Transient errors use EffectDispatcher. Cancellation is propagated instead of displayed.
 
@@ -77,7 +77,7 @@ The provider reads the current back-stack end inside each composable entry and c
 
 Material 3's SnackbarHost restarts the full timeout of the current message when a new host enters composition. Host changes can therefore extend its display duration. This is accepted here: the shared state preserves the message, its action continuation and queued messages. No custom countdown or queue is added.
 
-PeopleAdapter delegates FAB/Snackbar clearance to Scaffold. PersonAdapter applies imePadding to its entire Scaffold; its snackbar and scrollable form remain above the keyboard. Both use standard TopAppBar insets, apply innerPadding once and consume it. AppNavigation contains no Scaffold, FAB sizes, IME arithmetic or manual snackbar padding. A Scaffold is a layout container, not an architectural boundary. This UI structure matches A5_01; Retrofit, snapshot updates and server-image handling remain independent.
+PeopleAdapter delegates FAB/Snackbar clearance to Scaffold. PersonAdapter applies imePadding to its entire Scaffold; its snackbar and scrollable form remain above the keyboard. Both use standard TopAppBar insets, apply innerPadding once and consume it. AppNavigation contains no Scaffold, FAB sizes, IME arithmetic or manual snackbar padding. A Scaffold is a layout container, not an architectural boundary. This UI structure matches A5_01; Retrofit, explicit reads and server-image handling remain independent.
 
 ```text
 AppNavigation: NavigationState + Navigator + shared Snackbar state/controller
@@ -118,7 +118,7 @@ Navigator validates the originating key against the current stack end when a cal
 
 AppNavDisplay receives the read-only back stack, provider and explicit Back callback. NavDisplay internally creates decorated entries using the permanent SaveableStateHolder and ViewModelStore decorators. No entry-list concatenation is needed. Transition duration still comes from AppTiming. At the single root the internal handler may be disabled and Android handles normal Activity Back; a false callback result also permits Activity exit.
 
-PeopleViewModel remains above destination entries, retaining its read-model observation and shared snapshot through editor visits. PersonViewModel is resolved inside each decorated entry with parametersOf(key.personId). Covered visits retain their stores; popped visits release them after display disposal. Reopening the same person uses a fresh ViewModel. Koin, PersonSnapshotStore, read model, repository and use cases are unchanged.
+Koin connects stateless repositories and read models to the webservice and NetworkExceptionMapper. Each editor receives an isolated image session shared with its delegate and save use cases. HTTP(S) URLs are not deleted as local files. Temporary upload files, commit, discard and cleanup are unchanged.
 
 The existing feature controls closing. Toolbar Back requests Save for a usable form or Cancel after load failure. Editor System Back still sends PersonIntent.Cancel through NavigationBackHandler, including discard and busy guards. Successful Save completes the REST/server-image/session work before its closing effect; failed Save stays in the editor. Cancelling Predictive Back does not request completed closing.
 
@@ -171,3 +171,21 @@ Both ViewModels use Shared's EffectDispatcher as in A3_02 and A4_01. launchShowE
 3. Trace create with a failed upload and explain the repository's rollback and retention of the local file.
 4. Compare update with a local path, a server URL, and no image. Predict the HTTP requests for each case.
 5. Explain which side owns each resource after a successful upload and why deleting a server URL as a local file would be wrong.
+
+## Explicit activation, retry and deletion
+
+PeopleAdapter sends Read when its destination becomes active and CancelRead when it leaves. DisposableEffect is keyed by ViewModel and isActiveDestination: ordinary recomposition does not trigger another GET. Covered entries and cancelled predictive-back previews do not activate the list. There is no competing initial read in the ViewModel. Save and Cancel return through the existing closing effects; reactivation then reads the list.
+
+Read and RetryLoad share one implementation. A replacement job cancels the previous read; ensureActive rejects late results. Only the current job resets isLoading, including cancellation before execution. Read errors stay in loadFailure and retain the previous listItems without an additional error snackbar. The existing error view and retry action are preserved.
+
+Only the confirmation snackbar action sends ConfirmRemove. A successful deletion starts a separate read; failure of this GET is a read error, not a delete failure. Retry then repeats only the GET.
+
+## Tests and teaching materials
+
+Read model tests cover request counts, direct projection, ordering, empty responses, repeated reads, network/HTTP errors and cancellation. ViewModel tests use gates for concurrency, late responses and cancellation. Adapter/navigation tests count reads across Save, Cancel, recomposition and predictive back. Image, closing, snackbar, geometry and technical navigation tests are preserved. Current execution evidence is in the [validation report](../TeachingMaterials/05_Retrofit/Validation.md).
+
+[Teaching materials](../TeachingMaterials/README.md) preserve full code examples, Mermaid diagrams, German explanations, slide text, references and the [Room comparison](../TeachingMaterials/11_ArchitectureComparison/RoomVsRetrofit.md). The persistence layer does not have to be reactive; the UI reacts to its UiState.
+
+## No artificial REST delays
+
+List reads, detail reads, Save and Delete start without delayRead or delayWrite. AppTiming contains only the unchanged animation duration; PeopleViewModel and PersonViewModel have no timing dependency. Tests coordinate in-flight requests through controlled gates. [AGENTS.md](../AGENTS.md) defines the shared architecture and maintenance rules.
