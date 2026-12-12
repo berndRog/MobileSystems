@@ -1,8 +1,8 @@
 package de.rogallab.mobile.data.repositories
 
 import de.rogallab.mobile.data.local.IArticleDao
-import de.rogallab.mobile.data.mapping.toDomain
-import de.rogallab.mobile.data.mapping.toDto
+import de.rogallab.mobile.data.mapping.toArticle
+import de.rogallab.mobile.data.mapping.toArticleRoomDto
 import de.rogallab.mobile.domain.IArticleRepository
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.local.checkInserted
@@ -21,7 +21,7 @@ class ArticleRepository(
       _articleDao.observeAll()
          .map { articleDtos ->
             // Map Room DTOs before exposing them to the domain and UI layers.
-            Result.success(articleDtos.map { articleDto -> articleDto.toDomain() })
+            Result.success(articleDtos.map { articleDto -> articleDto.toArticle() })
          }
          .catch { throwable ->
             if (throwable is CancellationException) throw throwable
@@ -32,7 +32,7 @@ class ArticleRepository(
       resultOf(
          block = {
             // Room receives only its own persistence DTO.
-            val rowId = _articleDao.save(article.toDto())
+            val rowId = _articleDao.save(article.toArticleRoomDto())
             checkInserted(rowId)
          }
       )

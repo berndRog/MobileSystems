@@ -6,7 +6,7 @@ import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.remote.INewsWebservice
-import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 

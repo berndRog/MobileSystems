@@ -1,6 +1,7 @@
 package de.rogallab.mobile.ui.navigation
 
 import android.app.Application
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -9,6 +10,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
+import de.rogallab.mobile.testing.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.rules.RuleChain
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -19,9 +24,15 @@ import org.robolectric.annotation.Config
 /** App-independent: uses only topLevelKeys. Identical in every project. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppBottomNavigationTest {
 
-   @get:Rule val compose = createComposeRule()
+   // Keep Main and Compose effects on the same scheduler, as in the Paging integration tests.
+   private val dispatcher = UnconfinedTestDispatcher()
+   private val compose = createComposeRule(ComposeUiTestConfig(effectContext = dispatcher))
+   @get:Rule val rules: RuleChain = RuleChain
+      .outerRule(MainDispatcherRule(dispatcher))
+      .around(compose)
 
    private val context = ApplicationProvider.getApplicationContext<Application>()
    private val home = topLevelKeys.first()
@@ -49,7 +60,7 @@ class AppBottomNavigationTest {
       compose.setContent { AppBottomNavigation(home) { clicks += it } }
 
       compose.onNodeWithText(label(other)).performClick()
-      // v2 rule (StandardTestDispatcher): let queued work run before plain assertions.
+      // Complete queued UI work before plain JUnit assertions.
       compose.waitForIdle()
 
       assertEquals(listOf(other), clicks)
@@ -63,6 +74,7 @@ class AppBottomNavigationTest {
  *
  * AppBottomNavigation ist zustandslos: Sie zeigt die übergebene Auswahl an
  * und meldet Klicks nur über den Callback. Die Einträge entstehen aus topLevelKeys.
- * Die v2-ComposeRule reiht Arbeit ein (StandardTestDispatcher). onNode-Assertions
- * warten selbst auf Idle; vor normalen JUnit-Assertions steht waitForIdle().
+ * MainDispatcherRule und Compose-Effects verwenden denselben Scheduler wie die
+ * Paging-Integrationstests. onNode-Assertions warten auf Idle; vor normalen
+ * JUnit-Assertions steht waitForIdle().
  */

@@ -3,8 +3,6 @@ package de.rogallab.mobile.di
 import de.rogallab.mobile.AppTiming
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import coil3.ImageLoader
-import coil3.SingletonImageLoader
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.local.IArticleDao
 import de.rogallab.mobile.data.local.database.AppDatabase
@@ -12,7 +10,7 @@ import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.data.repositories.ArticleRepository
 import de.rogallab.mobile.data.readmodels.NewsReadModel
 import de.rogallab.mobile.domain.IArticleRepository
-import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -60,9 +58,6 @@ fun appModule(): Module = module {
          _networkExceptionMapper = get<NetworkExceptionMapper>())
    }
 
-   // Coil Image Cache -------------------------------------------------------
-   single<ImageLoader> { SingletonImageLoader.get(androidContext()) }
-
    // Presentation layer ------------------------------------------------------
    viewModel {
       NewsViewModel(
@@ -84,7 +79,6 @@ fun appModule(): Module = module {
          article = parameters.get(),
          _articleRepository = get<IArticleRepository>(),
          _stringProvider = get<IStringProvider>(),
-         _timing = get(),
          _effectDelegate = get<EffectDelegate<ArticleEffect>>(articleEffectQualifier),
       )
    }

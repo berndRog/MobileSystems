@@ -3,7 +3,7 @@ package de.rogallab.mobile.data.readmodels
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import de.rogallab.mobile.Globals
-import de.rogallab.mobile.data.mapping.toDomainOrNull
+import de.rogallab.mobile.data.mapping.toArticleOrNull
 import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
@@ -34,7 +34,7 @@ class NewsPagingSource(
             page * Globals.pageSize >= available
 
          LoadResult.Page(
-            data = response.articles.mapNotNull { it.toDomainOrNull() },
+            data = response.articles.mapNotNull { it.toArticleOrNull() },
             prevKey = if (page == 1) null else page - 1,
             nextKey = if (endReached) null else page + 1,
          )

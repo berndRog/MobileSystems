@@ -33,7 +33,7 @@ import de.rogallab.mobile.di.articleEffectQualifier
 import de.rogallab.mobile.di.articlesEffectQualifier
 import de.rogallab.mobile.di.newsEffectQualifier
 import de.rogallab.mobile.domain.IArticleRepository
-import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.article.ArticleEffect

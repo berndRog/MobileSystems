@@ -4,7 +4,7 @@ import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
 @Entity(tableName = "Article")
-data class ArticleDto(
+data class ArticleRoomDto(
    @PrimaryKey val url: String,
    val sourceName: String,
    val author: String?,
@@ -18,7 +18,7 @@ data class ArticleDto(
 /*
  * Didaktik und Lernziele
  *
- * - ArticleDto beschreibt die persistierte Room-Tabelle. Die URL dient als
+ * - ArticleRoomDto beschreibt die persistierte Room-Tabelle. Die URL dient als
  *   natürlicher Primärschlüssel und verhindert doppelte gespeicherte Artikel.
  *
  * Lernziele:

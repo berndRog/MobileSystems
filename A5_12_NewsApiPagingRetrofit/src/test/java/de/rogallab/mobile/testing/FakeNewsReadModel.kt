@@ -1,6 +1,6 @@
 package de.rogallab.mobile.testing
 
-import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 
 class FakeNewsReadModel : INewsReadModel {

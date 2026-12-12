@@ -73,7 +73,7 @@ fun NewsScreen(
 
       LazyColumn(
          modifier = Modifier.fillMaxSize().testTag("newsPagingList"),
-         contentPadding = PaddingValues(16.dp),
+         contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
          verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
          // Index keys tolerate duplicate URLs in a changing, page-number based API.
@@ -90,9 +90,9 @@ fun NewsScreen(
                   CircularProgressIndicator()
                } }
             refresh is LoadState.Error ->
-               item { PagingError(errorMessage(refresh.error), onRetry) }
+               item { PagingError(message = errorMessage(refresh.error), onRetry = onRetry) }
             append is LoadState.Error ->
-               item { PagingError(errorMessage(append.error), onRetry) }
+               item { PagingError(message = errorMessage(append.error), onRetry = onRetry) }
             state.hasSearched && articles.itemCount == 0 ->
                item { Text(stringResource(R.string.news_empty)) }
          }
@@ -101,7 +101,10 @@ fun NewsScreen(
 }
 
 @Composable
-private fun PagingError(message: String, onRetry: () -> Unit) {
+private fun PagingError(
+   message: String,
+   onRetry: () -> Unit,
+) {
    Column(
       modifier = Modifier.fillMaxWidth(),
       horizontalAlignment = Alignment.CenterHorizontally,

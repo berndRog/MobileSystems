@@ -20,7 +20,7 @@ import de.rogallab.mobile.data.remote.dtos.ArticleRemoteDto
 import de.rogallab.mobile.data.remote.dtos.NewsResponseDto
 import de.rogallab.mobile.domain.IArticleRepository
 import de.rogallab.mobile.domain.entities.Article
-import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
@@ -57,7 +57,12 @@ import java.util.concurrent.atomic.AtomicInteger
  * Native WebView rendering, IME/insets and system gestures remain device tests.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
+// Keep Paging Compose's static UI context inside this Robolectric sandbox.
+@Config(
+   sdk = [35],
+   application = Application::class,
+   instrumentedPackages = ["androidx.paging.compose"],
+)
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppNavigationTest {
    // Share one scheduler between ViewModel Main and Compose effects; animations use virtual time.
@@ -110,7 +115,7 @@ class AppNavigationTest {
                   ArticlesViewModel(get(), get(), EffectDelegate(), get()).also { savedInstances += it }
                }
                viewModel { parameters ->
-                  ArticleViewModel(parameters.get(), get(), get(), EffectDelegate(), get()).also { visits += it }
+                  ArticleViewModel(parameters.get(), get(), get(), EffectDelegate()).also { visits += it }
                }
             })
          }

@@ -21,7 +21,7 @@ interface IArticleRepository {
  *   beobachtbar. Änderungen werden automatisch an die UI weitergegeben.
  *
  * - Die URL ist zugleich fachliche Identität und Primärschlüssel eines Artikels.
- *   Die Domain-Schnittstelle bleibt dabei unabhängig von DAO und ArticleDto.
+ *   Die Domain-Schnittstelle bleibt dabei unabhängig von DAO und ArticleRoomDto.
  *
  * Lernziele:
  *
