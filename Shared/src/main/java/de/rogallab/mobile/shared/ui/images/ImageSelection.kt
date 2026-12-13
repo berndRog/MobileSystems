@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Displays the current image and delegates all image actions to callbacks.
+ * Zeigt das aktuelle Bild und delegiert alle Bildaktionen an Callbacks.
  */
 @Composable
 fun ImageSelection(
@@ -35,7 +35,7 @@ fun ImageSelection(
          .fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(12.dp),
    ) {
-      // Renders the current image or a placeholder icon if no image is available.
+      // Zeigt das aktuelle Bild oder ein Platzhaltericon, wenn kein Bild verfügbar ist.
       ImageRenderer(
          modifier = Modifier
             .weight(1f)
@@ -46,8 +46,8 @@ fun ImageSelection(
          contentDescription = fullName,
       )
 
-      // Renders the buttons for selecting a photo from galleyr or
-      // taking a photo with camera or removing a photo.
+      // Zeigt Schaltflächen zur Fotoauswahl aus der Galerie oder
+      // zur Aufnahme mit der Kamera oder zum Entfernen eines Fotos.
       ImageSelectionButtons(
          modifier = Modifier
             .weight(1f)

@@ -93,7 +93,7 @@ class PersonViewModelNormalizationTest {
 
          viewModel.onIntent(PersonIntent.Save)
 
-         // Normalization is visible in the UI before the queued repository write.
+         // Die Normalisierung ist vor dem eingeplanten Repository-Schreibzugriff in der UI sichtbar.
          val normalized = viewModel.stateFlow.value.person
          assertEquals("Anna  Lena", normalized.firstName)
          assertEquals("Meyer  Schmidt", normalized.lastName)

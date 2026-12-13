@@ -202,8 +202,8 @@ class CameraViewModelTest {
       }
    }
 
-   // Intercept only the hardware boundary; builders and the ViewModel's callback
-   // and use-case orchestration remain real. No camera device is needed.
+   // Nur die Hardware-Grenze abfangen; Builder, ViewModel-Callback
+   // und Use-Case-Koordination bleiben echt. Kein Kameragerät erforderlich.
    @Implements(ImageCapture::class)
    class CaptureShadow {
       data class Request(

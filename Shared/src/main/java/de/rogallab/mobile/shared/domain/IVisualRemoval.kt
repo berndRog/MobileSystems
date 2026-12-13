@@ -1,37 +1,37 @@
 package de.rogallab.mobile.shared.domain
 
 /**
- * Manages items that are temporarily hidden from a visible list while an
- * Undo operation is still possible.
+ * Verwaltet Elemente, die vorübergehend aus einer sichtbaren Liste ausgeblendet sind, während eine
+ * Undo-Operation noch möglich ist.
  *
- * The interface is independent of a concrete entity, repository or UI toolkit.
- * It only describes the temporary state between visual removal, Undo and the
- * final persistence result.
+ * Die Schnittstelle ist unabhängig von konkreter Entität, Repository oder UI-Toolkit.
+ * Sie beschreibt nur den temporären Zustand zwischen sichtbarem Entfernen, Undo und der
+ * abschließenden Persistenzergebnis.
  */
 interface IVisualRemoval<T> {
 
-   // Replaces the current persistent source list.
+   // Ersetzt die aktuelle persistente Quellliste.
    fun update(items: List<T>)
 
-   // Hides one item temporarily and remembers it for a possible later commit.
-   // Returns false when the same item is already pending.
+   // Blendet ein Element vorübergehend aus und merkt es für einen möglichen späteren Commit.
+   // Liefert false, wenn dasselbe Element bereits aussteht.
    fun remove(item: T): Boolean
 
-   // Cancels a pending removal and makes the item visible again.
-   // Returns false when no pending removal exists for the id.
+   // Bricht ein ausstehendes Entfernen ab und macht das Element wieder sichtbar.
+   // Liefert false, wenn für die ID kein Entfernen aussteht.
    fun undo(id: String): Boolean
 
-   // Returns the item that still waits for the final persistence operation.
+   // Liefert das Element, dessen abschließende Persistenzoperation noch aussteht.
    fun pending(id: String): T?
 
-   // Marks a successful persistence operation as completed. The temporary
-   // hidden state ends once the source list has confirmed the removal.
+   // Markiert eine erfolgreiche Persistenzoperation als abgeschlossen. Der temporär
+   // ausgeblendete Zustand endet, sobald die Quellliste das Entfernen bestätigt.
    fun commit(id: String)
 
-   // Restores an item after the persistence operation failed.
+   // Stellt ein Element nach einer fehlgeschlagenen Persistenzoperation wieder her.
    fun restore(id: String)
 
-   // Returns the persistent source list without temporarily hidden items.
+   // Liefert die persistente Quellliste ohne vorübergehend ausgeblendete Elemente.
    fun visibleItems(): List<T>
 }
 

@@ -1,8 +1,8 @@
 package de.rogallab.mobile.domain.readmodels
 
 /**
- * Immutable-by-convention display projection, including the already assembled name.
- * The id connects row actions to domain operations; this is not an editable form.
+ * Nach Konvention unveränderbare Anzeigeprojektion mit bereits zusammengesetztem Namen
+ * Die ID verbindet Zeilenaktionen mit Domain-Operationen; dies ist kein bearbeitbares Formular.
  */
 data class PersonListItem(
    val id: String,

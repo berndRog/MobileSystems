@@ -6,10 +6,10 @@ import de.rogallab.mobile.shared.domain.images.IImageMediaStore
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Publishes a captured private photo in the shared gallery.
+ * Ein privat aufgenommenes Foto in der gemeinsamen Galerie veröffentlichen.
  *
- * Verifies the private file, exports it to the MediaStore and always removes the
- * private copy afterwards, whether the export succeeded or not.
+ * Private Datei prüfen, in den MediaStore exportieren und anschließend stets die
+ * private Kopie entfernen, unabhängig vom Exporterfolg.
  */
 class PhotoUcSave(
    private val _imageFileStorage: IImageFileStorage,
@@ -21,7 +21,7 @@ class PhotoUcSave(
       fileName: String,
    ): Result<Uri> {
       try {
-         // A cancelled or failed capture may leave an empty file: verify first.
+         // Eine abgebrochene oder fehlgeschlagene Aufnahme kann eine leere Datei hinterlassen: zuerst prüfen.
          val confirmedPath =
             _imageFileStorage.confirmCameraImageFile(imagePath)
                .getOrElse { return Result.failure(it) }
@@ -33,7 +33,7 @@ class PhotoUcSave(
          )
       }
       finally {
-         // The private file is no longer needed.
+         // Die private Datei wird nicht mehr benötigt.
          _imageFileStorage.deleteImageFromAppStorage(imagePath)
             .onFailure { Alog.e(TAG, "delete private image failed: ${it.message}") }
       }

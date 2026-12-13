@@ -25,8 +25,8 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.images.ImageRenderer
 
 /**
- * Presents one projection's display values and forwards a detail click.
- * Optional contact fields are omitted when null; ImageRenderer handles the image/fallback.
+ * Anzeigewerte einer Projektion darstellen und Detail-Klick weitergeben.
+ * Optionale Kontaktdaten bei null auslassen; ImageRenderer verarbeitet Bild und Fallback.
  */
 @Composable
 fun PersonCard(

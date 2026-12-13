@@ -37,7 +37,7 @@ class SeedApi(
                }
          }
 
-         // The server now owns the uploaded images.
+         // Der Server besitzt nun die hochgeladenen Bilder.
          _seed.deleteLocalImages()
 
          Alog.i(TAG, "seed: ${_seed.people.size} people created")

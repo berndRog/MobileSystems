@@ -25,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.UUID
 
-// Real, file-backed Room database: reopening must not repeat onCreate.
+// Echte dateibasierte Room-Datenbank: Erneutes Öffnen darf onCreate nicht wiederholen.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SeedDatabaseTest {
@@ -61,7 +61,7 @@ class SeedDatabaseTest {
       object : RoomDatabase.Callback() {
          override suspend fun onCreate(connection: SQLiteConnection) {
             if (shouldFail()) {
-               // Corrupt a seed reference while creation still has foreign keys disabled.
+               // Eine Seed-Referenz während der Erstellung bei noch deaktivierten Foreign Keys beschädigen.
                connection.execSQL("""
                   CREATE TRIGGER invalid_seed AFTER INSERT ON TDrive
                   BEGIN
@@ -259,7 +259,7 @@ class SeedDatabaseTest {
          database.createPersonDao().delete(seller)
          fail("Foreign key RESTRICT must reject deleting a seller")
       } catch (_: SQLiteException) {
-         // Check the real SQLite constraint, not a fake DAO.
+         // Den echten SQLite-Constraint prüfen, nicht ein Fake-DAO.
       }
       assertCounts(26, 7, 3)
    }

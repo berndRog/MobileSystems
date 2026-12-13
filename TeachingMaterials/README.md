@@ -1,7 +1,7 @@
 # TeachingMaterials
 
-Version: AP 6f.2b.1, Arbeitsstand auf Basis von `0215d168`, noch nicht committed.
-Status: Vorläufig dokumentiert. Laufnachweise: [Validation](05_Retrofit/Validation.md).
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis von `088ff8ed`, noch nicht committed.
+Status: Sprachlich konsolidiert; didaktische Vertiefung folgt in AP 9. Historische REST-Laufnachweise: [Validation](05_Retrofit/Validation.md); aktuelle Sprachprüfung: [AP 8b](10_Testing/LanguageConsolidationValidation_ger.md).
 
 Nicht die Persistenzschicht muss reaktiv sein. Die Benutzeroberfläche muss reaktiv auf Änderungen ihres UiState reagieren.
 
@@ -42,3 +42,9 @@ Die Git-Historie bewahrt frühere Versionen. Historische Zwischenstände werden 
 Die Quellcodeauszüge enthalten Dateipfade und SHA-256-Prüfsummen. Eine endgültige Commit-Zuordnung wird erst nach einem tatsächlich vorhandenen Commit ergänzt.
 
 Verbindliche projektweite Regeln stehen in [AGENTS.md](../AGENTS.md). Die Abschluss-Ergänzung von AP 6f.2b.1 entfernt künstliche REST-Verzögerungen aus A5_10; AppTiming bleibt ausschließlich für Animationen erhalten.
+
+## Sprachliche Konsolidierung
+
+AP 8b verwendet deutsche Kommentare bei englischen technischen Begriffen, Bezeichnern, Logs und Testmethodennamen. [Prüfbericht und Quellenmanifest](10_Testing/LanguageConsolidationValidation_ger.md). Bestehende Dokumentnamen bleiben bis zur gesonderten zweisprachigen Konsolidierung bestehen; neue deutsche Dokumente erhalten `_ger.md`.
+
+**A5_13 ist noch nicht architektonisch konsolidiert.** Es wurde nur sprachlich bearbeitet und ist keine Referenz für die endgültige REST- oder Navigationsarchitektur. Referenzen sind A5_10 für One-Shot Reads, Shared für Navigation und A5_12 für Paging. Die fachlichen Aussagen der bisherigen Lehrmaterialien bleiben erhalten.

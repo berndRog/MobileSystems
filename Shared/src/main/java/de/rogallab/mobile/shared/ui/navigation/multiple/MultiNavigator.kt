@@ -6,12 +6,12 @@ import de.rogallab.mobile.shared.ui.navigation.add
 import de.rogallab.mobile.shared.ui.navigation.remove
 import de.rogallab.mobile.shared.ui.navigation.logNavigationOperation
 
-// Apply navigation rules to state without performing feature actions or persistence.
+// Navigationsregeln auf den State anwenden, ohne fachliche Aktionen oder Persistenz auszuführen.
 class MultiNavigator(
    private val navigationState: MultiNavigationState,
 ) {
    fun selectTab(key: TopLevelKey) {
-      // Preserve every stack when switching to another destination, including reselect.
+      // Beim Destinationswechsel jeden Backstack erhalten, auch bei erneuter Auswahl.
       navigationState.selectedTopLevelState.value = key
       logNavigationOperation("select tab", key, navigationState.backStack)
    }
@@ -21,7 +21,7 @@ class MultiNavigator(
       from: NavKey,
       destination: NavKey,
    ): Boolean {
-      // Ignore callbacks from covered entries, inactive owners or older visits.
+      // Callbacks verdeckter Entries, inaktiver Owner oder älterer Besuche ignorieren.
       if (!navigationState.isActive(owner = owner, key = from)) return false
       add(
          destination = destination,
@@ -37,26 +37,26 @@ class MultiNavigator(
    ): Boolean {
       val stack = navigationState.backStacks.getValue(owner)
 
-      // Only the active visit may close itself, and the root must remain.
+      // Nur der aktive Besuch darf sich schließen; der Root Entry muss erhalten bleiben.
       if (!navigationState.isActive(owner = owner, key = from) || stack.size <= 1) return false
 
-      // Change the presentation reason only after accepting the requested pop.
+      // Den Darstellungsgrund erst nach Annahme des angeforderten Pops ändern.
       navigationState.popReason = reason
       remove(stack)
       return true
    }
 
    fun onSystemBack(): Boolean {
-      // System Back keeps its existing CANCEL behavior, including at the start root.
+      // System Back behält sein bisheriges CANCEL-Verhalten, auch am Start-Root.
       navigationState.popReason = PopReason.CANCEL
 
-      // Pop the selected stack before considering a return to the start tab.
+      // Zuerst den gewählten Backstack poppen, bevor eine Rückkehr zum Start-Tab geprüft wird.
       if (navigationState.backStack.size > 1) {
          remove(navigationState.backStacks.getValue(navigationState.selectedTopLevel))
          return true
       }
 
-      // At another tab's root, return to the start tab without clearing any history.
+      // Am Root Entry eines anderen Tabs zum Start-Tab zurückkehren, ohne Verlauf zu löschen.
       if (navigationState.selectedTopLevel != navigationState.startTopLevel) {
          val from = navigationState.selectedTopLevel
          navigationState.selectedTopLevelState.value = navigationState.startTopLevel
@@ -68,7 +68,7 @@ class MultiNavigator(
          return true
       }
 
-      // At the start tab's root, let the caller finish the activity.
+      // Am Root Entry des Start-Tabs das Beenden der Activity dem Aufrufer überlassen.
       return false
    }
 

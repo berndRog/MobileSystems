@@ -98,11 +98,11 @@ class AppNavigationTest {
    }
 
    @org.junit.Before fun setUp() {
-      // Override the repository and demonstration timing before creating the UI.
+      // Repository und Demonstrationszeiten vor dem Erzeugen der UI überschreiben.
       loadKoinModules(testModule)
       compose.setContent {
          rootView = LocalView.current
-         // Keep timeout tests independent of the device's recommended accessibility duration.
+         // Timeout-Tests unabhängig von der empfohlenen Anzeigedauer der Barrierefreiheit halten.
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme {
                if (testName.methodName == "providerUsesConcreteKeysDuringEditorToEditorTransitions") {
@@ -139,7 +139,7 @@ class AppNavigationTest {
       openCreate()
       compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
       compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
-      // Keep the IME open: the form must scroll its actions into the remaining viewport.
+      // IME geöffnet lassen: Das Formular muss seine Actions in den verbleibenden Viewport scrollen.
       compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true).performScrollTo().performClick()
 
       val message = context.getString(R.string.message_person_saved, "Ada Lovelace")
@@ -341,7 +341,7 @@ class AppNavigationTest {
          .performScrollTo().assertIsDisplayed()
       compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
          .performScrollTo().assertIsDisplayed()
-      // The toolbar uses only Material 3's single status-bar inset.
+      // Die Toolbar verwendet ausschließlich den einfachen Material-3-Statusleisten-Inset.
       val status = ViewCompat.getRootWindowInsets(rootView)
          ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
       val titleTop = compose.onNodeWithText(context.getString(R.string.person_create))
@@ -378,7 +378,7 @@ class AppNavigationTest {
       openCreate()
       awaitMessage("Timeout handoff")
       SystemClock.sleep(2_000)
-      // More than the original 4 s has elapsed, but the new host started its own 4 s timer.
+      // Mehr als die ursprünglichen 4 s sind vergangen; der neue Host startete aber einen eigenen 4-s-Timer.
       compose.onNodeWithText("Timeout handoff").assertIsDisplayed()
       assertEquals(1, hostCount())
       compose.waitUntil(8_000) {
@@ -397,7 +397,7 @@ class AppNavigationTest {
       compose.runOnIdle { harnessBackStack.removeAt(harnessBackStack.lastIndex) }
       checkTransition()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
-      // Restoration may supply a new but equal key instance for the same entry content.
+      // State Restoration kann eine neue, wertgleiche Key-Instanz für denselben Entry-Inhalt liefern.
       compose.runOnIdle { harnessBackStack[harnessBackStack.lastIndex] = (harnessBackStack.last() as PersonKey).copy() }
       checkTransition()
       assertEquals(1, hostCount())
@@ -411,7 +411,7 @@ class AppNavigationTest {
    @Composable
    private fun ProviderHarness() {
       val controller = rememberSnackbarController(harnessSnackbarState)
-      // Deliberately keep this provider: entry activity must not be frozen at construction.
+      // Diesen Provider bewusst erhalten: Die Entry-Aktivität darf beim Erzeugen nicht eingefroren werden.
       val provider = remember {
          appNavEntryProvider(
             backStack = harnessBackStack,

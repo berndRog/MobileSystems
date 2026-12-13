@@ -11,18 +11,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// New version of PersonViewModel using updateState inline function
+// Neue PersonViewModel-Version mit der Inline-Funktion updateState
 class PersonViewModel(
    val personId: String?,
    private val _repository: IPersonRepository
 ): ViewModel() {
 
-   // personId determines whether this instance creates or edits a person.
+   // personId bestimmt, ob diese Instanz eine Person anlegt oder bearbeitet.
    private val _personId = personId?.takeUnless(String::isBlank)
-   // isNew is true indicates a new person creation.
+   // isNew = true kennzeichnet das Anlegen einer Person.
    private val _isNew = _personId == null
 
-   // Initial state depends on whether this instance creates or edits a person.
+   // Der initiale State hängt davon ab, ob eine Person angelegt oder bearbeitet wird.
    private val _initialState =
       if (_isNew) PersonUiState(person = Person(), isNew = true)
       else PersonUiState(isNew = false, isLoading = true)
@@ -31,24 +31,24 @@ class PersonViewModel(
    private val _stateFlow: MutableStateFlow<PersonUiState> = MutableStateFlow(_initialState)
    val stateFlow: StateFlow<PersonUiState> = _stateFlow.asStateFlow()
 
-   // For a detail screen of an existing person,
-   // load the person data when the ViewModel is initialized.
+   // Für den Detail-Screen einer vorhandenen Person
+   // die Personendaten bei der ViewModel-Initialisierung laden.
    init {
-      // Detail screen for existing person, load the person data.
+      // Detail-Screen einer vorhandenen Person: Personendaten laden.
       if(!_isNew) loadPerson(_personId!!)
    }
 
    private fun loadPerson(id: String) {
       viewModelScope.launch {
          _repository.findById(id)
-            // Result<Person?> is returned
+            // Result<Person?> wird zurückgegeben
             .onSuccess { person ->
-               // person can be null if not found
+               // person kann null sein, wenn keine Person gefunden wurde
                if (person == null) {
                   Alog.e(TAG, "Person not found: $id", )
                   return@onSuccess
                }
-               // update the state with the fetched person
+               // State mit der geladenen Person aktualisieren.
                _stateFlow.update { state: PersonUiState ->
                   state.copy(person = person)
                }
@@ -60,7 +60,7 @@ class PersonViewModel(
       }
    }
 
-   // Dispatcher: transform intent into an action
+   // Dispatcher: Intent in eine Action überführen.
    fun onIntent(intent: PersonIntent) {
       Alog.d(TAG, "intent: $intent")
 
@@ -84,7 +84,7 @@ class PersonViewModel(
       }
 
    private fun save() {
-      // Publish the normalized snapshot before starting the repository write.
+      // Den normalisierten Stand vor dem Repository-Schreibzugriff veröffentlichen.
       val current = _stateFlow.value.person
       val person = current.copy(
          firstName = current.firstName.trim(),

@@ -4,7 +4,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
+// Ausgangspunkt für Material-Typografiestile
 val Typography = Typography(
    bodyLarge = TextStyle(
       fontSize = 16.sp,   // 16.sp
@@ -17,7 +17,7 @@ val Typography = Typography(
    bodySmall = TextStyle(
       fontSize = 12.sp,   // 14.sp
       lineHeight = 16.sp  // 18.sp
-   )   /* Other default text styles to override
+   )   /* Weitere Standard-Textstile zum Überschreiben
     titleLarge = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,

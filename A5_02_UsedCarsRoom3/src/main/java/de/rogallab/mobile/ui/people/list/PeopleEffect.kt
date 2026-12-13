@@ -2,20 +2,20 @@ package de.rogallab.mobile.ui.people.list
 
 sealed interface PeopleEffect {
 
-   // Shows a short informational message in the UI.
+   // Eine kurze Informationsmeldung in der UI anzeigen.
    data class ShowMessage(val message: String) : PeopleEffect
 
-   // Shows an error message that must be acknowledged by the user.
+   // Eine Fehlermeldung anzeigen, die bestätigt werden muss.
    data class ShowError(val message: String) : PeopleEffect
 
-   // Requests a confirmation Snackbar before deleting an existing person.
+   // Vor dem Löschen einer vorhandenen Person eine Bestätigungs-Snackbar anfordern.
    data class ConfirmRemove(
       val message: String,
       val actionLabel: String,
       val personId: String,
    ) : PeopleEffect
 
-   // Opens the person destination. A null id represents create mode.
+   // Personen-Destination öffnen; eine null-ID kennzeichnet den Anlegemodus.
    data class NavigateTo(
       val personId: String? = null,
    ) : PeopleEffect

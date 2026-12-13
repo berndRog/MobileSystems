@@ -10,14 +10,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * Encapsulates the Snackbar variants used by the application UI.
+ * Kapselt die von der Anwendungs-UI verwendeten Snackbar-Varianten.
  */
 class SnackbarController(
    private val snackbarHostState: SnackbarHostState,
    private val coroutineScope: CoroutineScope,
 ) {
 
-   // Shows an informational message that disappears automatically.
+   // Zeigt eine automatisch verschwindende Informationsmeldung.
    fun showMessage(message: String) {
       coroutineScope.launch {
          snackbarHostState.showSnackbar(
@@ -27,7 +27,7 @@ class SnackbarController(
       }
    }
 
-   // Shows an error for a limited time; the user can dismiss it sooner.
+   // Zeigt einen zeitlich begrenzten Fehler; der Benutzer kann ihn früher schließen.
    fun showError(error: String) {
       coroutineScope.launch {
          snackbarHostState.showSnackbar(
@@ -38,7 +38,7 @@ class SnackbarController(
       }
    }
 
-   // Shows a message with an action, for example Delete or Undo.
+   // Zeigt eine Meldung mit Aktion, etwa Delete oder Undo.
    fun showAction(
       message: String,
       actionLabel: String,
@@ -61,7 +61,7 @@ class SnackbarController(
 }
 
 /**
- * Creates a SnackbarController whose CoroutineScope belongs to this composition.
+ * Erzeugt einen SnackbarController mit einem an diese Composition gebundenen CoroutineScope.
  */
 @Composable
 fun rememberSnackbarController(

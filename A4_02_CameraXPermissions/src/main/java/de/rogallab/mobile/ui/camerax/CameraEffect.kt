@@ -1,6 +1,6 @@
 package de.rogallab.mobile.ui.camerax
 
-// One-time events from the ViewModel to the UI. Nothing else uses effects.
+// Einmalige Ereignisse vom ViewModel zur UI; nur dafür werden Effects verwendet.
 sealed interface CameraEffect {
    data class ShowMessage(val message: String) : CameraEffect
    data class ShowError(val message: String) : CameraEffect

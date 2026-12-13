@@ -7,7 +7,7 @@ import de.rogallab.mobile.ui.cars.input_detail.comp.CarForm
 @Immutable
 data class CarUiState(
    val form: CarForm = CarForm(),
-   val people: List<PersonSelectItem> = emptyList(),   // seller selection
+   val people: List<PersonSelectItem> = emptyList(),   // Verkäuferauswahl
    val isNew: Boolean = true,
    val isLoading: Boolean = false,
    val isSaving: Boolean = false,

@@ -74,14 +74,14 @@ fun PersonAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Observe PersonUiState
+   // PersonUiState beobachten
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Person data
+   // Personendaten
    val person = personUiState.person
    val loadFailure = personUiState.loadFailure
 
-   // Handle one-time effects separately from the persistent UI state.
+   // Einmalige Effects getrennt vom persistenten UI-State behandeln.
    EffectHandler(viewModel.effects) { personEffect ->
       when (personEffect) {
          is PersonEffect.ShowMessage -> onMessage(personEffect.message)
@@ -90,14 +90,14 @@ fun PersonAdapter(
       }
    }
 
-   // Resolve the image error text in the UI layer for errors that originate
-   // directly from the Android camera interaction.
+   // Den Text für Bildfehler in der UI-Schicht auflösen, wenn der Fehler
+   // direkt aus der Android-Kamerainteraktion stammt.
    val imageSaveError =
       stringResource(SharedR.string.error_image_save)
 
    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
 
-   // Keep result handlers composed during loading and saving.
+   // Result-Handler auch während Laden und Speichern komponiert lassen.
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it)) },
    ) { galleryActions ->
@@ -107,7 +107,7 @@ fun PersonAdapter(
          onError = { viewModel.onIntent(PersonIntent.ImageFailed(imageSaveError)) },
       ) { cameraActions ->
          val imageBusy = personUiState.isEditingImages || cameraActions.isBusy
-         // Consume Back until the current operation can finish safely.
+         // Back abfangen, bis die aktuelle Operation sicher abgeschlossen ist.
          NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
             isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
@@ -142,7 +142,7 @@ fun PersonAdapter(
                }
             },
          ) { innerPadding ->
-            // Show initial loading before the form is available.
+            // Initialen Ladezustand anzeigen, bevor das Formular verfügbar ist.
             if (personUiState.isLoading) {
                Box(
                   modifier = Modifier
@@ -153,7 +153,7 @@ fun PersonAdapter(
                   CircularProgressIndicator(modifier = Modifier.size(64.dp))
                }
             }
-            // load failure screen
+            // Screen für Ladefehler
             else if (loadFailure != null) {
                Column(
                   modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding).padding(24.dp),
@@ -179,14 +179,14 @@ fun PersonAdapter(
                   }
                }
             }
-            // Show person form
+            // Personenformular anzeigen
             else {
                Box(
                   modifier = Modifier
                      .fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
                ) {
 
-                  // Connect the current UI state and all user actions to PersonScreen.
+                  // Aktuellen UI-State und alle Benutzeraktionen mit PersonScreen verbinden.
                   PersonScreen(
                      isNew = personUiState.isNew,
                      isLoading = personUiState.isLoading,
@@ -201,18 +201,18 @@ fun PersonAdapter(
                      phone = person.phone,
                      onPhoneChange = { viewModel.onIntent(PersonIntent.PhoneChange(it)) },
 
-                     // current image path is provided to the screen for display.
+                     // Der aktuelle Bildpfad wird zur Anzeige an den Screen übergeben.
                      imagePath = person.imagePath,
-                     // Disable image actions while a camera file is being prepared
+                     // Bildaktionen während der Vorbereitung einer Kameradatei deaktivieren.
                      imageActionsEnabled = !personUiState.isSaving && !imageBusy,
-                     // Gallery is delegated to its Activity Result handler.
+                     // Die Galerie wird an ihren Activity-Result-Handler delegiert.
                      onSelectPhoto = galleryActions.selectFromGallery,
-                     // Camera is delegated to its Activity Result handler.
+                     // Die Kamera wird an ihren Activity-Result-Handler delegiert.
                      onTakePhoto = cameraActions.takePhoto,
-                     // Removing an image: a physical file may be deleted.
+                     // Beim Entfernen eines Bilds kann eine physische Datei gelöscht werden.
                      onRemovePhoto = { viewModel.onIntent(PersonIntent.RemoveImage(null)) },
 
-                     // Save/Cancel actions remain ViewModel intents.
+                     // Save-/Cancel-Aktionen bleiben ViewModel-Intents.
                      onSave = { viewModel.onIntent(PersonIntent.Save) },
                      onCancel = { viewModel.onIntent(PersonIntent.Cancel) },
 

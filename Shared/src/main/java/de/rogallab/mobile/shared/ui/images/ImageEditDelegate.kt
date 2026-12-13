@@ -23,7 +23,7 @@ class ImageEditDelegate(
 
    init { require(maxImages > 0) { "maxImages must be positive" } }
 
-   // Ownership history, not a second copy of the current selection.
+   // Historie der Dateizuständigkeit, keine zweite Kopie der aktuellen Auswahl.
    private val knownPaths = mutableSetOf<String>()
 
    override fun start(originalPaths: List<String>) {
@@ -54,7 +54,7 @@ class ImageEditDelegate(
             ImageChange()
          } else {
             val incoming = pending.toList()
-            // ImageEdit owns these files from entry into applyImages, including overflow cleanup.
+            // ImageEdit besitzt diese Dateien ab Eintritt in applyImages, einschließlich der Überlaufbereinigung.
             pending.clear()
             ImageChange(paths = applyImages(incoming), failedImports = failed)
          }
@@ -76,7 +76,7 @@ class ImageEditDelegate(
    })
 
    override suspend fun rejectCamera(path: String): Result<Unit> {
-      // Claim before suspending: duplicate results must not adopt a file being deleted.
+      // Vor dem Suspendieren übernehmen: Doppelte Ergebnisse dürfen keine gerade gelöschte Datei übernehmen.
       if (!claimCamera(path)) return Result.success(Unit)
       return deleteUnadopted(path).onFailure { error ->
          Alog.e("<-ImageEditDelegate", "Rejected camera cleanup failed", error)
@@ -103,7 +103,7 @@ class ImageEditDelegate(
    }
 
    private suspend fun deleteUnadopted(path: String): Result<Unit> = resultOf(block = {
-      // Only known, unadopted files are cleaned after caller cancellation.
+      // Nach Cancellation des Aufrufers werden nur bekannte, nicht übernommene Dateien bereinigt.
       withContext(NonCancellable) {
          storage.deleteImageFromAppStorage(path).getOrThrow()
       }

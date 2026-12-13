@@ -5,8 +5,8 @@ sealed interface PeopleEffect {
    data class ShowMessage(val message: String) : PeopleEffect
    data class ShowError(val message: String) : PeopleEffect
 
-   // Requests an Action Snackbar for a person that is currently hidden only
-   // from the visible UI state. The result decides between Undo and CommitRemove.
+   // Eine Action-Snackbar für eine Person anfordern, die aktuell nur
+   // im sichtbaren UI-State verborgen ist. Das Ergebnis bestimmt Undo oder CommitRemove.
    data class ShowUndo(
       val message: String,
       val actionLabel: String,

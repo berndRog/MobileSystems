@@ -4,9 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
 
-// Each top-level destination owns a back stack and describes one bottom-bar item.
-// The application defines the concrete destinations and their order;
-// the first key is the start tab (home).
+// Jede Top-Level-Destination besitzt einen Backstack und beschreibt ein Bottom-Bar-Element.
+// Die Anwendung definiert die konkreten Destinationen und ihre Reihenfolge;
+// der erste Key ist der Start-Tab (Home).
 interface TopLevelKey : NavKey {
    val icon: ImageVector
    @get:StringRes val labelRes: Int

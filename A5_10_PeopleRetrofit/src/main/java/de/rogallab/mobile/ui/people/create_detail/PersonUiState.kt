@@ -3,9 +3,9 @@ package de.rogallab.mobile.ui.people.create_detail
 import androidx.compose.runtime.Immutable
 
 /**
- * Persistent editor rendering state: raw form, operation flags and load outcome.
- * isSaving and isEditingImages support UI guards; ViewModel guards enforce them too.
- * Messages and navigation requests travel as effects rather than state fields.
+ * Persistenter Darstellungs-State des Editors: rohes Formular, Operationsflags und Ladeergebnis
+ * isSaving und isEditingImages unterstützen UI-Guards; ViewModel-Guards setzen diese ebenfalls durch.
+ * Meldungen und Navigation werden als Effects statt als State-Felder übertragen.
  */
 @Immutable
 data class PersonUiState(

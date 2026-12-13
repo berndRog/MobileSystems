@@ -2,7 +2,7 @@ package de.rogallab.mobile.shared.domain.utilities
 
 import android.util.Log
 
-// Central logger whose backend can be switched for local JVM tests.
+// Zentraler Logger mit austauschbarem Backend für lokale JVM-Tests.
 object Alog {
    private const val TAG = "Alog"
 
@@ -18,7 +18,7 @@ object Alog {
    private var _isInfo = DEFAULT_IS_INFO
    private var _isComp = DEFAULT_IS_COMP
 
-   // Changes only settings whose argument is not null.
+   // Nur Einstellungen ändern, deren Argument nicht null ist.
    fun set(
       useAndroidLog: Boolean? = null,
       isVerbose: Boolean? = null,
@@ -33,7 +33,7 @@ object Alog {
       _isComp = isComp ?: _isComp
    }
 
-   // Restores the normal Android application configuration.
+   // Stellt die normale Android-Anwendungskonfiguration wieder her.
    fun reset() {
       _useAndroidLog = DEFAULT_USE_ANDROID_LOG
       _isVerbose = DEFAULT_IS_VERBOSE
@@ -42,7 +42,7 @@ object Alog {
       _isComp = DEFAULT_IS_COMP
    }
 
-   // Disables all output, for example during local unit tests.
+   // Alle Ausgaben deaktivieren, etwa während lokaler Unit-Tests.
    fun disable() {
       _isVerbose = false
       _isDebug = false

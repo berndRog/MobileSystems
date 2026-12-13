@@ -6,11 +6,11 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
 /**
- * Manages image files that belong to one edit session.
+ * Verwaltet Bilddateien, die zu einer Edit-Session gehören.
  *
- * The delegate is independent of Person, Car or another feature. It only
- * compares the images that existed when editing started with the images that
- * are currently selected.
+ * Das Delegate ist unabhängig von Person, Car oder anderen Fachbereichen. Es
+ * vergleicht nur die bei Bearbeitungsbeginn vorhandenen Bilder mit den
+ * aktuell ausgewählten Bildern.
  */
 class ImageEdit(
    private val _imageFileStorage: IImageFileStorage,
@@ -18,15 +18,15 @@ class ImageEdit(
    private var _originalImages: List<String> = emptyList()
    private var _images: List<String> = emptyList()
 
-   // Starts an edit session with the images currently stored by the entity.
+   // Startet eine Edit-Session mit den aktuell in der Entität gespeicherten Bildern.
    override fun start(imagePaths: List<String>) {
       val images = normalized(imagePaths)
       _originalImages = images
       _images = images
    }
 
-   // Replaces the current selection. Images created during this edit session
-   // that are no longer selected can be deleted immediately.
+   // Ersetzt die aktuelle Auswahl. Während dieser Edit-Session erzeugte Bilder,
+   // die nicht mehr ausgewählt sind, können sofort gelöscht werden.
    override suspend fun replace(imagePaths: List<String>): List<String> {
       val images = normalized(imagePaths)
       val obsoleteImages = _images.filter { imagePath ->
@@ -38,26 +38,26 @@ class ImageEdit(
       return _images
    }
 
-   // Adds images to the current selection. This is useful for entities such as
-   // cars that may own more than one image.
+   // Fügt der aktuellen Auswahl Bilder hinzu. Dies ist etwa für Entitäten geeignet wie
+   // Fahrzeuge, die mehrere Bilder besitzen können.
    override suspend fun add(imagePaths: List<String>): List<String> =
       replace(_images + imagePaths)
 
-   // Removes one image from the current selection without deleting a persisted
-   // original before Save has succeeded.
+   // Entfernt ein Bild aus der aktuellen Auswahl, ohne ein persistiertes
+   // Original zu löschen, bevor Save erfolgreich war.
    override suspend fun remove(imagePath: String): List<String> =
       replace(_images.filterNot { it == imagePath })
 
-   // Completes a successful Save. Persisted originals that are no longer used
-   // can now be deleted safely.
+   // Schließt ein erfolgreiches Save ab. Nicht mehr verwendete persistierte Originale
+   // können jetzt sicher gelöscht werden.
    override suspend fun commit() {
       val obsoleteOriginals = _originalImages.filter { it !in _images }
       deleteImages(obsoleteOriginals, "delete original image failed")
       _originalImages = _images
    }
 
-   // Discards the edit session. Only images created during this session are
-   // removed; persisted originals remain untouched.
+   // Verwirft die Edit-Session. Nur während dieser Session erzeugte Bilder werden
+   // entfernt; persistierte Originale bleiben unverändert.
    override suspend fun discard() {
       val unsavedImages = _images.filter { it !in _originalImages }
       deleteImages(unsavedImages, "delete unsaved image failed")
@@ -69,7 +69,7 @@ class ImageEdit(
 
    private suspend fun deleteImages(imagePaths: List<String>, message: String) {
       imagePaths.forEach { imagePath ->
-         // Cleanup errors must not hide an already changed selection from the caller.
+         // Bereinigungsfehler dürfen eine bereits geänderte Auswahl nicht vor dem Aufrufer verbergen.
          resultOf(block = { _imageFileStorage.deleteImageFromAppStorage(imagePath).getOrThrow() })
             .onFailure { throwable ->
                Alog.e(TAG, "$message: ${throwable.message}")

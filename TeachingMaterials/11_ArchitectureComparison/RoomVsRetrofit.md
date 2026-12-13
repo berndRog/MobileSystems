@@ -1,5 +1,7 @@
 # Room und Retrofit anhand A5_01 und A5_10
 
+Sprachstand AP 8b: Deutsche Kommentare, unveränderte Nicht-Kommentar-Tokens; Basis `088ff8ed`, noch nicht committed. Die folgenden vollständigen Beispiele und SHA-256-Werte entsprechen den aktuellen Quelldateien. Historische Testergebnisse bleiben in ihren jeweiligen Prüfberichten erhalten. [Sprachprüfung](../10_Testing/LanguageConsolidationValidation_ger.md).
+
 Stand: AP 6f.2b.1 auf Basis von 0215d168. A5_01 wurde ausschließlich gelesen; seine Tests wurden hier nicht erneut ausgeführt.
 
 | Thema | A5_01 Room | A5_10 Retrofit |
@@ -49,16 +51,16 @@ Die folgenden Dateien stehen jeweils paarweise gegenüber. Im vollständigen Lis
 Projekt: A5_01_PeopleRoom3
 Pfad: [src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt)
 Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `82c8d43236324cfb9d9f129508fc8413c6d0ea19110b4880e646d66c6a4823fe`. Kein neuer Commit behauptet.
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis 088ff8ed; SHA-256: `bff23b6d95e69a8fb38433173135a130265f2fa313f973ffbe132cf4119ae6d6`. Noch nicht committed.
 
 ```kotlin
 package de.rogallab.mobile.domain.readmodels
 
 import kotlinx.coroutines.flow.Flow
 
-/** Read-only port supplying ordered display projections and observable load failures. */
+/** Lesender Port für geordnete Anzeigeprojektionen und beobachtbare Ladefehler */
 interface IPersonReadModel {
-   // Room changes produce new list values; consumers decide how to render failures.
+   // Room-Änderungen erzeugen neue Listenwerte; Konsumenten entscheiden über die Fehlerdarstellung.
    fun observeListItems(): Flow<Result<List<PersonListItem>>>
 }
 
@@ -76,7 +78,7 @@ interface IPersonReadModel {
 Projekt: A5_10_PeopleRetrofit
 Pfad: [src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt)
 Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `416598dfd70bd2cbb39945474bf936fc862c5167c1395d49baeeb1276686e5cf`. Kein neuer Commit behauptet.
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis 088ff8ed; SHA-256: `416598dfd70bd2cbb39945474bf936fc862c5167c1395d49baeeb1276686e5cf`. Noch nicht committed.
 
 ```kotlin
 package de.rogallab.mobile.domain.readmodels
@@ -98,7 +100,7 @@ interface IPersonReadModel {
 Projekt: A5_01_PeopleRoom3
 Pfad: [src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt)
 Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `20e495b476111ce7c13093dc4f81454156edaaadfcb73730994403b8767ce674`. Kein neuer Commit behauptet.
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis 088ff8ed; SHA-256: `8973146181433bb053ae8be923e98edd70bf3015f11518d12c295da231adf725`. Noch nicht committed.
 
 ```kotlin
 package de.rogallab.mobile.data.readmodels
@@ -116,20 +118,20 @@ import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Projects the DAO's ordered rows for display, without a separate stored inventory.
- * Successful writes become visible through Room invalidation of the observed query.
+ * Geordnete DAO-Zeilen ohne separat gespeicherten Bestand auf die Anzeige projizieren.
+ * Erfolgreiche Schreibzugriffe werden durch Room-Invalidierung der beobachteten Abfrage sichtbar.
  */
 class PersonReadModel(
    private val _personDao: IPersonDao,
    private val _dispatcherIo: CoroutineDispatcher,
 ) : IPersonReadModel {
 
-   // Mapping runs upstream of flowOn on the injected dispatcher.
+   // Das Mapping läuft vor flowOn auf dem injizierten Dispatcher.
    override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
       _personDao.observeAll()
          .map { dtos -> Result.success(dtos.map(PersonDto::toPersonListItem)) }
          .flowOn(_dispatcherIo)
-         // A failed collection emits a Result failure; Retry starts a new collection.
+         // Eine fehlgeschlagene Collection liefert Result.failure; Retry startet eine neue Collection.
          .catch { throwable ->
             if (throwable is CancellationException) throw throwable
             emit(Result.failure(throwable))
@@ -152,7 +154,7 @@ class PersonReadModel(
 Projekt: A5_10_PeopleRetrofit
 Pfad: [src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt)
 Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `2e593dfbae5f97f621bb76373f6a7b6df4e97ac591cf53b719dc46426b62976c`. Kein neuer Commit behauptet.
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis 088ff8ed; SHA-256: `5199a8161bcc6f3ca0cc602a9e16cd7f6abdf77e008db71c916ba5191dbdcf0d`. Noch nicht committed.
 
 ```kotlin
 package de.rogallab.mobile.data.readmodels
@@ -172,7 +174,7 @@ class PersonReadModel(
    override suspend fun selectListItems(): Result<List<PersonListItem>> =
       resultOf(
          block = {
-            // Preserve the previous case-insensitive last-name/first-name list order.
+            // Die bisherige Sortierung nach Nach-/Vorname ohne Groß-/Kleinschreibung erhalten.
             _webservice.getAll()
                .sortedWith(
                   compareBy<PersonDto> { it.lastName.lowercase() }
@@ -199,7 +201,7 @@ class PersonReadModel(
 Projekt: A5_01_PeopleRoom3
 Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt)
 Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `a5d701d8fd48753efa08376b8e44269cfbf6a48563c8b392c5b4da8533176137`. Kein neuer Commit behauptet.
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis 088ff8ed; SHA-256: `dc7ea84864656d986bfb75d1208568b36181b5edad89eb4383af2c15b6e95572`. Noch nicht committed.
 
 ```kotlin
 package de.rogallab.mobile.ui.people.list
@@ -230,9 +232,9 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Observes display projections and coordinates retry and confirmed deletion.
- * The read model owns the query projection; the delete use case owns row and file cleanup.
- * List failures are persistent state, not transient error effects.
+ * Beobachtet Anzeigeprojektionen und koordiniert Retry und bestätigtes Löschen.
+ * ReadModel verwaltet die Abfrageprojektion; Delete-Use-Case verwaltet Zeilen- und Datei-Cleanup.
+ * Listenfehler sind persistenter State, keine flüchtigen Fehler-Effects.
  */
 class PeopleViewModel(
    private val _readModel: IPersonReadModel,
@@ -242,7 +244,7 @@ class PeopleViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
 
-   // Prepare messages without changing the operation's coroutine or effect transport.
+   // Meldungen vorbereiten, ohne Coroutine oder Effect-Transport der Operation zu ändern.
    private val _effects = EffectDispatcher<PeopleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -260,7 +262,7 @@ class PeopleViewModel(
       observePeople()
    }
 
-   // Turn list actions into observation, confirmation or navigation requests.
+   // Listenaktionen in Beobachtungs-, Bestätigungs- oder Navigationsanforderungen übersetzen.
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "intent: $intent")
       when (intent) {
@@ -275,17 +277,17 @@ class PeopleViewModel(
       }
    }
 
-   // Publish a load failure before cancelling its collector. Retry first waits
-   // for the old collector's cleanup, so two Room observations do not overlap.
+   // Ladefehler vor dem Abbruch seines Collectors veröffentlichen. Retry wartet zuerst
+   // auf dessen Cleanup, damit zwei Room-Beobachtungen nicht überlappen.
    private fun observePeople() {
       val previousJob = _observeJob
 
-      // Mark the attempt before another Retry intent can arrive.
+      // Den Versuch markieren, bevor ein weiterer Retry-Intent eintreffen kann.
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
 
       _observeJob = viewModelScope.launch {
 
-         // Wait until the previous collector has finished its cleanup
+         // Warten, bis der vorherige Collector seine Bereinigung abgeschlossen hat
          previousJob?.cancelAndJoin()
          currentCoroutineContext().ensureActive()
 
@@ -294,7 +296,7 @@ class PeopleViewModel(
             delay(_timing.delayRead)
 
             _readModel.observeListItems().collect { result: Result<List<PersonListItem>> ->
-               // Ignore emissions received after this collector was cancelled.
+               // Nach Abbruch dieses Collectors eintreffende Emissionen ignorieren.
                currentCoroutineContext().ensureActive()
 
                result
@@ -309,8 +311,8 @@ class PeopleViewModel(
                         it.copy(isLoading = false,
                            loadFailure = _stringProvider.getString(R.string.error_people_observe))
                      }
-                     // End this failed observation. Retained items are not removed;
-                     // Retry creates a new collection after cancelAndJoin completes.
+                     // Diese fehlgeschlagene Beobachtung beenden. Erhaltene Items werden nicht entfernt;
+                     // Retry erzeugt nach Abschluss von cancelAndJoin eine neue Collection.
                      currentCoroutineContext().cancel()
                      currentCoroutineContext().ensureActive()
                   }
@@ -319,7 +321,7 @@ class PeopleViewModel(
          catch (e: CancellationException) { throw e }
 
          catch (e: Exception) {
-            // Ensure that the coroutine is still active
+            // Sicherstellen, dass die Coroutine noch aktiv ist.
             currentCoroutineContext().ensureActive()
             _stateFlow.update {
                it.copy(isLoading = false,
@@ -329,8 +331,8 @@ class PeopleViewModel(
       }
    }
 
-   // Resolve display text from the projection, then request an action Snackbar.
-   // Its host callback sends ConfirmRemove only when the user chooses the action.
+   // Anzeigetext aus der Projektion auflösen, dann eine Action-Snackbar anfordern.
+   // Ihr Host-Callback sendet ConfirmRemove nur bei Auswahl der Action.
    private fun requestRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -343,8 +345,8 @@ class PeopleViewModel(
       }
    }
 
-   // Keep the projection's name for feedback, but pass only the id for deletion.
-   // The use case reloads the current row and image path before removing it.
+   // Namen der Projektion für Feedback erhalten, zum Löschen aber nur die ID übergeben.
+   // Der Use Case lädt aktuelle Zeile und Bildpfad vor dem Löschen erneut.
    private fun confirmRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -354,17 +356,17 @@ class PeopleViewModel(
 
             _personUcDelete(item.id).getOrThrow()
 
-            // Ensure that the coroutine is still active.
+            // Sicherstellen, dass die Coroutine noch aktiv ist.
             currentCoroutineContext().ensureActive()
 
-            // Emit a success message.
+            // Eine Erfolgsmeldung senden.
             _effects.showMessage(R.string.message_person_removed, item.fullName)
          }
 
-         // Preserve cooperative coroutine cancellation.
+         // Kooperative Coroutine-Cancellation erhalten.
          catch(e: CancellationException) { throw e }
 
-         // Handle Result failures and directly thrown exceptions.
+         // Result-Fehler und direkt geworfene Exceptions behandeln.
          catch(e: Exception) {
             if (e is CancellationException) throw e
             currentCoroutineContext().ensureActive()
@@ -374,7 +376,7 @@ class PeopleViewModel(
       }
    }
 
-   // A row action may outlive its list item; report absence instead of deleting blindly.
+   // Eine Zeilenaktion kann ihr Listenelement überleben; Abwesenheit melden, statt blind zu löschen.
    private fun findPerson(personId: String): PersonListItem? {
       val item = _stateFlow.value.listItems.find { it.id == personId }
       if (item == null) _effects.launchShowMessage(R.string.error_person_not_found)
@@ -413,7 +415,7 @@ class PeopleViewModel(
 Projekt: A5_10_PeopleRetrofit
 Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt)
 Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `eadf0b72b959d70e54af5e4bd954613533ac9371773b6865c920725547f93fe0`. Kein neuer Commit behauptet.
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis 088ff8ed; SHA-256: `69d5bc624778dd042bed21b04bfdedc8e115dd9be64f9ebb3a6be593c7f0bff4`. Noch nicht committed.
 
 ```kotlin
 package de.rogallab.mobile.ui.people.list
@@ -441,7 +443,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-// Own the reactive list UI state; REST reads themselves are one-shot operations.
+// Den reaktiven Listen-UiState verwalten; REST-Reads selbst sind One-Shot-Operationen.
 class PeopleViewModel(
    private val _readModel: IPersonReadModel,
    private val _personUcDelete: PersonUcDelete,
@@ -449,7 +451,7 @@ class PeopleViewModel(
    private val _effectDelegate: EffectDelegate<PeopleEffect>,
 ) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
 
-   // Prepare messages without changing the operation's coroutine or effect transport.
+   // Meldungen vorbereiten, ohne Coroutine oder Effect-Transport der Operation zu ändern.
    private val _effects = EffectDispatcher<PeopleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -477,11 +479,11 @@ class PeopleViewModel(
    }
 
    private fun readPeople() {
-      // Main-thread intents replace an obsolete request, even while it is loading.
+      // Intents auf dem Main Thread ersetzen einen überholten Request, auch während des Ladens.
       _readJob?.cancel()
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
 
-      // Assign ownership before execution, including an immediately completed read.
+      // Zuständigkeit vor der Ausführung zuweisen, auch bei sofort abgeschlossenem Read.
       val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
          try {
             currentCoroutineContext().ensureActive()
@@ -497,13 +499,13 @@ class PeopleViewModel(
             val fallback = _stringProvider.getString(R.string.error_people_observe)
             val message = exception.userMessageOr(fallback, _stringProvider)
             Alog.e(TAG, message, exception)
-            // Keep the last successful list; persistent read failures are not effects.
+            // Die letzte erfolgreiche Liste erhalten; dauerhafte Lesefehler sind keine Effects.
             _stateFlow.update { it.copy(loadFailure = message) }
          }
       }
       _readJob = job
       job.invokeOnCompletion {
-         // Also runs when cancellation happens before the coroutine starts.
+         // Wird auch ausgeführt, wenn Cancellation vor dem Start der Coroutine eintritt.
          if (_readJob === job) {
             _stateFlow.update { it.copy(isLoading = false) }
          }
@@ -517,7 +519,7 @@ class PeopleViewModel(
       _stateFlow.update { it.copy(isLoading = false) }
    }
 
-   // A swipe asks for confirmation before anything is deleted.
+   // Ein Swipe fordert vor jeder Löschung eine Bestätigung an.
    private fun requestRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -530,7 +532,7 @@ class PeopleViewModel(
       }
    }
 
-   // The confirmed action passes only the id; the use case reloads the person.
+   // Die bestätigte Action übergibt nur die ID; der Use Case lädt die Person erneut.
    private fun confirmRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -540,20 +542,20 @@ class PeopleViewModel(
 
             _personUcDelete(item.id).getOrThrow()
 
-            // Ensure that the coroutine is still active.
+            // Sicherstellen, dass die Coroutine noch aktiv ist.
             currentCoroutineContext().ensureActive()
 
-            // A GET failure is handled independently and must not become a delete failure.
+            // Ein GET-Fehler wird unabhängig behandelt und darf nicht als Löschfehler gelten.
             readPeople()
 
-            // Emit a success message.
+            // Eine Erfolgsmeldung senden.
             _effects.showMessage(R.string.message_person_removed, item.fullName)
          }
 
-         // Preserve cooperative coroutine cancellation.
+         // Kooperative Coroutine-Cancellation erhalten.
          catch(e: CancellationException) { throw e }
 
-         // Handle Result failures and directly thrown exceptions.
+         // Result-Fehler und direkt geworfene Exceptions behandeln.
          catch(e: Exception) {
             if (e is CancellationException) throw e
             currentCoroutineContext().ensureActive()
@@ -593,7 +595,7 @@ class PeopleViewModel(
 Projekt: A5_01_PeopleRoom3
 Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt)
 Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `705a46d846c3bd50153505bc1fb8b6f7904e0bf474a6027511492070186487c1`. Kein neuer Commit behauptet.
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis 088ff8ed; SHA-256: `f1ebf1e9c5ec89baee7692b10881f5668e436c7352c101e9fe2c841a21d9c662`. Noch nicht committed.
 
 ```kotlin
 package de.rogallab.mobile.ui.people.list.comp
@@ -641,8 +643,8 @@ import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
 /**
- * Connects list rendering state and typed effects to the screen and host callbacks.
- * AppNavigation owns navigation, Snackbar state and controller; this Scaffold owns their layout.
+ * Verbindet Listen-Darstellungs-State und typisierte Effects mit Screen und Host-Callbacks.
+ * AppNavigation verwaltet Navigation, Snackbar-State und Controller; dieses Scaffold deren Layout.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -660,19 +662,19 @@ fun PeopleAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Pause this state collection with the lifecycle; the ViewModel retains its
-   // state and independently owns the Room observation job.
+   // Diese State-Collection mit dem Lifecycle pausieren; das ViewModel behält seinen
+   // State und verwaltet unabhängig den Job zur Room-Beobachtung.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
-   // Collect transient effects through LaunchedEffect while composed. Forward them
-   // to the host instead of storing navigation or Snackbar requests in UiState.
+   // Temporäre Effects während der Composition durch LaunchedEffect sammeln. Weiterleiten
+   // an den Host weitergeben, statt Navigation oder Snackbar-Anfragen im UiState zu speichern.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
          is PeopleEffect.ShowError -> onError(peopleEffect.message)
-         // The controller queues the action Snackbar; its action sends ConfirmRemove back.
+         // Der Controller reiht die Action-Snackbar ein; deren Aktion sendet ConfirmRemove zurück.
          is PeopleEffect.ConfirmRemove -> onConfirmRemove(
             peopleEffect.message,
             peopleEffect.actionLabel,
@@ -769,7 +771,7 @@ fun PeopleAdapter(
 Projekt: A5_10_PeopleRetrofit
 Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt)
 Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `1bcb47028af1f52a77b5543c9c126b52b521325065604f5503b6f41b0d9f5aed`. Kein neuer Commit behauptet.
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis 088ff8ed; SHA-256: `a73a43189fdf07bb84a11ea963e40914876fc6322728c8335032ff5c414f5d2e`. Noch nicht committed.
 
 ```kotlin
 package de.rogallab.mobile.ui.people.list.comp
@@ -817,8 +819,8 @@ import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
-// Connect list state and typed effects to the screen and host callbacks.
-// AppNavigation owns Snackbar coordination; this Scaffold owns its layout.
+// Listen-State und typisierte Effects mit Screen und Host-Callbacks verbinden.
+// AppNavigation koordiniert die Snackbar; dieses Scaffold verwaltet ihr Layout.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleAdapter(
@@ -835,12 +837,12 @@ fun PeopleAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // UI collection follows the lifecycle; requests belong to the ViewModel.
+   // Die UI-Collection folgt dem Lifecycle; Requests gehören dem ViewModel.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
-   // Only committed destination activation starts a request, never recomposition.
+   // Nur die tatsächlich bestätigte Destinationsaktivierung startet einen Request, niemals Recomposition.
    DisposableEffect(viewModel, isActiveDestination) {
       if (isActiveDestination) viewModel.onIntent(PeopleIntent.Read)
       onDispose {
@@ -848,13 +850,13 @@ fun PeopleAdapter(
       }
    }
 
-   // Collect transient effects through LaunchedEffect while composed. Forward them
-   // to the host instead of storing navigation or Snackbar requests in UiState.
+   // Temporäre Effects während der Composition durch LaunchedEffect sammeln. Weiterleiten
+   // an den Host weitergeben, statt Navigation oder Snackbar-Anfragen im UiState zu speichern.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
          is PeopleEffect.ShowError -> onError(peopleEffect.message)
-         // The controller queues the action Snackbar; its action sends ConfirmRemove back.
+         // Der Controller reiht die Action-Snackbar ein; deren Aktion sendet ConfirmRemove zurück.
          is PeopleEffect.ConfirmRemove -> onConfirmRemove(
             peopleEffect.message,
             peopleEffect.actionLabel,
@@ -953,7 +955,7 @@ fun PeopleAdapter(
 Projekt: A5_01_PeopleRoom3
 Pfad: [src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)
 Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `8fe330975794cafde579060e33ca286f391b606c27cbb26a3ae2b829a79f97c0`. Kein neuer Commit behauptet.
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis 088ff8ed; SHA-256: `96654d751609ac78123b1f37a8f6e920baf072bb691b3b8255c0091bc31eb527`. Noch nicht committed.
 
 ```kotlin
 package de.rogallab.mobile.data.repositories
@@ -970,14 +972,14 @@ import de.rogallab.mobile.shared.domain.utilities.resultOf
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Implements the domain write port and single-person lookup using Room.
- * DTO mapping and DAO result checks stay here; image sessions belong to use cases.
- * resultOf converts exceptions to failed results and rethrows coroutine cancellation.
+ * Implementiert den Domain-Schreibport und den Einzelabruf einer Person mit Room.
+ * DTO-Mapping und DAO-Ergebnisprüfung bleiben hier; Bildsessions gehören zu den Use Cases.
+ * resultOf überführt Exceptions in Fehler-Results und wirft Coroutine-Abbrüche weiter.
  */
 class PersonRepository(
    private val _personDao: IPersonDao,
 ) : IPersonRepository {
-   // Preserve a missing row as Result.success(null).
+   // Eine fehlende Zeile als Result.success(null) erhalten.
    override suspend fun findById(id: String): Result<Person?> =
       resultOf(
          block = { _personDao.findById(id)?.toPerson() }
@@ -987,7 +989,7 @@ class PersonRepository(
       resultOf(
          block = {
             val rowId = _personDao.insert(person.toPersonDto())
-            // Treat an unsuccessful insert result as an operation failure.
+            // Ein erfolgloses Insert-Ergebnis als Operationsfehler behandeln.
             checkInserted(rowId)
             Alog.d(TAG, "create: $person")
          }
@@ -997,7 +999,7 @@ class PersonRepository(
       resultOf(
          block = {
             val rowsAffected = _personDao.update(person.toPersonDto())
-            // No affected row means the intended update was not performed.
+            // Keine betroffene Zeile bedeutet, dass das gewünschte Update nicht ausgeführt wurde.
             checkUpdated(rowsAffected)
             Alog.d(TAG, "update: $person")
          }
@@ -1007,7 +1009,7 @@ class PersonRepository(
       resultOf(
          block = {
             val rowsAffected = _personDao.delete(person.toPersonDto())
-            // The use case starts image cleanup only after this check succeeds.
+            // Der Use Case startet das Bild-Cleanup erst nach erfolgreicher Prüfung.
             checkDeleted(rowsAffected)
             Alog.d(TAG, "remove: $person")
          }
@@ -1031,7 +1033,7 @@ class PersonRepository(
 Projekt: A5_10_PeopleRetrofit
 Pfad: [src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)
 Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `766714376d2a28a271921f944aec01ba02246e980141e53225b1432c70e35b7d`. Kein neuer Commit behauptet.
+Version: AP 8b, sprachlich konsolidierter Arbeitsstand auf Basis 088ff8ed; SHA-256: `1bfa10892af971bc6d685be61e4fb1cd3fb3eddcd5654210d737325642814fc4`. Noch nicht committed.
 
 ```kotlin
 package de.rogallab.mobile.data.repositories
@@ -1050,7 +1052,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
-// Coordinate JSON and image requests without retaining feature data.
+// JSON- und Bild-Requests koordinieren, ohne fachliche Datenbestände zu halten.
 class PersonRepository(
    private val _webservice: IPersonWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
@@ -1060,15 +1062,15 @@ class PersonRepository(
       resultOf(
          block = {
             try {
-               // Load a single person from the server.
+               // Eine einzelne Person vom Server laden.
                val person = _webservice.getById(id).toPerson()
 
                Alog.d(TAG, "findById: $person")
                person
             }
             catch (exception: HttpException) {
-               // HTTP 404 represents the valid result
-               // "person does not exist".
+               // HTTP 404 entspricht dem gültigen Ergebnis
+               // „Person nicht vorhanden“.
                if (exception.code() == 404) null
                else throw exception
             }
@@ -1079,20 +1081,20 @@ class PersonRepository(
    override suspend fun create(person: Person): Result<Unit> =
       resultOf(
          block = {
-            // Validate and build a possible file part
-            // before creating the resource.
+            // Einen möglichen Dateiteil validieren und erstellen,
+            // bevor die Ressource angelegt wird.
             val imagePart = person.imagePath
                ?.takeUnless(String::isBlank)
                ?.takeUnless(String::isRemoteImageUrl)
                ?.toImageRequestPart()
 
-            // ImageUrl is managed by the server and is therefore
-            // not part of the JSON create operation.
+            // ImageUrl wird vom Server verwaltet und ist deshalb
+            // kein Bestandteil der JSON-Create-Operation.
             val created = _webservice
                .create(person.copy(imagePath = null).toPersonDto())
                .toPerson()
 
-            // Upload the image if a local image file is available.
+            // Das Bild hochladen, sofern eine lokale Bilddatei vorhanden ist.
             val persisted = try {
                if (imagePart == null) created
                else _webservice
@@ -1100,8 +1102,8 @@ class PersonRepository(
                   .toPerson()
             }
             catch (t: Throwable) {
-               // Attempt to remove the newly created person
-               // if the image request fails or is cancelled.
+               // Versuchen, die neu angelegte Person zu entfernen,
+               // wenn der Bild-Request fehlschlägt oder abgebrochen wird.
                withContext(NonCancellable) { rollbackCreate(created.id) }
                throw t
             }
@@ -1114,30 +1116,30 @@ class PersonRepository(
    override suspend fun update(person: Person): Result<Unit> =
       resultOf(
          block = {
-            // Update the person properties.
-            // The current ImageUrl is preserved by the server.
+            // Die Person-Eigenschaften aktualisieren.
+            // Der Server erhält die aktuelle ImageUrl.
             val jsonUpdated = _webservice.update(
                id = person.id,
                person = person.copy(imagePath = null).toPersonDto(),
             ).toPerson()
 
-            // Determine whether the image must be deleted,
-            // retained or replaced.
+            // Ermitteln, ob das Bild gelöscht werden muss,
+            // erhalten oder ersetzt.
             val imagePath = person.imagePath
                ?.takeUnless(String::isBlank)
 
             val updated = when {
 
-               // No image: delete the existing server image.
+               // Kein Bild: Das vorhandene Serverbild löschen.
                imagePath == null ->
                   _webservice.deleteImage(person.id)
                      .toPerson()
 
-               // Remote image URL: retain the existing server image.
+               // Remote-Bild-URL: Das vorhandene Serverbild erhalten.
                imagePath.isRemoteImageUrl() ->
                   jsonUpdated
 
-               // Local image file: upload the replacement image.
+               // Lokale Bilddatei: Das Ersatzbild hochladen.
                else ->
                   _webservice
                      .uploadImage(person.id, imagePath.toImageRequestPart())
@@ -1153,7 +1155,7 @@ class PersonRepository(
       resultOf(
          block = {
 
-            // Delete the person from the server.
+            // Die Person vom Server löschen.
             val response = _webservice.delete(person.id)
 
             if (!response.isSuccessful)
@@ -1164,12 +1166,12 @@ class PersonRepository(
          mapException = _networkExceptionMapper::map,
       )
 
-   // POST Person and POST Image are independent HTTP operations.
-   // If the image request fails, attempt to delete the newly
-   // created person before retrying.
+   // POST Person und POST Image sind unabhängige HTTP-Operationen.
+   // Schlägt der Bild-Request fehl, versuchen, die neu
+   // angelegte Person vor einem Retry.
    //
-   // This is a best-effort compensation. Cancellation or a
-   // failing DELETE can leave the server resource in place.
+   // Dies ist eine Best-Effort-Kompensation. Cancellation oder ein
+   // fehlgeschlagenes DELETE können die Serverressource zurücklassen.
    private suspend fun rollbackCreate(id: String) {
       try {
          val response = _webservice.delete(id)

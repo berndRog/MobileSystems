@@ -73,7 +73,7 @@ class PersonDaoTest {
          dao.insert(person.copy(firstName = "Changed"))
          fail("ABORT must reject a duplicate primary key")
       } catch (_: SQLiteException) {
-         // The real Room implementation must report the constraint violation.
+         // Die echte Room-Implementierung muss die Constraint-Verletzung melden.
       }
 
       assertEquals(1, dao.count())

@@ -2,7 +2,7 @@ package de.rogallab.mobile.shared.ui.images
 
 import androidx.compose.runtime.Stable
 
-// Exposes the video selection without exposing the Activity Result launcher.
+// Stellt die Videoauswahl bereit, ohne den Activity-Result-Launcher offenzulegen.
 @Stable
 data class VideoPickerActions(
    val selectVideo: () -> Unit,

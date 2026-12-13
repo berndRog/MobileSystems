@@ -69,7 +69,7 @@ fun appModule(
    Alog.i(tag, "single    -> CoroutineContext mit Dispatcher.IO")
    single<CoroutineContext>(named("dispatcherIo")) { dispatcherIo }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
-      // Reuse the injected context's dispatcher for Retrofit projections.
+      // Den Dispatcher des injizierten Contexts für Retrofit-Projektionen wiederverwenden.
       requireNotNull(
          get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor] as? CoroutineDispatcher
       ) { "dispatcherIo must contain a CoroutineDispatcher" }
@@ -82,7 +82,7 @@ fun appModule(
    single { Seed(_imageFileStorage = get<IImageFileStorage>()) }
    single { SeedApi(get(), get(), get(), get(), get()) }
 
-   // Keep server URLs out of local file operations for both editor types.
+   // Server-URLs bei beiden Editortypen von lokalen Dateioperationen ausschließen.
    factory<IImageEdit> {
       val storage = get<IImageFileStorage>()
       de.rogallab.mobile.shared.ui.images.ImageEdit(
@@ -142,7 +142,7 @@ fun appModule(
    factory { parameters -> CarUcCreate(get(), parameters.get<IImageEdit>(), get()) }
    factory { parameters -> CarUcUpdate(get(), parameters.get<IImageEdit>(), get()) }
 
-   // Stateless use cases: Koin creates them.
+   // Zustandslose Use Cases: Koin erzeugt sie.
    Alog.i(tag, "factory   -> PersonUcDelete")
    factory {
       PersonUcDelete(
@@ -162,7 +162,7 @@ fun appModule(
 
 
    viewModel { parameters ->
-      // Both person save use cases must share the ViewModel's image edit session.
+      // Beide Personen-Save-Use-Cases müssen die Bildsession des ViewModel teilen.
       val imageEdit = get<IImageEdit>()
 
       PersonViewModel(
@@ -199,8 +199,8 @@ fun appModule(
    }
 
    viewModel { parameters ->
-      // IImageEdit is a factory: fetch it once so that the ViewModel and both
-      // save use cases share the same image edit session.
+      // IImageEdit ist eine Factory: Einmal auflösen, damit ViewModel und beide
+      // Save-Use-Cases dieselbe Bildsession verwenden.
       val imageEdit = get<IImageEdit>()
 
       CarViewModel(

@@ -7,15 +7,15 @@ import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 
 /**
- * Seeds rows once, inside Room's database-creation transaction.
- * Reopening an existing database, including an intentionally empty one, skips onCreate.
+ * Erzeugt Datensätze einmalig innerhalb der Room-Transaktion zur Datenbankerstellung.
+ * Das erneute Öffnen einer vorhandenen, auch bewusst leeren Datenbank überspringt onCreate.
  */
 class SeedDatabase(
    private val _seed: Seed
 ) : RoomDatabase.Callback() {
    override suspend fun onCreate(connection: SQLiteConnection) {
-      // DAOs would recursively open this database. Use Room's callback connection instead.
-      // Placeholders bind values without interpolating names or paths into SQL.
+      // DAOs würden die Datenbank rekursiv öffnen. Stattdessen Rooms Callback-Connection verwenden.
+      // Platzhalter binden Werte, statt Namen oder Pfade in SQL einzusetzen.
       connection.prepare(
          "INSERT INTO Person (id, firstName, lastName, email, phone, imagePath) VALUES (?, ?, ?, ?, ?, ?)"
       ).use { statement ->
@@ -28,14 +28,14 @@ class SeedDatabase(
             statement.bindNullableText(5, person.phone)
             statement.bindNullableText(6, person.imagePath)
             statement.step()
-            // Reuse the prepared statement for the next row after binding every column.
+            // Prepared Statement nach dem Binden aller Spalten für die nächste Zeile wiederverwenden.
             statement.reset()
          }
       }
       coroutineContext.ensureActive()
    }
 
-   // Preserve absent optional values as SQL NULL rather than the text "null".
+   // Fehlende optionale Werte als SQL NULL erhalten, nicht als Text "null".
    private fun SQLiteStatement.bindNullableText(index: Int, value: String?) {
       if (value == null) bindNull(index) else bindText(index, value)
    }

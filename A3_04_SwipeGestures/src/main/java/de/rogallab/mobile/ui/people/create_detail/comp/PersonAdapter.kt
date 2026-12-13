@@ -58,16 +58,16 @@ fun PersonAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Collect the current ViewModel state with lifecycle awareness.
+   // Aktuellen ViewModel-State unter Berücksichtigung des Lifecycle sammeln.
    val personUiState: PersonUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val person = personUiState.person
    val loadFailure = personUiState.loadFailure
 
-   // Consume system back while saving; the save result decides when to navigate.
+   // System Back während Save abfangen; das Save-Ergebnis bestimmt den Navigationszeitpunkt.
    BackHandler(enabled = personUiState.isSaving) {}
 
-   // Collect one-time effects and translate them into UI callbacks.
+   // Einmalige Effects sammeln und in UI-Callbacks übersetzen.
    EffectHandler(viewModel.effects) { personEffect ->
       when (personEffect) {
          is PersonEffect.ShowMessage -> onMessage(personEffect.message)
@@ -98,7 +98,7 @@ fun PersonAdapter(
          )
       },
    ) { innerPadding ->
-      // Show initial loading before the form is available.
+      // Initialen Ladezustand anzeigen, bevor das Formular verfügbar ist.
       if (personUiState.isLoading) {
          Box(
             modifier = Modifier

@@ -4,8 +4,8 @@ import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
 /**
- * Persistent row representation. Nullable columns model absent contact or image references.
- * imagePath stores a reference to an app file, not the image bytes.
+ * Persistente Zeilendarstellung. Nullable Spalten bilden fehlende Kontakt- oder Bildreferenzen ab.
+ * imagePath speichert eine Referenz auf eine App-Datei, nicht die Bildbytes.
  */
 @Entity(tableName = "Person")
 data class PersonDto(

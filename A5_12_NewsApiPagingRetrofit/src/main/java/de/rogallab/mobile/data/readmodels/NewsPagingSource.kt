@@ -9,7 +9,7 @@ import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import kotlinx.coroutines.CancellationException
 
-/** One instance belongs to one submitted search and one Paging generation. */
+/** Eine Instanz gehört zu einer abgeschickten Suche und einer Paging-Generation. */
 class NewsPagingSource(
    private val webservice: INewsWebservice,
    private val searchText: String,
@@ -19,7 +19,7 @@ class NewsPagingSource(
    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Article> {
       val page = params.key ?: 1  // Refresh: key == null → page 1
       return try {
-         // Page numbers require a fixed HTTP page size, including refresh loads.
+         // Seitennummern erfordern eine feste HTTP-Seitengröße, auch bei Refresh-Ladevorgängen.
          val response = webservice.getEverything(
             searchText = searchText.trim(),
             page = page,
@@ -28,7 +28,7 @@ class NewsPagingSource(
          check(response.status != "error") { "NewsAPI returned status=error" }
 
          val rawCount = response.articles.size
-         // Developer-Plan: NewsAPI provides a maximum of 100 results per search
+         // Developer-Plan: NewsAPI liefert höchstens 100 Ergebnisse je Suche
          val available = minOf(response.totalResults, Globals.maxResults)
          val endReached = rawCount == 0 ||
             page * Globals.pageSize >= available

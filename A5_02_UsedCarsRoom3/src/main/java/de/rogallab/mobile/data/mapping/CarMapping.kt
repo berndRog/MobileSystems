@@ -7,7 +7,7 @@ import de.rogallab.mobile.domain.readmodels.CarListItem
 import de.rogallab.mobile.domain.readmodels.CarSelectItem
 import de.rogallab.mobile.domain.readmodels.SellerCarItem
 
-// Write side: persistence model <-> domain entity.
+// Schreibseite: Persistenzmodell <-> Domain-Entität.
 fun CarDto.toCar(): Car =
    Car(
       id = id,
@@ -28,7 +28,7 @@ fun Car.toCarDto(): CarDto =
       personId = personId,
    )
 
-// Read side: query results -> projections.
+// Leseseite: Abfrageergebnisse -> Projektionen.
 fun CarListRow.toCarListItem(): CarListItem =
    CarListItem(
       id = car.id,

@@ -14,13 +14,13 @@ import kotlinx.coroutines.flow.Flow
 interface IPersonDao {
 
    // ─────────────────────────────────────────────────────────────
-   // Read side: used by PersonReadModel
+   // Leseseite: Verwendung durch PersonReadModel
    // ─────────────────────────────────────────────────────────────
    @Query("""SELECT * FROM Person ORDER BY lastName, firstName""")
    fun observeAll(): Flow<List<PersonDto>>
 
    // ─────────────────────────────────────────────────────────────
-   // Write side: used by PeopleRepository
+   // Schreibseite: Von PeopleRepository verwendet
    // ─────────────────────────────────────────────────────────────
    @Query("""SELECT * FROM Person WHERE id = :personId LIMIT 1""")
    suspend fun findById(personId: String): PersonDto?
@@ -33,7 +33,7 @@ interface IPersonDao {
    suspend fun delete(personDto: PersonDto): Int
 
    // ─────────────────────────────────────────────────────────────
-   // Infrastructure: used by SeedDatabase and tests
+   // Infrastruktur: Verwendung durch SeedDatabase und Tests
    // ─────────────────────────────────────────────────────────────
    @Query("SELECT COUNT(*) FROM Person")
    suspend fun count(): Int
@@ -41,7 +41,7 @@ interface IPersonDao {
    @Insert(onConflict = OnConflictStrategy.ABORT)
    suspend fun insert(personDtos: List<PersonDto>)
 
-   // Many-to-many relationship Person <-> Car via the TDrive junction table.
+   // Many-to-Many-Beziehung Person <-> Car über die Verbindungstabelle TDrive.
    @Query("""
       SELECT Person.*, Car.*
       FROM Person
@@ -51,8 +51,8 @@ interface IPersonDao {
    """)
    suspend fun findWithTestDriveCars(personId: String): Map<PersonDto, List<CarDto>>
 
-   // One-to-many relationship Person -> Cars.
-   // Room returns a multimap.
+   // One-to-Many-Beziehung Person -> Cars.
+   // Room liefert eine Multimap zurück.
    @Query("""
       SELECT Person.*, Car.*
       FROM Person

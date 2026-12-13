@@ -10,17 +10,17 @@ val personEffectQualifier = named("personEffect")
 val peopleEffectQualifier = named("peopleEffect")
 
 /**
- * Provides a separate EffectDelegate for every feature ViewModel instance.
- * Qualifiers distinguish feature bindings whose generic types are erased on the JVM.
+ * Jede fachliche ViewModel-Instanz erhält einen eigenen EffectDelegate.
+ * Qualifier unterscheiden fachliche Bindings, deren generische Typen auf der JVM gelöscht werden.
  */
 fun effectModule() = module {
 
-   // Creates a new PersonEffect delegate for each PersonViewModel.
+   // Für jedes PersonViewModel einen eigenen PersonEffect-Delegate erzeugen.
    factory<EffectDelegate<PersonEffect>>(personEffectQualifier) {
       EffectDelegate<PersonEffect>()
    }
 
-   // Creates a new PeopleEffect delegate for each PeopleViewModel.
+   // Für jedes PeopleViewModel einen eigenen PeopleEffect-Delegate erzeugen.
    factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) {
       EffectDelegate<PeopleEffect>()
    }

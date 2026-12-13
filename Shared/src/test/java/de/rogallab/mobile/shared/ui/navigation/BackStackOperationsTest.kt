@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import java.util.UUID
 
-// Exercise the shared primitives without feature models, Compose or persistence.
+// Die gemeinsamen Grundfunktionen ohne fachliche Modelle, Compose oder Persistenz prüfen.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class BackStackOperationsTest {

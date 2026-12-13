@@ -24,64 +24,64 @@ class PersonViewModel(
    private val _validator: PersonValidator
 ) : ViewModel() {
 
-   // A null or blank id means that a new person is created.
+   // Eine null- oder leere ID kennzeichnet eine neu anzulegende Person.
    private val _personId = personId?.toNullableInput()
 
-   // The initial state depends on whether a person is created or edited.
+   // Der initiale State hängt davon ab, ob eine Person angelegt oder bearbeitet wird.
    private val _initialState =
       if (_personId == null) PersonUiState(isNew = true,  isLoading = false)
       else                   PersonUiState(isNew = false, isLoading = true)
 
-   // StateFloe PersonUiState
+   // StateFlow PersonUiState
    private val _stateFlow = MutableStateFlow(_initialState)
    val stateFlow = _stateFlow.asStateFlow()
 
-   // For a detail screen load the existing person.
+   // Für einen Detail-Screen die vorhandene Person laden.
    init {
       if (!_stateFlow.value.isNew) loadPerson(_personId!!)
    }
 
-   // Load existing person in detail mode.
+   // Vorhandene Person im Detailmodus laden.
    private fun loadPerson(id: String) {
 
-      // Mark the attempt before launching so repeated retries cannot overlap it.
+      // Den Ladeversuch vor dem Start markieren, damit Retry-Aufrufe nicht überlappen.
       _stateFlow.update { state -> state.copy(isLoading = true) }
 
       viewModelScope.launch {
 
-         delay(1000) // simulate loading delay
+         delay(1000) // Ladeverzögerung simulieren
 
-         // load person by id from repository
-         _repository.findById(id)   // Result<Person?> is returned
+         // Person anhand ihrer ID aus dem Repository laden.
+         _repository.findById(id)   // Result<Person?> wird zurückgegeben
 
-            // Handle successful repository result
+            // Erfolgreiches Repository-Ergebnis verarbeiten
             .onSuccess { person ->
-               // Store the loaded person.
+               // Die geladene Person speichern.
                if (person != null) {
                   Alog.d(TAG, "_repository.findById.onSuccess: $person")
                   _stateFlow.update { state -> state.copy(person = person) }
                }
-               // A successful Result may still contain null if no person exists.
+               // Ein erfolgreiches Result kann weiterhin null enthalten, wenn keine Person existiert.
                else {
                   val error = _stringProvider.getString(R.string.error_person_not_found)
                   Alog.d(TAG, "_repository.findById.onSuccess (error): $error")
                }
             }
 
-            // Handle repository failure returned as Result.failure
+            // Als Result.failure zurückgegebenen Repository-Fehler verarbeiten
             .onFailure { throwable ->
-               // Rethrow CancellationException to allow coroutine cancellation to propagate
+               // CancellationException weiterwerfen, damit der Coroutine-Abbruch weitergegeben wird.
                if (throwable is CancellationException) throw throwable
                var error = _stringProvider.getString(R.string.error_person_load)
                Alog.e(TAG, error)
             }
 
-         // Reset the loading flag regardless of success or failure.
+         // Das Loading-Flag unabhängig von Erfolg oder Fehler zurücksetzen.
          _stateFlow.update { state -> state.copy(isLoading = false) }
       }
    }
 
-   // Dispatcher: transform intent into an action
+   // Dispatcher: Intent in eine Action überführen.
    fun onIntent(intent: PersonIntent) {
       Alog.d(TAG, "intent: $intent")
       when (intent) {
@@ -116,48 +116,48 @@ class PersonViewModel(
       }
    }
 
-   // Validates and persists the current person.
+   // Die aktuelle Person validieren und speichern.
    private fun save() {
 
-      // Prevent multiple concurrent save operations
+      // Mehrere gleichzeitige Save-Operationen verhindern
       if (_stateFlow.value.isSaving || _stateFlow.value.isLoading)
          return
 
-      // Publish the normalized snapshot even when validation fails.
+      // Den normalisierten Stand auch bei fehlgeschlagener Validierung veröffentlichen.
       val person = _stateFlow.value.person.normalized()
       _stateFlow.update { state -> state.copy(person = person) }
 
-      // Validate the complete person before accessing the repository.
+      // Vor dem Repository-Zugriff die vollständige Person validieren.
       val error = _validator.validatePerson(person)
       if (error != null) {
          Alog.d(TAG, "error: $error")
          return
       }
 
-      // Expose the active save to both the UI and the duplicate-save guard.
+      // Den laufenden Save sowohl für die UI als auch für den Mehrfach-Save-Guard sichtbar machen.
       _stateFlow.update { state -> state.copy(isSaving = true) }
 
       viewModelScope.launch {
 
-         // Create a new person or update the existing person
+         // Neue Person anlegen oder vorhandene Person aktualisieren.
          val result =
             if (_stateFlow.value.isNew) _repository.create(person)
             else                        _repository.update(person)
 
          result
-            // Handle the repository result and emit success
+            // Repository-Ergebnis behandeln und einen Erfolgs-Effect senden.
             .onSuccess {
                var message = _stringProvider.getString(R.string.message_person_saved, person.fullName)
                Alog.i(TAG, message)
             }
 
-            // Handle repository errors and emit a one-time effect for failure
+            // Repository-Fehler behandeln und einen einmaligen Fehler-Effect senden.
             .onFailure {
                var error = _stringProvider.getString(R.string.error_person_save)
                Alog.e(TAG, error)
             }
 
-         // Reset the saving flag regardless of success or failure.
+         // Das Saving-Flag unabhängig von Erfolg oder Fehler zurücksetzen.
          _stateFlow.update { state  -> state.copy(isSaving = false) }
       }
    }

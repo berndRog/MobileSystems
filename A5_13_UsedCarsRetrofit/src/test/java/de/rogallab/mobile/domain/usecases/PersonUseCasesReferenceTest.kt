@@ -30,7 +30,7 @@ class PersonUseCasesReferenceTest {
 
    @Before
    fun setUp() {
-      // Use the JVM logger backend when a cleanup failure is tested.
+      // Beim Test eines Cleanup-Fehlers das JVM-Logging-Backend verwenden.
       Alog.set(useAndroidLog = false)
    }
 

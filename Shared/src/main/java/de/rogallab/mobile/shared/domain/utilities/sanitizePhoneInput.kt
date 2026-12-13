@@ -1,21 +1,21 @@
 package de.rogallab.mobile.shared.domain.utilities
 
-// Filters phone input while the user types.
-// Keeps digits and selected formatting characters.
-// A plus sign is accepted only as the first character.
+// Filtert Telefoneingaben während des Tippens.
+// Erhält Ziffern und ausgewählte Formatierungszeichen.
+// Ein Pluszeichen ist nur als erstes Zeichen zulässig.
 fun sanitizePhoneInput(
    input: String,
 ): String =
    buildString {
       input.forEach { character ->
          when {
-            // Accept digits.
+            // Ziffern akzeptieren.
             character.isDigit() -> append(character)
 
-            // Accept '+' only as the first character.
+            // '+' nur als erstes Zeichen akzeptieren.
             character == '+' && isEmpty() -> append(character)
 
-            // Accept common phone number formatting characters.
+            // Übliche Formatierungszeichen für Telefonnummern akzeptieren.
             character == ' ' -> append(character)
             character == '-' -> append(character)
             character == '/' -> append(character)
@@ -25,7 +25,7 @@ fun sanitizePhoneInput(
          }
       }
    }
-      // Limit the input to a reasonable maximum length.
+      // Die Eingabe auf eine sinnvolle Maximallänge begrenzen.
       .take(30)
 
 /*

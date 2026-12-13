@@ -9,7 +9,7 @@ import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
-/** Read-only REST access; Article already supplies the fields required by the UI. */
+/** Nur lesender REST-Zugriff; Article liefert bereits die von der UI benötigten Felder. */
 class NewsReadModel(
    private val _newsWebservice: INewsWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
@@ -20,7 +20,7 @@ class NewsReadModel(
    ): Result<List<Article>> =
       resultOf(
          block = {
-            // Keep request normalization and DTO mapping at the read boundary.
+            // Request-Normalisierung und DTO-Mapping an der Lesegrenze halten.
             val newsResponseDto = _newsWebservice.getEverything(  //: NewsResponseDto
                searchText = searchText.trim(),
                page = page
@@ -28,8 +28,8 @@ class NewsReadModel(
             // newsResponseDto.status : String
             // newsResponseDto.articles : List<ArticleRemoteDto>
 
-            // A successful HTTP status can still contain an API error.
-            // Never expose or log the remote message, which may contain request details.
+            // Ein erfolgreicher HTTP-Status kann dennoch einen API-Fehler enthalten.
+            // Die Remote-Meldung niemals offenlegen oder protokollieren; sie kann Request-Details enthalten.
             check(newsResponseDto.status != "error") { "NewsAPI returned status=error" }
             newsResponseDto.articles.mapNotNull { dto: ArticleRemoteDto ->
                dto.toArticleOrNull()    // ArticleRemoteDto -> Article

@@ -59,8 +59,8 @@ fun appModule(): Module = module {
         )
     }
 
-    // A VisualRemovalDelegate contains temporary state and therefore must not
-    // be shared between different PeopleViewModel instances.
+    // VisualRemovalDelegate enthält temporären State und darf deshalb nicht
+    // zwischen verschiedenen PeopleViewModel-Instanzen geteilt werden.
     Alog.i(tag, "factory   -> VisualRemovalDelegate: IVisualRemoval<Person>")
     factory<IVisualRemoval<Person>> {
         VisualRemovalDelegate<Person>(

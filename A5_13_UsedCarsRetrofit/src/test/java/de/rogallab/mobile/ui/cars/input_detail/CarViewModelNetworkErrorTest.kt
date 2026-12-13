@@ -95,7 +95,7 @@ class CarViewModelNetworkErrorTest {
                assertEquals(strings.getString(resource), failureState.message)
                assertFalse(failureState.message.contains(requireNotNull(failure.message)))
                assertFalse(vm.stateFlow.value.isLoading)
-               // A single failed request must not produce another error or navigation.
+               // Ein einzelner fehlgeschlagener Request darf keinen weiteren Fehler und keine Navigation erzeugen.
                expectNoEvents()
             }
             store.clear()
@@ -118,7 +118,7 @@ class CarViewModelNetworkErrorTest {
             vm.onIntent(CarIntent.ManufacturerChanged("VW"))
             vm.onIntent(CarIntent.ModelChanged("Golf"))
             vm.onIntent(CarIntent.SellerChanged("p1"))
-            // Supply an existing transport file through the normal image intent.
+            // Eine vorhandene Transportdatei über den normalen Bild-Intent bereitstellen.
             vm.onIntent(CarIntent.CameraImageTaken(temporaryFolder.newFile().absolutePath))
             advanceUntilIdle()
          }
@@ -128,7 +128,7 @@ class CarViewModelNetworkErrorTest {
             val effect = awaitItem() as CarEffect.ShowError
             assertEquals(strings.getString(resource), effect.message)
             assertFalse(effect.message.contains(requireNotNull(failure.message)))
-            // This also rejects success messages, successful navigation, and duplicate errors.
+            // Dies weist auch Erfolgsmeldungen, erfolgreiche Navigation und doppelte Fehler ab.
             expectNoEvents()
          }
          assertEquals(listOf(if (isNew) "create" else "update"), writes)

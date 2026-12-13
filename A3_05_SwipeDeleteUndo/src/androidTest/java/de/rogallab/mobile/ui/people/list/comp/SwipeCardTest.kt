@@ -121,16 +121,16 @@ class SwipeCardTest {
       composeRule.waitForIdle()
       assertEquals(1, deleteCount)
 
-      // Simulates Undo while LazyColumn uses the same stable key and item animation.
+      // Undo mit demselben stabilen Key und derselben Item-Animation der LazyColumn simulieren.
       composeRule.runOnIdle {
          visibleIds.value = listOf("p1", "p2")
       }
       composeRule.waitForIdle()
 
-      // Restoring the item must not replay the previous delete gesture.
+      // Das Wiederherstellen darf die vorherige Löschgeste nicht erneut auslösen.
       assertEquals(1, deleteCount)
 
-      // A new explicit swipe may delete the restored item again.
+      // Ein erneuter expliziter Swipe darf das wiederhergestellte Element löschen.
       composeRule.onNodeWithTag("personSwipe_p1")
          .performTouchInput { swipeLeft() }
       composeRule.waitForIdle()

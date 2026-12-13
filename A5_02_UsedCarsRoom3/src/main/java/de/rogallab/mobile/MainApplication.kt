@@ -34,7 +34,7 @@ class MainApplication : Application() {
          modules(imageStorageModule(Globals.imageDirectoryName))
       }
       appScope.launch {
-         // Open Room off the main thread; every DAO access also waits for creation.
+         // Room außerhalb des Main-Thread öffnen; auch jeder DAO-Zugriff wartet auf die Erstellung.
          resultOf(block = {
             get<AppDatabase>().useReaderConnection { }
          }).onFailure { throwable ->

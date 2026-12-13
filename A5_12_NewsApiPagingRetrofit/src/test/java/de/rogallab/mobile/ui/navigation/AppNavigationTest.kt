@@ -72,12 +72,12 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Production Compose navigation on Robolectric. Only the data ports are isolated:
- * real ViewModels, Pager/PagingSource, adapters, Scaffolds and WebView construction.
- * Native WebView rendering, IME/insets and system gestures remain device tests.
+ * Produktive Compose-Navigation unter Robolectric. Nur Daten-Ports werden isoliert:
+ * Echte ViewModels, Pager/PagingSource, Adapter, Scaffolds und WebView-Erzeugung.
+ * Natives WebView-Rendering, IME/Insets und Systemgesten bleiben Gerätetests.
  */
 @RunWith(RobolectricTestRunner::class)
-// Keep Paging Compose's static UI context inside this Robolectric sandbox.
+// Den statischen UI-Context von Paging Compose in dieser Robolectric-Sandbox halten.
 @Config(
    sdk = [35],
    application = Application::class,
@@ -85,7 +85,7 @@ import java.util.concurrent.atomic.AtomicInteger
 )
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppNavigationTest {
-   // Share one scheduler between ViewModel Main and Compose effects; animations use virtual time.
+   // Einen Scheduler für ViewModel Main und Compose-Effects teilen; Animationen nutzen virtuelle Zeit.
    private val dispatcher = UnconfinedTestDispatcher()
    private val mainDispatcherRule = MainDispatcherRule(dispatcher)
    private val compose = createComposeRule(ComposeUiTestConfig(effectContext = dispatcher))
@@ -153,7 +153,7 @@ class AppNavigationTest {
       override fun after() = stopKoin()
    }
 
-   // Dispose the Compose activity and its entry ViewModels before closing Koin.
+   // Compose-Activity und ihre Entry-ViewModels vor dem Schließen von Koin freigeben.
    @get:Rule val rules: RuleChain = RuleChain.outerRule(mainDispatcherRule).around(dependencies).around(compose)
 
    private fun showApp() {
@@ -317,7 +317,7 @@ class AppNavigationTest {
    }
 
    @Test fun bothOpenArticleStacksRetainTheirVisitsAndModels_withoutRestartingPaging() {
-      // Only this technical harness selects tabs while a detail hides the bottom bar.
+      // Nur dieser technische Testaufbau wählt Tabs, während ein Detail die Bottom Bar verdeckt.
       compose.setContent {
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme { StackHarness() }
@@ -417,20 +417,20 @@ class AppNavigationTest {
       }
    }
 
-   // Same adapters and hoisted ViewModels as the app, with private access to technical tab selection.
+   // Dieselben Adapter und übergeordneten ViewModels wie in der App, mit privatem Zugriff auf technische Tabauswahl.
    @Composable
    private fun StackHarness() {
       val timing = koinInject<AppTiming>()
 
-      // Separate state ownership from navigation rules; both live above the destinations.
+      // State-Verwaltung von Navigationsregeln trennen; beide liegen oberhalb der Destinationen.
       val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
       val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-      // List ViewModels live above the navigation, so they survive tab changes.
+      // Listen-ViewModels leben oberhalb der Navigation und überleben deshalb Tabwechsel.
       val newsViewModel = koinViewModel<NewsViewModel>()
       val articlesViewModel = koinViewModel<ArticlesViewModel>()
 
-      // Common Snackbar state; the controller survives destination and tab changes.
+      // Gemeinsamer Snackbar-State; der Controller überlebt Destinations- und Tabwechsel.
       val snackbarHostState = remember { SnackbarHostState() }
       val snackbarController = rememberSnackbarController(snackbarHostState)
 
@@ -439,10 +439,10 @@ class AppNavigationTest {
          harnessNavigator = navigator
       }
 
-      // Log the initial (or restored) state of every back stack once.
+      // Den initialen oder wiederhergestellten Zustand jedes Backstacks einmal protokollieren.
       LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-      // Bind each provider to its stack owner, including hidden stacks.
+      // Jeden Provider an seinen Backstack-Owner binden, auch bei verdeckten Backstacks.
       MultiNavDisplay(
          navState = navigationState,
          onSystemBack = navigator::onSystemBack,
@@ -498,7 +498,7 @@ class AppNavigationTest {
                )
             }
             entry<ArticleKey> { key ->
-               // Detail ViewModel belongs to this entry (ViewModelStore decorator).
+               // Das Detail-ViewModel gehört zu diesem Entry (ViewModelStore-Decorator).
                val viewModel = koinViewModel<ArticleViewModel> { parametersOf(key.article) }
                val probe = entryViewModel { EntryProbe() }
                SideEffect {

@@ -16,12 +16,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import java.util.UUID
 
-// Navigation rules with state queries; no feature ViewModels or I/O.
+// Navigationsregeln mit State-Abfragen; keine fachlichen ViewModels oder I/O.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class MultiNavigatorTest {
 
-   // Detail destination with a visit id, like ArticleKey, DetailKey or DetailKey.
+   // Detail-Destination mit Visit-ID, etwa ArticleKey, DetailKey oder DetailKey.
    private data class VisitKey(
       val id: String,
       val entryId: String = UUID.randomUUID().toString(),
@@ -30,7 +30,7 @@ class MultiNavigatorTest {
    private val home = topLevelKeys.first()
    private val other = topLevelKeys.last()
 
-   // Same structure as rememberNavigationState, but with plain lists.
+   // Dieselbe Struktur wie rememberNavigationState, jedoch mit einfachen Listen.
    private fun newState(selected: TopLevelKey = home) = MultiNavigationState(topLevelKeys = topLevelKeys,
       backStacks = topLevelKeys.associateWith { mutableListOf<NavKey>(it) },
       selectedTopLevelState = mutableStateOf(selected),
@@ -57,7 +57,7 @@ class MultiNavigatorTest {
       val first = VisitKey(id = "a")
 
       assertTrue(navigator.navigateTo(owner = home, from = home, destination = first))
-      // Second click on the list while the detail is already on top (double click).
+      // Zweiter Klick auf die Liste, während das Detail bereits oben liegt (Doppelklick).
       assertFalse(navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "a")))
       assertEquals(listOf(home, first), state.backStack)
    }
@@ -67,7 +67,7 @@ class MultiNavigatorTest {
       val navigator = MultiNavigator(state)
       navigator.selectTab(other)
 
-      // The start root is still top of its own stack, but its tab is no longer selected.
+      // Der Start-Root liegt weiterhin oben in seinem Backstack, sein Tab ist aber nicht mehr gewählt.
       assertFalse(navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "late")))
 
       topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
@@ -93,11 +93,11 @@ class MultiNavigatorTest {
       navigator.navigateTo(owner = home, from = home, destination = visit)
 
       assertTrue(state.isActive(owner = home, key = visit))
-      assertFalse(state.isActive(owner = home, key = home))     // covered
-      assertFalse(state.isActive(owner = other, key = visit))   // wrong owner
+      assertFalse(state.isActive(owner = home, key = home))     // Verdeckt
+      assertFalse(state.isActive(owner = other, key = visit))   // Falscher Owner
 
       navigator.selectTab(other)
-      assertFalse(state.isActive(owner = home, key = visit))    // owner not selected
+      assertFalse(state.isActive(owner = home, key = visit))    // Owner nicht ausgewählt
       assertTrue(state.isActive(owner = other, key = other))
    }
 
@@ -166,7 +166,7 @@ class MultiNavigatorTest {
       assertEquals(PopReason.CANCEL, state.popReason)
       assertEquals(listOf(home), state.backStack)
 
-      // At the start tab's root the caller finishes the activity.
+      // Am Root Entry des Start-Tabs beendet der Aufrufer die Activity.
       assertFalse(navigator.onSystemBack())
       assertEquals(listOf(home), state.backStack)
    }
@@ -246,7 +246,7 @@ class MultiNavigatorTest {
       assertEquals(PopReason.CANCEL, state.popReason)
       navigator.navigateTo(owner = home, from = home, destination = visit)
       navigator.navigateBack(owner = home, from = visit, reason = PopReason.SAVE)
-      // Preserve the previous root-Back behavior: it resets CANCEL before returning false.
+      // Das bisherige Root-Back-Verhalten erhalten: CANCEL wird vor Rückgabe von false zurückgesetzt.
       assertFalse(navigator.onSystemBack())
       assertEquals(PopReason.CANCEL, state.popReason)
    }

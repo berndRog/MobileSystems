@@ -7,12 +7,12 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 
-// Decorate all stacks before selecting the entries to display.
+// Alle Backstacks dekorieren, bevor die anzuzeigenden Entries gewählt werden.
 @Composable
 fun MultiNavigationState.toDecoratedEntries(
    entryProviderFor: (TopLevelKey) -> (NavKey) -> NavEntry<NavKey>,
 ): List<NavEntry<NavKey>> {
-   // Keep independent saveable state and ViewModelStores for EVERY stack, even while hidden.
+   // Für JEDEN Backstack unabhängigen Saveable-State und ViewModelStores erhalten, auch im verdeckten Zustand.
    val entriesByTab = this.topLevelKeys.associateWith { owner ->
       rememberDecoratedNavEntries(
          backStack = stackFor(owner),
@@ -24,8 +24,8 @@ fun MultiNavigationState.toDecoratedEntries(
       )
    }
 
-   // The start stack remains below the selected stack, including its detail entries.
-   // This also supplies the previous scene for predictive Back at another tab's root.
+   // Der Start-Backstack bleibt einschließlich seiner Detail-Entries unterhalb des gewählten Backstacks.
+   // Dies liefert auch die vorherige Szene für Predictive Back am Root Entry eines anderen Tabs.
    val start = startTopLevel
    val selected = selectedTopLevel
    return if (selected == start) entriesByTab.getValue(start)

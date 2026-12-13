@@ -53,7 +53,7 @@ class Seed(
          people.add(person)
       }
 
-      // convert the drawables into image files
+      // Drawables in Bilddateien umwandeln.
       if (_withImages) runBlocking { createImages() }
    }
 
@@ -91,7 +91,7 @@ class Seed(
          }
          Alog.d("<-Seed", "Uri: $imagePath")
 
-         // Update the person with the image path
+         // Person mit dem Bildpfad aktualisieren.
          people[index] = people[index].copy(imagePath = imagePath)
 
       }

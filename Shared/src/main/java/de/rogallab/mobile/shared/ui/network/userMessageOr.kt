@@ -13,10 +13,10 @@ import de.rogallab.mobile.shared.domain.IStringProvider
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Resolves classified network failures through Shared's localized Android resources.
- * The provider supplies the current language; technical messages and causes stay intact
- * for diagnosis. Unknown failures use the caller's localized feature fallback.
- * Cancellation propagates before any resource lookup or user-visible feedback.
+ * Löst klassifizierte Netzwerkfehler über die lokalisierten Android-Ressourcen von Shared auf.
+ * Der Provider liefert die aktuelle Sprache; technische Meldungen und Ursachen bleiben
+ * für die Diagnose erhalten. Unbekannte Fehler verwenden den lokalisierten fachlichen Fallback des Aufrufers.
+ * Cancellation wird vor Ressourcenauflösung oder sichtbarem Benutzerfeedback weitergegeben.
  */
 fun Throwable.userMessageOr(
    fallback: String,
@@ -44,7 +44,7 @@ fun Throwable.userMessageOr(
       is NetworkRequestException -> R.string.error_network_request
    }
 
-   // The generic HTTP resource includes the status code as a format argument.
+   // Die allgemeine HTTP-Ressource enthält den Statuscode als Formatargument.
    return if (networkException is HttpRequestException && resId == R.string.error_http_request) {
       stringProvider.getString(resId, networkException.code)
    } else {

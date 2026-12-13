@@ -25,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.UUID
 
-// Real, file-backed Room database: reopening must not repeat onCreate.
+// Echte dateibasierte Room-Datenbank: Erneutes Öffnen darf onCreate nicht wiederholen.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SeedDatabaseTest {
@@ -59,7 +59,7 @@ class SeedDatabaseTest {
       object : RoomDatabase.Callback() {
          override suspend fun onCreate(connection: SQLiteConnection) {
             if (shouldFail()) {
-               // Fail after the first seed row, inside Room's creation transaction.
+               // Nach der ersten Seed-Zeile innerhalb von Rooms Erstellungstransaktion fehlschlagen.
                connection.execSQL("""
                   CREATE TRIGGER invalid_seed BEFORE INSERT ON Person
                   WHEN NEW.id = '02000000-0000-0000-0000-000000000000'

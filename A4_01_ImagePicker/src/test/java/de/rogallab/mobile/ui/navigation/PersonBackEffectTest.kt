@@ -113,10 +113,10 @@ class PersonBackEffectTest {
                if (!cancelBeforeIntent) {
                   assertTrue(viewModel.stateFlow.value.isSaving)
                   store.clear()
-                  // Complete the cancelled continuation before checking its completion handler.
+                  // Die abgebrochene Continuation vor der Prüfung ihres Completion-Handlers abschließen.
                   runCurrent()
                }
-               // Registration must also work when the job has already been cancelled.
+               // Die Registrierung muss auch bei bereits abgebrochenem Job funktionieren.
                assertFalse(viewModel.stateFlow.value.isSaving)
                advanceUntilIdle()
                assertTrue(repository.created.isEmpty())

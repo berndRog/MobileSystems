@@ -6,56 +6,56 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 private const val TAG = "<-BackStack"
 
 /**
- * Adds a destination on top of the back stack.
+ * Eine Destination oben auf den Backstack legen.
  *
- * The last element of the list is the current destination, so the added
- * [destination] becomes visible immediately.
+ * Das letzte Listenelement ist die aktuelle Destination; die angehängte
+ * [destination] wird sofort sichtbar.
  *
- * @param destination the destination to show.
- * @param backStack the back stack that is modified.
+ * @param destination die anzuzeigende Destination.
+ * @param backStack der zu verändernde Backstack.
  */
 internal fun add(
    destination: NavKey,
    backStack: MutableList<NavKey>,
 ) {
-   // Put at the end of the list, so that it becomes the current destination.
+   // Am Listenende einfügen, damit die Destination aktuell wird.
    backStack.add(destination)
 
    logNavigationOperation("add", destination, backStack)
 }
 
 /**
- * Removes the current destination from the back stack.
+ * Die aktuelle Destination aus dem Backstack entfernen.
  *
- * The root destination (the first entry) is never removed. If only the root
- * is left, the call is ignored and only logged.
+ * Die Root-Destination als erster Entry wird nie entfernt. Bleibt nur der Root,
+ * wird der Aufruf ignoriert und lediglich protokolliert.
  *
- * @param backStack the back stack that is modified.
+ * @param backStack der zu verändernde Backstack.
  */
 internal fun remove(
    backStack: MutableList<NavKey>,
 ) {
    if (backStack.size > 1) {
-      // Remove the last destination, so that the previous one becomes
-      // the current destination.
+      // Die letzte Destination entfernen, damit die vorherige
+      // zur aktuellen Destination wird.
       val removedDestination = backStack.removeLastOrNull()
       logNavigationOperation("remove", removedDestination, backStack)
    } else {
-      // Nothing to remove: the root destination must stay on the stack.
+      // Nichts zu entfernen: Die Root-Destination muss im Backstack bleiben.
       logNavigationOperation(
          "remove ignored - root remains", backStack.lastOrNull(), backStack)
    }
 }
 
 /**
- * Logs one navigation operation together with the complete back stack.
+ * Eine Navigationsoperation mit dem vollständigen Backstack protokollieren.
  *
- * Example output:
+ * Beispielausgabe:
  * `add: PersonKey(personId=null) | stack(2) = [PeopleKey -> PersonKey(personId=null)]`
  *
- * @param operation short name of the operation, e.g. "add" or "pop".
- * @param destination the destination that was added or removed, or null.
- * @param backStack the back stack after the operation was applied.
+ * @param operation Kurzer Operationsname, etwa "add" oder "pop".
+ * @param destination die hinzugefügte oder entfernte Destination oder null.
+ * @param backStack der Backstack nach der Operation.
  */
 internal fun logNavigationOperation(
    operation: String,

@@ -8,13 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 
-// Selects one image and forwards its content Uri.
+// Wählt ein Bild und leitet dessen Content-Uri weiter.
 @Composable
 fun GalleryPickerHandlerSingle(
    onImageSelected: (Uri) -> Unit,
    content: @Composable (GalleryPickerActions) -> Unit,
 ) {
-   // Keep the latest callback available after recomposition.
+   // Den neuesten Callback nach Recomposition verfügbar halten.
    val currentOnImageSelected = rememberUpdatedState(onImageSelected)
    val imageRequest = remember {
       PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -22,7 +22,7 @@ fun GalleryPickerHandlerSingle(
    val launcher = rememberLauncherForActivityResult(
       contract = ActivityResultContracts.PickVisualMedia(),
    ) { uri ->
-      // Closing the picker does not emit an event.
+      // Das Schließen des Pickers erzeugt kein Ereignis.
       uri?.let { currentOnImageSelected.value(it) }
    }
    content(GalleryPickerActions(

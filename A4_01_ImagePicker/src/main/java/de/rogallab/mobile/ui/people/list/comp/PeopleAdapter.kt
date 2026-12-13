@@ -59,12 +59,12 @@ fun PeopleAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Collect the persistent UI state from the ViewModel.
+   // Persistenten UI-State aus dem ViewModel sammeln.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
-   // Collect one-time effects and forward them to simple callbacks.
+   // Einmalige Effects sammeln und an einfache Callbacks weitergeben.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
@@ -115,7 +115,7 @@ fun PeopleAdapter(
       },
    ) { innerPadding ->
 
-      // Show loading before presenting a result or a persistent failure.
+      // Vor Ergebnis oder persistentem Fehler den Ladezustand anzeigen.
       if (peopleUiState.isLoading) {
          Box(
             modifier = Modifier
@@ -140,7 +140,7 @@ fun PeopleAdapter(
             }
          }
 
-      // Show the stateless PeopleScreen, including a successfully loaded empty list.
+      // Stateless PeopleScreen anzeigen, auch für eine erfolgreich geladene leere Liste.
       } else {
          val people = peopleUiState.people
 

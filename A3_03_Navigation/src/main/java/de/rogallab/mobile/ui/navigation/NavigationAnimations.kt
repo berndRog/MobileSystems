@@ -14,14 +14,14 @@ import androidx.compose.animation.togetherWith
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Supplies NavDisplay transitions from navigation direction and the completed action.
- * Choosing an animation does not perform Save, Cancel or a back-stack mutation.
+ * NavDisplay-Transitionen anhand der Navigationsrichtung und der abgeschlossenen Action bereitstellen.
+ * Die Animationswahl führt weder Save/Cancel noch eine Backstack-Mutation aus.
  */
 class NavigationAnimations(private val animationDuration: Int) {
 
-   // Forward navigation:
-   // - The new screen enters from the right.
-   // - The current screen exits to the left.
+   // Vorwärtsnavigation:
+   // - Der neue Screen kommt von rechts herein.
+   // - Der aktuelle Screen geht nach links hinaus.
    val enterTransitionSpec: AnimatedContentTransitionScope<*>.() -> ContentTransform = {
       Alog.d("<-enterTransitionSpec","slideHorizontally")
       slideInHorizontally(
@@ -33,7 +33,7 @@ class NavigationAnimations(private val animationDuration: Int) {
       )
    }
 
-   // Back navigation uses a different animation for Save and Cancel.
+   // Rücknavigation verwendet unterschiedliche Animationen für Save und Cancel.
    fun popTransitionSpec(
       popReason: PopReason,
    ): AnimatedContentTransitionScope<*>.() -> ContentTransform = {
@@ -65,7 +65,7 @@ class NavigationAnimations(private val animationDuration: Int) {
       }
    }
 
-   // Predictive back uses scale and fade to make the gesture visible.
+   // Predictive Back macht die Geste durch Skalierung und Überblendung sichtbar.
    val predictivePopTransitionSpec: AnimatedContentTransitionScope<*>.(Int) -> ContentTransform = { _ ->
       Alog.d("<-predictivePopTransitionSpec","scale+fade")
       (

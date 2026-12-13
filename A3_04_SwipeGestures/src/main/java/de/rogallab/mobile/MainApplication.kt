@@ -33,14 +33,14 @@ class MainApplication : Application() {
          isComp = false
       )
 
-      // Initialize Koin dependency injection
+      // Koin-Dependency-Injection initialisieren
       Alog.i(TAG, "onCreate(): startKoin{...}")
       startKoin {
-         // Use Koin Android Logger
+         // Koin-Android-Logger verwenden
          androidLogger(Level.DEBUG)
-         // Reference to Android context
+         // Referenz auf den Android-Context
          androidContext(androidContext = this@MainApplication)
-         // Load modules
+         // Module laden
          modules(appModule())
          modules(effectModule())
          modules(utilitiesModule())
@@ -53,7 +53,7 @@ class MainApplication : Application() {
          seedDatabase.seedPerson()
       }
       appScope.launch {
-         job.join()   // waits until seeding is finished
+         job.join()   // Wartet auf den Abschluss des Seedings
       }
 
    }

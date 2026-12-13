@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface IPersonDao {
-   // QUERIES ---------------------------------------------
+   // ABFRAGEN --------------------------------------------
    @Query("SELECT * FROM Person ORDER BY firstName")
    fun observeAll(): Flow<List<PersonDto>>
 
@@ -21,7 +21,7 @@ interface IPersonDao {
    @Query("SELECT COUNT(*) FROM Person")
    suspend fun count(): Int
 
-   // COMMANDS --------------------------------------------
+   // BEFEHLE ---------------------------------------------
    @Insert(onConflict = OnConflictStrategy.Companion.ABORT)
    suspend fun insert(personDto: PersonDto)
 

@@ -29,7 +29,7 @@ fun Article.toArticleRoomDto(): ArticleRoomDto =
    )
 
 fun ArticleRemoteDto.toArticleOrNull(): Article? {
-   // Articles without a URL are discarded.
+   // Artikel ohne URL werden verworfen.
    val articleUrl = url?.trim().orEmpty()
    if (articleUrl.isBlank()) return null
 

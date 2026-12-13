@@ -83,7 +83,7 @@ class NewsNetworkErrorTest {
                assertEquals(1, logs.size)
                assertSame(failure, logs.single().throwable)
 
-               // A repeated Search is the existing recovery path; no new Retry intent is added.
+               // Eine wiederholte Search ist der vorhandene Wiederherstellungspfad; kein neuer Retry-Intent.
                thrown = null
                val article = Article(url = "https://example.test/a", title = "News")
                fake.searchResult = Result.success(listOf(article))

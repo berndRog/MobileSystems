@@ -49,7 +49,7 @@ class CarViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<CarEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Vorhandenen Scope und Transport verwenden; suspend-Aufrufe erhalten die Effect-Reihenfolge.
    private val _effects = EffectDispatcher<CarEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -61,11 +61,11 @@ class CarViewModel(
 
    private val _carId = carId?.takeUnless(String::isBlank)
    private val _isNew = _carId == null
-   // Block further actions until navigation handles the closing effect.
+   // Weitere Aktionen blockieren, bis die Navigation den Closing-Effect verarbeitet.
    private var _isClosing = false
    private var _peopleJob: Job? = null
 
-   // A new car starts with an empty form; an existing car is loaded first.
+   // Ein neues Fahrzeug startet mit leerem Formular; ein vorhandenes wird zuerst geladen.
    private val _initialState =
       if (_isNew) CarUiState(form = CarForm(), isNew = true)
       else CarUiState(isNew = false, isLoading = true)
@@ -80,7 +80,7 @@ class CarViewModel(
    }
 
    fun onIntent(intent: CarIntent) {
-      // Text and selection edits stay available while images are processed.
+      // Text- und Auswahländerungen bleiben während der Bildverarbeitung möglich.
       if ((_stateFlow.value.isSaving || _isClosing) &&
          (intent is CarIntent.ManufacturerChanged ||
             intent is CarIntent.ModelChanged ||
@@ -122,7 +122,7 @@ class CarViewModel(
       }
    }
 
-   // Retry is gated by isLoading; the ViewModel always edits the original id.
+   // Retry wird durch isLoading geschützt; das ViewModel bearbeitet stets die ursprüngliche ID.
    private fun loadCar(id: String) {
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
       viewModelScope.launch {
@@ -157,10 +157,10 @@ class CarViewModel(
       }
    }
 
-   // Selection updates must not reload the edited form.
+   // Auswahländerungen dürfen das bearbeitete Formular nicht erneut laden.
    private fun observePeople() {
       val previousJob = _peopleJob
-      // Set loading before launch: repeated Retry intents cannot start another attempt.
+      // Loading vor launch setzen: Wiederholte Retry-Intents können keinen weiteren Versuch starten.
       _stateFlow.update { it.copy(isPeopleLoading = true, peopleLoadFailure = null) }
       _peopleJob = viewModelScope.launch {
          previousJob?.cancelAndJoin()
@@ -182,7 +182,7 @@ class CarViewModel(
                         it.copy(isPeopleLoading = false,
                            peopleLoadFailure = throwable.userMessageOr(_stringProvider.getString(R.string.error_people_load), _stringProvider))
                      }
-                     // Stop this collector, not a possibly newer job stored in the field.
+                     // Diesen Collector beenden, nicht einen möglicherweise neueren Job im Feld.
                      currentCoroutineContext().cancel()
                      currentCoroutineContext().ensureActive()
                   }
@@ -193,7 +193,7 @@ class CarViewModel(
             currentCoroutineContext().ensureActive()
             if (_isClosing) return@launch
             Alog.e("<-CarViewModel", "Load failed", e)
-            // Also handle a Flow that throws instead of emitting Result.failure.
+            // Auch einen Flow behandeln, der wirft statt Result.failure zu emittieren.
             _stateFlow.update {
                it.copy(isPeopleLoading = false,
                   peopleLoadFailure = e.userMessageOr(_stringProvider.getString(R.string.error_people_load), _stringProvider))
@@ -202,7 +202,7 @@ class CarViewModel(
       }
    }
 
-   // Raw input is stored unchanged; normalization happens on Save.
+   // Rohe Eingaben unverändert speichern; Normalisierung erfolgt bei Save.
    private fun changeManufacturer(manufacturer: String) =
       _stateFlow.update { state ->
          state.copy(form = state.form.copy(manufacturer = manufacturer))
@@ -230,7 +230,7 @@ class CarViewModel(
       }
    }
 
-   // All image entry points run on Main, like the other UI intents.
+   // Alle Bildeinstiege laufen wie die übrigen UI-Intents auf Main.
    private fun beginImageChange(): Boolean {
       val state = _stateFlow.value
       if (state.isEditingImages || state.isSaving || state.isLoading ||
@@ -286,7 +286,7 @@ class CarViewModel(
       val state = _stateFlow.value
       if (state.isSaving || state.isEditingImages || _isClosing || state.isLoading || state.loadFailure != null) return
 
-      // This immutable snapshot is the only input to the write operation.
+      // Dieser unveränderbare Stand ist die einzige Eingabe der Schreiboperation.
       val form = state.form.normalized().copy(imagePaths = state.form.imagePaths.toList())
       _stateFlow.update { it.copy(form = form) }
       val error = _validator.validateCar(form)
@@ -296,9 +296,9 @@ class CarViewModel(
       }
       val car: Car = form.toCar()
 
-      // Mark the attempt synchronously, before the coroutine can be scheduled.
+      // Den Versuch synchron markieren, bevor die Coroutine eingeplant werden kann.
       _stateFlow.update { it.copy(isSaving = true) }
-      // Enter try/finally immediately, even if the scope is cancelled before dispatch.
+      // try/finally sofort betreten, auch wenn der Scope vor dem Dispatch abgebrochen wird.
       viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
          try {
             currentCoroutineContext().ensureActive()
@@ -326,7 +326,7 @@ class CarViewModel(
 
    private fun cancel() {
       if (_stateFlow.value.isSaving || _stateFlow.value.isEditingImages || _isClosing) return
-      // Once Cancel is accepted, Save must not race the pending navigation.
+      // Nach akzeptiertem Cancel darf Save nicht mit der ausstehenden Navigation konkurrieren.
       _isClosing = true
       viewModelScope.launch {
          try {

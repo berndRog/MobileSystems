@@ -28,7 +28,7 @@ class RememberNavKeyTest {
       for (key in topLevelKeys) {
          val saved = encodeToSavedState(serializer, key)
          assertSame(key, decodeFromSavedState(serializer, saved))
-         // The same serializer uses Navigation 3's class-name/key format, never a tab ordinal.
+         // Derselbe Serializer verwendet das Klassenname/Key-Format von Navigation 3, niemals einen Tab-Index.
          val json = Json.encodeToString(serializer, key)
          assertTrue(json.contains(key.javaClass.name))
          assertFalse(json.contains("index", ignoreCase = true))

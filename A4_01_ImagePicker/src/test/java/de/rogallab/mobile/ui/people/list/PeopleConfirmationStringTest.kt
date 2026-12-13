@@ -42,7 +42,7 @@ class PeopleConfirmationStringTest {
             val configuration = Configuration(application.resources.configuration).apply {
                setLocale(Locale.forLanguageTag(language))
             }
-            // Use Android resources and the real provider, not a formatting fake.
+            // Android-Resources und den echten Provider statt eines Formatierungs-Fakes verwenden.
             val context = application.createConfigurationContext(configuration)
             val repository = FakePersonRepository(listOf(person))
             val viewModel = PeopleViewModel(

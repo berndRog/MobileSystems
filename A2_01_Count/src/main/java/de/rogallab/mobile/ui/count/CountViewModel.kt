@@ -9,14 +9,14 @@ import kotlinx.coroutines.flow.update
 
 class CountViewModel: ViewModel() {
 
-   // Define a MutableStateFlow with the initial CountUiState
-   private val _stateFlow: MutableStateFlow<Int> = MutableStateFlow(0)  // factory method
+   // MutableStateFlow mit dem initialen CountUiState definieren.
+   private val _stateFlow: MutableStateFlow<Int> = MutableStateFlow(0)  // Factory-Methode
 
-   // Expose MutableStateFlow as a read-only StateFlow to the UI
+   // MutableStateFlow der UI als lesenden StateFlow bereitstellen.
    val stateFlow: StateFlow<Int> = _stateFlow.asStateFlow()
 
-   // Increment the count value and update the MutableStateFlow
-   // with a new CountUiState
+   // Zähler erhöhen und MutableStateFlow aktualisieren.
+   // mit einem neuen CountUiState
    fun incrementCount() {
       _stateFlow.update { count: Int ->
          count + 1

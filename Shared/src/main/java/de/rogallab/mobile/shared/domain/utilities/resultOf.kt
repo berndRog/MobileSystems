@@ -12,17 +12,17 @@ suspend inline fun <T> resultOf(
       Result.success(block())
    }
 
-   // Coroutine cancellation must be propagated.
+   // Coroutine-Cancellation muss weitergegeben werden.
    catch (e: CancellationException) {
       throw e
    }
 
-   // Convert unexpected exceptions to Result.failure.
+   // Unerwartete Exceptions in Result.failure umwandeln.
    catch (throwable: Throwable) {
       Result.failure(mapException(throwable))
    }
 
-   // Always executed, including return and exception.
+   // Wird immer ausgeführt, auch bei return und Exception.
    finally {
       onFinally()
    }

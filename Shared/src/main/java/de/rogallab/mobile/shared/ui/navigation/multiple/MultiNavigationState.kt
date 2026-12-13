@@ -13,7 +13,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import java.util.Collections
 
-// Hold static configuration, navigation state and reactive queries.
+// Statische Konfiguration, NavigationState und reaktive Abfragen halten.
 @Stable
 class MultiNavigationState internal constructor(
    topLevelKeys: List<TopLevelKey>,
@@ -40,7 +40,7 @@ class MultiNavigationState internal constructor(
 
    fun stackFor(key: TopLevelKey): List<NavKey> = stackViews.getValue(key)
 
-   // The selected owner and complete visit identity must match at query time.
+   // Gewählter Owner und vollständige Visit-Identität müssen zum Abfragezeitpunkt übereinstimmen.
    fun isActive(
       owner: TopLevelKey,
       key: NavKey,
@@ -48,7 +48,7 @@ class MultiNavigationState internal constructor(
       selectedTopLevel == owner && stackFor(owner).lastOrNull() == key
 }
 
-// Configuration and its order remain static for this composition's lifetime.
+// Konfiguration und Reihenfolge bleiben während der Lebensdauer dieser Composition statisch.
 @Composable
 fun rememberMultiNavigationState(
    topLevelKeys: List<TopLevelKey>,
@@ -58,7 +58,7 @@ fun rememberMultiNavigationState(
    val configuredKeys = remember { topLevelKeys.toList() }
    require(configuredKeys == topLevelKeys) { "Top-level configuration must remain static." }
 
-   // Call every stack factory in a fixed order throughout composition.
+   // Jede Backstack-Factory während der Composition in fester Reihenfolge aufrufen.
    val backStacks: Map<TopLevelKey, NavBackStack<NavKey>> =
       configuredKeys.associateWith { rememberNavBackStack(it) }
    val selectedTopLevel = rememberNavKey(

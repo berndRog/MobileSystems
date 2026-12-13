@@ -64,14 +64,14 @@ fun PersonAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Collect the current ViewModel state with lifecycle awareness.
+   // Aktuellen ViewModel-State unter Berücksichtigung des Lifecycle sammeln.
    val personUiState: PersonUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
    val person = personUiState.person
 
-   // Consume system back while saving; the save result decides when to navigate.
+   // System Back während Save abfangen; das Save-Ergebnis bestimmt den Navigationszeitpunkt.
    BackHandler(enabled = personUiState.isSaving) {}
 
-   // Collect one-time effects and translate them into UI callbacks.
+   // Einmalige Effects sammeln und in UI-Callbacks übersetzen.
    EffectHandler(viewModel.effects) { personEffect ->
       when (personEffect) {
          is PersonEffect.ShowMessage -> onMessage(personEffect.message)
@@ -114,7 +114,7 @@ fun PersonAdapter(
       },
    ) { innerPadding ->
 
-      // Initial loading has no form data to display yet.
+      // Beim initialen Laden sind noch keine Formulardaten zur Anzeige vorhanden.
       if (personUiState.isLoading) {
          Box(
             modifier = Modifier
@@ -126,7 +126,7 @@ fun PersonAdapter(
          }
       }
 
-      // Show a load failure message and a retry button
+      // Ladefehler und Retry-Button anzeigen.
       else if (personUiState.loadFailure != null) {
          Column(
             modifier = Modifier
@@ -158,7 +158,7 @@ fun PersonAdapter(
          }
       }
 
-      // Keep the form composed while saving so its local focus and input state survive.
+      // Das Formular beim Speichern komponiert lassen, damit Fokus und Eingabe-State erhalten bleiben.
       else {
          Box(
             modifier = Modifier
@@ -194,8 +194,8 @@ fun PersonAdapter(
             )
 
             if (personUiState.isSaving) {
-               // Intercept clicks on the screen while saving,
-               // and show progress while the form stays composed.
+               // Während des Speicherns Klicks auf den Screen abfangen
+               // und Fortschritt anzeigen, während das Formular komponiert bleibt.
                Box(
                   modifier = Modifier
                      .matchParentSize()

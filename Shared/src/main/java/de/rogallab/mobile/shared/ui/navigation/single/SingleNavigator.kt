@@ -6,7 +6,7 @@ import de.rogallab.mobile.shared.ui.navigation.add
 import de.rogallab.mobile.shared.ui.navigation.remove
 import de.rogallab.mobile.shared.ui.navigation.logNavigationOperation
 
-// Apply navigation rules without performing feature actions.
+// Navigationsregeln anwenden, ohne fachliche Aktionen auszuführen.
 class SingleNavigator(
    private val navigationState: SingleNavigationState,
 ) {
@@ -14,7 +14,7 @@ class SingleNavigator(
       from: NavKey,
       destination: NavKey,
    ): Boolean {
-      // Ignore callbacks from covered, removed or superseded visits.
+      // Callbacks verdeckter, entfernter oder abgelöster Besuche ignorieren.
       if (!navigationState.isActive(from)) return false
 
       add(
@@ -30,12 +30,12 @@ class SingleNavigator(
    ): Boolean {
       val stack = navigationState.mutableBackStack
 
-      // Only the active visit may close itself; preserve the root.
+      // Nur der aktive Besuch darf sich schließen; den Root Entry erhalten.
       if (!navigationState.isActive(from) || stack.size <= 1) {
          return false
       }
 
-      // Set the presentation reason only after accepting the pop.
+      // Den Darstellungsgrund erst nach Annahme des Pops setzen.
       navigationState.popReason = reason
       remove(stack)
       return true
@@ -44,7 +44,7 @@ class SingleNavigator(
    fun onSystemBack(): Boolean {
       val from = navigationState.backStack.lastOrNull() ?: return false
 
-      // At the root navigateBack returns false without changing state.
+      // Am Root Entry liefert navigateBack false, ohne den State zu ändern.
       return navigateBack(
          from = from,
          reason = PopReason.CANCEL,

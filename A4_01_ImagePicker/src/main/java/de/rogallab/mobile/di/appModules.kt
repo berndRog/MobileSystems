@@ -117,11 +117,11 @@ fun appModule(): Module = module {
    Alog.i(tag, "viewModel -> PeopleViewModel")
    viewModel {
       PeopleViewModel(
-         _repository = get<IPersonRepository>(),         // singleton
-         _stringProvider = get<IStringProvider>(),       // singleton shared
-         _personUcDelete = get<PersonUcDelete>(),        // factory
+         _repository = get<IPersonRepository>(),         // Singleton
+         _stringProvider = get<IStringProvider>(),       // Gemeinsamer Singleton
+         _personUcDelete = get<PersonUcDelete>(),        // Factory
          _timing = get<AppTiming>(),
-         _effectDelegate =                               // factory
+         _effectDelegate =                               // Factory
             get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
       )
    }

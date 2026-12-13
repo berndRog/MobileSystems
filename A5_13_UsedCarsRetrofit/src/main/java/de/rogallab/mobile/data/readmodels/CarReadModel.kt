@@ -21,7 +21,7 @@ class CarReadModel(
    private val _people: PersonRepository,
    private val _dispatcherIo: CoroutineDispatcher,
 ) : ICarReadModel {
-   // combine waits for both initial loads; LEFT JOIN keeps cars without a seller.
+   // combine wartet auf beide initialen Ladevorgänge; LEFT JOIN erhält Fahrzeuge ohne Verkäufer.
    override fun observeListItems(): Flow<Result<List<CarListItem>>> =
       combine(_repository.observeAll(), _people.observeAll()) { cars, people ->
          resultOf(block = {

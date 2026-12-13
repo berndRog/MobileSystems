@@ -16,12 +16,12 @@ class PersonUcCreate(
       currentCoroutineContext().ensureActive()
       return _repository.create(person)
          .onSuccess {
-            // Commit only after persistence; cancellation must keep the session open.
+            // Erst nach der Persistenz committen; bei Abbruch muss die Session geöffnet bleiben.
             currentCoroutineContext().ensureActive()
             _imageEdit.commit()
          }
          .onFailure { error ->
-            // Cancellation is control flow, not an expected persistence failure.
+            // Cancellation ist Kontrollfluss, kein erwarteter Persistenzfehler.
             if (error is CancellationException) throw error
             currentCoroutineContext().ensureActive()
          }

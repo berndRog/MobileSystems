@@ -4,15 +4,15 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
-// The people list is the sole root; this app has no top-level selection.
+// Die Personenliste ist der einzige Root Entry; diese App hat keine Top-Level-Auswahl.
 @Serializable
 data object PeopleKey : NavKey
 
-// Pass only the lookup ID; REST responses and image state stay in the feature.
+// Nur die Such-ID übergeben; REST-Responses und Bildzustand bleiben im Fachbereich.
 @Serializable
 data class PersonKey(
    val personId: String? = null,
-   // A visit is distinct from the person; serialization preserves restored identity.
+   // Ein Visit ist von der Person unabhängig; Serialisierung erhält die wiederhergestellte Identität.
    val entryId: String = UUID.randomUUID().toString(),
 ) : NavKey
 

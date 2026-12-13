@@ -65,7 +65,7 @@ class PersonViewModelTest {
       val viewModel = PersonViewModel(null, repository, stringProvider, validator)
       val name = "Anna Lena"
 
-      // Check every keystroke, including "Anna " before the next letter is typed.
+      // Jeden Tastendruck prüfen, auch "Anna " vor dem nächsten Buchstaben.
       for (length in 0..name.length) {
          val input = name.take(length)
          viewModel.onIntent(PersonIntent.FirstNameChange(input))
@@ -80,7 +80,7 @@ class PersonViewModelTest {
       val viewModel = PersonViewModel(null, repository, stringProvider, validator)
       val name = "Meyer Schmidt"
 
-      // The separator in "Meyer " must survive until the second name is entered.
+      // Das Trennzeichen in "Meyer " muss bis zur Eingabe des zweiten Namens erhalten bleiben.
       for (length in 0..name.length) {
          val input = name.take(length)
          viewModel.onIntent(PersonIntent.LastNameChange(input))

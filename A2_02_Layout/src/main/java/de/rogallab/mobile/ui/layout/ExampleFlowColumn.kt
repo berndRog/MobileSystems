@@ -72,6 +72,6 @@ fun randomColor(): Color {
 
 fun randomBrightColor(): Color {
    val hue = Random.nextFloat() * 360f
-   // HSV: max saturation and value for brightness
+   // HSV: maximale Sättigung und maximaler Helligkeitswert
    return Color.hsv(hue, 1f, 1f, 1f, ColorSpaces.Srgb)
 }

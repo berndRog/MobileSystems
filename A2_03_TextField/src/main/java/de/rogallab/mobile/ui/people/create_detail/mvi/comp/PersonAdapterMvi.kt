@@ -22,7 +22,7 @@ fun PersonAdapterMvi(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
 
-   // Stateholder = ViewModel mit beobachtbare Zuständen (StateFlow)
+   // Stateholder = ViewModel mit beobachtbaren Zuständen (StateFlow)
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    PersonScreen(

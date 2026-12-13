@@ -13,7 +13,7 @@ import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
 
-@Composable  // MVI pattern
+@Composable  // MVI-Muster
 fun PeopleAdapter(
    viewModel: PeopleViewModel = koinActivityViewModel<PeopleViewModel>(),
    modifier: Modifier = Modifier

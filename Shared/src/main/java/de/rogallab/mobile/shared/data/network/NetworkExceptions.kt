@@ -2,50 +2,50 @@ package de.rogallab.mobile.shared.data.network
 
 import java.io.IOException
 
-// Common base class for all classified network errors.
-// The sealed hierarchy defines a restricted set of network error types.
+// Gemeinsame Basisklasse aller klassifizierten Netzwerkfehler.
+// Die Sealed-Hierarchie definiert eine eingeschränkte Menge von Netzwerkfehlertypen.
 sealed class NetworkException(
    message: String,
    cause: Throwable? = null,
 ) : IOException(message, cause)
 
-// The active network does not meet the local network policy
-// because it uses neither Wi-Fi nor Ethernet.
+// Das aktive Netzwerk erfüllt die Policy für das lokale Netzwerk nicht
+// weil es weder WLAN noch Ethernet verwendet.
 class NoLocalNetworkException(
    message: String = "No active Wi-Fi or Ethernet connection",
 ) : NetworkException(message)
 
-// No active network connection or network capabilities are available.
+// Keine aktive Netzwerkverbindung oder NetworkCapabilities verfügbar.
 class NoNetworkConnectionException(
    message: String = "No active network connection",
 ) : NetworkException(message)
 
-// The active network does not provide validated internet access.
+// Das aktive Netzwerk bietet keinen validierten Internetzugriff.
 class NoInternetConnectionException(
    message: String = "No validated internet connection",
 ) : NetworkException(message)
 
-// A network operation exceeded its configured timeout.
+// Eine Netzwerkoperation hat ihr konfiguriertes Timeout überschritten.
 class NetworkTimeoutException(
    message: String,
    cause: Throwable? = null,
 ) : NetworkException(message, cause)
 
-// A connection to the target server could not be established.
+// Eine Verbindung zum Zielserver konnte nicht hergestellt werden.
 class ServerUnreachableException(
    message: String,
    cause: Throwable? = null,
 ) : NetworkException(message, cause)
 
-// The server returned an unsuccessful HTTP response.
+// Der Server lieferte eine nicht erfolgreiche HTTP-Response.
 class HttpRequestException(
    val code: Int,
    message: String,
    cause: Throwable? = null,
 ) : NetworkException(message, cause)
 
-// A network request failed for another reason that could not
-// be assigned to a more specific network error type.
+// Ein Netzwerk-Request schlug aus einem anderen Grund fehl, der nicht
+// einem spezifischeren Netzwerkfehlertyp zugeordnet werden konnte.
 class NetworkRequestException(
    message: String,
    cause: Throwable? = null,

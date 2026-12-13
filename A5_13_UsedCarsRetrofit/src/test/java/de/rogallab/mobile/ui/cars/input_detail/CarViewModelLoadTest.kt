@@ -328,7 +328,7 @@ class CarViewModelLoadTest {
    @Test fun lateRepositoryOutcomeAfterCancellation_doesNotChangeState() = runTest(dispatcherRule.testDispatcher) {
       for (outcome in listOf("success", "failure", "throw")) {
          repository.find = {
-            // Simulate an upstream operation that finishes despite cancellation.
+            // Eine vorgelagerte Operation simulieren, die trotz Cancellation endet.
             withContext(NonCancellable) { delay(100) }
             when (outcome) {
                "success" -> Result.success(entity)

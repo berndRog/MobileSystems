@@ -11,14 +11,14 @@ import java.util.Locale
 import kotlin.random.Random
 
 /**
- * Builds initial example rows and their separate app-storage image files.
- * Called by SeedDatabase during first creation; it does not decide when seeding runs.
+ * Erstellt initiale Beispieldatensätze und ihre getrennten Bilddateien im App-Speicher.
+ * Aufruf durch SeedDatabase bei der ersten Erstellung; entscheidet nicht über den Seeding-Zeitpunkt.
  */
 class Seed(
    private val _imageFileStorage: IImageFileStorage
 ) : KoinComponent {
 
-   // Fixed ids and a seeded random generator make the example data reproducible.
+   // Feste IDs und ein initialisierter Zufallsgenerator machen die Beispieldaten reproduzierbar.
    suspend fun createPersonDtos(): List<PersonDto> {
 
       var personDtos: MutableList<PersonDto> = mutableListOf<PersonDto>()
@@ -52,7 +52,7 @@ class Seed(
          val firstName = firstNames[index]
          val lastName = lastNames[index]
 
-         val provider = emailProvider[index % emailProvider.size]   // Cycle through the available providers.
+         val provider = emailProvider[index % emailProvider.size]   // Die verfügbaren Provider zyklisch durchlaufen.
          val email = sanitizeEmailInput(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
                "${lastName.lowercase(locale = Locale.ROOT)}@$provider")
@@ -65,8 +65,8 @@ class Seed(
          val uuidString = String.format(
             Locale.ROOT, "%02d000000-0000-0000-0000-000000000000", index + 1)
 
-         // Persist the drawable separately; only its resulting path enters the row.
-         // A storage failure aborts seed generation instead of inserting a broken reference.
+         // Drawable separat speichern; nur der resultierende Pfad wird Teil der Zeile.
+         // Ein Speicherfehler bricht die Seed-Erzeugung ab, statt eine defekte Referenz einzufügen.
          val imagePath = _imageFileStorage.saveDrawableToAppStorage(
             drawableResId = drawableId,
             fileName = uuidString,

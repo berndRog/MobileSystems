@@ -3,7 +3,7 @@ package de.rogallab.mobile.shared.ui.common
 import android.net.Uri
 import java.io.File
 
-// Creates a Coil model for private paths, Uri-based and web image references.
+// Erzeugt ein Coil-Modell für private Pfade, Uri-basierte und Web-Bildreferenzen.
 fun String.toImageModel(): Any =
    when {
       startsWith("content://") ||

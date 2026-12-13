@@ -50,7 +50,7 @@ class PersonViewModelCoordinationTest {
          return write().onSuccess { events += "persisted" }
       }
    }
-   // Only the delegate contract is faked here; file algorithms are tested in Shared.
+   // Hier nur den Delegate-Vertrag faken; Dateialgorithmen werden in Shared geprüft.
    private class Images : IImageEditDelegate {
       var change: suspend () -> Result<ImageChange> = { Result.success(ImageChange()) }
       var imports = 0
@@ -190,7 +190,7 @@ class PersonViewModelCoordinationTest {
          assertTrue(vm.stateFlow.value.isSaving)
          vm.onIntent(PersonIntent.FirstNameChange("Changed"))
          vm.onIntent(PersonIntent.Save)
-         vm.onIntent(PersonIntent.Cancel) // Also used by System Back.
+         vm.onIntent(PersonIntent.Cancel) // Wird auch von System Back verwendet.
          vm.onIntent(PersonIntent.GalleryImageSelected(Uri.EMPTY))
          vm.onIntent(PersonIntent.CameraImageTaken("/images/late.jpg"))
          runCurrent()
@@ -236,7 +236,7 @@ class PersonViewModelCoordinationTest {
    }
 
    @Test fun immediateCancellation_releasesSaveAndImageGuards() = runTest(dispatcherRule.testDispatcher) {
-      // Suspend the actual write; no demonstration delay is needed.
+      // Den tatsächlichen Schreibvorgang suspendierend ausführen; keine Demonstrationsverzögerung erforderlich.
       write = { awaitCancellation() }
       val saving = create()
       runCurrent()
@@ -498,7 +498,7 @@ class PersonViewModelCoordinationTest {
          editor.onIntent(PersonIntent.Cancel)
          runCurrent()
          editor.effects.test {
-            // Cancel already published navigation; only the late camera result is relevant.
+            // Cancel hat Navigation bereits veröffentlicht; nur das späte Kameraergebnis ist noch relevant.
             assertTrue(awaitItem() is PersonEffect.NavigateBack)
             editor.onIntent(PersonIntent.CameraImageTaken(replacement))
             runCurrent()

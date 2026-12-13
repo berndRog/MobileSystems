@@ -12,7 +12,7 @@ class VideoViewerViewModel(
    initialVideoUri: String?,
 ) : ViewModel() {
 
-   // The video passed by the route is the start value of the state.
+   // Das von der Route übergebene Video ist der Startwert des State.
    private val _stateFlow = MutableStateFlow(
       VideoViewerUiState(videoUri = initialVideoUri?.toUri())   // androidx.core.net.toUri
    )
@@ -20,7 +20,7 @@ class VideoViewerViewModel(
 
    init { Alog.v(TAG, "VideoViewerViewModel created, initialVideoUri = $initialVideoUri") }
 
-   // Dispatcher: single public entry point for all events coming from the UI layer.
+   // Dispatcher: einziger öffentlicher Einstieg für alle Ereignisse aus der UI-Schicht.
    fun onIntent(intent: VideoViewerIntent) {
       when (intent) {
          is VideoViewerIntent.VideoSelected ->

@@ -10,10 +10,10 @@ import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
-// Top-level keys of this app (TopLevelKey is defined in TopLevelKey.kt).
+// Top-Level-Keys dieser App (TopLevelKey ist in TopLevelKey.kt definiert).
 @Serializable
 data object NewsKey : TopLevelKey {
-   // Getters without backing fields: UI data is not serialized with the key.
+   // Getter ohne Backing Fields: UI-Daten werden nicht mit dem Key serialisiert.
    override val icon get() = Icons.Filled.Search
    override val labelRes get() = R.string.nav_news
 }
@@ -24,15 +24,15 @@ data object ArticlesKey : TopLevelKey {
    override val labelRes get() = R.string.nav_saved
 }
 
-// This order defines the bottom bar; the first key is the start destination.
-// Keep it stable: back stacks and decorators are restored by composition position.
+// Diese Reihenfolge bestimmt die BottomBar; der erste Key ist die Startdestination.
+// Stabil halten: Backstacks und Decorators werden anhand der Kompositionsposition wiederhergestellt.
 val topLevelKeys: List<TopLevelKey> = listOf(NewsKey, ArticlesKey)
 
 @Serializable
 data class ArticleKey(
    val article: Article,
    val allowSave: Boolean,
-   // One visit is one entry, even when the same article is opened again.
+   // Ein Besuch entspricht einem Entry, auch beim erneuten Öffnen desselben Artikels.
    val entryId: String = UUID.randomUUID().toString(),
 ) : NavKey
 

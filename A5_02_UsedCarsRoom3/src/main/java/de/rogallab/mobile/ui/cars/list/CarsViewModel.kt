@@ -33,7 +33,7 @@ class CarsViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<CarsEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Vorhandenen Scope und Transport verwenden; suspend-Aufrufe erhalten die Effect-Reihenfolge.
    private val _effects = EffectDispatcher<CarsEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -65,8 +65,8 @@ class CarsViewModel(
       }
    }
 
-   // The read model flow emits again whenever Car or Person changes,
-   // so seller names stay current without observing people separately.
+   // Der ReadModel-Flow emittiert bei Änderungen an Car oder Person erneut,
+   // damit Verkäufernamen ohne separate Personenbeobachtung aktuell bleiben.
    private fun observeCars() {
       val previousJob = _observeJob
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
@@ -105,7 +105,7 @@ class CarsViewModel(
    }
 
 
-   // A swipe asks for confirmation before anything is deleted.
+   // Ein Swipe fordert vor jeder Löschung eine Bestätigung an.
    private fun requestRemove(carId: String) {
       val item = findItem(carId) ?: return
       viewModelScope.launch {
@@ -118,7 +118,7 @@ class CarsViewModel(
       }
    }
 
-   // The confirmed action passes only the id; the use case loads the aggregate.
+   // Die bestätigte Action übergibt nur die ID; der Use Case lädt das Aggregat.
    private fun confirmRemove(carId: String) {
       val item = findItem(carId) ?: return
       viewModelScope.launch {
@@ -128,7 +128,7 @@ class CarsViewModel(
             .onFailure { throwable ->
                _effects.showError(R.string.error_car_delete, throwable)
             }
-         // On success the read model flow emits the list without this car.
+         // Bei Erfolg emittiert der ReadModel-Flow die Liste ohne dieses Fahrzeug.
       }
    }
 

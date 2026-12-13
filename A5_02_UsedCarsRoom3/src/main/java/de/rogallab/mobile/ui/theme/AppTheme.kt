@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 fun AppTheme(
    darkTheme: Boolean = isSystemInDarkTheme(),
-   // Dynamic color is available on Android 12+
+   // Dynamic Color ist ab Android 12 verfügbar.
    dynamicColor: Boolean = true,
    content: @Composable () -> Unit
 ) {

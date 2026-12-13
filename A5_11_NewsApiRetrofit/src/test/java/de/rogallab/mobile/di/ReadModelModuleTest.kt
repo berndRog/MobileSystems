@@ -47,7 +47,7 @@ class ReadModelModuleTest {
          modules(
             networkModule(Globals.baseUrl, isDebug = false, connectionPolicy = ConnectionPolicy.NONE),
             appModule(), effectModule(), utilitiesModule(),
-            // Replace only I/O boundaries; exercise the real DI definitions above.
+            // Nur I/O-Grenzen ersetzen; die tatsächlichen obigen DI-Definitionen prüfen.
             module {
                single<INewsWebservice> { web }
                single<IArticleDao> { FakeArticleDao() }

@@ -22,7 +22,7 @@ class NavigationEffectTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   // Creates the ViewModel with the dependencies required by A3_04.
+   // ViewModel mit den von A3_04 benötigten Abhängigkeiten erzeugen.
    private fun createViewModel() =
       PeopleViewModel(
          _repository = FakePersonRepository(),

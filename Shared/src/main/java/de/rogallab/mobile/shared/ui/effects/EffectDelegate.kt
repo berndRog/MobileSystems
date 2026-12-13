@@ -6,19 +6,19 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 
 /**
- * Provides a reusable implementation for emitting one-time UI effects.
- * The generic type [E] represents the concrete effect type of a ViewModel.
+ * Stellt eine wiederverwendbare Implementierung zum Senden einmaliger UI-Effects bereit.
+ * Der generische Typ [E] bezeichnet den konkreten Effect-Typ eines ViewModels.
  */
 class EffectDelegate<E> : IEffectSource<E> {
 
-   // Buffered channel for one-time effects such as messages or navigation.
+   // Gepufferter Channel für einmalige Effects, etwa Meldungen oder Navigation.
    private val _effects = Channel<E>(Channel.BUFFERED)
 
-   // Exposes the channel as a read-only Flow to the UI layer.
+   // Stellt den Channel als nur lesbaren Flow für die UI-Schicht bereit.
    override val effects: Flow<E> =
       _effects.receiveAsFlow()
 
-   // Sends a new one-time effect to the effect stream.
+   // Sendet einen neuen einmaligen Effect an den Effect-Stream.
    suspend fun emit(effect: E) {
       _effects.send(effect)
    }

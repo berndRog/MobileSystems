@@ -4,13 +4,13 @@ import de.rogallab.mobile.domain.entities.Article
 import kotlinx.coroutines.flow.Flow
 
 interface IArticleRepository {
-   // Observes all articles stored in the local Room database.
+   // Beobachtet alle in der lokalen Room-Datenbank gespeicherten Artikel.
    fun observeAll(): Flow<Result<List<Article>>>
 
-   // Inserts or replaces one locally stored article.
+   // Fügt einen lokal gespeicherten Artikel ein oder ersetzt ihn.
    suspend fun save(article: Article): Result<Unit>
 
-   // Removes the locally stored article identified by its URL.
+   // Entfernt den lokal gespeicherten, durch seine URL identifizierten Artikel.
    suspend fun remove(url: String): Result<Unit>
 }
 

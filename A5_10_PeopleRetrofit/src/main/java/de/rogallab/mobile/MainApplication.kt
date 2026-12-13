@@ -19,8 +19,8 @@ import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
 /**
- * Application composition root: registers shared infrastructure and feature services.
- * API seeding runs in an application IO scope, independently of screen ViewModels.
+ * Composition Root der Anwendung: Registriert Shared-Infrastruktur und fachliche Dienste.
+ * API-Seeding läuft unabhängig von Screen-ViewModels in einem anwendungsweiten IO-Scope.
  * SupervisorJob isolates sibling jobs; SeedApi handles seeding failures.
  */
 class MainApplication : Application() {
@@ -38,13 +38,13 @@ class MainApplication : Application() {
          isComp = false,
       )
 
-      // Initialize Koin dependency injection.
+      // Koin-Dependency-Injection initialisieren.
       Alog.i(TAG, "onCreate(): startKoin{...}")
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(androidContext = this@MainApplication)
 
-         // Shared provides the generic Retrofit and OkHttp infrastructure.
+         // Shared stellt die allgemeine Retrofit- und OkHttp-Infrastruktur bereit.
          modules(
             networkModule(
                baseUrl = Globals.baseUrl,
@@ -52,16 +52,16 @@ class MainApplication : Application() {
             )
          )
 
-         // A5_10 provides the PeopleImages-specific webservice client and repository.
+         // A5_10 stellt PeopleImages-spezifischen Webservice-Client und Repository bereit.
          modules(effectModule())
 
-         // Shared utilities and local image storage.
+         // Shared-Hilfen und lokaler Bildspeicher.
          modules(utilitiesModule())
          modules(imageStorageModule(Globals.imageDirectoryName))
          modules(appModule())
       }
 
-      // Seed PeopleImagesApi only when its People table is empty.
+      // PeopleImagesApi nur bei leerer People-Tabelle mit Seed-Daten befüllen.
       val seedApi: SeedApi = get()
       appScope.launch {
          seedApi.seedPerson()

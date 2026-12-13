@@ -15,7 +15,7 @@ class PersonReadModel(
    override suspend fun selectListItems(): Result<List<PersonListItem>> =
       resultOf(
          block = {
-            // Preserve the previous case-insensitive last-name/first-name list order.
+            // Die bisherige Sortierung nach Nach-/Vorname ohne Groß-/Kleinschreibung erhalten.
             _webservice.getAll()
                .sortedWith(
                   compareBy<PersonDto> { it.lastName.lowercase() }

@@ -6,7 +6,7 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Collects one-time effects and forwards them to the given handler.
+ * Sammelt einmalige Effects und leitet sie an den angegebenen Handler weiter.
  */
 @Composable
 fun <E> EffectHandler(

@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Stateful Composable, holds state and passes it down to stateless composable CountScreen3
+// Stateful Composable: Hält den State und reicht ihn an das stateless CountScreen3 weiter.
 
 @Composable
 fun Stateholder(
@@ -21,10 +21,10 @@ fun Stateholder(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
 
-   // Observable State,  state by delegate
+   // Beobachtbarer State per Property-Delegation
    var count: Int by rememberSaveable { mutableIntStateOf(initCount) }
 
-   // State change
+   // Zustandsänderung
    fun incrementCount() {
       count += 1
       Alog.d(tag, "onIncrementCount() $count")

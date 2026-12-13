@@ -30,7 +30,7 @@ class PeopleViewModelSwipeTest {
    private val grace = Person(firstName = "Grace", lastName = "Hopper", id = "p2")
    private val stringProvider = FakeStringProvider()
 
-   // Creates a ViewModel with its own temporary removal state for every test.
+   // Für jeden Test ein ViewModel mit eigenem temporärem Entfernen-State erzeugen.
    private fun createViewModel(repository: FakePersonRepository) =
       PeopleViewModel(
          _repository = repository,
@@ -160,7 +160,7 @@ class PeopleViewModelSwipeTest {
       advanceUntilIdle()
 
       viewModel.effects.test {
-         // Ignore the already buffered Undo effect from the visual removal.
+         // Den bereits gepufferten Undo-Effect der visuellen Entfernung ignorieren.
          assertTrue(awaitItem() is PeopleEffect.ShowUndo)
 
          viewModel.onIntent(PeopleIntent.CommitRemove("p1"))
@@ -210,7 +210,7 @@ class PeopleViewModelSwipeTest {
       val repository = FakePersonRepository(listOf(ada, grace))
       val viewModel = createViewModel(repository)
       advanceUntilIdle()
-      // Navigation must not end the longer-lived list ViewModel or its Undo state.
+      // Navigation darf weder das langlebige Listen-ViewModel noch dessen Undo-State beenden.
       viewModel.onIntent(PeopleIntent.Remove(ada))
       advanceUntilIdle()
       viewModel.onIntent(PeopleIntent.Detail(grace.id))
@@ -242,7 +242,7 @@ class PeopleViewModelSwipeTest {
          assertTrue(awaitItem() is PeopleEffect.ShowUndo)
          viewModel.onIntent(PeopleIntent.CommitRemove(ada.id))
          advanceUntilIdle()
-         // Keep the existing Result-failure rollback before propagating cancellation.
+         // Vor der Weitergabe des Abbruchs das vorhandene Rollback bei Result.failure erhalten.
          assertEquals(listOf(ada, grace), viewModel.stateFlow.value.people)
          assertEquals(ada.id, viewModel.stateFlow.value.restoredPersonId)
          assertTrue(repository.removed.isEmpty())

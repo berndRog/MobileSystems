@@ -51,7 +51,7 @@ class CarViewModelImageTest {
    private val entity = Car(id = "c1", manufacturer = "Ford", model = "Focus",
       personId = "p1", imagePaths = listOf(original))
 
-   // Models file existence and suspending storage without touching real files.
+   // Dateiexistenz und suspendierenden Speicher ohne echte Dateizugriffe modellieren.
    private class Storage(original: String) : IImageFileStorage by FakeImageFileStorage() {
       val files = mutableSetOf(original)
       val copied = mutableListOf<Uri>()
@@ -111,7 +111,7 @@ class CarViewModelImageTest {
 
    private fun uri(name: String) = Uri.parse("content://images/$name")
    private fun addCamera(vm: CarViewModel, path: String = photo) {
-      storage.files += path // CameraPickerHandler has already created/confirmed this file.
+      storage.files += path // CameraPickerHandler hat diese Datei bereits erstellt und bestätigt.
       vm.onIntent(CarIntent.CameraImageTaken(path))
    }
 
@@ -124,7 +124,7 @@ class CarViewModelImageTest {
          vm.onIntent(CarIntent.GalleryImagesSelected(listOf(uri("a"))))
          assertTrue(vm.stateFlow.value.isEditingImages)
          vm.onIntent(CarIntent.Save)
-         vm.onIntent(CarIntent.Cancel) // Also used by Back.
+         vm.onIntent(CarIntent.Cancel) // Wird auch von Back verwendet.
          vm.onIntent(CarIntent.GalleryImagesSelected(listOf(uri("b"))))
          vm.onIntent(CarIntent.ImageRemoved(original))
          vm.onIntent(CarIntent.ModelChanged("Fiesta"))
@@ -139,7 +139,7 @@ class CarViewModelImageTest {
          assertFalse(vm.stateFlow.value.isEditingImages)
          assertEquals(listOf(original, photo), vm.stateFlow.value.form.imagePaths)
          assertEquals(vm.stateFlow.value.form.imagePaths, edit.add(emptyList()))
-         // Cancel was not queued; only this new request leaves the editor.
+         // Cancel wurde nicht eingereiht; nur diese neue Anforderung verlässt den Editor.
          expectNoEvents()
          vm.onIntent(CarIntent.Cancel)
          runCurrent()
@@ -185,8 +185,8 @@ class CarViewModelImageTest {
       vm.onIntent(CarIntent.GalleryImagesSelected(listOf(uri("late"))))
       val late = "/images/late-camera.jpg"
       addCamera(vm, late)
-      vm.onIntent(CarIntent.CameraImageTaken(original)) // Original removed from form, still persistent.
-      vm.onIntent(CarIntent.CameraImageTaken(photo)) // Already adopted.
+      vm.onIntent(CarIntent.CameraImageTaken(original)) // Original aus dem Formular entfernt, aber weiterhin persistiert.
+      vm.onIntent(CarIntent.CameraImageTaken(photo)) // Bereits übernommen.
       runCurrent()
       assertTrue(storage.copied.isEmpty())
       assertFalse(late in storage.files)
@@ -272,7 +272,7 @@ class CarViewModelImageTest {
       vm.effects.test {
          vm.onIntent(CarIntent.GalleryImagesSelected(listOf(uri("a"))))
          assertTrue(vm.stateFlow.value.isEditingImages)
-         store.clear() // No dispatcher turn between accepting the intent and cancellation.
+         store.clear() // Kein Dispatcher-Schritt zwischen Intent-Annahme und Abbruch.
          runCurrent()
          assertFalse(vm.stateFlow.value.isEditingImages)
          assertEquals(setOf(original), storage.files)

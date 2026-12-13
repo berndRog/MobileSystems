@@ -10,7 +10,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import de.rogallab.mobile.shared.ui.navigation.NavigationAnimations
 
-// Display owner-bound entries; navigation operations remain behind the Back callback.
+// Owner-gebundene Entries anzeigen; Navigationsoperationen bleiben hinter dem Back-Callback.
 @Composable
 fun MultiNavDisplay(
    navState: MultiNavigationState,

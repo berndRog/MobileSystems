@@ -1,5 +1,7 @@
 # Navigation 3 – zentrale Technik, lokale Fachlichkeit
 
+Sprachstand AP 8b: Deutsche Quellcodekommentare und aktualisierte vollständige Beispiele; Architektur und fachliches Verhalten unverändert. [Prüfbericht](../10_Testing/LanguageConsolidationValidation_ger.md).
+
 Stand AP 7b.4, Basis `61f1feb3`. Shared enthält genau 13 technische Kotlin-Dateien: drei gemeinsame Helfer, drei Single- und sieben Multiple-Komponenten. A5_01/A5_10 verwenden Single, A5_02/A5_11/A5_12 Multiple. Die Datenquelle beeinflusst die Navigationstechnik nicht.
 
 In jeder der fünf migrierten Anwendungen verbleiben ausschließlich NavigationKeys.kt und comp/AppNavigation.kt. Dort bleiben konkrete serialisierbare Keys, Visit-Identität, App-Resources, EntryProvider, Koin-ViewModels, fachliche Callbacks und gemeinsamer Snackbar-Zustand. A5_13 folgt später direkt auf Shared und wird hier nicht verändert.

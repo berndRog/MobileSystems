@@ -12,14 +12,14 @@ import de.rogallab.mobile.shared.domain.utilities.resultOf
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Implements the domain write port and single-person lookup using Room.
- * DTO mapping and DAO result checks stay here; image sessions belong to use cases.
- * resultOf converts exceptions to failed results and rethrows coroutine cancellation.
+ * Implementiert den Domain-Schreibport und den Einzelabruf einer Person mit Room.
+ * DTO-Mapping und DAO-Ergebnisprüfung bleiben hier; Bildsessions gehören zu den Use Cases.
+ * resultOf überführt Exceptions in Fehler-Results und wirft Coroutine-Abbrüche weiter.
  */
 class PersonRepository(
    private val _personDao: IPersonDao,
 ) : IPersonRepository {
-   // Preserve a missing row as Result.success(null).
+   // Eine fehlende Zeile als Result.success(null) erhalten.
    override suspend fun findById(id: String): Result<Person?> =
       resultOf(
          block = { _personDao.findById(id)?.toPerson() }
@@ -29,7 +29,7 @@ class PersonRepository(
       resultOf(
          block = {
             val rowId = _personDao.insert(person.toPersonDto())
-            // Treat an unsuccessful insert result as an operation failure.
+            // Ein erfolgloses Insert-Ergebnis als Operationsfehler behandeln.
             checkInserted(rowId)
             Alog.d(TAG, "create: $person")
          }
@@ -39,7 +39,7 @@ class PersonRepository(
       resultOf(
          block = {
             val rowsAffected = _personDao.update(person.toPersonDto())
-            // No affected row means the intended update was not performed.
+            // Keine betroffene Zeile bedeutet, dass das gewünschte Update nicht ausgeführt wurde.
             checkUpdated(rowsAffected)
             Alog.d(TAG, "update: $person")
          }
@@ -49,7 +49,7 @@ class PersonRepository(
       resultOf(
          block = {
             val rowsAffected = _personDao.delete(person.toPersonDto())
-            // The use case starts image cleanup only after this check succeeds.
+            // Der Use Case startet das Bild-Cleanup erst nach erfolgreicher Prüfung.
             checkDeleted(rowsAffected)
             Alog.d(TAG, "remove: $person")
          }

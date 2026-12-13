@@ -30,7 +30,7 @@ import retrofit2.Retrofit
 fun appModule(): Module = module {
 
    single { AppTiming() }
-   // Local persistence -------------------------------------------------------
+   // Lokale Persistenz -------------------------------------------------------
    single<AppDatabase> {
       Room.databaseBuilder<AppDatabase>(
          context = androidContext(),
@@ -47,8 +47,8 @@ fun appModule(): Module = module {
       ArticleRepository(get<IArticleDao>())
    }
 
-   // Remote news access ------------------------------------------------------
-   // Retrofit and the technical error mapper are provided by Shared.networkModule.
+   // Remote-Nachrichtenzugriff ------------------------------------------------
+   // Retrofit und der technische Fehlermapper werden durch Shared.networkModule bereitgestellt.
    single<INewsWebservice> {
       get<Retrofit>().create(INewsWebservice::class.java)
    }
@@ -58,7 +58,7 @@ fun appModule(): Module = module {
          _networkExceptionMapper = get<NetworkExceptionMapper>())
    }
 
-   // Presentation layer ------------------------------------------------------
+   // Darstellungsschicht -----------------------------------------------------
    viewModel {
       NewsViewModel(
          _newsReadModel = get<INewsReadModel>(),

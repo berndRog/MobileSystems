@@ -7,22 +7,22 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 
 /**
- * Provides reusable validation functions for person input fields.
+ * Stellt wiederverwendbare Validierungsfunktionen für Personen-Eingabefelder bereit.
  *
- * Every function returns null for a valid value and a localized error message
- * for an invalid value. The same validation functions can therefore be used
- * by the UI during input and by the ViewModel before saving a person.
+ * Jede Funktion liefert bei gültigem Wert null und bei ungültigem Wert eine lokalisierte
+ * Fehlermeldung. Dieselben Validierungsfunktionen können daher
+ * bei der Eingabe in der UI und vor dem Speichern im ViewModel verwendet werden.
  *
- * @param context Android context used to access localized resources.
+ * @param context Android-Context zum Zugriff auf lokalisierte Ressourcen.
  */
 class PersonValidator(
    context: Context,
 ) {
-   // Keep only the application context to avoid retaining an Activity
-   // or another short-lived UI context.
+   // Nur den Application-Context halten, damit keine Activity festgehalten wird.
+   // oder einen anderen kurzlebigen UI-Context.
    private val _context = context.applicationContext
 
-   // Minimum and maximum character counts for person names.
+   // Minimale und maximale Zeichenanzahl für Personennamen
    private val _charMin: Int by lazy {
       _context.resources.getInteger(R.integer.char_min)
    }
@@ -31,7 +31,7 @@ class PersonValidator(
       _context.resources.getInteger(R.integer.char_max)
    }
 
-   // Localized validation messages for the first name.
+   // Lokalisierte Validierungsmeldungen für den Vornamen
    private val _firstNameTooShort: String by lazy {
       _context.getString(R.string.error_firstname_too_short)
    }
@@ -40,7 +40,7 @@ class PersonValidator(
       _context.getString(R.string.error_firstname_too_long)
    }
 
-   // Localized validation messages for the last name.
+   // Lokalisierte Validierungsmeldungen für den Nachnamen
    private val _lastNameTooShort: String by lazy {
       _context.getString(R.string.error_lastname_too_short)
    }
@@ -57,8 +57,8 @@ class PersonValidator(
       _context.getString(R.string.error_phone)
    }
 
-   // Validates the complete person in the same order used by the save action.
-   // The first validation error is returned; null means that all fields are valid.
+   // Die vollständige Person in derselben Reihenfolge wie beim Speichern validieren.
+   // Der erste Validierungsfehler wird zurückgegeben; null bedeutet gültige Felder.
    fun validatePerson(
       person: PersonForm,
    ): String? =
@@ -67,12 +67,12 @@ class PersonValidator(
          ?: validateEmail(person.email.orEmpty())
          ?: validatePhone(person.phone.orEmpty())
 
-   // Validates the first name against the configured minimum and maximum length.
+   // Vornamen anhand der konfigurierten Mindest- und Höchstlänge validieren.
    fun validateFirstName(
       firstName: String,
    ): String? {
 
-      // Ignore leading and trailing whitespace during validation.
+      // Führende und nachgestellte Leerzeichen bei der Validierung ignorieren.
       val value = firstName.trim()
 
       return when {
@@ -82,12 +82,12 @@ class PersonValidator(
       }
    }
 
-   // Validates the last name against the configured minimum and maximum length.
+   // Nachnamen anhand der konfigurierten Mindest- und Höchstlänge validieren.
    fun validateLastName(
       lastName: String,
    ): String? {
 
-      // Ignore leading and trailing whitespace during validation.
+      // Führende und nachgestellte Leerzeichen bei der Validierung ignorieren.
       val value = lastName.trim()
 
       return when {
@@ -97,44 +97,44 @@ class PersonValidator(
       }
    }
 
-   // Empty email addresses are allowed because the domain property is nullable.
-   // Validation is intentionally independent of the input filter used by the UI.
+   // Leere E-Mail-Adressen sind erlaubt, da die Domain-Property nullable ist.
+   // Die Validierung bleibt unabhängig vom Eingabefilter der UI.
    fun validateEmail(
       email: String,
    ): String? {
 
-      // Remove leading and trailing whitespace before validation.
+      // Führenden und abschließenden Whitespace vor der Validierung entfernen.
       val value = email.trim()
 
-      // An empty value is valid because the email address is optional.
+      // Ein leerer Wert ist gültig, da die E-Mail-Adresse optional ist.
       if (value.isBlank())
          return null
 
-      // validate the sanitized email address ä,ö,ü-> ae,oe,ue etc.
+      // Die bereinigte E-Mail-Adresse validieren: ä,ö,ü -> ae,oe,ue usw.
       val sanitizedEmail = sanitizeEmailInput(email)
 
-      // Use Android's predefined email pattern to validate the complete address.
+      // Die vollständige Adresse mit dem vordefinierten Android-E-Mail-Muster prüfen.
       return if (Patterns.EMAIL_ADDRESS.matcher(sanitizedEmail).matches())
          null
       else
          _emailInvalid
    }
 
-   // Empty phone numbers are allowed because the domain property is nullable.
-   // Validation is intentionally independent of the input filter used by the UI.
+   // Leere Telefonnummern sind erlaubt, da die Domain-Property nullable ist.
+   // Die Validierung bleibt unabhängig vom Eingabefilter der UI.
    fun validatePhone(
       phone: String,
    ): String? {
 
-      // Remove leading and trailing whitespace before validation.
+      // Führenden und abschließenden Whitespace vor der Validierung entfernen.
       val value = phone.trim()
 
-      // An empty value is valid because the phone number is optional.
+      // Ein leerer Wert ist gültig, da die Telefonnummer optional ist.
       if (value.isBlank())
          return null
 
-      // Check whether every character belongs to the supported
-      // set of phone number characters.
+      // Prüfen, ob jedes Zeichen zum unterstützten
+      // Menge zulässiger Telefonnummernzeichen.
       val hasAllowedCharacters = value.all { character ->
          character.isDigit() ||
             character == '+' ||
@@ -146,8 +146,8 @@ class PersonValidator(
             character == ')'
       }
 
-      // A plus sign is optional, but if present it may occur only once
-      // and must be the first character.
+      // Ein Pluszeichen ist optional; falls vorhanden, darf es nur einmal vorkommen
+      // und muss das erste Zeichen sein.
       val plusCount = value.count { character ->
          character == '+'
       }
@@ -156,11 +156,11 @@ class PersonValidator(
          plusCount == 0 ||
             (plusCount == 1 && value.startsWith('+'))
 
-      // Formatting characters do not count towards the actual
-      // length of the phone number.
+      // Formatierungszeichen zählen nicht zur eigentlichen
+      // Länge der Telefonnummer.
       val digitCount = value.count(Char::isDigit)
 
-      // Return the corresponding validation message or null when valid.
+      // Passende Validierungsmeldung oder bei gültigem Wert null zurückgeben.
       return when {
          !hasAllowedCharacters -> _phoneInvalid
          !hasValidPlus -> _phoneInvalid
@@ -171,7 +171,7 @@ class PersonValidator(
 
    private companion object {
 
-      // Defines a pragmatic range for the number of digits in a phone number.
+      // Legt einen pragmatischen Bereich für die Ziffernanzahl einer Telefonnummer fest.
       const val PHONE_DIGITS_MIN = 6
       const val PHONE_DIGITS_MAX = 15
    }

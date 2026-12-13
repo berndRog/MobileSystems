@@ -42,7 +42,7 @@ import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable  // MVI pattern
+@Composable  // MVI-Muster
 fun PeopleAdapter(
    viewModel: PeopleViewModel
 ) {
@@ -50,7 +50,7 @@ fun PeopleAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
 
-   // Collect PeopleUiState with lifecycle awareness.
+   // PeopleUiState unter Berücksichtigung des Lifecycles sammeln.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val people = peopleUiState.people
@@ -88,7 +88,7 @@ fun PeopleAdapter(
          )
       }) { innerPadding ->
 
-      // Show loading indicator
+      // Ladeindikator anzeigen
       if (peopleUiState.isLoading) {
          Box(
             modifier = Modifier
@@ -99,7 +99,7 @@ fun PeopleAdapter(
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
       }
-      // Show PersonScreen
+      // PersonScreen anzeigen
       else {
          PeopleScreen(
             people = people,

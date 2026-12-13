@@ -35,7 +35,7 @@ import retrofit2.Retrofit
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NewsNetworkIntegrationTest {
-   // Only synthetic credentials are used; no BuildConfig key or live API is accessed.
+   // Nur synthetische Zugangsdaten verwenden; kein Zugriff auf BuildConfig-Key oder Live-API.
    private val credential = "fixture-not-a-real-api-key"
    private val app = koinApplication {
       androidContext(ApplicationProvider.getApplicationContext<Application>())
@@ -59,7 +59,7 @@ class NewsNetworkIntegrationTest {
    }
 
    @Before fun capturePlatformLogs() {
-      // Observe the configured interceptor itself, including its redaction rules.
+      // Den konfigurierten Interceptor selbst einschließlich seiner Maskierungsregeln beobachten.
       platformLogger.addHandler(logCapture)
       ShadowLog.clear()
    }
@@ -75,8 +75,8 @@ class NewsNetworkIntegrationTest {
       app.close()
    }
 
-   // Add a terminal test interceptor AFTER the real logging interceptor.
-   // This test-only client copy exercises Retrofit and logging without opening a socket.
+   // Einen abschließenden Test-Interceptor NACH dem tatsächlichen Logging-Interceptor hinzufügen.
+   // Diese reine Test-Client-Kopie prüft Retrofit und Logging, ohne einen Socket zu öffnen.
    private fun service(code: Int = 200, body: String = """{"status":"ok","articles":[]}"""): INewsWebservice {
       val testClient = client.newBuilder().addInterceptor { chain ->
          captured = chain.request()
@@ -149,7 +149,7 @@ class NewsNetworkIntegrationTest {
       val configuredLevel = logger.level
       try {
          for (level in HttpLoggingInterceptor.Level.entries) {
-            // Conversion and authentication must work independently of logging.
+            // Konvertierung und Authentifizierung müssen unabhängig vom Logging funktionieren.
             logger.level = level
             val readModel = NewsReadModel(service(body = """{
                "status":"ok","articles":[{"url":"https://example.test/story","title":"News"}]
@@ -170,7 +170,7 @@ class NewsNetworkIntegrationTest {
       val configuredLevel = logger.level
       try {
          for (level in listOf(HttpLoggingInterceptor.Level.HEADERS, HttpLoggingInterceptor.Level.BODY)) {
-            // Set the condition under test explicitly; never rely on the app default.
+            // Die Testbedingung explizit setzen; niemals auf den App-Standard vertrauen.
             logger.level = level
             logs.clear()
             ShadowLog.clear()
@@ -186,7 +186,7 @@ class NewsNetworkIntegrationTest {
       val cookie = "session=fixture-cookie"
       val responseCookie = "session=fixture-response-cookie"
       val testClient = client.newBuilder().apply {
-         // Add fixture headers before the actual configured logging interceptor.
+         // Fixture-Header vor dem tatsächlich konfigurierten Logging-Interceptor hinzufügen.
          interceptors().add(interceptors().indexOf(logger), okhttp3.Interceptor { chain ->
             chain.proceed(chain.request().newBuilder()
                .header("Authorization", authorization)

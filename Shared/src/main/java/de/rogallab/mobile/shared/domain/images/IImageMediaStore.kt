@@ -3,19 +3,19 @@ package de.rogallab.mobile.shared.domain.images
 import android.net.Uri
 
 /**
- * Provides image operations for Android's shared MediaStore.
+ * Stellt Bildoperationen für den gemeinsamen Android-MediaStore bereit.
  *
- * Images exported through this interface are visible to gallery applications
- * and remain independent from the private source image.
+ * Über diese Schnittstelle exportierte Bilder sind in Galerie-Apps sichtbar
+ * und bleiben unabhängig vom privaten Quellbild.
  */
 interface IImageMediaStore {
 
-    // Copies a private image file into the public Pictures collection.
+    // Kopiert eine private Bilddatei in die öffentliche Pictures-Sammlung.
     //
-    // imagePath: Absolute path of the private source image.
-    // groupName: Subdirectory below Pictures, for example "PeopleRoom3".
-    // fileName: Optional public name. The source extension is preserved.
-    // result<Uri> of the newly exported MediaStore image.
+    // imagePath: Absoluter Pfad des privaten Quellbildes.
+    // groupName: Unterverzeichnis von Pictures, etwa "PeopleRoom3".
+    // fileName: Optionaler öffentlicher Name. Die Quellerweiterung bleibt erhalten.
+    // result<Uri> des neu exportierten MediaStore-Bildes.
    suspend fun exportImageToMediaStore(
       imagePath: String,
       groupName: String,
@@ -23,7 +23,7 @@ interface IImageMediaStore {
    ): Result<Uri>
 
 
-   // Deletes one concrete MediaStore image Uri owned by the app.
-   // A missing item is treated as already deleted.
+   // Löscht eine konkrete MediaStore-Bild-Uri im Besitz der App.
+   // Ein fehlendes Element gilt als bereits gelöscht.
    suspend fun deleteImageFromMediaStore(imageUri: Uri): Result<Unit>
 }

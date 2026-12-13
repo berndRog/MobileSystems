@@ -37,9 +37,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
-// Real ViewModel, Pager, PagingSource and screen; only the HTTP boundary is controlled.
+// Echtes ViewModel, Pager, PagingSource und Screen; nur die HTTP-Grenze wird kontrolliert.
 @RunWith(RobolectricTestRunner::class)
-// Keep Paging Compose's static UI context inside this Robolectric sandbox.
+// Den statischen UI-Context von Paging Compose in dieser Robolectric-Sandbox halten.
 @Config(
    sdk = [35],
    application = Application::class,
@@ -159,7 +159,7 @@ class NewsPagingScreenTest {
       clickArticle(fixtures[6])
       assertEquals(fixtures[5].url, fixtures[6].url)
 
-      // Positional keys preserve the list position, not the business identity at that position.
+      // Positions-Keys erhalten die Listenposition, nicht die fachliche Identität an dieser Position.
       compose.onNodeWithTag("newsPagingList").performScrollToIndex(5)
       val positionBefore = scrollPosition()
       val reversed = fixtures.reversed()
@@ -189,7 +189,7 @@ class NewsPagingScreenTest {
    }
 
    private fun awaitPaging(condition: () -> Boolean) {
-      // Paging presents snapshot updates on Main; synchronize Compose before inspecting them.
+      // Paging stellt Snapshot-Aktualisierungen auf Main bereit; Compose vor deren Prüfung synchronisieren.
       try {
          compose.waitUntil {
             compose.waitForIdle()

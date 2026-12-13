@@ -11,14 +11,14 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
-// Read side for the TDrive table.
-// Maps query results directly to projections, bypassing the domain entity TDrive.
+// Leseseite für die Tabelle TDrive.
+// Abfrageergebnisse direkt auf Projektionen abbilden, ohne Umweg über die Domain-Entität TDrive.
 class TDriveReadModel(
    private val _tDriveDao: ITDriveDao,
    private val _dispatcherIo: CoroutineDispatcher,
 ) : ITDriveReadModel {
 
-   // Emits again whenever TDrive, Person or Car changes.
+   // Liefert bei Änderungen an TDrive, Person oder Car erneut Daten.
    override fun observeListItems(): Flow<Result<List<TDriveListItem>>> =
       _tDriveDao.observeAllWithDriverAndCar()
          .map { rows -> Result.success(rows.map(TDriveListRow::toTDriveListItem)) }

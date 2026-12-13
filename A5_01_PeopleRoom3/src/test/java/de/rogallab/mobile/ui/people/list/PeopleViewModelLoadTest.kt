@@ -63,7 +63,7 @@ class PeopleViewModelLoadTest {
          assertEquals(2, probe.collections)
          assertEquals(1, probe.maxActive)
          assertEquals(listOf(item), vm.stateFlow.value.listItems)
-         vm.onIntent(PeopleIntent.RetryLoad) // Healthy observation must keep running.
+         vm.onIntent(PeopleIntent.RetryLoad) // Eine fehlerfreie Beobachtung muss weiterlaufen.
          upstream.value = Result.success(emptyList())
          runCurrent()
          assertTrue(vm.stateFlow.value.listItems.isEmpty())

@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 
-// Counts real collections and their overlap, including delayed upstream cleanup.
+// Zählt tatsächliche Collections und deren Überlappung einschließlich verzögerter vorgelagerter Bereinigung.
 class ObservationProbe<T>(items: List<T> = emptyList()) {
    var upstream: Flow<Result<List<T>>> = MutableStateFlow(Result.success(items))
    var cleanupDelay = 0L

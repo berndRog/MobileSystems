@@ -1,0 +1,700 @@
+[
+  {
+    "run": "Erstlauf",
+    "scripts": [
+      {
+        "script": "assembleDebug",
+        "start": "2026-12-13T12:46:35+0100",
+        "seconds": 61.536,
+        "exit": 0
+      },
+      {
+        "script": "testDebugUnitTest",
+        "start": "2026-12-13T12:47:36+0100",
+        "seconds": 102.94,
+        "exit": 0
+      }
+    ],
+    "builds": [
+      {
+        "module": "A2_01_Count",
+        "exit": 0,
+        "gradleDuration": "4s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A2_02_Layout",
+        "exit": 0,
+        "gradleDuration": "2s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A2_03_TextField",
+        "exit": 0,
+        "gradleDuration": "2s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A2_04_LazyColumn",
+        "exit": 0,
+        "gradleDuration": "2s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A3_01_Material",
+        "exit": 0,
+        "gradleDuration": "3s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A3_02_EffectHandling",
+        "exit": 0,
+        "gradleDuration": "2s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A3_03_Navigation",
+        "exit": 0,
+        "gradleDuration": "2s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A3_04_SwipeGestures",
+        "exit": 0,
+        "gradleDuration": "2s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A3_05_SwipeDeleteUndo",
+        "exit": 0,
+        "gradleDuration": "2s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A4_01_ImagePicker",
+        "exit": 0,
+        "gradleDuration": "3s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A4_02_CameraXPermissions",
+        "exit": 0,
+        "gradleDuration": "2s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A5_01_PeopleRoom3",
+        "exit": 0,
+        "gradleDuration": "3s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A5_02_UsedCarsRoom3",
+        "exit": 0,
+        "gradleDuration": "5s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A5_10_PeopleRetrofit",
+        "exit": 0,
+        "gradleDuration": "3s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A5_11_NewsApiRetrofit",
+        "exit": 0,
+        "gradleDuration": "3s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A5_12_NewsApiPagingRetrofit",
+        "exit": 0,
+        "gradleDuration": "3s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A5_13_UsedCarsRetrofit",
+        "exit": 0,
+        "gradleDuration": "4s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      }
+    ],
+    "unitTests": [
+      {
+        "module": "Shared",
+        "exit": 0,
+        "counts": [
+          203,
+          203,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "7s"
+      },
+      {
+        "module": "A2_01_Count",
+        "exit": 0,
+        "counts": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A2_02_Layout",
+        "exit": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "outcome": "no-tests",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A2_03_TextField",
+        "exit": 0,
+        "counts": [
+          6,
+          6,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "2s"
+      },
+      {
+        "module": "A2_04_LazyColumn",
+        "exit": 0,
+        "counts": [
+          4,
+          4,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "4s"
+      },
+      {
+        "module": "A3_01_Material",
+        "exit": 0,
+        "counts": [
+          20,
+          20,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "4s"
+      },
+      {
+        "module": "A3_02_EffectHandling",
+        "exit": 0,
+        "counts": [
+          29,
+          29,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "5s"
+      },
+      {
+        "module": "A3_03_Navigation",
+        "exit": 0,
+        "counts": [
+          37,
+          37,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "4s"
+      },
+      {
+        "module": "A3_04_SwipeGestures",
+        "exit": 0,
+        "counts": [
+          36,
+          36,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "4s"
+      },
+      {
+        "module": "A3_05_SwipeDeleteUndo",
+        "exit": 0,
+        "counts": [
+          30,
+          30,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "5s"
+      },
+      {
+        "module": "A4_01_ImagePicker",
+        "exit": 0,
+        "counts": [
+          82,
+          82,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "5s"
+      },
+      {
+        "module": "A4_02_CameraXPermissions",
+        "exit": 0,
+        "counts": [
+          12,
+          12,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "6s"
+      },
+      {
+        "module": "A5_01_PeopleRoom3",
+        "exit": 0,
+        "counts": [
+          112,
+          112,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "6s"
+      },
+      {
+        "module": "A5_02_UsedCarsRoom3",
+        "exit": 0,
+        "counts": [
+          237,
+          237,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "7s"
+      },
+      {
+        "module": "A5_10_PeopleRetrofit",
+        "exit": 0,
+        "counts": [
+          132,
+          132,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "5s"
+      },
+      {
+        "module": "A5_11_NewsApiRetrofit",
+        "exit": 0,
+        "counts": [
+          57,
+          57,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "5s"
+      },
+      {
+        "module": "A5_12_NewsApiPagingRetrofit",
+        "exit": 0,
+        "counts": [
+          80,
+          80,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "11s"
+      },
+      {
+        "module": "A5_13_UsedCarsRetrofit",
+        "exit": 0,
+        "counts": [
+          257,
+          257,
+          0,
+          0
+        ],
+        "outcome": "ausgeführt",
+        "gradleDuration": "7s"
+      }
+    ],
+    "console": {
+      "build": "\nBuilds\n--------------------------------------------------------\nA2_01_Count                          OK\nA2_02_Layout                         OK\nA2_03_TextField                      OK\nA2_04_LazyColumn                     OK\nA3_01_Material                       OK\nA3_02_EffectHandling                 OK\nA3_03_Navigation                     OK\nA3_04_SwipeGestures                  OK\nA3_05_SwipeDeleteUndo                OK\nA4_01_ImagePicker                    OK\nA4_02_CameraXPermissions             OK\nA5_01_PeopleRoom3                    OK\nA5_02_UsedCarsRoom3                  OK\nA5_10_PeopleRetrofit                 OK\nA5_11_NewsApiRetrofit                OK\nA5_12_NewsApiPagingRetrofit          OK\nA5_13_UsedCarsRetrofit               OK\n",
+      "unit": "\nUnit-Tests\n--------------------------------------------------------\nShared                               OK\nA2_01_Count                          OK\nA2_02_Layout                         NO-SOURCE\nA2_03_TextField                      OK\nA2_04_LazyColumn                     OK\nA3_01_Material                       OK\nA3_02_EffectHandling                 OK\nA3_03_Navigation                     OK\nA3_04_SwipeGestures                  OK\nA3_05_SwipeDeleteUndo                OK\nA4_01_ImagePicker                    OK\nA4_02_CameraXPermissions             OK\nA5_01_PeopleRoom3                    OK\nA5_02_UsedCarsRoom3                  OK\nA5_10_PeopleRetrofit                 OK\nA5_11_NewsApiRetrofit                OK\nA5_12_NewsApiPagingRetrofit          OK\nA5_13_UsedCarsRetrofit               OK\n"
+    },
+    "logsSha256": {
+      "gradle.log": "dd73f7404a2195f658fdd6d525371b7e59c10901327ecceb973597a2db5ba882",
+      "assembleDebug.log": "bafd093101174c30e494456dd9335ae8216e0f693679536b9a2b4acdb3e3fcc2",
+      "testDebugUnitTest.log": "4551d76ba461a93c34dee55f1110b3440a0e2131b0193caec7cfee265c04374d",
+      "reports/tests.jsonl": "13270d53304e9fd87ee666e14b9da7776e42d3ce60e8cdfcce8e8fa2e5901be7"
+    }
+  },
+  {
+    "run": "Abschlusslauf",
+    "scripts": [
+      {
+        "script": "assembleDebug",
+        "start": "2026-12-13T12:50:32+0100",
+        "seconds": 29.646,
+        "exit": 0
+      },
+      {
+        "script": "testDebugUnitTest",
+        "start": "2026-12-13T12:51:02+0100",
+        "seconds": 29.254,
+        "exit": 0
+      }
+    ],
+    "builds": [
+      {
+        "module": "A2_01_Count",
+        "exit": 0,
+        "gradleDuration": "2s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A2_02_Layout",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A2_03_TextField",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A2_04_LazyColumn",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A3_01_Material",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A3_02_EffectHandling",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A3_03_Navigation",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A3_04_SwipeGestures",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A3_05_SwipeDeleteUndo",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A4_01_ImagePicker",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A4_02_CameraXPermissions",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A5_01_PeopleRoom3",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A5_02_UsedCarsRoom3",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "UP-TO-DATE"
+      },
+      {
+        "module": "A5_10_PeopleRetrofit",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "Task ohne Cache-Zusatz"
+      },
+      {
+        "module": "A5_11_NewsApiRetrofit",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "UP-TO-DATE"
+      },
+      {
+        "module": "A5_12_NewsApiPagingRetrofit",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "UP-TO-DATE"
+      },
+      {
+        "module": "A5_13_UsedCarsRetrofit",
+        "exit": 0,
+        "gradleDuration": "1s",
+        "taskOutcome": "UP-TO-DATE"
+      }
+    ],
+    "unitTests": [
+      {
+        "module": "Shared",
+        "exit": 0,
+        "counts": [
+          203,
+          203,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A2_01_Count",
+        "exit": 0,
+        "counts": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "548ms"
+      },
+      {
+        "module": "A2_02_Layout",
+        "exit": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "outcome": "no-tests",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A2_03_TextField",
+        "exit": 0,
+        "counts": [
+          6,
+          6,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A2_04_LazyColumn",
+        "exit": 0,
+        "counts": [
+          4,
+          4,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A3_01_Material",
+        "exit": 0,
+        "counts": [
+          20,
+          20,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A3_02_EffectHandling",
+        "exit": 0,
+        "counts": [
+          29,
+          29,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A3_03_Navigation",
+        "exit": 0,
+        "counts": [
+          37,
+          37,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A3_04_SwipeGestures",
+        "exit": 0,
+        "counts": [
+          36,
+          36,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A3_05_SwipeDeleteUndo",
+        "exit": 0,
+        "counts": [
+          30,
+          30,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A4_01_ImagePicker",
+        "exit": 0,
+        "counts": [
+          82,
+          82,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A4_02_CameraXPermissions",
+        "exit": 0,
+        "counts": [
+          12,
+          12,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A5_01_PeopleRoom3",
+        "exit": 0,
+        "counts": [
+          112,
+          112,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A5_02_UsedCarsRoom3",
+        "exit": 0,
+        "counts": [
+          237,
+          237,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A5_10_PeopleRetrofit",
+        "exit": 0,
+        "counts": [
+          132,
+          132,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A5_11_NewsApiRetrofit",
+        "exit": 0,
+        "counts": [
+          57,
+          57,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A5_12_NewsApiPagingRetrofit",
+        "exit": 0,
+        "counts": [
+          80,
+          80,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      },
+      {
+        "module": "A5_13_UsedCarsRetrofit",
+        "exit": 0,
+        "counts": [
+          257,
+          257,
+          0,
+          0
+        ],
+        "outcome": "UP-TO-DATE",
+        "gradleDuration": "1s"
+      }
+    ],
+    "console": {
+      "build": "\nBuilds\n--------------------------------------------------------\nA2_01_Count                          OK\nA2_02_Layout                         OK\nA2_03_TextField                      OK\nA2_04_LazyColumn                     OK\nA3_01_Material                       OK\nA3_02_EffectHandling                 OK\nA3_03_Navigation                     OK\nA3_04_SwipeGestures                  OK\nA3_05_SwipeDeleteUndo                OK\nA4_01_ImagePicker                    OK\nA4_02_CameraXPermissions             OK\nA5_01_PeopleRoom3                    OK\nA5_02_UsedCarsRoom3                  OK\nA5_10_PeopleRetrofit                 OK\nA5_11_NewsApiRetrofit                OK\nA5_12_NewsApiPagingRetrofit          OK\nA5_13_UsedCarsRetrofit               OK\n",
+      "unit": "\nUnit-Tests\n--------------------------------------------------------\nShared                               OK\nA2_01_Count                          OK\nA2_02_Layout                         NO-SOURCE\nA2_03_TextField                      OK\nA2_04_LazyColumn                     OK\nA3_01_Material                       OK\nA3_02_EffectHandling                 OK\nA3_03_Navigation                     OK\nA3_04_SwipeGestures                  OK\nA3_05_SwipeDeleteUndo                OK\nA4_01_ImagePicker                    OK\nA4_02_CameraXPermissions             OK\nA5_01_PeopleRoom3                    OK\nA5_02_UsedCarsRoom3                  OK\nA5_10_PeopleRetrofit                 OK\nA5_11_NewsApiRetrofit                OK\nA5_12_NewsApiPagingRetrofit          OK\nA5_13_UsedCarsRetrofit               OK\n"
+    },
+    "logsSha256": {
+      "gradle.log": "b46327c2944eb35e2bad255a0f9b3621ed0d33c86fd256139b35c39a2effee46",
+      "assembleDebug.log": "bafd093101174c30e494456dd9335ae8216e0f693679536b9a2b4acdb3e3fcc2",
+      "testDebugUnitTest.log": "4551d76ba461a93c34dee55f1110b3440a0e2131b0193caec7cfee265c04374d",
+      "reports/tests.jsonl": "31ed578dfcca9e033e5d4535adc318eae66553ce94850144f890a4f5377727ef"
+    }
+  }
+]

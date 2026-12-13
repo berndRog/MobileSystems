@@ -16,7 +16,7 @@ class FakeNewsReadModel : INewsReadModel {
          object : androidx.paging.PagingSource<Int, Article>() {
             override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Article> =
                try {
-                  // Record each Paging load before returning the configured result.
+                  // Jeden Paging-Ladevorgang vor Rückgabe des konfigurierten Ergebnisses erfassen.
                   searchRequests += SearchRequest(searchText, params.key ?: 1)
                   LoadResult.Page(searchResult.getOrThrow(), null, null)
                } catch (e: kotlinx.coroutines.CancellationException) { throw e }

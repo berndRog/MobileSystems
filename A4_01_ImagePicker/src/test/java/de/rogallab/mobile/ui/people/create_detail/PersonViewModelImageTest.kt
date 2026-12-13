@@ -355,7 +355,7 @@ class PersonViewModelImageTest {
          }
          val viewModel = createViewModel(imageStorage = delayedStorage)
          viewModel.onIntent(PersonIntent.CameraImageTaken("/images/first.jpg"))
-         // Camera acceptance completes before its completion handler is registered.
+         // Die Kameraannahme endet vor der Registrierung ihres Completion-Handlers.
          assertFalse(viewModel.stateFlow.value.isEditingImages)
          assertEquals("/images/first.jpg", viewModel.stateFlow.value.person.imagePath)
 
@@ -393,7 +393,7 @@ class PersonViewModelImageTest {
                if (!cancelBeforeIntent) {
                   assertTrue(viewModel.stateFlow.value.isEditingImages)
                   store.clear()
-                  // Cancellation must finish before the completion handler releases the guard.
+                  // Cancellation muss vor der Guard-Freigabe im Completion-Handler abgeschlossen sein.
                   runCurrent()
                }
                assertFalse(viewModel.stateFlow.value.isEditingImages)

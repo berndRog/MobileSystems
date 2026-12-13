@@ -2,22 +2,22 @@ package de.rogallab.mobile.shared.domain.images
 
 interface IImageEdit {
 
-   // Starts an edit session with the images currently stored by the entity.
+   // Startet eine Edit-Session mit den aktuell in der Entität gespeicherten Bildern.
    fun start(imagePaths: List<String>)
 
-   // Replaces the current selection.
+   // Ersetzt die aktuelle Auswahl.
    suspend fun replace(imagePaths: List<String>): List<String>
 
-   // Adds images to the current selection.
+   // Fügt der aktuellen Auswahl Bilder hinzu.
    suspend fun add(imagePaths: List<String>): List<String>
 
-   // Removes one image from the current selection.
+   // Entfernt ein Bild aus der aktuellen Auswahl.
    suspend fun remove(imagePath: String): List<String>
 
-   // Completes a successful Save.
+   // Schließt ein erfolgreiches Save ab.
    suspend fun commit()
 
-   // Discards the edit session.
+   // Verwirft die Edit-Session.
    suspend fun discard()
 
 }

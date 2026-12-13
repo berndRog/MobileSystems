@@ -62,7 +62,7 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
    val navigationState = rememberAppNavigationState()
    val navigator = remember(navigationState) { AppNavigator(navigationState) }
 
-   // One SnackbarHostState and one controller are shared by all destinations.
+   // Alle Destinationen teilen einen SnackbarHostState und einen Controller.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -70,8 +70,8 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
 
    var currentPopReason by remember { mutableStateOf(PopReason.CANCEL) }
 
-   // The SnackbarHost and navigation bar share a Scaffold, so the snackbar
-   // remains above the bar and the nested list FAB.
+   // SnackbarHost und Navigation Bar teilen ein Scaffold, damit die Snackbar
+   // oberhalb der Bar und des verschachtelten Listen-FAB bleibt.
    val bottomBar: @Composable () -> Unit = {
       AppBottomNavigationBar(
          navItems = navigationState.navItems,

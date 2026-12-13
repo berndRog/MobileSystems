@@ -25,7 +25,7 @@ fun SingleNavDisplay(
    }
    val activity = LocalActivity.current
 
-   // Keep both decorators at one permanent composition location.
+   // Beide Decorators an einem dauerhaften Composition-Ort halten.
    NavDisplay(
       backStack = navState.backStack,
       modifier = modifier,

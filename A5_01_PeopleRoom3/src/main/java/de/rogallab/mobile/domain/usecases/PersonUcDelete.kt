@@ -7,28 +7,28 @@ import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Reloads the current person by id, deletes its row, then attempts image cleanup.
- * Missing rows fail the operation. Ordinary cleanup failures are logged without
- * reversing a completed row deletion; coroutine cancellation still propagates.
+ * Aktuelle Person anhand ihrer ID erneut laden, die Zeile löschen und danach Bild-Cleanup versuchen.
+ * Fehlende Zeilen führen zum Fehler. Übliche Cleanup-Fehler werden protokolliert, ohne
+ * eine abgeschlossene Zeilenlöschung rückgängig zu machen; Coroutine-Cancellation wird weiterhin weitergegeben.
  */
 class PersonUcDelete(
    private val _repository: IPersonRepository,
    private val _imageFileStorage: IImageFileStorage,
 ) {
 
-   // Deletes the database entry before removing its image file.
-   // This order prevents a failed repository call from leaving a broken image reference.
+   // Datenbankeintrag vor der Bilddatei entfernen.
+   // Diese Reihenfolge verhindert eine defekte Bildreferenz bei fehlgeschlagenem Repository-Aufruf.
    suspend operator fun invoke(personId: String): Result<Unit> =
       resultOf(
          block = {
-            // Use the current image path rather than a possibly stale list projection.
+            // Aktuellen Bildpfad statt einer möglicherweise veralteten Listenprojektion verwenden.
             val person = _repository.findById(personId).getOrThrow()
                ?: throw NoSuchElementException("Person $personId not found")
 
             _repository.remove(person).getOrThrow()
 
-            // Ordinary cleanup failures must not hide a successful row deletion.
-            // Cancellation remains control flow even after persistence has completed.
+            // Übliche Cleanup-Fehler dürfen eine erfolgreiche Zeilenlöschung nicht verdecken.
+            // Cancellation bleibt auch nach abgeschlossener Persistenz Kontrollfluss.
             try {
                _imageFileStorage.deleteImageFromAppStorage(person.imagePath)
                   .onFailure { throwable ->

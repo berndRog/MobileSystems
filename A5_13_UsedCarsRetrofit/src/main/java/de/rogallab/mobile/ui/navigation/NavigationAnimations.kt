@@ -12,15 +12,15 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 
-// Provides deliberately slow transitions for visualizing Navigation 3.
+// Stellt bewusst langsame Transitions zur Veranschaulichung von Navigation 3 bereit.
 //
-// Forward navigation uses a horizontal push. Reverse navigation distinguishes
-// Save from Cancel so students can see that both operations pop the same back
-// stack while representing different user intentions.
+// Vorwärtsnavigation verwendet einen horizontalen Push. Rückwärtsnavigation unterscheidet
+// Save von Cancel, damit sichtbar wird, dass beide Operationen denselben Backstack
+// poppen, aber unterschiedliche Benutzerabsichten ausdrücken.
 class NavigationAnimations(private val animationDuration: Int) {
 
-   // Pushes the new destination in from the right and the current destination
-   // out to the left.
+   // Schiebt die neue Destination von rechts herein und die aktuelle Destination
+   // nach links hinaus.
    val enterTransitionSpec:
       AnimatedContentTransitionScope<*>.() -> ContentTransform = {
       slideInHorizontally(
@@ -37,13 +37,13 @@ class NavigationAnimations(private val animationDuration: Int) {
          )
    }
 
-   // Selects a reverse transition according to the operation that caused pop.
+   // Wählt die Rückwärts-Transition anhand der Operation, die den Pop ausgelöst hat.
    fun popTransitionSpec(
       popReason: PopReason,
    ): AnimatedContentTransitionScope<*>.() -> ContentTransform = {
       when (popReason) {
          PopReason.SAVE -> {
-            // Save follows the reverse horizontal direction of the push.
+            // Save folgt der horizontalen Gegenrichtung zum Push.
             slideInHorizontally(
                initialOffsetX = { fullWidth ->
                   -fullWidth
@@ -59,8 +59,8 @@ class NavigationAnimations(private val animationDuration: Int) {
          }
 
          PopReason.CANCEL -> {
-            // Cancel moves the abandoned editor down while the previous
-            // destination fades back in.
+            // Cancel bewegt den verlassenen Editor nach unten, während die vorherige
+            // Destination wieder eingeblendet wird.
             fadeIn(
                animationSpec = tween(animationDuration),
             ) togetherWith
@@ -78,8 +78,8 @@ class NavigationAnimations(private val animationDuration: Int) {
       }
    }
 
-   // Predictive Back uses scale and opacity so gesture progress is easy to
-   // observe on a physical device.
+   // Predictive Back verwendet Skalierung und Deckkraft, damit der Gestenfortschritt auf einem
+   // physischen Gerät gut erkennbar ist.
    val predictivePopTransitionSpec:
       AnimatedContentTransitionScope<*>.(Int) -> ContentTransform = { _ ->
       (

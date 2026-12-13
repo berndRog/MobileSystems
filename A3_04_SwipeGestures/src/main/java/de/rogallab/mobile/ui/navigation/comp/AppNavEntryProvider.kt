@@ -23,7 +23,7 @@ fun appNavEntryProvider(
    onNavigateBack: (PopReason) -> Unit,
    onNavigateTo: (PersonKey) -> Unit,
 ): (NavKey) -> NavEntry<NavKey> = entryProvider<NavKey> {
-   // Root destination: list of people.
+   // Root-Destination: Personenliste.
    entry<PeopleKey> { peopleKey ->
       val peopleViewModel = koinViewModel<PeopleViewModel>()
 
@@ -39,7 +39,7 @@ fun appNavEntryProvider(
             }
          },
 
-         // null -> create, id -> detail/edit.
+         // null -> Create, ID -> Detail/Bearbeiten.
          onNavigateTo = { personId ->
             if (backStack.lastOrNull() == peopleKey) {
                onNavigateTo(PersonKey(personId))
@@ -48,7 +48,7 @@ fun appNavEntryProvider(
       )
    }
 
-   // Shared destination for create and edit.
+   // Gemeinsame Destination zum Anlegen und Bearbeiten
    entry<PersonKey> { personKey ->
       val personViewModel = koinViewModel<PersonViewModel> {
          parametersOf(personKey.personId)

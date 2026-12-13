@@ -10,7 +10,7 @@ import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
-// UI metadata uses getters without backing fields, so it is not serialized with the keys.
+// UI-Metadaten verwenden Getter ohne Backing Fields und werden daher nicht mit den Keys serialisiert.
 @Serializable
 data object PeopleKey : TopLevelKey {
    override val icon get() = Icons.Filled.People
@@ -29,8 +29,8 @@ data object TDrivesKey : TopLevelKey {
    override val labelRes get() = R.string.navigation_test_drives
 }
 
-// This order defines the bottom bar; the first key is the start destination.
-// Keep it stable: back stacks and decorators are restored by composition position.
+// Diese Reihenfolge bestimmt die BottomBar; der erste Key ist die Startdestination.
+// Stabil halten: Backstacks und Decorators werden anhand der Kompositionsposition wiederhergestellt.
 val topLevelKeys: List<TopLevelKey> = listOf(PeopleKey, CarsKey, TDrivesKey)
 
 @Serializable

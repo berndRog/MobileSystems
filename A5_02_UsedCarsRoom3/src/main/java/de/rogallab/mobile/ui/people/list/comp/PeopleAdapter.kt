@@ -85,7 +85,7 @@ fun PeopleAdapter(
 
    var activity = LocalActivity.current
 
-   // This adapter owns its Scaffold, system insets and active SnackbarHost.
+   // Dieser Adapter verwaltet sein Scaffold, System-Insets und den aktiven SnackbarHost.
    Scaffold(
       modifier = modifier.fillMaxSize(),
       containerColor = MaterialTheme.colorScheme.surface,

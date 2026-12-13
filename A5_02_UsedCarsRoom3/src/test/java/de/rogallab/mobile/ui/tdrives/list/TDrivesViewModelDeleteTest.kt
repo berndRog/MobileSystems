@@ -67,7 +67,7 @@ class TDrivesViewModelDeleteTest {
       advanceUntilIdle()
 
       assertEquals(listOf(drive), repository.removed)
-      // The list changes only when the read model emits the new projection.
+      // Die Liste ändert sich erst mit einer neuen Projektion des ReadModel.
       assertEquals(listOf(driveItem), viewModel.stateFlow.value.tDrives)
       readModel.itemsFlow.value = Result.success(emptyList())
       advanceUntilIdle()

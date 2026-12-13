@@ -45,18 +45,18 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(TAG, "Composition #${nComp.intValue++}") }
 
-   // Creates the standard saveable Navigation 3 back stack.
+   // Erzeugt den speicherbaren Standard-Backstack von Navigation 3.
    val backStack = rememberNavBackStack(PeopleKey)
 
-   // One SnackbarHostState and one visible host are shared by all destinations.
+   // Alle Destinationen teilen einen SnackbarHostState und einen sichtbaren Host.
    val snackbarHostState = remember { SnackbarHostState() }
-   // The controller and its CoroutineScope live above NavDisplay. Therefore a
-   // Snackbar started by one destination can remain active after navigation.
+   // Controller und CoroutineScope leben oberhalb von NavDisplay. Deshalb kann eine
+   // von einer Destination gestartete Snackbar nach der Navigation aktiv bleiben.
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
    )
 
-   // Selects the visible remove animation for Save or Cancel.
+   // Sichtbare Entfernen-Animation für Save oder Cancel auswählen.
    var currentPopReason by remember { mutableStateOf(PopReason.Cancel) }
 
    val navEntryProvider = appNavEntryProvider(
@@ -77,7 +77,7 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
       showListFab = backStack.lastOrNull() is PeopleKey,
    )
 
-   // Logs the initial or restored back stack.
+   // Protokolliert den initialen oder wiederhergestellten Backstack.
    LaunchedEffect(backStack) {
       logNavigationOperation("initial", backStack.lastOrNull(), backStack)
    }
@@ -97,13 +97,13 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
             .consumeWindowInsets(innerPadding),
          backStack = backStack,
 
-         // Handles system back navigation as a cancel operation.
+         // System Back als Cancel-Operation behandeln.
          onBack = {
             currentPopReason = PopReason.Cancel
             remove(backStack)
          },
 
-         // Preserves saveable Compose state and ViewModels per NavEntry.
+         // Saveable Compose-State und ViewModels je NavEntry erhalten.
          entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(
                rememberSaveableStateHolder()
@@ -111,7 +111,7 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
             rememberViewModelStoreNavEntryDecorator(),
          ),
 
-         // Keeps the visible navigation animations from the previous project.
+         // Die sichtbaren Navigationsanimationen des vorherigen Projekts beibehalten.
          transitionSpec = navigationAnimations.enterTransitionSpec,
          popTransitionSpec =
             navigationAnimations.popTransitionSpec(currentPopReason),
@@ -125,10 +125,10 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
 
 @Composable
 private fun calculateSnackbarBottomPadding(showListFab: Boolean): Dp {
-   val listFabSnackbarClearance = 88.dp // 56 dp FAB + 16 dp edge + 16 dp gap
+   val listFabSnackbarClearance = 88.dp // 56 dp FAB + 16 dp Rand + 16 dp Abstand
 
-   // Scaffold already keeps the snackbar above the system bar. Add the larger
-   // of the remaining IME height and the clearance required for the list FAB.
+   // Scaffold hält die Snackbar bereits oberhalb der Systemleiste. Zusätzlich den größeren
+   // Wert aus verbleibender IME-Höhe und benötigtem Abstand zum Listen-FAB berücksichtigen.
    val density = LocalDensity.current
    val systemBarBottom = ScaffoldDefaults.contentWindowInsets.getBottom(density)
    val imeBottom = WindowInsets.ime.getBottom(density)

@@ -5,8 +5,8 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.shared.domain.images.IImageEdit
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
-// Saves a car and completes its image edit session.
-// The IImageEdit instance must be the same one the CarViewModel uses.
+// Fahrzeug speichern und seine Bildsession abschließen.
+// Die IImageEdit-Instanz muss dieselbe sein, die CarViewModel verwendet.
 class CarUcUpdate(
    private val _repository: ICarRepository,
    private val _imageEdit: IImageEdit,
@@ -16,8 +16,8 @@ class CarUcUpdate(
          block = {
             _repository.update(car).getOrThrow()
 
-            // Commit the image edit session only after successful persistence.
-            // On failure all images remain, so the user can retry or cancel.
+            // Die Bildsession erst nach erfolgreicher Persistenz committen.
+            // Bei Fehlern bleiben alle Bilder erhalten; Retry und Cancel bleiben möglich.
             _imageEdit.commit()
          }
       )

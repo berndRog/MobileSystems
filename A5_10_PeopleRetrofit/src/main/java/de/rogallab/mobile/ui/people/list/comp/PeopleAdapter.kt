@@ -43,8 +43,8 @@ import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
-// Connect list state and typed effects to the screen and host callbacks.
-// AppNavigation owns Snackbar coordination; this Scaffold owns its layout.
+// Listen-State und typisierte Effects mit Screen und Host-Callbacks verbinden.
+// AppNavigation koordiniert die Snackbar; dieses Scaffold verwaltet ihr Layout.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleAdapter(
@@ -61,12 +61,12 @@ fun PeopleAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // UI collection follows the lifecycle; requests belong to the ViewModel.
+   // Die UI-Collection folgt dem Lifecycle; Requests gehören dem ViewModel.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
-   // Only committed destination activation starts a request, never recomposition.
+   // Nur die tatsächlich bestätigte Destinationsaktivierung startet einen Request, niemals Recomposition.
    DisposableEffect(viewModel, isActiveDestination) {
       if (isActiveDestination) viewModel.onIntent(PeopleIntent.Read)
       onDispose {
@@ -74,13 +74,13 @@ fun PeopleAdapter(
       }
    }
 
-   // Collect transient effects through LaunchedEffect while composed. Forward them
-   // to the host instead of storing navigation or Snackbar requests in UiState.
+   // Temporäre Effects während der Composition durch LaunchedEffect sammeln. Weiterleiten
+   // an den Host weitergeben, statt Navigation oder Snackbar-Anfragen im UiState zu speichern.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
          is PeopleEffect.ShowError -> onError(peopleEffect.message)
-         // The controller queues the action Snackbar; its action sends ConfirmRemove back.
+         // Der Controller reiht die Action-Snackbar ein; deren Aktion sendet ConfirmRemove zurück.
          is PeopleEffect.ConfirmRemove -> onConfirmRemove(
             peopleEffect.message,
             peopleEffect.actionLabel,

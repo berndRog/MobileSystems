@@ -5,14 +5,14 @@ import android.os.ParcelFileDescriptor
 import java.io.Closeable
 
 /**
- * A video entry that already exists in the MediaStore but is not yet visible
- * to other apps.
+ * Ein Videoeintrag, der bereits im MediaStore existiert, aber noch nicht sichtbar ist
+ * für andere Apps.
  *
- * @property uri Content Uri of the hidden MediaStore entry.
- * @property fileDescriptor Writable and seekable descriptor of the entry.
+ * @property uri Content-Uri des verborgenen MediaStore-Eintrags.
+ * @property fileDescriptor Schreibbarer Descriptor des Eintrags mit Suchpositionierung.
  *
- * The descriptor must be closed when writing has finished. Closing the
- * PendingVideo does exactly that.
+ * Der Descriptor muss nach dem Schreiben geschlossen werden. Das Schließen des
+ * PendingVideo erledigt genau dies.
  */
 class PendingVideo(
    val uri: Uri,
@@ -20,34 +20,34 @@ class PendingVideo(
 ) : Closeable {
 
    override fun close() {
-      // Closing twice or after a failure must never crash the caller.
+      // Doppeltes Schließen oder Schließen nach einem Fehler darf den Aufrufer niemals abstürzen lassen.
       runCatching { fileDescriptor.close() }
    }
 }
 
 /**
- * Provides video operations for Android's shared MediaStore.
+ * Stellt Videooperationen für den gemeinsamen Android-MediaStore bereit.
  *
- * Videos are written in two steps: first a hidden entry is created and filled,
- * then it is published. Only published videos are visible to gallery apps.
+ * Videos entstehen in zwei Schritten: Zuerst wird ein verborgener Eintrag erstellt und gefüllt,
+ * danach wird er veröffentlicht. Nur veröffentlichte Videos sind für Galerie-Apps sichtbar.
  */
 interface IVideoMediaStore {
 
-   // Creates a hidden MediaStore entry below the public Movies collection and
-   // opens it for writing.
+   // Erzeugt einen verborgenen MediaStore-Eintrag unterhalb der öffentlichen Movies-Sammlung und
+   // öffnet ihn zum Schreiben.
    //
-   // groupName: Subdirectory below Movies, for example "A4_02_CameraX".
-   // fileName: Optional public name. The extension is always ".mp4".
-   // result<PendingVideo> with the content Uri and a writable descriptor.
+   // groupName: Unterverzeichnis von Movies, zum Beispiel "A4_02_CameraX".
+   // fileName: Optionaler öffentlicher Name. Die Erweiterung ist immer ".mp4".
+   // result<PendingVideo> mit Content-Uri und schreibbarem Descriptor.
    suspend fun createPendingVideo(
       groupName: String,
       fileName: String? = null,
    ): Result<PendingVideo>
 
-   // Makes a completely written video visible to other apps.
+   // Macht ein vollständig geschriebenes Video für andere Apps sichtbar.
    suspend fun publishVideo(videoUri: Uri): Result<Uri>
 
-   // Deletes one concrete MediaStore video Uri owned by the app.
-   // A missing item is treated as already deleted.
+   // Löscht eine konkrete MediaStore-Video-Uri im Besitz der App.
+   // Ein fehlendes Element gilt als bereits gelöscht.
    suspend fun deleteVideoFromMediaStore(videoUri: Uri): Result<Unit>
 }

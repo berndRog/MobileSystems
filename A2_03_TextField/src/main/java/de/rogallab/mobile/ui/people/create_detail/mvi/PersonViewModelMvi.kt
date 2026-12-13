@@ -21,7 +21,7 @@ class PersonViewModelMvi(
    private val _stateFlow: MutableStateFlow<PersonUiState> = MutableStateFlow(_initialState)
    val stateFlow: StateFlow<PersonUiState> = _stateFlow.asStateFlow()
 
-   // Processing intents
+   // Intents verarbeiten
    fun onIntent(intent: PersonIntent) {
       Alog.d(TAG, "intent: $intent")
       when(intent) {
@@ -32,7 +32,7 @@ class PersonViewModelMvi(
       }
    }
 
-   // Actions are private!!!
+   // Actions bleiben privat!
    private fun changeFirstName(firstName: String) {
       Alog.d(TAG, "changeFirstName: ${firstName}")
       _stateFlow.update { state: PersonUiState ->
@@ -47,7 +47,7 @@ class PersonViewModelMvi(
    }
 
    fun save() {
-      // Normalize both names only when saving and publish the same values to the UI.
+      // Beide Namen erst beim Speichern normalisieren und dieselben Werte an die UI übergeben.
       _stateFlow.update { state ->
          state.copy(person = state.person.copy(
             firstName = state.person.firstName.trim(),

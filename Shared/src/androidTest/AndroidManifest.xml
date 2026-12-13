@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
    <application>
-      <!-- Default host activity used by createComposeRule() for library tests. -->
+      <!-- Standard-Host-Activity für createComposeRule() in Bibliothekstests. -->
       <activity
          android:name="android.app.Activity"
          android:exported="true" />

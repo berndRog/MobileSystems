@@ -150,7 +150,7 @@ class PeopleViewModelSwipeTest {
 
          assertEquals(listOf(ada), repository.removed)
          assertEquals(listOf(ada.imagePath), imageFileStorage.deletedPaths)
-         // Persistence does not change the projection until the read model emits it.
+         // Persistenz ändert die Projektion erst, wenn das ReadModel sie emittiert.
          assertEquals(listOf(adaItem, graceItem), viewModel.stateFlow.value.listItems)
          readModel.itemsFlow.value = Result.success(listOf(graceItem))
          advanceUntilIdle()

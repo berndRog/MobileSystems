@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// State queries and exposure, without navigation commands or feature ViewModels.
+// State-Abfragen und öffentliche Ansicht, ohne Navigationsbefehle oder fachliche ViewModels.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class MultiNavigationStateTest {

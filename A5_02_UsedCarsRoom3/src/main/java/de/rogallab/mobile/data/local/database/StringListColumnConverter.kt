@@ -5,7 +5,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-// Converts a list of private image paths to one JSON database column.
+// Eine Liste privater Bildpfade in eine JSON-Datenbankspalte umwandeln.
 object StringListColumnConverter {
    @ColumnTypeConverter
    fun fromJson(value: String): List<String> =

@@ -261,7 +261,7 @@ class ImageEditProcessingTest {
       val change = images.importGallery(listOf(uri("next"))).getOrThrow()
       assertEquals(listOf("/images/next.jpg"), change.paths)
       assertEquals(change.paths, session.add(emptyList()))
-      assertTrue(photo in storage.files) // Cleanup failure leaves an orphan, not a stale selection.
+      assertTrue(photo in storage.files) // Ein Bereinigungsfehler hinterlässt eine verwaiste Datei, keine veraltete Auswahl.
    }
 
    @Test fun thrownDeleteAfterRemove_returnsActualSelection() = runTest {

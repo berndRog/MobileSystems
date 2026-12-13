@@ -59,7 +59,7 @@ class CarsViewModelDeleteTest {
       viewModel.onIntent(CarsIntent.ConfirmRemove(golf.id))
       advanceUntilIdle()
       assertEquals(listOf(golf), repository.removed)
-      // The repository write does not replace the read model's projection.
+      // Der Repository-Schreibzugriff ersetzt nicht die ReadModel-Projektion.
       assertEquals(listOf(golfItem), viewModel.stateFlow.value.cars)
       readModel.itemsFlow.value = Result.success(emptyList())
       advanceUntilIdle()

@@ -6,10 +6,10 @@ import de.rogallab.mobile.shared.domain.images.PendingVideo
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Completes a video recording.
+ * Schließt eine Videoaufnahme ab.
  *
- * A successful recording is published, a failed one is discarded, so that no
- * hidden or incomplete entries remain in the MediaStore.
+ * Eine erfolgreiche Aufnahme veröffentlichen, eine fehlgeschlagene verwerfen, damit keine
+ * verborgenen oder unvollständigen Einträge im MediaStore verbleiben.
  */
 class VideoUcFinish(
    private val _videoMediaStore: IVideoMediaStore,
@@ -19,7 +19,7 @@ class VideoUcFinish(
       recordedSuccessfully: Boolean,
    ): Result<Uri> {
 
-      // Writing has finished, the descriptor is no longer needed.
+      // Der Schreibvorgang ist beendet; der Descriptor wird nicht mehr benötigt.
       pendingVideo.close()
 
       if (!recordedSuccessfully) {
@@ -32,7 +32,7 @@ class VideoUcFinish(
 
       return _videoMediaStore.publishVideo(pendingVideo.uri)
          .onFailure {
-            // A video that cannot be published must not stay hidden in the MediaStore.
+            // Ein nicht veröffentlichbares Video darf nicht verborgen im MediaStore verbleiben.
             Alog.e(TAG, "publishVideo failed: ${it.message}")
             _videoMediaStore.deleteVideoFromMediaStore(pendingVideo.uri)
          }

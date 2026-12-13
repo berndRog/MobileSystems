@@ -28,10 +28,10 @@ import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.R as SharedR
 
 /**
- * Owns raw form input, persistent load outcomes and coordinated Save/Cancel actions.
- * Save normalizes and validates one snapshot before invoking a use case.
- * Busy and closing guards serialize editor actions; late camera files are rejected.
- * Network errors are localized with userMessageOr; cancellation propagates.
+ * Verwaltet rohe Formulareingaben, dauerhafte Ladeergebnisse und koordinierte Save-/Cancel-Aktionen.
+ * Save normalisiert und validiert einen Datenstand vor dem Aufruf eines Use Cases.
+ * Busy- und Closing-Guards serialisieren Editoraktionen; verspätete Kameradateien werden abgewiesen.
+ * Netzwerkfehler werden mit userMessageOr lokalisiert; Cancellation wird weitergegeben.
  */
 class PersonViewModel(
    val personId: String?,
@@ -44,7 +44,7 @@ class PersonViewModel(
    private val _effectDelegate: EffectDelegate<PersonEffect>,
 ) : ViewModel(), IEffectSource<PersonEffect> by _effectDelegate {
 
-   // Prepare messages without changing the operation's coroutine or effect transport.
+   // Meldungen vorbereiten, ohne Coroutine oder Effect-Transport der Operation zu ändern.
    private val _effects = EffectDispatcher<PersonEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -56,10 +56,10 @@ class PersonViewModel(
 
    private val _personId = personId?.toNullableInput()
    private val _isNew = _personId == null
-   // Block further actions until navigation handles the closing effect.
+   // Weitere Aktionen blockieren, bis die Navigation den Closing-Effect verarbeitet.
    private var _isClosing = false
 
-   // A new person starts with an empty form; an existing person is loaded first.
+   // Eine neue Person startet mit leerem Formular; eine vorhandene wird zuerst geladen.
    private val _initialState =
       if (_isNew) PersonUiState(form = PersonForm(), isNew = true)
       else PersonUiState(isNew = false, isLoading = true)
@@ -73,7 +73,7 @@ class PersonViewModel(
    }
 
    fun onIntent(intent: PersonIntent) {
-      // Text and selection edits stay available while images are processed.
+      // Text- und Auswahländerungen bleiben während der Bildverarbeitung möglich.
       if (  (_stateFlow.value.isSaving || _isClosing) &&
             (  intent is PersonIntent.FirstNameChange ||
                intent is PersonIntent.LastNameChange ||
@@ -100,7 +100,7 @@ class PersonViewModel(
       }
    }
 
-   // Retry is gated by isLoading; the ViewModel always edits the original id.
+   // Retry wird durch isLoading geschützt; das ViewModel bearbeitet stets die ursprüngliche ID.
    private fun loadPerson(id: String) {
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
 
@@ -129,7 +129,7 @@ class PersonViewModel(
             if (_isClosing) return@launch
             val fallback = _stringProvider.getString(R.string.error_person_load)
             val error = e.userMessageOr(fallback, _stringProvider)
-            // Persistent failures are logged once and do not emit an error effect.
+            // Dauerhafte Fehler werden einmal protokolliert und erzeugen keinen Fehler-Effect.
             Alog.e(TAG, error, e)
             _stateFlow.update {
                it.copy(isLoading = false, loadFailure = PersonLoadFailure.Failed(error))
@@ -138,7 +138,7 @@ class PersonViewModel(
       }
    }
 
-   // Raw input is stored unchanged; normalization happens on Save.
+   // Rohe Eingaben unverändert speichern; Normalisierung erfolgt bei Save.
    private fun changeFirstName(firstName: String) =
       _stateFlow.update { state ->
          state.copy(form = state.form.copy(firstName = firstName))
@@ -166,7 +166,7 @@ class PersonViewModel(
       }
    }
 
-   // All image entry points run on Main, like the other UI intents.
+   // Alle Bildeinstiege laufen wie die übrigen UI-Intents auf Main.
    private fun beginImageChange(): Boolean {
       val state = _stateFlow.value
       if (state.isEditingImages || state.isSaving || state.isLoading ||
@@ -213,7 +213,7 @@ class PersonViewModel(
             _images.rejectCamera(path).onFailure { error ->
                if (error is CancellationException) throw error
                currentCoroutineContext().ensureActive()
-               // Shared already logs rejected-camera cleanup failures.
+               // Shared protokolliert bereits Bereinigungsfehler nach abgewiesenen Kameraergebnissen.
                if (!_isClosing) _effects.showError(SharedR.string.error_image_save)
             }
          }
@@ -229,7 +229,7 @@ class PersonViewModel(
       val state = _stateFlow.value
       if (state.isSaving || state.isEditingImages || _isClosing || state.isLoading || state.loadFailure != null) return
 
-      // This immutable snapshot is the only input to the write operation.
+      // Dieser unveränderbare Stand ist die einzige Eingabe der Schreiboperation.
       val form = state.form.normalized()
       _stateFlow.update { it.copy(form = form) }
       val error = _validator.validatePerson(form)
@@ -239,9 +239,9 @@ class PersonViewModel(
       }
       val person: Person = form.toPerson()
 
-      // Mark the attempt synchronously, before the coroutine can be scheduled.
+      // Den Versuch synchron markieren, bevor die Coroutine eingeplant werden kann.
       _stateFlow.update { it.copy(isSaving = true) }
-      // Enter try/finally immediately, even if the scope is cancelled before dispatch.
+      // try/finally sofort betreten, auch wenn der Scope vor dem Dispatch abgebrochen wird.
       viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
          try {
             currentCoroutineContext().ensureActive()
@@ -253,7 +253,7 @@ class PersonViewModel(
             result.getOrThrow()
             currentCoroutineContext().ensureActive()
             _isClosing = true
-            // Send both effects sequentially in the save coroutine.
+            // Beide Effects sequenziell in der Save-Coroutine senden.
             _effects.showMessage(R.string.message_person_saved, person.fullName)
             _effects.emit(PersonEffect.NavigateBack(BackReason.Save))
          } catch (e: CancellationException) {
@@ -271,7 +271,7 @@ class PersonViewModel(
 
    private fun cancel() {
       if (_stateFlow.value.isSaving || _stateFlow.value.isEditingImages || _isClosing) return
-      // Once Cancel is accepted, Save must not race the pending navigation.
+      // Nach akzeptiertem Cancel darf Save nicht mit der ausstehenden Navigation konkurrieren.
       _isClosing = true
       viewModelScope.launch {
          try {

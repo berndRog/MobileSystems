@@ -38,7 +38,7 @@ fun ImageSelectionButtons(
          Alignment.CenterVertically
       ),
    ) {
-      // Renders the button for selecting a photo from the gallery.
+      // Zeigt die Schaltfläche zur Fotoauswahl aus der Galerie.
       Button(
          modifier = Modifier.fillMaxWidth(),
          onClick = onSelectPhoto,
@@ -46,7 +46,7 @@ fun ImageSelectionButtons(
       ) {
          Text(stringResource(R.string.action_select_photo))
       }
-      // Renders the button for taking a photo with the camera.
+      // Zeigt die Schaltfläche zur Fotoaufnahme mit der Kamera.
       Button(
          modifier = Modifier.fillMaxWidth(),
          onClick = onTakePhoto,
@@ -55,7 +55,7 @@ fun ImageSelectionButtons(
          Text(stringResource(R.string.action_take_photo))
       }
 
-      // Renders the button for removing the current photo.
+      // Zeigt die Schaltfläche zum Entfernen des aktuellen Fotos.
       if (!imagePath.isNullOrBlank()) {
          OutlinedButton(
             modifier = Modifier.fillMaxWidth(),

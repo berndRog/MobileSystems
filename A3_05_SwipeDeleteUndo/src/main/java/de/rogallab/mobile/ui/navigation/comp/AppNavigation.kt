@@ -43,21 +43,21 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(TAG, "Composition #${nComp.intValue++}") }
 
-   // Creates the standard saveable Navigation 3 back stack.
+   // Erzeugt den speicherbaren Standard-Backstack von Navigation 3.
    val backStack = rememberNavBackStack(PeopleKey)
 
-   // Pending Undo callbacks must survive navigation to the person destination.
+   // Ausstehende Undo-Callbacks müssen die Navigation zur Personen-Destination überleben.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // One SnackbarHostState and one visible host are shared by all destinations.
+   // Alle Destinationen teilen einen SnackbarHostState und einen sichtbaren Host.
    val snackbarHostState = remember { SnackbarHostState() }
-   // The controller and its CoroutineScope live above NavDisplay. Therefore a
-   // Snackbar started by one destination can remain active after navigation.
+   // Controller und CoroutineScope leben oberhalb von NavDisplay. Deshalb kann eine
+   // von einer Destination gestartete Snackbar nach der Navigation aktiv bleiben.
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
    )
 
-   // Selects the visible remove animation for Save or Cancel.
+   // Sichtbare Entfernen-Animation für Save oder Cancel auswählen.
    var currentPopReason by remember { mutableStateOf(PopReason.Cancel) }
 
    val navEntryProvider = appNavEntryProvider(
@@ -75,7 +75,7 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
       onNavigateTo = { destination -> add(destination, backStack) },
    )
 
-   // Logs the initial or restored back stack.
+   // Protokolliert den initialen oder wiederhergestellten Backstack.
    LaunchedEffect(backStack) {
       logNavigationOperation("initial", backStack.lastOrNull(), backStack)
    }
@@ -95,13 +95,13 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
 
          backStack = backStack,
 
-         // Handles system back navigation as a cancel operation.
+         // System Back als Cancel-Operation behandeln.
          onBack = {
             currentPopReason = PopReason.Cancel
             remove(backStack)
          },
 
-         // Preserves saveable Compose state and ViewModels per NavEntry.
+         // Saveable Compose-State und ViewModels je NavEntry erhalten.
          entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(
                rememberSaveableStateHolder()
@@ -109,7 +109,7 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
             rememberViewModelStoreNavEntryDecorator(),
          ),
 
-         // Keeps the visible navigation animations from the previous project.
+         // Die sichtbaren Navigationsanimationen des vorherigen Projekts beibehalten.
          transitionSpec = navigationAnimations.enterTransitionSpec,
          popTransitionSpec =
             navigationAnimations.popTransitionSpec(currentPopReason),

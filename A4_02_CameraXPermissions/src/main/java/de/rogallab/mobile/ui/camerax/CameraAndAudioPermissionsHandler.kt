@@ -39,7 +39,7 @@ fun CameraAndAudioPermissionsHandler(
    var cameraGranted by remember { mutableStateOf(isGranted(Manifest.permission.CAMERA)) }
    var audioGranted by remember { mutableStateOf(isGranted(Manifest.permission.RECORD_AUDIO)) }
 
-   // false after a permanent denial: the system shows no dialog anymore
+   // false nach dauerhafter Ablehnung: Das System zeigt keinen Dialog mehr.
    var canAskAgain by rememberSaveable { mutableStateOf(true) }
 
    fun refresh() {
@@ -61,25 +61,25 @@ fun CameraAndAudioPermissionsHandler(
       }
    }
 
-   // The user may come back from the system settings.
+   // Der Benutzer kann aus den Systemeinstellungen zurückkehren.
    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
       refresh()
    }
 
-   // Ask once when the screen is shown.
+   // Beim Anzeigen des Screens einmalig anfragen.
    LaunchedEffect(Unit) {
       if (!cameraGranted) launcher.launch(permissions)
    }
 
-   // The modifier is applied exactly once, to a container around both branches.
+   // Modifier genau einmal auf einen Container um beide Zweige anwenden.
    Box(
       modifier = modifier.fillMaxSize()
    ) {
-      // Permissions are already granted
+      // Berechtigungen sind bereits erteilt
       if (cameraGranted) {
          content(audioGranted)
       }
-      // Request permissions
+      // Berechtigungen anfordern
       else {
          Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),

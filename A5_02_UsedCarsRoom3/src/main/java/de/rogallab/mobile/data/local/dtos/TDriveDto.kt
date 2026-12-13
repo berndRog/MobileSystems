@@ -6,7 +6,7 @@ import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import kotlin.time.Instant
 
-// TDrive is the association entity between Person and Car.
+// TDrive ist die Verknüpfungsentität zwischen Person und Car.
 @Entity(
    tableName = "TDrive",
    foreignKeys = [

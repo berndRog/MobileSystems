@@ -18,18 +18,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Stateful Composable,  State is created and used inside the Composable
+// Stateful Composable: Der State wird im Composable erzeugt und verwendet.
 
 @Composable
 fun CountScreen1(
    initCount: Int,          // State ↓
-   modifier: Modifier   // Value
+   modifier: Modifier   // Wert
 ) {
    val tag = "<-CountScreen1"
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
 
-   // Observable State,  state by delegate
+   // Beobachtbarer State per Property-Delegation
    val state: MutableState<Int> = remember { mutableIntStateOf(initCount) }
 
    Column(

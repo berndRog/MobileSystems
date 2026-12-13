@@ -34,8 +34,8 @@ import org.koin.core.parameter.parametersOf
 class MainActivity : BaseActivity(TAG) {
 
    // Activity-scoped ViewModels viewModelStoreOwner = MainActivity
-   // initialize ViewModel here when needed in Activity / setContent
-   // lazy initialization of the ViewModel with koin
+   // ViewModel bei Bedarf hier in Activity / setContent initialisieren.
+   // Verzögerte Initialisierung des ViewModel über Koin
    // private val _personViewModel: PersonViewModel by viewModel()
 
    override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,9 +44,9 @@ class MainActivity : BaseActivity(TAG) {
       enableEdgeToEdge()
 
       setContent {
-         // Create-/DetailScreen
+         // Create-/Detail-Screen
          val personViewModel = koinViewModel<PersonViewModel> {
-            parametersOf(null) // New Person
+            parametersOf(null) // Neue Person
             parametersOf("01000000-0000-0000-0000-000000000000")
          }
 
@@ -99,7 +99,7 @@ fun TestLazyColumn(
       state = rememberLazyListState(),
       modifier = modifier
    ) {
-      // Single item
+      // Einzelnes Element
       item {
          HorizontalDivider()
          Text(
@@ -111,7 +111,7 @@ fun TestLazyColumn(
          HorizontalDivider()
       }
 
-      // multiple items addressed by index
+      // Mehrere Elemente über den Index adressieren
       items(
          count = people.size,
       ) { index ->
@@ -129,7 +129,7 @@ fun TestLazyColumn(
 
       }
 
-      // multiple items with key
+      // Mehrere Elemente mit Key
       items(
          items = people,
          key = { person -> person.id }
@@ -170,7 +170,7 @@ fun Preview() {
 //            onClicked = {}            // Event ↑  TaskItem
 //         )
 
-         // InputScreen, i.e. create a new person
+         // InputScreen zum Anlegen einer Person
          val viewModel = koinViewModel<PersonViewModel>()
          val personViewModel = org.koin.compose.viewmodel.koinViewModel<PersonViewModel> {
             parametersOf(null)

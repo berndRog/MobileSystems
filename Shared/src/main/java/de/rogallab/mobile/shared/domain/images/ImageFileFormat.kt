@@ -1,7 +1,7 @@
 package de.rogallab.mobile.shared.domain.images
 
 /**
- * File format used when a drawable resource is written to private app storage.
+ * Dateiformat beim Schreiben einer Drawable-Ressource in den privaten App-Speicher.
  */
 enum class ImageFileFormat(
    val extension: String,

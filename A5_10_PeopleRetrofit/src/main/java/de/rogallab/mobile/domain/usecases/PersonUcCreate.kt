@@ -9,8 +9,8 @@ import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Awaits person creation and any upload before cleaning up the local transport file.
- * Ordinary cleanup errors are logged; cancellation propagates. Commit closes the session.
+ * Wartet auf das Anlegen der Person und einen möglichen Upload, bevor die lokale Transportdatei bereinigt wird.
+ * Normale Bereinigungsfehler werden protokolliert; Cancellation wird weitergegeben. Commit schließt die Session.
  */
 class PersonUcCreate(
    private val _repository: IPersonRepository,
@@ -23,7 +23,7 @@ class PersonUcCreate(
          block = {
             _repository.create(person).getOrThrow()
 
-            // Remove local transport state only after all server requests succeed.
+            // Lokalen Transportzustand erst nach Erfolg aller Server-Requests entfernen.
             deleteLocalImageQuietly(person.imagePath)
             _imageEdit.commit()
          },

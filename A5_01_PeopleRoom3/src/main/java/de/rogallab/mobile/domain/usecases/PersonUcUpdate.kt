@@ -6,8 +6,8 @@ import de.rogallab.mobile.shared.domain.utilities.resultOf
 import de.rogallab.mobile.shared.domain.images.IImageEdit
 
 /**
- * Persists the edited snapshot before committing image selection changes.
- * Both save use cases and the editor delegate must receive the same image session.
+ * Den bearbeiteten Stand vor dem Commit der Bildauswahl speichern.
+ * Beide Save-Use-Cases und der Editor-Delegate müssen dieselbe Bildsession erhalten.
  */
 class PersonUcUpdate(
    private val _repository: IPersonRepository,
@@ -19,7 +19,7 @@ class PersonUcUpdate(
          block = {
             _repository.update(person).getOrThrow()
 
-            // Commit the image edit session only after successful persistence.
+            // Die Bildsession erst nach erfolgreicher Persistenz committen.
             _imageEdit.commit()
          },
          onFinally = {}

@@ -5,7 +5,7 @@ sealed interface PeopleEffect {
    data class ShowMessage(val message: String) : PeopleEffect
    data class ShowError(val message: String) : PeopleEffect
 
-   // Requests a confirmation Snackbar before deleting an existing person.
+   // Vor dem Löschen einer vorhandenen Person eine Bestätigungs-Snackbar anfordern.
    data class ConfirmRemove(
       val message: String,
       val actionLabel: String,

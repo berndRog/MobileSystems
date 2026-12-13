@@ -1,5 +1,7 @@
 # AP 7b.4 – abschließende Abnahme der Shared-Navigation
 
+Historischer Prüfbericht: Die damalige Regel englischer Codekommentare wurde in AP 8b durch deutsche Kommentare ersetzt. Die hier dokumentierten technischen Laufdaten und Ergebnisse bleiben unverändert. Aktueller Sprachstand: [AP 8b](../10_Testing/LanguageConsolidationValidation_ger.md).
+
 Stand: 13.12.2026. Geprüfter, noch nicht committierter Arbeitsstand auf Basis von `61f1feb3`, Branch `develop/navigation3`.
 
 ## Ergebnis und Git-Ausgangspunkt

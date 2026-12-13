@@ -9,15 +9,15 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface IArticleDao {
-   // Room reruns the query whenever the Article table changes.
+   // Room führt die Abfrage bei jeder Änderung der Article-Tabelle erneut aus.
    @Query("SELECT * FROM Article ORDER BY publishedAt DESC")
    fun observeAll(): Flow<List<ArticleRoomDto>>
 
-   // Replacing on conflict makes saving the same article idempotent.
+   // Ersetzen bei Konflikten macht das Speichern derselben Artikel-ID idempotent.
    @Insert(onConflict = OnConflictStrategy.REPLACE)
    suspend fun save(articleDto: ArticleRoomDto): Long
 
-   // The URL is the primary key and therefore identifies the row to delete.
+   // Die URL ist der Primary Key und identifiziert damit die zu löschende Zeile.
    @Query("DELETE FROM Article WHERE url = :url")
    suspend fun remove(url: String): Int
 }

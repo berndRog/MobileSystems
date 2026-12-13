@@ -34,8 +34,8 @@ fun PeopleScreen(
    val detailContentDescription = stringResource(R.string.person_detail)
    val deleteContentDescription = stringResource(R.string.action_delete)
 
-   // Undo may restore an item just outside the current viewport. Scroll only
-   // when necessary and acknowledge the one-time restore target afterwards.
+   // Undo kann ein Element knapp außerhalb des Viewport wiederherstellen. Nur
+   // bei Bedarf scrollen und das einmalige Wiederherstellungsziel danach bestätigen.
    ScrollToItemIfNotVisible(
       listState = listState,
       targetKey = restoredPersonId,

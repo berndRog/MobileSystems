@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-// App-independent: uses only topLevelKeys. Identical in every project.
+// App-unabhängig: Verwendet nur topLevelKeys. In jedem Projekt identisch.
 @RunWith(AndroidJUnit4::class)
 class AppBottomNavigationTest {
 
@@ -46,11 +46,11 @@ class AppBottomNavigationTest {
       compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = home) { clicks += it } }
 
       compose.onNodeWithText(label(other)).performClick()
-      // v2 rule (StandardTestDispatcher): let queued work run before plain assertions.
+      // v2-Regel (StandardTestDispatcher): Eingereihte Arbeit vor einfachen Assertions ausführen lassen.
       compose.waitForIdle()
 
       assertEquals(listOf(other), clicks)
-      // Stateless: selection only changes when AppNavigation passes a new key.
+      // Zustandslos: Die Auswahl ändert sich erst, wenn AppNavigation einen neuen Key übergibt.
       compose.onNodeWithText(label(home)).assertIsSelected()
    }
    @Test fun configuredOrderIsRendered_andReselectOnlyReportsTheExistingKey() {

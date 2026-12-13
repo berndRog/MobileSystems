@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// MVI ViewModel for the PeopleScreen.
+// MVI-ViewModel für PeopleScreen
 class PeopleViewModel(
    private val _repository: IPersonRepository
 ): ViewModel() {
@@ -22,34 +22,34 @@ class PeopleViewModel(
    val stateFlow: StateFlow<PeopleUiState> = _stateFlow.asStateFlow()
 
 
-   // Job to observe the repository for changes to the list of people.
+   // Job zur Beobachtung von Änderungen an der Personenliste im Repository
    private var _observeJob: Job? = null
 
-   // initialize the ViewModel by observing the repository for changes to the list of people.
+   // ViewModel durch Beobachtung der Personenliste im Repository initialisieren.
    init {
       observePeople()
    }
 
-   // Observe the repository for changes to the list of people and update the UI state accordingly.
+   // Repository-Änderungen beobachten und den UI-State entsprechend aktualisieren.
    private fun observePeople() {
 
-      // Cancel any existing observation job before starting a new one.
+      // Vor einem neuen Beobachtungs-Job den vorhandenen Job abbrechen.
       _observeJob?.cancel()
 
-      // Start a new observation job to collect changes from the repository.
+      // Neuen Job zur Beobachtung von Repository-Änderungen starten.
       _observeJob = viewModelScope.launch {
 
-         // Show the loading indicator until the first result arrives.
+         // Den Ladeindikator bis zum ersten Ergebnis anzeigen.
          _stateFlow.update { state: PeopleUiState ->
             state.copy(isLoading = true)
          }
 
-         // Observe the repository for changes to the list of people.
+         // Änderungen an der Personenliste im Repository beobachten.
          _repository.observeAll().collect { result: Result<List<Person>> ->
 
-            // pattern .onSuccess { people -> ... } .onFailure { ... } is used to handle the
+            // Das Muster .onSuccess { people -> ... } .onFailure { ... } behandelt das
             result
-               // Repository operation succeeded: Update the UI state with the list of people
+               // Repository-Operation erfolgreich: UI-State mit der Personenliste aktualisieren.
                .onSuccess { people ->
                   _stateFlow.update { state: PeopleUiState ->
                      state.copy(people = people, isLoading = false)
@@ -57,8 +57,8 @@ class PeopleViewModel(
                   Alog.d(TAG, "observePeople ${_stateFlow.value.people.size}")
                }
 
-               // Repository operation failed: Update the UI state to indicate that loading
-               // has finished and show an error message.
+               // Repository-Operation fehlgeschlagen: Im UI-State das Ende des Ladens markieren
+               // und eine Fehlermeldung anzeigen.
                .onFailure {
                   _stateFlow.update { state: PeopleUiState ->
                      state.copy(isLoading = false)
@@ -69,7 +69,7 @@ class PeopleViewModel(
       }
    }
 
-   // Dispatcher: transform intent into an action
+   // Dispatcher: Intent in eine Action überführen.
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "onIntent: $intent")
       when (intent) {

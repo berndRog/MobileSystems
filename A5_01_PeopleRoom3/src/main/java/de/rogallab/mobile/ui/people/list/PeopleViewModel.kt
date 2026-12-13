@@ -26,9 +26,9 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Observes display projections and coordinates retry and confirmed deletion.
- * The read model owns the query projection; the delete use case owns row and file cleanup.
- * List failures are persistent state, not transient error effects.
+ * Beobachtet Anzeigeprojektionen und koordiniert Retry und bestätigtes Löschen.
+ * ReadModel verwaltet die Abfrageprojektion; Delete-Use-Case verwaltet Zeilen- und Datei-Cleanup.
+ * Listenfehler sind persistenter State, keine flüchtigen Fehler-Effects.
  */
 class PeopleViewModel(
    private val _readModel: IPersonReadModel,
@@ -38,7 +38,7 @@ class PeopleViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
 
-   // Prepare messages without changing the operation's coroutine or effect transport.
+   // Meldungen vorbereiten, ohne Coroutine oder Effect-Transport der Operation zu ändern.
    private val _effects = EffectDispatcher<PeopleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -56,7 +56,7 @@ class PeopleViewModel(
       observePeople()
    }
 
-   // Turn list actions into observation, confirmation or navigation requests.
+   // Listenaktionen in Beobachtungs-, Bestätigungs- oder Navigationsanforderungen übersetzen.
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "intent: $intent")
       when (intent) {
@@ -71,17 +71,17 @@ class PeopleViewModel(
       }
    }
 
-   // Publish a load failure before cancelling its collector. Retry first waits
-   // for the old collector's cleanup, so two Room observations do not overlap.
+   // Ladefehler vor dem Abbruch seines Collectors veröffentlichen. Retry wartet zuerst
+   // auf dessen Cleanup, damit zwei Room-Beobachtungen nicht überlappen.
    private fun observePeople() {
       val previousJob = _observeJob
 
-      // Mark the attempt before another Retry intent can arrive.
+      // Den Versuch markieren, bevor ein weiterer Retry-Intent eintreffen kann.
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
 
       _observeJob = viewModelScope.launch {
 
-         // Wait until the previous collector has finished its cleanup
+         // Warten, bis der vorherige Collector seine Bereinigung abgeschlossen hat
          previousJob?.cancelAndJoin()
          currentCoroutineContext().ensureActive()
 
@@ -90,7 +90,7 @@ class PeopleViewModel(
             delay(_timing.delayRead)
 
             _readModel.observeListItems().collect { result: Result<List<PersonListItem>> ->
-               // Ignore emissions received after this collector was cancelled.
+               // Nach Abbruch dieses Collectors eintreffende Emissionen ignorieren.
                currentCoroutineContext().ensureActive()
 
                result
@@ -105,8 +105,8 @@ class PeopleViewModel(
                         it.copy(isLoading = false,
                            loadFailure = _stringProvider.getString(R.string.error_people_observe))
                      }
-                     // End this failed observation. Retained items are not removed;
-                     // Retry creates a new collection after cancelAndJoin completes.
+                     // Diese fehlgeschlagene Beobachtung beenden. Erhaltene Items werden nicht entfernt;
+                     // Retry erzeugt nach Abschluss von cancelAndJoin eine neue Collection.
                      currentCoroutineContext().cancel()
                      currentCoroutineContext().ensureActive()
                   }
@@ -115,7 +115,7 @@ class PeopleViewModel(
          catch (e: CancellationException) { throw e }
 
          catch (e: Exception) {
-            // Ensure that the coroutine is still active
+            // Sicherstellen, dass die Coroutine noch aktiv ist.
             currentCoroutineContext().ensureActive()
             _stateFlow.update {
                it.copy(isLoading = false,
@@ -125,8 +125,8 @@ class PeopleViewModel(
       }
    }
 
-   // Resolve display text from the projection, then request an action Snackbar.
-   // Its host callback sends ConfirmRemove only when the user chooses the action.
+   // Anzeigetext aus der Projektion auflösen, dann eine Action-Snackbar anfordern.
+   // Ihr Host-Callback sendet ConfirmRemove nur bei Auswahl der Action.
    private fun requestRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -139,8 +139,8 @@ class PeopleViewModel(
       }
    }
 
-   // Keep the projection's name for feedback, but pass only the id for deletion.
-   // The use case reloads the current row and image path before removing it.
+   // Namen der Projektion für Feedback erhalten, zum Löschen aber nur die ID übergeben.
+   // Der Use Case lädt aktuelle Zeile und Bildpfad vor dem Löschen erneut.
    private fun confirmRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -150,17 +150,17 @@ class PeopleViewModel(
 
             _personUcDelete(item.id).getOrThrow()
 
-            // Ensure that the coroutine is still active.
+            // Sicherstellen, dass die Coroutine noch aktiv ist.
             currentCoroutineContext().ensureActive()
 
-            // Emit a success message.
+            // Eine Erfolgsmeldung senden.
             _effects.showMessage(R.string.message_person_removed, item.fullName)
          }
 
-         // Preserve cooperative coroutine cancellation.
+         // Kooperative Coroutine-Cancellation erhalten.
          catch(e: CancellationException) { throw e }
 
-         // Handle Result failures and directly thrown exceptions.
+         // Result-Fehler und direkt geworfene Exceptions behandeln.
          catch(e: Exception) {
             if (e is CancellationException) throw e
             currentCoroutineContext().ensureActive()
@@ -170,7 +170,7 @@ class PeopleViewModel(
       }
    }
 
-   // A row action may outlive its list item; report absence instead of deleting blindly.
+   // Eine Zeilenaktion kann ihr Listenelement überleben; Abwesenheit melden, statt blind zu löschen.
    private fun findPerson(personId: String): PersonListItem? {
       val item = _stateFlow.value.listItems.find { it.id == personId }
       if (item == null) _effects.launchShowMessage(R.string.error_person_not_found)

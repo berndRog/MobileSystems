@@ -6,8 +6,8 @@ import de.rogallab.mobile.shared.domain.utilities.resultOf
 import de.rogallab.mobile.shared.domain.images.IImageEdit
 
 /**
- * Persists a validated new person, then commits this editor's image session.
- * A failed repository result prevents commit; the caller can retry or discard.
+ * Validierte neue Person speichern und danach die Bildsession dieses Editors committen.
+ * Ein fehlgeschlagenes Repository-Result verhindert Commit; Retry oder Discard bleiben möglich.
  */
 class PersonUcCreate(
    private val _repository: IPersonRepository,
@@ -19,7 +19,7 @@ class PersonUcCreate(
          block = {
             _repository.create(person).getOrThrow()
 
-            // Commit the image edit session only after successful persistence.
+            // Die Bildsession erst nach erfolgreicher Persistenz committen.
             _imageEdit.commit()
          },
          onFinally = {}

@@ -22,11 +22,11 @@ import de.rogallab.mobile.shared.ui.images.VideoPlayer
 import de.rogallab.mobile.ui.videoviewer.VideoViewerIntent
 import de.rogallab.mobile.ui.videoviewer.VideoViewerViewModel
 
-// Stateful: connects the ViewModel with the picker and the stateless player.
+// Stateful: Verbindet das ViewModel mit Picker und stateless Player.
 //
-// Two states:
+// Zwei Zustände:
 //   videoUri == null  -> selection: "Select video" / "Back to camera"
-//   videoUri != null  -> player:    "Close" returns to the selection state
+//   videoUri != null  -> Player: "Close" kehrt zum Auswahl-State zurück.
 @Composable
 fun VideoViewerAdapter(
    viewModel: VideoViewerViewModel,
@@ -36,8 +36,8 @@ fun VideoViewerAdapter(
    val uiState by viewModel.stateFlow.collectAsStateWithLifecycle()
    val videoUri = uiState.videoUri
 
-   // While a video is shown, Back returns to the selection state first.
-   // Without a video the handler is disabled and NavDisplay.onBack leaves the screen.
+   // Während ein Video angezeigt wird, kehrt Back zuerst zur Auswahl zurück.
+   // Ohne Video ist der Handler deaktiviert und NavDisplay.onBack verlässt den Screen.
    BackHandler(enabled = videoUri != null) {
       viewModel.onIntent(VideoViewerIntent.ClearVideo)
    }
@@ -47,7 +47,7 @@ fun VideoViewerAdapter(
    ) { pickerActions ->
 
       if (videoUri == null) {
-         // Selection state: pick a video or go back to the camera.
+         // Auswahl-State: Video wählen oder zur Kamera zurückkehren.
          Column(
             modifier = modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
@@ -64,11 +64,11 @@ fun VideoViewerAdapter(
             }
          }
       } else {
-         // Player state: leaving the composition releases the ExoPlayer (onDispose).
+         // Player-State: Beim Verlassen der Komposition wird ExoPlayer freigegeben (onDispose).
          VideoPlayer(
             uri = videoUri,
             onSelectOther = pickerActions.selectVideo,
-            // Closing the player returns to the selection state, not to the camera.
+            // Das Schließen des Players kehrt zur Auswahl zurück, nicht zur Kamera.
             onClose = { viewModel.onIntent(VideoViewerIntent.ClearVideo) },
             modifier = modifier,
          )

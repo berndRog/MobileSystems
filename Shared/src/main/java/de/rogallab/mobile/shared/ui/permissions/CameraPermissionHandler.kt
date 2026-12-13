@@ -41,7 +41,7 @@ fun CameraPermissionHandler(
       if (granted) {
          currentOnGranted()
       } else {
-         // After a denial, "false" means the system will not ask again.
+         // Nach einer Ablehnung bedeutet "false", dass das System nicht erneut fragt.
          val canAskAgain = context.findActivity()?.let {
             ActivityCompat.shouldShowRequestPermissionRationale(
                it, Manifest.permission.CAMERA)
@@ -96,7 +96,7 @@ fun CameraPermissionHandler(
    content(request)
 }
 
-// Helper: a Compose context is often wrapped.
+// Hilfsfunktion: Ein Compose-Context ist häufig umhüllt.
 fun Context.findActivity(): Activity? = when (this) {
    is Activity -> this
    is ContextWrapper -> baseContext.findActivity()

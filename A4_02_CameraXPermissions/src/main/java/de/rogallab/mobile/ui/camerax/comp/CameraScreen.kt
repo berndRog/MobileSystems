@@ -33,7 +33,7 @@ import androidx.compose.material3.SegmentedButtonDefaults.Icon
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.clip
 
-// Stateless: only renders state and reports events.
+// Stateless: Rendert nur den State und meldet Ereignisse.
 @Composable
 fun CameraScreen(
    surfaceRequest: SurfaceRequest?,
@@ -46,7 +46,7 @@ fun CameraScreen(
 ) {
    Box(modifier = modifier.fillMaxSize()) {
 
-      // Viewfinder: shows the live preview
+      // Viewfinder: Zeigt die Live-Vorschau
       surfaceRequest?.let {
          CameraXViewfinder(
             surfaceRequest = it,

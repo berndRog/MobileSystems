@@ -17,8 +17,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * Maps serializable keys to adapters and NavEntry-scoped Koin ViewModels.
- * Converts feature callbacks to host navigation/Snackbar actions without persisting data.
+ * Serialisierbare Keys auf Adapter und NavEntry-bezogene Koin-ViewModels abbilden.
+ * Fachliche Callbacks ohne Persistenzzugriff in Host-Navigations-/Snackbar-Actions überführen.
  */
 fun appNavEntryProvider(
    backStack: List<NavKey>,
@@ -29,29 +29,29 @@ fun appNavEntryProvider(
    onNavigateBack: (NavKey, PopReason) -> Unit,
    onNavigateTo: (NavKey, NavKey) -> Unit,
 ): (NavKey) -> NavEntry<NavKey> = entryProvider<NavKey> {
-   // Root destination: list of people.
+   // Root-Destination: Personenliste.
    entry<PeopleKey> { peopleKey ->
       val peopleViewModel = koinViewModel<PeopleViewModel>()
 
       PeopleAdapter(
          viewModel = peopleViewModel,
          snackbarHostState = snackbarHostState,
-         // Read SnapshotStateList here during composition, not when constructing the provider.
+         // SnapshotStateList hier bei der Komposition lesen, nicht beim Erzeugen des Providers.
          isActiveDestination = backStack.lastOrNull() == peopleKey,
 
          onMessage = onMessage,
          onError = onError,
 
-         // Capture the id for the Snackbar action; dismissal does not send this intent.
+         // Die ID für die Snackbar-Action festhalten; Dismiss sendet diesen Intent nicht.
          onConfirmRemove = { message, actionLabel, personId ->
             onConfirmRemove(message, actionLabel) {
                peopleViewModel.onIntent(PeopleIntent.ConfirmRemove(personId))
             }
          },
 
-         // null -> create, id -> detail/edit.
+         // null -> Create, ID -> Detail/Bearbeiten.
          onNavigateTo = { personId ->
-            // Ignore navigation requests from a list entry that is no longer on top.
+            // Navigation von einem nicht mehr obersten Listen-Entry abweisen.
             if (backStack.lastOrNull() == peopleKey) {
                onNavigateTo(peopleKey, PersonKey(personId))
             }
@@ -59,7 +59,7 @@ fun appNavEntryProvider(
       )
    }
 
-   // Shared destination for create and edit.
+   // Gemeinsame Destination zum Anlegen und Bearbeiten
    entry<PersonKey> { personKey ->
       val personViewModel = koinViewModel<PersonViewModel> {
          parametersOf(personKey.personId)
@@ -68,14 +68,14 @@ fun appNavEntryProvider(
       PersonAdapter(
          viewModel = personViewModel,
          snackbarHostState = snackbarHostState,
-         // Compare this concrete entry, including editor identity, rather than its key type.
+         // Diesen konkreten Entry einschließlich Editoridentität vergleichen, nicht nur seinen Key-Typ.
          isActiveDestination = backStack.lastOrNull() == personKey,
 
          onMessage = onMessage,
          onError = onError,
 
          onNavigateBack = { reason ->
-            // Only the current editor entry may close itself after an asynchronous action.
+            // Nur der aktuelle Editor-Entry darf sich nach einer asynchronen Action schließen.
             if (backStack.lastOrNull() == personKey) {
                onNavigateBack(personKey, when (reason) {
                   BackReason.Save -> PopReason.SAVE

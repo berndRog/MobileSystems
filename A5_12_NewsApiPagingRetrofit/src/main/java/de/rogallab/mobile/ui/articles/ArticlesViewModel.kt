@@ -24,7 +24,7 @@ class ArticlesViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<ArticlesEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Vorhandenen Scope und Transport verwenden; suspend-Aufrufe erhalten die Effect-Reihenfolge.
    private val _effects = EffectDispatcher<ArticlesEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -55,7 +55,7 @@ class ArticlesViewModel(
       viewModelScope.launch {
          delay(_timing.delayRead)
 
-         // Room emits a new list after every successful save or remove operation.
+         // Room liefert nach jeder erfolgreichen Save- oder Remove-Operation eine neue Liste.
          _articleRepository.observeAll().collect { result ->
             result.onSuccess { articles ->
                _stateFlow.update { state ->
@@ -83,7 +83,7 @@ class ArticlesViewModel(
 
    private fun remove(url: String) {
       viewModelScope.launch {
-         // A confirmed delete is one direct repository operation.
+         // Ein bestätigtes Löschen ist eine direkte Repository-Operation.
          delay(_timing.delayWrite)
 
          _articleRepository.remove(url)

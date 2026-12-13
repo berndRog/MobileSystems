@@ -10,7 +10,7 @@ import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 
-/** Read-only REST access; Article already supplies the fields required by the UI. */
+/** Nur lesender REST-Zugriff; Article liefert bereits die von der UI benötigten Felder. */
 class NewsReadModel(
    private val _newsWebservice: INewsWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,

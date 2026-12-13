@@ -3,9 +3,9 @@ package de.rogallab.mobile.domain.usecases
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
-// Deletes a test drive.
-// Receives only the id (the list holds projections) and loads the aggregate,
-// like Person and Car, so all list screens delete the same way.
+// Eine Probefahrt löschen.
+// Nur die ID empfangen, da die Liste Projektionen hält, und das Aggregat laden,
+// wie bei Person und Car, damit alle Listen-Screens einheitlich löschen.
 class TDriveUcDelete(
    private val _repository: ITDriveRepository,
 ) {

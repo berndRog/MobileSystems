@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// App-specific keys of the News apps (A5_11, A5_12).
+// App-spezifische Keys der News-Apps (A5_11, A5_12).
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NavigationKeysTest {
@@ -41,7 +41,7 @@ class NavigationKeysTest {
 
    @Test fun topLevelKeysSerializeWithoutUiData_andRestoreToTheSameObject() {
       val json = Json.encodeToString(NewsKey.serializer(), NewsKey)
-      // Icons and labels are getters without backing fields: nothing is serialized.
+      // Icons und Labels sind Getter ohne Backing Fields: Es wird nichts serialisiert.
       assertEquals("{}", json)
       assertEquals("{}", Json.encodeToString(ArticlesKey.serializer(), ArticlesKey))
       assertSame(NewsKey, Json.decodeFromString(NewsKey.serializer(), json))
@@ -56,7 +56,7 @@ class NavigationKeysTest {
       assertNotEquals(first, second)
       assertNotEquals(first.entryId, second.entryId)
       assertNotEquals(first, saved)
-      // Domain identity (the article) stays the same.
+      // Die fachliche Identität (der Artikel) bleibt gleich.
       assertEquals(first.article, second.article)
    }
 

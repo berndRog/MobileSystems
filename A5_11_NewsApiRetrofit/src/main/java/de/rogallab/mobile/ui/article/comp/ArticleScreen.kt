@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import de.rogallab.mobile.domain.entities.Article
 
-/** Renders the article; layout chrome, navigation and save actions belong to the adapter. */
+/** Stellt den Artikel dar; Layout-Rahmen, Navigation und Save-Aktionen gehören zum Adapter. */
 @Composable
 fun ArticleScreen(
    article: Article,

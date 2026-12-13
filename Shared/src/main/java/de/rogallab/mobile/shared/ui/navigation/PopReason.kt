@@ -1,6 +1,6 @@
 package de.rogallab.mobile.shared.ui.navigation
 
-// Choose a pop animation; this value does not execute Save or Cancel.
+// Eine Pop-Animation wählen; dieser Wert führt weder Save noch Cancel aus.
 enum class PopReason {
    SAVE,
    CANCEL,

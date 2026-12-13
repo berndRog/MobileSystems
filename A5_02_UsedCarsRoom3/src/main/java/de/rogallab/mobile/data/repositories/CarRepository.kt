@@ -11,9 +11,9 @@ import de.rogallab.mobile.shared.data.local.checkUpdated
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
-// Write side for the Car aggregate.
-// Maps between the domain entity and the persistence model.
-// No Flow here: reading for display is done by the read model.
+// Schreibseite für das Car-Aggregat.
+// Zwischen Domain-Entität und Persistenzmodell abbilden.
+// Kein Flow an dieser Stelle: Lesezugriffe für die Anzeige übernimmt das ReadModel.
 class CarRepository(
    private val _dao: ICarDao,
 ) : ICarRepository {
@@ -41,7 +41,7 @@ class CarRepository(
          }
       )
 
-   // ForeignKey.RESTRICT may fail here if other rows still reference this one.
+   // ForeignKey.RESTRICT kann hier fehlschlagen, wenn andere Zeilen diese noch referenzieren.
    override suspend fun remove(car: Car): Result<Unit> =
       resultOf(
          block = {

@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-// Own the reactive list UI state; REST reads themselves are one-shot operations.
+// Den reaktiven Listen-UiState verwalten; REST-Reads selbst sind One-Shot-Operationen.
 class PeopleViewModel(
    private val _readModel: IPersonReadModel,
    private val _personUcDelete: PersonUcDelete,
@@ -31,7 +31,7 @@ class PeopleViewModel(
    private val _effectDelegate: EffectDelegate<PeopleEffect>,
 ) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
 
-   // Prepare messages without changing the operation's coroutine or effect transport.
+   // Meldungen vorbereiten, ohne Coroutine oder Effect-Transport der Operation zu ändern.
    private val _effects = EffectDispatcher<PeopleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -59,11 +59,11 @@ class PeopleViewModel(
    }
 
    private fun readPeople() {
-      // Main-thread intents replace an obsolete request, even while it is loading.
+      // Intents auf dem Main Thread ersetzen einen überholten Request, auch während des Ladens.
       _readJob?.cancel()
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
 
-      // Assign ownership before execution, including an immediately completed read.
+      // Zuständigkeit vor der Ausführung zuweisen, auch bei sofort abgeschlossenem Read.
       val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
          try {
             currentCoroutineContext().ensureActive()
@@ -79,13 +79,13 @@ class PeopleViewModel(
             val fallback = _stringProvider.getString(R.string.error_people_observe)
             val message = exception.userMessageOr(fallback, _stringProvider)
             Alog.e(TAG, message, exception)
-            // Keep the last successful list; persistent read failures are not effects.
+            // Die letzte erfolgreiche Liste erhalten; dauerhafte Lesefehler sind keine Effects.
             _stateFlow.update { it.copy(loadFailure = message) }
          }
       }
       _readJob = job
       job.invokeOnCompletion {
-         // Also runs when cancellation happens before the coroutine starts.
+         // Wird auch ausgeführt, wenn Cancellation vor dem Start der Coroutine eintritt.
          if (_readJob === job) {
             _stateFlow.update { it.copy(isLoading = false) }
          }
@@ -99,7 +99,7 @@ class PeopleViewModel(
       _stateFlow.update { it.copy(isLoading = false) }
    }
 
-   // A swipe asks for confirmation before anything is deleted.
+   // Ein Swipe fordert vor jeder Löschung eine Bestätigung an.
    private fun requestRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -112,7 +112,7 @@ class PeopleViewModel(
       }
    }
 
-   // The confirmed action passes only the id; the use case reloads the person.
+   // Die bestätigte Action übergibt nur die ID; der Use Case lädt die Person erneut.
    private fun confirmRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -122,20 +122,20 @@ class PeopleViewModel(
 
             _personUcDelete(item.id).getOrThrow()
 
-            // Ensure that the coroutine is still active.
+            // Sicherstellen, dass die Coroutine noch aktiv ist.
             currentCoroutineContext().ensureActive()
 
-            // A GET failure is handled independently and must not become a delete failure.
+            // Ein GET-Fehler wird unabhängig behandelt und darf nicht als Löschfehler gelten.
             readPeople()
 
-            // Emit a success message.
+            // Eine Erfolgsmeldung senden.
             _effects.showMessage(R.string.message_person_removed, item.fullName)
          }
 
-         // Preserve cooperative coroutine cancellation.
+         // Kooperative Coroutine-Cancellation erhalten.
          catch(e: CancellationException) { throw e }
 
-         // Handle Result failures and directly thrown exceptions.
+         // Result-Fehler und direkt geworfene Exceptions behandeln.
          catch(e: Exception) {
             if (e is CancellationException) throw e
             currentCoroutineContext().ensureActive()

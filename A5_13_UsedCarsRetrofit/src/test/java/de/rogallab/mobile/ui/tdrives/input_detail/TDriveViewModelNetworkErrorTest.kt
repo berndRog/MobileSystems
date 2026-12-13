@@ -84,7 +84,7 @@ class TDriveViewModelNetworkErrorTest {
                assertEquals(strings.getString(resource), failureState.message)
                assertFalse(failureState.message.contains(requireNotNull(failure.message)))
                assertFalse(vm.stateFlow.value.isLoading)
-               // A single failed request must not produce another error or navigation.
+               // Ein einzelner fehlgeschlagener Request darf keinen weiteren Fehler und keine Navigation erzeugen.
                expectNoEvents()
             }
             store.clear()
@@ -113,7 +113,7 @@ class TDriveViewModelNetworkErrorTest {
             val effect = awaitItem() as TDriveEffect.ShowError
             assertEquals(strings.getString(resource), effect.message)
             assertFalse(effect.message.contains(requireNotNull(failure.message)))
-            // This also rejects success messages, successful navigation, and duplicate errors.
+            // Dies weist auch Erfolgsmeldungen, erfolgreiche Navigation und doppelte Fehler ab.
             expectNoEvents()
          }
          assertEquals(listOf(if (isNew) "create" else "update"), writes)

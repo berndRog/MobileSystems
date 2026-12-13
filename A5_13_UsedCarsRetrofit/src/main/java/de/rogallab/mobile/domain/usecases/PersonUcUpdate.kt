@@ -19,7 +19,7 @@ class PersonUcUpdate(
          block = {
             _repository.update(person).getOrThrow()
 
-            // Remove local transport state only after all server requests succeed.
+            // Lokalen Transportzustand erst nach Erfolg aller Server-Requests entfernen.
             deleteLocalImageQuietly(person.imagePath)
             _imageEdit.commit()
          },

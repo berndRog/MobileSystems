@@ -24,7 +24,7 @@ class NavigationEffectTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   // Creates the ViewModel with the dependencies required by the current module.
+   // ViewModel mit den vom aktuellen Modul benötigten Abhängigkeiten erzeugen.
    private fun createViewModel() =
       PeopleViewModel(
          _repository = FakePersonRepository(),

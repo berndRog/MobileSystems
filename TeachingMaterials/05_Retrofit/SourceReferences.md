@@ -71,3 +71,7 @@ Arbeitsstand auf Basis von `c458552e`: Die REST-Verarbeitung bleibt unverändert
 AppNavigation nutzt SingleNavigationState, SingleNavigator und SingleNavDisplay aus Shared. Die vollständige aktuelle AppNavigation-Kopie samt SHA-256 steht in CodeExamples.md. Read/CancelRead, Aktivierung und Serverbild-Verarbeitung bleiben unverändert lokal. [Aktuelle Modulprüfungen](../03_Navigation3/SharedNavigationValidation7b2.md).
 
 Die Single-/Multiple-Navigation ist abschließend in Shared konsolidiert. Aktuelle Navigationsquellen und Prüfsummen: [Navigation3](../03_Navigation3/SharedNavigationCodeExamples.md); aktuelle Abnahme: [AP 7b.4](../03_Navigation3/SharedNavigationValidation7b4.md). Historische REST-Validierungsergebnisse bleiben historische Ergebnisse.
+
+## Sprachstand AP 8b
+
+Deutsche Quellcodekommentare; technische Schnittstellen und Verhalten unverändert. Basis `088ff8ed`, noch nicht committed. Die vollständigen Codekopien und SHA-256-Werte in [CodeExamples](CodeExamples.md) sind aktualisiert. Aktuelle Build-/Unit-Ergebnisse und Token-Nachweis: [Sprachprüfung](../10_Testing/LanguageConsolidationValidation_ger.md).

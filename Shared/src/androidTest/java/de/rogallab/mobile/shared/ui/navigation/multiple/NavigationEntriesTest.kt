@@ -32,7 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-// Production decorators and NavDisplay under Compose, without feature ViewModels or I/O.
+// Produktive Decorators und NavDisplay unter Compose, ohne fachliche ViewModels oder I/O.
 @RunWith(AndroidJUnit4::class)
 class NavigationEntriesTest {
    @get:Rule val compose = createComposeRule()
@@ -134,7 +134,7 @@ class NavigationEntriesTest {
       show()
       assertEntries(FirstKey to FirstKey)
       compose.runOnIdle {
-         // The hidden stack already has its own decorated entries before its first selection.
+         // Der verdeckte Backstack besitzt bereits vor seiner ersten Auswahl eigene dekorierte Entries.
          assertTrue(provided.contains(SecondKey to SecondKey))
          assertEquals(listOf(FirstKey), state.stackFor(FirstKey))
          assertEquals(listOf(SecondKey), state.stackFor(SecondKey))
@@ -159,7 +159,7 @@ class NavigationEntriesTest {
    }
 
    @Test fun equalKeysInDifferentStacksKeepTheProviderOfTheirActualOwner() {
-      // Inspect decorated output directly: duplicate content keys are not presented as one UI scene.
+      // Dekorierte Ausgabe direkt prüfen: Doppelte Content-Keys werden nicht als eine UI-Szene dargestellt.
       show(render = false)
       val shared = visit("same")
       change {

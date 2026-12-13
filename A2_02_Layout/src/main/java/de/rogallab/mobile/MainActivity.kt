@@ -36,7 +36,7 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
-      // Log-Settings
+      // Logging-Einstellungen
       Alog.set(
          useAndroidLog = true,
          isVerbose = true,
@@ -45,13 +45,13 @@ class MainActivity : BaseActivity(TAG) {
          isComp = true
       )
 
-      // Enable edge-to-edge mode (status bar and navigation bar are transparent)
+      // Edge-to-Edge aktivieren; Status- und Navigationsleiste sind transparent.
       enableEdgeToEdge()
 
-      // Set the content of the activity to a composable function
+      // Den Activity-Inhalt durch eine Composable-Funktion bereitstellen.
       setContent {
 
-         // Display an image using Coil's AsyncImage composable edge-to-edge
+         // Ein Bild mit Coils AsyncImage-Composable im Edge-to-Edge-Modus anzeigen.
 //         AsyncImage(
 //            model = R.drawable.parrot4,
 //            contentDescription = "Papagei",
@@ -59,11 +59,11 @@ class MainActivity : BaseActivity(TAG) {
 //            contentScale = ContentScale.Crop
 //         )
 
-         // Apply the app's theme
+         // Das Theme der App anwenden
          AppTheme {
 
-            // Scaffold provides a basic layout structure with slots for top bar, bottom bar,
-            // floating action button, etc.
+            // Scaffold stellt eine Layout-Grundstruktur mit Slots für TopBar, BottomBar,
+            // Floating Action Button usw.
             Scaffold(
                modifier = Modifier.fillMaxSize(),
                //containerColor = Color.Transparent

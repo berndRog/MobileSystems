@@ -13,12 +13,12 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ITDriveDao {
    // ─────────────────────────────────────────────────────────────
-   // Read side: used by TDriveReadModel
+   // Leseseite: Verwendung durch TDriveReadModel
    // ─────────────────────────────────────────────────────────────
 
-   // TDrivesScreen: all test drives including driver and car names.
-   // INNER JOIN is sufficient: both foreign keys are required.
-   // The Flow observes TDrive, Person and Car.
+   // TDrivesScreen: alle Probefahrten einschließlich Fahrer- und Fahrzeugnamen.
+   // INNER JOIN genügt: Beide Foreign Keys sind erforderlich.
+   // Der Flow beobachtet TDrive, Person und Car.
    @Query("""
       SELECT TDrive.*,
              TRIM(Person.firstName || ' ' || Person.lastName) AS driverFullName,
@@ -31,9 +31,9 @@ interface ITDriveDao {
    fun observeAllWithDriverAndCar(): Flow<List<TDriveListRow>>
 
    // ─────────────────────────────────────────────────────────────
-   // Write side: used by TDriveRepository
+   // Schreibseite: Von TDriveRepository verwendet
    // ─────────────────────────────────────────────────────────────
-   // Loads an aggregate for editing or deleting.
+   // Ein Aggregat zum Bearbeiten oder Löschen laden.
    @Query("""
       SELECT *
       FROM TDrive
@@ -52,7 +52,7 @@ interface ITDriveDao {
    suspend fun delete(tDriveDto: TDriveDto): Int
 
    // ─────────────────────────────────────────────────────────────
-   // Infrastructure: used by SeedDatabase and tests
+   // Infrastruktur: Verwendung durch SeedDatabase und Tests
    // ─────────────────────────────────────────────────────────────
    @Query("SELECT COUNT(*) FROM TDrive")
    suspend fun count(): Int

@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Stateless Composable
+// Zustandsloses Composable
 
 @Composable
 fun PersonScreen(
