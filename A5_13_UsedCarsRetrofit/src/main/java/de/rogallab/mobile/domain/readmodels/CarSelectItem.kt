@@ -2,7 +2,7 @@ package de.rogallab.mobile.domain.readmodels
 
 import androidx.compose.runtime.Immutable
 
-// Projektion zur Fahrzeugauswahl im Probefahrtformular.
+// Projection for selecting a car (test drive form).
 @Immutable
 data class CarSelectItem(
    val id: String,

@@ -21,15 +21,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Speichert Bilder in einem konfigurierbaren Unterverzeichnis des privaten App-Dateibereichs.
+ * Stores images in a configurable subdirectory of the app's private files area.
  *
- * Die Klasse kapselt Android-spezifischen Dateizugriff und implementiert den
- * plattformunabhängigen IImageFileStorage-Schnittstelle der höheren Schichten.
+ * The class encapsulates Android-specific file access and implements the
+ * platform-independent IImageFileStorage interface used by higher layers.
  *
- * @param context Android-Context. Intern wird der Application-Context gehalten.
+ * @param context Android context. The application context is retained internally.
  * @param directoryName Subdirectory below Context.filesDir.
- * @param ioDispatcher Dispatcher für alle Dateioperationen.
- * @param fileProviderAuthority In der FileProvider-Deklaration der Bibliothek angegebene Authority.
+ * @param ioDispatcher Dispatcher used for all file operations.
+ * @param fileProviderAuthority Authority declared by the library FileProvider.
  */
 class ImageFileStorage(
    context: Context,
@@ -38,27 +38,27 @@ class ImageFileStorage(
    private val fileProviderAuthority: String = "${context.packageName}.fileprovider",
 ) : IImageFileStorage {
 
-   // Nur den Application-Context halten, damit keine Activity oder anderer UI-Context zurückgehalten wird.
+   // Keep only the application context to avoid retaining an Activity or other UI context.
    private val appContext = context.applicationContext
 
-   // Kopiert ein Bild aus einer lesbaren Content-Uri in den privaten App-Speicher.
-   // Die Uri kann vom Photo Picker, MediaStore, einem anderen
-   // ContentProvider oder FileProvider stammen.
+   // Copies an image from a readable content Uri into private app storage.
+   // The Uri may originate from the Photo Picker, MediaStore, another
+   // ContentProvider or a FileProvider.
    override suspend fun copyImageToAppStorage(
       sourceUri: Uri
    ): Result<String> =
       withContext(ioDispatcher) {
 
-         // Exceptions in Result.failure umwandeln, statt sie direkt offenzulegen.
+         // Convert exceptions into Result.failure instead of exposing them directly.
          storageResult {
 
-            // Die Zieldatei vor dem Kopieren des Quellinhalts erstellen.
+            // Create the target file before copying the source content.
             val targetFile = createImageFile(
                extension = determineSourceExtension(sourceUri),
             )
 
             try {
-               // Die Content-Uri öffnen und ihre Bytes in den privaten App-Speicher kopieren.
+               // Open the content Uri and copy its bytes into private app storage.
                appContext.contentResolver
                   .openInputStream(sourceUri)
                   ?.use { inputStream ->
@@ -68,35 +68,35 @@ class ImageFileStorage(
                   }
                   ?: error("The selected image could not be opened: $sourceUri")
 
-               // Eine erfolgreiche Kopie muss eine nicht leere Datei erzeugen.
+               // A successful copy must produce a non-empty file.
                check(targetFile.length() > 0L) {
                   "The copied image file is empty: ${targetFile.absolutePath}"
                }
 
-               // Room kann diesen absoluten Pfad ohne dauerhaft gehaltene Uri-Berechtigungen speichern.
+               // Room can store this absolute path without keeping Uri permissions.
                targetFile.absolutePath
             }
             catch (throwable: Throwable) {
-               // Unvollständige Dateien nach fehlgeschlagenem Kopieren entfernen.
+               // Remove incomplete files when copying fails.
                targetFile.delete()
                throw throwable
             }
          }
       }
 
-   // Erzeugt eine leere private JPEG-Datei und ihre FileProvider-Uri für TakePicture.
+   // Creates an empty private JPEG file and its FileProvider Uri for TakePicture.
    override suspend fun createCameraImageFile(): Result<CameraImageFile> =
       withContext(ioDispatcher) {
          storageResult {
 
-            // Eine leere JPEG-Datei erstellen, die von der Kamera-App gefüllt wird.
+            // Create an empty JPEG file that will be filled by the camera app.
             val imageFile = createImageFile(
                extension = JPEG_EXTENSION,
             )
 
             try {
-               // Die private Datei in eine Content-Uri umwandeln, die sicher
-               // vorübergehend an eine externe Kamera-App weitergegeben werden kann.
+               // Convert the private file into a content Uri that can safely
+               // be shared temporarily with an external camera application.
                val contentUri = FileProvider.getUriForFile(
                   appContext,
                   fileProviderAuthority,
@@ -109,32 +109,32 @@ class ImageFileStorage(
                )
             }
             catch (throwable: Throwable) {
-               // Die vorläufige Datei entfernen, wenn die Uri nicht erzeugt werden kann.
+               // Remove the provisional file if the Uri cannot be created.
                imageFile.delete()
                throw throwable
             }
          }
       }
 
-   // Erzeugt eine leere private JPEG-Datei, etwa als Ziel für CameraX ImageCapture.
+   // Creates an empty private JPEG file, e.g. as the target of CameraX ImageCapture.
    override suspend fun createPrivateImageFile(): Result<String> =
       withContext(ioDispatcher) {
          storageResult { createImageFile(extension = JPEG_EXTENSION).absolutePath }
       }
 
 
-   // Prüft, ob eine Kamera-App eine nicht leere private Bilddatei geschrieben hat.
-   // Der geprüfte absolute Pfad wird unverändert zurückgegeben.
+   // Verifies that a camera application wrote a non-empty private image file.
+   // The verified absolute path is returned unchanged.
    override suspend fun confirmCameraImageFile(imagePath: String): Result<String> =
       withContext(ioDispatcher) {
          storageResult {
 
-            // Kanonische Pfade auflösen, damit keine Pfade außerhalb
-            // des konfigurierten Bildverzeichnisses über ".." oder symbolische Links akzeptiert werden.
+            // Resolve canonical paths to avoid accepting paths that escape
+            // the configured image directory through ".." or symbolic links.
             val storageDirectory = createStorageDirectory().canonicalFile
             val imageFile = File(imagePath).canonicalFile
 
-            // Nur Dateien innerhalb dieses Speicherverzeichnisses akzeptieren.
+            // Accept only files located inside this storage directory.
             check(
                imageFile.path.startsWith(
                   "${storageDirectory.path}${File.separator}",
@@ -143,12 +143,12 @@ class ImageFileStorage(
                "The camera image is outside the configured storage directory."
             }
 
-            // Prüfen, dass die Kamera-App tatsächlich eine Datei erzeugt hat.
+            // Verify that the camera application actually created a file.
             check(imageFile.isFile) {
                "The camera image does not exist: $imagePath"
             }
 
-            // Eine abgebrochene oder fehlgeschlagene Kameraoperation kann eine leere Datei hinterlassen.
+            // A cancelled or failed camera operation may leave an empty file.
             check(imageFile.length() > 0L) {
                "The camera image is empty: $imagePath"
             }
@@ -157,7 +157,7 @@ class ImageFileStorage(
          }
       }
 
-   // Schreibt eine Drawable-Ressource in den privaten App-Speicher
+   // Writes a drawable resource into private app storage
    override suspend fun saveDrawableToAppStorage(
       drawableResId: Int,
       fileName: String,
@@ -167,18 +167,18 @@ class ImageFileStorage(
       withContext(ioDispatcher) {
          storageResult {
 
-            // Bitmap-Komprimierung akzeptiert Qualitätswerte zwischen 0 und 100.
+            // Bitmap compression accepts quality values between 0 and 100.
             require(quality in 0..100) {
                "Image quality must be between 0 and 100."
             }
 
-            // Pfadbestandteile entfernen und die vom Format geforderte Erweiterung erzwingen.
+            // Remove path components and enforce the extension required by the format.
             val safeFileName = normalizeFileName(
                fileName = fileName,
                requiredExtension = format.extension,
             )
 
-            // Das Drawable aus Android-Ressourcen laden.
+            // Load the drawable from Android resources.
             val drawable = ContextCompat.getDrawable(
                appContext,
                drawableResId,
@@ -186,7 +186,7 @@ class ImageFileStorage(
                "Drawable resource $drawableResId could not be loaded."
             )
 
-            // Drawables müssen vor der Komprimierung in eine Bitmap umgewandelt werden.
+            // Drawables must be converted to a bitmap before they can be compressed.
             val bitmap = drawableToBitmap(drawable)
 
             val targetFile = File(
@@ -195,7 +195,7 @@ class ImageFileStorage(
             )
 
             try {
-               // Die Bitmap im angeforderten Bildformat kodieren.
+               // Encode the bitmap using the requested image format.
                FileOutputStream(targetFile).use { outputStream ->
                   check(
                      bitmap.compress(
@@ -211,32 +211,32 @@ class ImageFileStorage(
                targetFile.absolutePath
             }
             catch (throwable: Throwable) {
-               // Teilweise geschriebene Bilddateien nicht behalten.
+               // Do not keep partially written image files.
                targetFile.delete()
                throw throwable
             }
          }
       }
 
-   // Löscht ein privates Bild. null, ein leerer oder ein fehlender Pfad gelten als Erfolg.
+   // Deletes a private image. A null, blank or missing path is treated as success.
    override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> =
       withContext(ioDispatcher) {
          storageResult {
 
-            // null und leere Pfade bedeuten, dass nichts zu löschen ist.
+            // Null and blank paths mean that there is nothing to delete.
             val path = imagePath?.takeUnless(String::isBlank)
                ?: return@storageResult Unit
 
             val imageFile = File(path)
 
-            // Das Löschen einer fehlenden Datei gilt als Erfolg.
+            // Deleting a missing file is treated as success.
             check(!imageFile.exists() || imageFile.delete()) {
                "The image file could not be deleted: $path"
             }
          }
       }
 
-   // Erzeugt eine eindeutig benannte leere Bilddatei im privaten Bildverzeichnis.
+   // Creates a uniquely named empty image file in the private image directory.
    private fun createImageFile(extension: String): File =
       File(
          createStorageDirectory(),
@@ -247,7 +247,7 @@ class ImageFileStorage(
          }
       }
 
-   // Liefert das konfigurierte private Bildverzeichnis und erstellt es bei Bedarf.
+   // Returns the configured private image directory and creates it when necessary.
    private fun createStorageDirectory(): File =
       File(
          appContext.filesDir,
@@ -258,10 +258,10 @@ class ImageFileStorage(
          }
       }
 
-   // Ermittelt eine geeignete Dateierweiterung für über eine Content-Uri ausgewählte Inhalte.
+   // Determines a useful file extension for content selected through a content Uri.
    private fun determineSourceExtension(sourceUri: Uri): String {
 
-      // Den vom ContentResolver bereitgestellten MIME-Typ bevorzugen.
+      // Prefer the MIME type provided by the ContentResolver.
       val mimeType = appContext.contentResolver.getType(sourceUri)
 
       if (mimeType != null)
@@ -269,7 +269,7 @@ class ImageFileStorage(
             "The selected content is not an image: $mimeType"
          }
 
-      // Den MIME-Typ in eine übliche Dateierweiterung umwandeln.
+      // Convert the MIME type into a conventional file extension.
       val mimeExtension = mimeType
          ?.let { imageMimeType ->
             MimeTypeMap
@@ -281,7 +281,7 @@ class ImageFileStorage(
       if (mimeExtension != null)
          return mimeExtension
 
-      // Fehlt eine MIME-Erweiterung, versuchen, eine aus dem Uri-Pfad abzuleiten.
+      // If no MIME extension is available, try to derive one from the Uri path.
       val pathExtension = sourceUri.lastPathSegment
          ?.substringAfterLast(
             '.',
@@ -295,30 +295,30 @@ class ImageFileStorage(
          }
          ?.normalizeExtension()
 
-      // Einen neutralen Fallback verwenden, wenn weder MIME-Typ noch Pfad das Format erkennen lassen.
+      // Use a neutral fallback when neither MIME type nor path reveals the format.
       return pathExtension ?: IMAGE_EXTENSION
    }
 
-   // Verhindert die Übergabe von Verzeichnispfaden und verwendet
-   // die vom gewählten Bildformat geforderte Erweiterung.
+   // Prevents callers from supplying directory paths and applies
+   // the extension required by the selected image format.
    private fun normalizeFileName(
       fileName: String,
       requiredExtension: String,
    ): String {
 
-      // File(...).name erhält nur den letzten Dateinamenbestandteil.
+      // File(...).name keeps only the final file-name component.
       val safeName = File(fileName).name
 
       require(safeName.isNotBlank()) {
          "The image file name must not be blank."
       }
 
-      // Dateinamen mit Pfadbestandteilen abweisen, statt sie stillschweigend anzunehmen.
+      // Reject file names containing path components instead of silently accepting them.
       require(safeName == fileName) {
          "The image file name must not contain a path."
       }
 
-      // Eine vorhandene Erweiterung vor dem Anhängen der geforderten entfernen.
+      // Remove an existing extension before adding the required one.
       val baseName = safeName.substringBeforeLast(
          '.',
          missingDelimiterValue = safeName,
@@ -327,14 +327,14 @@ class ImageFileStorage(
       return "$baseName$requiredExtension"
    }
 
-   // Wandelt jedes Drawable in eine Bitmap um, die in eine Bilddatei geschrieben werden kann.
+   // Converts any Drawable into a Bitmap that can be written to an image file.
    private fun drawableToBitmap(drawable: Drawable): Bitmap {
 
-      // Eine vorhandene Bitmap wiederverwenden, wenn das Drawable bereits eine enthält.
+      // Reuse the existing bitmap when the drawable already contains one.
       if (drawable is BitmapDrawable && drawable.bitmap != null)
          return drawable.bitmap
 
-      // Vektor- und andere Drawables werden auf eine neue Bitmap gerendert.
+      // Vector and other drawables are rendered onto a newly created bitmap.
       val bitmap = Bitmap.createBitmap(
          drawable.intrinsicWidth.coerceAtLeast(1),
          drawable.intrinsicHeight.coerceAtLeast(1),
@@ -354,7 +354,7 @@ class ImageFileStorage(
       return bitmap
    }
 
-   // Ordnet das Domain-Bildformat dem Android-Bitmap-Komprimierungsformat zu.
+   // Maps the domain image format to Android's bitmap compression format.
    private fun ImageFileFormat.toBitmapCompressFormat(): Bitmap.CompressFormat =
       when (this) {
          ImageFileFormat.Jpeg ->
@@ -372,7 +372,7 @@ class ImageFileStorage(
             }
       }
 
-   // Wandelt Erweiterungen in Kleinbuchstaben um und verwendet für JPEG-Dateien einheitlich ".jpg".
+   // Converts extensions to lowercase and uses ".jpg" consistently for JPEG files.
    private fun String.normalizeExtension(): String {
       val normalized = lowercase()
 
@@ -385,7 +385,7 @@ class ImageFileStorage(
    companion object {
       private const val JPEG_EXTENSION = ".jpg"
 
-      // Wird nur verwendet, wenn sich das tatsächliche Quellformat nicht bestimmen lässt.
+      // Used only when the actual source format cannot be determined.
       private const val IMAGE_EXTENSION = ".img"
    }
 }

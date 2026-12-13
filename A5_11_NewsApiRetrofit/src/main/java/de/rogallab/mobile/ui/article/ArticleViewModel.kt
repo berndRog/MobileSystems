@@ -21,7 +21,7 @@ class ArticleViewModel(
    private val _effectDelegate: EffectDelegate<ArticleEffect>
 ) : ViewModel(), IEffectSource<ArticleEffect> by _effectDelegate {
 
-   // Vorhandenen Scope und Transport verwenden; suspend-Aufrufe erhalten die Effect-Reihenfolge.
+   // Reuse the existing scope and transport; suspend calls preserve effect order.
    private val _effects = EffectDispatcher<ArticleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -31,7 +31,7 @@ class ArticleViewModel(
       _tag = "<-ArticleViewModel",
    )
 
-   // Verarbeitet Ereignisse des Artikelscreens.
+   // Dispatches events from the article screen.
    fun onIntent(intent: ArticleIntent) {
       when (intent) {
          ArticleIntent.Save -> save()

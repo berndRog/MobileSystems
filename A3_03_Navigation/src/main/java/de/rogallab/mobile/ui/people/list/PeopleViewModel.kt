@@ -28,7 +28,7 @@ class PeopleViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
 
-   // Den injizierten Transport für Meldungen und fachliche Effects wiederverwenden.
+   // Reuse the injected transport for messages and feature-specific effects.
    private val _effects = EffectDispatcher<PeopleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -42,21 +42,21 @@ class PeopleViewModel(
    private val _stateFlow = MutableStateFlow(PeopleUiState())
    val stateFlow = _stateFlow.asStateFlow()
 
-   // Job zur Beobachtung von Repository-Änderungen
+   // Job used to observe changes from the repository.
    private var _observeJob: Job? = null
 
-   // Die reaktive Beobachtung starten
+   // Start the reactive observation pipeline
    init {
       Alog.i(TAG, "init: observePeople()")
       observePeople()
    }
 
-   // Repository beobachten und Listen-State aktualisieren.
+   // Observes the repository and updates the list state.
    private fun observePeople() {
-      // Vor einem neuen Beobachtungs-Job den vorhandenen Job abbrechen.
+      // Cancel any existing observation job before starting a new one.
       _observeJob?.cancel()
 
-      // Den Ladeversuch vor dem Start markieren, damit Retry-Aufrufe nicht überlappen.
+      // Mark the attempt before launching so repeated retries cannot overlap it.
       _stateFlow.update { state ->
          state.copy(isLoading = true, loadFailure = null)
       }
@@ -65,11 +65,11 @@ class PeopleViewModel(
 
          delay(_timing.delayRead)
 
-         // Erfolgreiche Room-Emissionen halten die Liste aktuell.
-         // Result.failure beendet diesen Collector. Erst RetryLoad startet eine neue Beobachtung.
+         // Successful Room emissions keep the list current.
+         // Result.failure ends this collector. Only RetryLoad starts a new observation.
          _repository.observeAll().collect { result ->
             result
-               // Bei erfolgreicher Repository-Operation den UI-State mit der Personenliste aktualisieren.
+               // Update the UI state with the list of people when the repository operation succeeded.
                .onSuccess { people ->
                   currentCoroutineContext().ensureActive()
                   _stateFlow.update { state ->
@@ -77,7 +77,7 @@ class PeopleViewModel(
                   }
                }
 
-               // Bei fehlgeschlagener Repository-Operation eine Fehlermeldung im UI-State setzen.
+               // Update the UI state with an error message when the repository operation failed.
                .onFailure { throwable ->
                   if (throwable is CancellationException) throw throwable
                   currentCoroutineContext().ensureActive()
@@ -91,7 +91,7 @@ class PeopleViewModel(
       }
    }
 
-   // Eingehende UI-Intents an die zugehörige Action weiterleiten.
+   // Dispatches incoming UI intents to the corresponding action.
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "intent: $intent")
 
@@ -106,7 +106,7 @@ class PeopleViewModel(
       }
    }
 
-   // Eine Person aus dem Repository entfernen.
+   // Removes a person from the repository.
    private fun remove(person: Person) {
       viewModelScope.launch {
 

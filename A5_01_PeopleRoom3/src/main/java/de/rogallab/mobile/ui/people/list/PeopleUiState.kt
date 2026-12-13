@@ -4,8 +4,8 @@ import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 
 /**
- * Dauerhafte Listendarstellungsdaten, unabhängig von Snackbar- und Navigationsereignissen.
- * Ein Ladefehler kann neben erhaltenen Items bestehen; der Adapter stellt den Fehler dar.
+ * Durable list rendering data, independent of Snackbar and navigation events.
+ * A load failure may coexist with retained items; the adapter renders the failure.
  */
 @Immutable
 data class PeopleUiState(

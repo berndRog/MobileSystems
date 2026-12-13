@@ -37,7 +37,7 @@ class NewsViewModel(
    private val _stateFlow = MutableStateFlow(NewsUiState())
    val stateFlow: StateFlow<NewsUiState> = _stateFlow.asStateFlow()
 
-   // Eine Revision erlaubt die explizite Wiederholung derselben abgeschickten Abfrage.
+   // A revision permits an explicit repeat of the same submitted query.
    private data class SearchQuery(
       val text: String,
       val revision: Long,
@@ -65,7 +65,7 @@ class NewsViewModel(
       }
    }
 
-   // LoadState-Fehler sind dauerhaftes UI-Feedback, keine wiederholten Snackbar-Effects.
+   // LoadState errors are persistent UI feedback, not repeated Snackbar effects.
    fun loadErrorMessage(error: Throwable): String =
       error.userMessageOr(_stringProvider.getString(R.string.error_news_load), _stringProvider)
 }

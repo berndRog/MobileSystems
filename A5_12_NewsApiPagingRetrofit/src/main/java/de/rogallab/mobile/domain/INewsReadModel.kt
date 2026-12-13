@@ -5,7 +5,7 @@ import de.rogallab.mobile.domain.entities.Article
 import kotlinx.coroutines.flow.Flow
 
 interface INewsReadModel {
-   // Jede Collection entspricht einer abgeschickten Abfrage; Paging verwaltet Seitenladen und Retry.
+   // Each collection represents a submitted query; Paging owns page loading and retry.
    fun searchPaged(searchText: String): Flow<PagingData<Article>>
 
 }

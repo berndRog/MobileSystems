@@ -15,7 +15,7 @@ class PersonUcCreate(
          block = {
             _repository.create(person).getOrThrow()
 
-            // Die Bildsession erst nach erfolgreicher Persistenz committen.
+            // Commit the image edit session only after successful persistence.
             _imageEdit.commit()
          },
          onFinally = {}

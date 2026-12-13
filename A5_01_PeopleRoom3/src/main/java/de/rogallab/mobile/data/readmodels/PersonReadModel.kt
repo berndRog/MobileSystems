@@ -13,20 +13,20 @@ import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Geordnete DAO-Zeilen ohne separat gespeicherten Bestand auf die Anzeige projizieren.
- * Erfolgreiche Schreibzugriffe werden durch Room-Invalidierung der beobachteten Abfrage sichtbar.
+ * Projects the DAO's ordered rows for display, without a separate stored inventory.
+ * Successful writes become visible through Room invalidation of the observed query.
  */
 class PersonReadModel(
    private val _personDao: IPersonDao,
    private val _dispatcherIo: CoroutineDispatcher,
 ) : IPersonReadModel {
 
-   // Das Mapping läuft vor flowOn auf dem injizierten Dispatcher.
+   // Mapping runs upstream of flowOn on the injected dispatcher.
    override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
       _personDao.observeAll()
          .map { dtos -> Result.success(dtos.map(PersonDto::toPersonListItem)) }
          .flowOn(_dispatcherIo)
-         // Eine fehlgeschlagene Collection liefert Result.failure; Retry startet eine neue Collection.
+         // A failed collection emits a Result failure; Retry starts a new collection.
          .catch { throwable ->
             if (throwable is CancellationException) throw throwable
             emit(Result.failure(throwable))

@@ -5,16 +5,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import de.rogallab.mobile.R
 
-// Inaktive Lehralternativen darunter: Beispiele für Font-Provider und eigene Typografie.
-// Sie sind auskommentiert und werden von AppTheme nicht verwendet.
-// Ein herunterladbarer Google-Fonts-Provider benötigt eine Zertifikatkonfiguration.
+// Inactive teaching alternatives below: font-provider and custom typography examples.
+// They are commented out and are not applied by AppTheme.
+// A downloadable Google Fonts provider requires certificate configuration.
 //val provider = GoogleFont.Provider(
 //   providerAuthority = "com.google.android.gms.fonts",
 //   providerPackage = "com.google.android.gms",
 //   certificates = R.array.com_google_android_gms_fonts_certs
 //)
 
-// Google Font Roboto
+// GoogleFont Roboto
 //val bodyFontFamily = FontFamily(
 //   Font(
 //      googleFont = GoogleFont("Roboto"),
@@ -29,8 +29,8 @@ import de.rogallab.mobile.R
 //   )
 //)
 
-// Der aktive Ausgangswert veranschaulicht die Material-3-Standardtypografie.
-// AppTheme übergibt derzeit keine eigene Typography-Instanz.
+// The active baseline value illustrates default Material 3 typography.
+// AppTheme currently does not pass a custom typography instance.
 val baseline = Typography()
 
 //val AppTypography = Typography(
@@ -118,7 +118,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 
-// Ausgangspunkt für Material-Typografiestile
+// Set of Material typography styles to start with
 val Typography = Typography(
 
    headlineLarge = TextStyle(

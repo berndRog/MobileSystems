@@ -84,7 +84,7 @@ class NewsApiLiveIntegrationTest {
       )
       val result = loadOnce(pagingSource(), label = "configured key")
       val failure = result.exceptionOrNull()
-      // Ein konfigurierter, aber abgewiesener Key ist eine fehlende Voraussetzung, kein erfolgreicher Request.
+      // A configured but rejected key is a missing prerequisite, not a passing request.
       assumeTrue(
          "Configured NEWS_API_KEY was rejected with HTTP 401; provide a valid key.",
          failure !is HttpRequestException || failure.code != 401,
@@ -96,7 +96,7 @@ class NewsApiLiveIntegrationTest {
       assertEquals(200, receivedStatus)
       assertRequestContract()
       val articles = result.getOrNull().orEmpty()
-      // Prüfen, dass Mapping ausgeführt wurde, ohne Anzahlen festzuschreiben oder Überschriften zu verändern.
+      // Check that mapping was exercised, without pinning counts or changing headlines.
       assertTrue("No usable articles returned; the live mapping contract was not exercised.", articles.isNotEmpty())
       assertTrue(
          "Every mapped article must have an absolute HTTP(S) URL.",
@@ -126,8 +126,8 @@ class NewsApiLiveIntegrationTest {
       val koin = GlobalContext.get()
       val productionClient = koin.get<OkHttpClient>()
       val expectedKey = if (invalidKey) "invalid-newsapi-live-test-key" else BuildConfig.NEWS_API_KEY
-      // Live-Requests verwenden echte Zugangsdaten; HTTP-Logging in dieser Testkopie auslassen.
-      // Der produktive Singleton und sein gewähltes Logging-Level bleiben unverändert.
+      // Live requests use real credentials; omit HTTP logging from this test copy.
+      // The production singleton and its chosen logging level stay unchanged.
       val builder = productionClient.newBuilder().apply {
          interceptors().removeAll { it is HttpLoggingInterceptor }
          networkInterceptors().removeAll { it is HttpLoggingInterceptor }
@@ -136,15 +136,15 @@ class NewsApiLiveIntegrationTest {
          val index = builder.interceptors().indexOfFirst { it is ApiKeyInterceptor }
          builder.interceptors()[index] = ApiKeyInterceptor(expectedKey)
       }
-      // Request-Verhalten und Authentifizierung erhalten; den Umfang der Live-Response begrenzen.
-      // Diese Client-Kopie ersetzt keinen Koin-Singleton und verändert Globals.pageSize nicht.
+      // Keep request behavior and authentication; limit the live response payload.
+      // This client copy never replaces a Koin singleton or changes Globals.pageSize.
       builder.interceptors().add(1, Interceptor { chain ->
          val url = chain.request().url.newBuilder().setQueryParameter("pageSize", "1").build()
          chain.proceed(chain.request().newBuilder().url(url).build())
       })
       builder.addInterceptor { chain ->
          val request = chain.request()
-         // Nur unkritische Fakten erfassen, niemals Header, Zugangsdaten, Bodies oder rohe Exceptions.
+         // Record only safe facts, never headers, credentials, bodies, or raw exceptions.
          headerMatches = request.header("X-Api-Key") == expectedKey
          credentialInUrl = request.url.toString().contains(expectedKey) ||
             request.url.queryParameterNames.any { it.equals("apiKey", ignoreCase = true) }
@@ -169,7 +169,7 @@ class NewsApiLiveIntegrationTest {
       } catch (cancelled: CancellationException) {
          throw cancelled
       } catch (failure: Throwable) {
-         // Keine rohen Exceptions an die JUnit-Ausgabe anhängen: Externe Details können sensibel sein.
+         // Do not attach raw exceptions to JUnit output: external details may be sensitive.
          throw AssertionError(safeFailure("PagingSource unexpectedly threw", failure))
       }
       InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {

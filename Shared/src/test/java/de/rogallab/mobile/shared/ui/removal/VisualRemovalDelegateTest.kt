@@ -73,11 +73,11 @@ class VisualRemovalDelegateTest {
       delegate.update(listOf(ada, grace))
       delegate.remove(ada)
 
-      // Das Repository kann seine aktualisierte Liste vor der Rückgabe von remove(...) liefern.
+      // The repository may emit its updated list before remove(...) returns.
       delegate.update(listOf(grace))
       delegate.commit("p1")
 
-      // Erneutes Hinzufügen derselben ID darf das Element später nicht versehentlich ausgeblendet halten.
+      // Re-adding the same id later must not keep it hidden accidentally.
       delegate.update(listOf(ada, grace))
       assertEquals(listOf(ada, grace), delegate.visibleItems())
    }

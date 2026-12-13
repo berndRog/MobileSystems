@@ -118,7 +118,7 @@ class PersonDaoInstrumentedTest {
          fail("Expected duplicate primary key to abort the insert")
       }
       catch (_: Exception) {
-         // Erwartung: OnConflictStrategy.ABORT weist die zweite Zeile ab.
+         // Expected: OnConflictStrategy.ABORT rejects the second row.
       }
 
       assertEquals(1, dao.count())

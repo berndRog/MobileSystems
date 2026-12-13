@@ -13,11 +13,11 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
-// Definiert das Koin-Modul der Anwendung,
-// einschließlich der Abhängigkeiten für Seeding, Repositorys und ViewModels.
+// defines the Koin module for the application,
+// including dependencies for seeding the database, repositories, and view models.
 //
-// Seed, SeedDatabase und PersonRepository werden als Singletons bereitgestellt.
-// PersonViewModel und PeopleViewModel werden als ViewModels bereitgestellt.
+// singletons are created for Seed, SeedDatabase, and PersonRepository
+// viewmodels are provided for PersonViewModel and PeopleViewModel.
 fun appModule(): Module = module {
 
    val tag = "<-appModules"

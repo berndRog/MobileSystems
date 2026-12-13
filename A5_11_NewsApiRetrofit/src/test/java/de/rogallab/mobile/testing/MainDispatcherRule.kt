@@ -16,7 +16,7 @@ class MainDispatcherRule(
 ) : TestWatcher() {
 
    override fun starting(description: Description) {
-      // Android Main durch einen deterministischen Testdispatcher ersetzen.
+      // Replace Android Main with a deterministic test dispatcher.
       Alog.set(useAndroidLog = false)
       Dispatchers.setMain(testDispatcher)
    }

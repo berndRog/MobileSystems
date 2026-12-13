@@ -6,7 +6,7 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
-// Ein gespeichertes Fahrzeug gehört genau einem Verkäufer.
+// A persisted car belongs to exactly one seller.
 @Entity(
    tableName = "Car",
    foreignKeys = [
@@ -26,5 +26,5 @@ data class CarDto(
    val price: Int?,
    @ColumnInfo(defaultValue = "'[]'")
    val imagePaths: List<String> = emptyList(),
-   val personId: String?,        // Verkäufer
+   val personId: String?,        // seller
 )

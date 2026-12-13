@@ -14,7 +14,7 @@ import kotlin.collections.map
 import kotlin.coroutines.cancellation.CancellationException
 
 class PersonRepository(
-   private val _personDao: IPersonDao  // Constructor Injection
+   private val _personDao: IPersonDao  // ctor injection
 ) : IPersonRepository {
 
    private var _counterObserveAll = 0
@@ -29,8 +29,8 @@ class PersonRepository(
 //               throw RuntimeException("Test exception in observeAll()")
             Result.success(dtos.map(PersonDto::toPerson))
          }
-         // Flow.catch behandelt Fehler aus vorgelagerten Operationen, jedoch keine Exceptions für
-         // Flow-Cancellation. Deshalb wird CancellationException normal weitergegeben.
+         // Flow.catch handles upstream failures, but does not catch exceptions used for
+         // flow cancellation. Therefore, CancellationException propagates normally.
          .catch { throwable ->
             emit(Result.failure(throwable))
          }
@@ -48,12 +48,12 @@ class PersonRepository(
 //         else
             Result.success(_personDao.findById(id)?.toPerson())
       }
-      // CancellationException nicht behandeln, sondern an den Aufrufer weitergeben.
-      // viewModelScope verarbeitet den Abbruch und beendet die Coroutine.
+      // don't handle CancellationException, let it propagate to the caller
+      // viewModelScope will catch it and cancel the coroutine
       catch (e: CancellationException) {
          throw e
       }
-      // Andere Exceptions behandeln und ein Fehler-Result zurückgeben.
+      // handle other exceptions and return a failure result
       catch (e: Throwable) {
          Result.failure(e)
       }

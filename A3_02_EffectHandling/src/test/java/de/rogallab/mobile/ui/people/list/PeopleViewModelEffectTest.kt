@@ -79,7 +79,7 @@ class PeopleViewModelEffectTest {
       assertEquals(1, observations)
       assertFalse(viewModel.stateFlow.value.isLoading)
 
-      // Ein späterer Repository-Wert darf den Fehler vor RetryLoad nicht zurücksetzen.
+      // A later repository value must not clear the error before RetryLoad.
       val ada = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
       source.peopleFlow.value = Result.success(listOf(ada))
       advanceUntilIdle()

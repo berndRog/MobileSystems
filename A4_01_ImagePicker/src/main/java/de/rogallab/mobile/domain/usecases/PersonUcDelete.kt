@@ -30,7 +30,7 @@ class PersonUcDelete(
       return _repository.remove(currentPerson)
          .onSuccess {
             currentCoroutineContext().ensureActive()
-            // Erwartete Cleanup-Fehler dürfen eine erfolgreiche Löschung nicht rückgängig machen.
+            // Expected cleanup failures must not undo a successful deletion.
             _imageFileStorage.deleteImageFromAppStorage(currentPerson.imagePath)
                .onFailure { error ->
                   if (error is CancellationException) throw error

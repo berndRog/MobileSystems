@@ -20,7 +20,7 @@ class ArticleRepository(
    override fun observeAll(): Flow<Result<List<Article>>> =
       _articleDao.observeAll()
          .map { articleDtos ->
-            // Room-DTOs vor der Weitergabe an Domain- und UI-Schicht abbilden.
+            // Map Room DTOs before exposing them to the domain and UI layers.
             Result.success(articleDtos.map { articleDto -> articleDto.toArticle() })
          }
          .catch { throwable ->
@@ -31,7 +31,7 @@ class ArticleRepository(
    override suspend fun save(article: Article): Result<Unit> =
       resultOf(
          block = {
-            // Room erhält ausschließlich sein eigenes Persistenz-DTO.
+            // Room receives only its own persistence DTO.
             val rowId = _articleDao.save(article.toArticleRoomDto())
             checkInserted(rowId)
          }
@@ -40,7 +40,7 @@ class ArticleRepository(
    override suspend fun remove(url: String): Result<Unit> =
       resultOf(
          block = {
-            // Die Artikel-URL ist der vom DAO verwendete Primary Key.
+            // The article URL is the primary key used by the DAO.
             val rowsAffected = _articleDao.remove(url)
             checkDeleted(rowsAffected)
          }

@@ -32,10 +32,10 @@ fun AppNavigation() {
       SingleNavigator(navigationState)
    }
 
-   // Den Listen-UiState über Editorbesuche hinweg erhalten; Aktivierung startet einen neuen Read.
+   // Retain the list UI state across editor visits; activation starts a new read.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Meldungen, wartende Anfragen und Action-Callbacks oberhalb der Destinationen halten.
+   // Keep messages, queued requests and action callbacks above destinations.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -74,7 +74,7 @@ fun AppNavigation() {
       }
 
       entry<PersonKey> { key ->
-         // Editor innerhalb seines Entry-spezifischen ViewModelStore auflösen.
+         // Resolve the editor inside its entry-specific ViewModelStore.
          val personViewModel = koinViewModel<PersonViewModel> {
             parametersOf(key.personId)
          }
@@ -86,7 +86,7 @@ fun AppNavigation() {
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
             onNavigateBack = { reason ->
-               // Validierung, Persistenz und Session-Abschluss wurden im Feature verarbeitet.
+               // Validation, persistence and session closing happened in the feature.
                navigator.navigateBack(
                   from = key,
                   reason = reason.toPopReason(),

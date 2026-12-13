@@ -114,9 +114,9 @@ class ImageFileStorageInstrumentedTest {
 
       assertTrue(confirmedResult.isSuccess)
 
-      // Android kann dieselbe private Datei über Aliase bereitstellen, etwa
-      // /data/user/0/... und /data/data/.... Stattdessen die zurückgegebene Datei prüfen
-      // statt diese plattformabhängigen Pfadstrings zu vergleichen.
+      // Android may expose the same private file through aliases such as
+      // /data/user/0/... and /data/data/.... Verify the returned file instead
+      // of comparing those platform-dependent path strings.
       val confirmedFile = File(confirmedResult.getOrThrow())
       assertTrue(confirmedFile.isFile)
       assertEquals(File(cameraImage.imagePath).name, confirmedFile.name)

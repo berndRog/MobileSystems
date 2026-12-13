@@ -12,7 +12,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-// Eine typisierte Auswahl speichern; die Anwendung liefert die erlaubten konkreten Keys.
+// Persist a typed selection; the application supplies the allowed concrete keys.
 @Composable
 fun rememberNavKey(
    initialKey: TopLevelKey,
@@ -29,7 +29,7 @@ fun rememberNavKey(
    }
 }
 
-// Das Speicherformat an den vorhandenen Android-Serializer von Navigation 3 delegieren.
+// Delegate the wire format to Navigation 3's existing Android serializer.
 internal class TopLevelKeyStateSerializer(
    private val topLevelKeys: List<TopLevelKey>,
 ) : KSerializer<TopLevelKey> {
@@ -45,7 +45,7 @@ internal class TopLevelKeyStateSerializer(
 
    override fun deserialize(decoder: Decoder): TopLevelKey {
       val restored = navKeySerializer.deserialize(decoder)
-      // Ein lesbarer, aber nicht konfigurierter Key ist keine gültige ausgewählte Destination.
+      // A readable but unconfigured key is not a valid selected destination.
       return if (restored is TopLevelKey && restored in topLevelKeys) restored
       else topLevelKeys.first()
    }

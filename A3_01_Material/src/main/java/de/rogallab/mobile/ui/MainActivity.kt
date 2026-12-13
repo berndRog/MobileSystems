@@ -31,7 +31,7 @@ class MainActivity : BaseActivity(TAG) {
 
          // DetailScreen
          val personViewModel = koinViewModel<PersonViewModel> {
-            parametersOf(null) // Neue Person
+            parametersOf(null) // New Person
          // parametersOf("01000000-0000-0000-0000-000000000000")
          }
 

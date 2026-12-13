@@ -14,22 +14,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Exportiert private Bilddateien in den gemeinsamen Android-MediaStore.
+ * Exports private image files to Android's shared MediaStore.
  *
- * Android 10 und neuer verwenden Scoped Storage mit RELATIVE_PATH und IS_PENDING.
- * Android 9 und älter verwenden die bisherige DATA-Spalte und benötigen
- * WRITE_EXTERNAL_STORAGE zur Laufzeit.
+ * Android 10 and newer use scoped storage with RELATIVE_PATH and IS_PENDING.
+ * Android 9 and older use the legacy DATA column and require
+ * WRITE_EXTERNAL_STORAGE at runtime.
  *
- * @param context Android-Context. Intern wird der Application-Context gehalten.
- * @param ioDispatcher Dispatcher für alle MediaStore- und Dateioperationen.
+ * @param context Android context. The application context is retained internally.
+ * @param ioDispatcher Dispatcher used for all MediaStore and file operations.
  */
 class ImageMediaStore(
    context: Context,
    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : IImageMediaStore {
 
-   // Nur den Application-Context halten, damit keine Activity festgehalten wird.
-   // oder einen anderen kurzlebigen UI-Context.
+   // Keep only the application context to avoid retaining an Activity
+   // or another short-lived UI context.
    private val appContext = context.applicationContext
 
    override suspend fun exportImageToMediaStore(
@@ -39,30 +39,30 @@ class ImageMediaStore(
    ): Result<Uri> =
       withContext(ioDispatcher) {
 
-         // Exceptions in Result.failure umwandeln, statt sie direkt offenzulegen.
+         // Convert exceptions into Result.failure instead of exposing them directly.
          storageResult {
 
-            // Die Quelle muss eine vorhandene private Bilddatei sein.
+            // The source must be an existing private image file.
             val sourceFile = File(imagePath)
 
             check(sourceFile.isFile) {
                "The source image does not exist: $imagePath"
             }
 
-            // Das Zielverzeichnis unterhalb von Pictures validieren und normalisieren.
+            // Validate and normalize the target directory below Pictures.
             val normalizedGroupName = normalizeGroupName(groupName)
 
-            // Den angeforderten Namen oder ersatzweise den Quelldateinamen verwenden.
+            // Use the requested name or fall back to the source file name.
             val displayName = createDisplayName(
                sourceFile = sourceFile,
                fileName = fileName,
             )
 
-            // MediaStore benötigt einen MIME-Typ, der das exportierte Bild beschreibt.
+            // MediaStore requires a MIME type describing the exported image.
             val mimeType = determineMimeType(sourceFile)
 
-            // Android 10 führte Scoped Storage und ein anderes
-            // Verfahren zur Veröffentlichung gemeinsamer Mediendateien ein.
+            // Android 10 introduced scoped storage and a different
+            // way of publishing shared media files.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                exportScopedImage(
                   sourceFile = sourceFile,
@@ -84,7 +84,7 @@ class ImageMediaStore(
       withContext(ioDispatcher) {
          storageResult {
 
-            // Den durch seine Content-Uri identifizierten MediaStore-Eintrag löschen.
+            // Delete the MediaStore entry identified by its content Uri.
             appContext.contentResolver.delete(
                imageUri,
                null,
@@ -95,7 +95,7 @@ class ImageMediaStore(
          }
       }
 
-   // Exportiert ein Bild mit Scoped Storage auf Android 10 und neuer.
+   // Exports an image using scoped storage on Android 10 and newer.
    private fun exportScopedImage(
       sourceFile: File,
       groupName: String,
@@ -105,12 +105,12 @@ class ImageMediaStore(
 
       val contentResolver = appContext.contentResolver
 
-      // Die primäre gemeinsame externe Bildsammlung verwenden.
+      // Use the primary shared external image collection.
       val collection = MediaStore.Images.Media.getContentUri(
          MediaStore.VOLUME_EXTERNAL_PRIMARY,
       )
 
-      // Den neuen MediaStore-Eintrag vor dem Einfügen beschreiben.
+      // Describe the new MediaStore entry before inserting it.
       val contentValues = ContentValues().apply {
          put(
             MediaStore.Images.Media.DISPLAY_NAME,
@@ -129,14 +129,14 @@ class ImageMediaStore(
             System.currentTimeMillis(),
          )
 
-         // Die Datei während des Schreibens vor anderen Apps verbergen.
+         // Keep the file hidden from other apps while it is still being written.
          put(
             MediaStore.Images.Media.IS_PENDING,
             1,
          )
       }
 
-      // Einen leeren MediaStore-Eintrag erstellen und seine Content-Uri erhalten.
+      // Create an empty MediaStore entry and receive its content Uri.
       val imageUri = contentResolver.insert(
          collection,
          contentValues,
@@ -145,14 +145,14 @@ class ImageMediaStore(
       )
 
       try {
-         // Die Bytes aus dem privaten App-Speicher in den MediaStore-Eintrag kopieren.
+         // Copy the bytes from private app storage into the MediaStore entry.
          copyFileToUri(
             sourceFile = sourceFile,
             targetUri = imageUri,
          )
 
-         // Das Bild als vollständig markieren, damit es
-         // für andere Apps und die Systemgalerie sichtbar wird.
+         // Mark the image as complete so that it becomes visible
+         // to other apps and the system gallery.
          val completedValues = ContentValues().apply {
             put(
                MediaStore.Images.Media.IS_PENDING,
@@ -174,7 +174,7 @@ class ImageMediaStore(
          return imageUri
       }
       catch (throwable: Throwable) {
-         // Unvollständige MediaStore-Einträge nach fehlgeschlagenem Export entfernen.
+         // Remove incomplete MediaStore entries when exporting fails.
          contentResolver.delete(
             imageUri,
             null,
@@ -184,8 +184,8 @@ class ImageMediaStore(
       }
    }
 
-   // Exportiert ein Bild mit dem älteren gemeinsamen Speichermodell,
-   // das Android 9 und älter benötigen.
+   // Exports an image using the legacy shared-storage model
+   // required on Android 9 and older.
    @Suppress("DEPRECATION")
    private fun exportLegacyImage(
       sourceFile: File,
@@ -194,7 +194,7 @@ class ImageMediaStore(
       mimeType: String,
    ): Uri {
 
-      // Das öffentliche Verzeichnis unterhalb des gemeinsamen Pictures-Verzeichnisses erstellen.
+      // Build the public directory below the shared Pictures directory.
       val publicDirectory = File(
          Environment.getExternalStoragePublicDirectory(
             Environment.DIRECTORY_PICTURES,
@@ -206,13 +206,13 @@ class ImageMediaStore(
          }
       }
 
-      // Das Überschreiben einer vorhandenen gleichnamigen Datei vermeiden.
+      // Avoid overwriting an existing file with the same name.
       val targetFile = createUniqueTargetFile(
          directory = publicDirectory,
          displayName = displayName,
       )
 
-      // Der ältere MediaStore verwendet den absoluten DATA-Pfad statt RELATIVE_PATH.
+      // Legacy MediaStore uses the absolute DATA path instead of RELATIVE_PATH.
       val contentValues = ContentValues().apply {
          put(
             MediaStore.Images.Media.DISPLAY_NAME,
@@ -234,7 +234,7 @@ class ImageMediaStore(
 
       val contentResolver = appContext.contentResolver
 
-      // Das ältere Bild im MediaStore registrieren.
+      // Register the legacy image in MediaStore.
       val imageUri = contentResolver.insert(
          MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
          contentValues,
@@ -243,7 +243,7 @@ class ImageMediaStore(
       )
 
       try {
-         // Das Quellbild in das registrierte MediaStore-Ziel kopieren.
+         // Copy the source image into the registered MediaStore destination.
          copyFileToUri(
             sourceFile = sourceFile,
             targetUri = imageUri,
@@ -252,7 +252,7 @@ class ImageMediaStore(
          return imageUri
       }
       catch (throwable: Throwable) {
-         // Sowohl den MediaStore-Eintrag als auch eine mögliche unvollständige Datei entfernen.
+         // Remove both the MediaStore entry and a possible incomplete file.
          contentResolver.delete(
             imageUri,
             null,
@@ -263,7 +263,7 @@ class ImageMediaStore(
       }
    }
 
-   // Kopiert eine private Quelldatei in eine Content-Ziel-Uri.
+   // Copies a private source file into a target content Uri.
    private fun copyFileToUri(
       sourceFile: File,
       targetUri: Uri,
@@ -276,7 +276,7 @@ class ImageMediaStore(
          )
          ?.use { outputStream ->
 
-            // Beide Streams werden nach dem Kopieren automatisch geschlossen.
+            // Both streams are closed automatically after copying.
             sourceFile.inputStream().use { inputStream ->
                inputStream.copyTo(outputStream)
             }
@@ -286,7 +286,7 @@ class ImageMediaStore(
          )
    }
 
-   // Ermittelt den Bild-MIME-Typ anhand der Dateierweiterung.
+   // Determines the image MIME type from the file extension.
    private fun determineMimeType(sourceFile: File): String {
 
       val extension = sourceFile.extension.lowercase()
@@ -302,14 +302,14 @@ class ImageMediaStore(
          )
    }
 
-   // Erstellt den vom MediaStore verwendeten Anzeigenamen.
-   // Die ursprüngliche Dateierweiterung bleibt immer erhalten.
+   // Creates the display name used by MediaStore.
+   // The original file extension is always retained.
    private fun createDisplayName(
       sourceFile: File,
       fileName: String?,
    ): String {
 
-      // Den angeforderten Namen verwenden, sofern vorhanden.
+      // Use the requested name when available.
       // File(...).name removes possible directory components.
       val requestedName = fileName
          ?.takeUnless(String::isBlank)
@@ -318,7 +318,7 @@ class ImageMediaStore(
          }
          ?: sourceFile.name
 
-      // Eine vorhandene Erweiterung vor Anwendung der Quellerweiterung entfernen.
+      // Remove an existing extension before applying the source extension.
       val baseName = requestedName.substringBeforeLast(
          delimiter = '.',
          missingDelimiterValue = requestedName,
@@ -327,10 +327,10 @@ class ImageMediaStore(
       return "$baseName.${sourceFile.extension.lowercase()}"
    }
 
-   // Normalisiert und validiert einen Verzeichnisnamen unterhalb des gemeinsamen Pictures-Verzeichnisses.
+   // Normalizes and validates a directory name below the shared Pictures directory.
    private fun normalizeGroupName(groupName: String): String {
 
-      // Beide Schrägstrichvarianten unterstützen und leere Pfadsegmente entfernen.
+      // Support both slash styles and remove empty path segments.
       val pathParts = groupName
          .trim()
          .replace('\\', '/')
@@ -341,7 +341,7 @@ class ImageMediaStore(
          "The MediaStore group name must not be blank."
       }
 
-      // Relative Pfadsegmente abweisen, die das vorgesehene Verzeichnis verlassen könnten.
+      // Reject relative path segments that could leave the intended directory.
       require(
          pathParts.none { pathPart ->
             pathPart == "." || pathPart == ".."
@@ -350,11 +350,11 @@ class ImageMediaStore(
          "The MediaStore group name contains an invalid path segment."
       }
 
-      // Einen normalisierten relativen Pfad neu aufbauen.
+      // Rebuild a normalized relative path.
       return pathParts.joinToString("/")
    }
 
-   // Findet einen freien Dateinamen, ohne eine vorhandene ältere Datei zu überschreiben.
+   // Finds a free file name without overwriting an existing legacy file.
    private fun createUniqueTargetFile(
       directory: File,
       displayName: String,
@@ -373,7 +373,7 @@ class ImageMediaStore(
 
       var index = 2
 
-      // Ein numerisches Suffix hinzufügen, bis ein unbenutzter Dateiname gefunden wurde.
+      // Add a numeric suffix until an unused file name is found.
       while (true) {
          val candidate = File(
             directory,

@@ -13,7 +13,7 @@ class FakeNewsReadModel : INewsReadModel {
       searchText: String,
       page: Int,
    ): Result<List<Article>> {
-      // Die Interaktion vor der Rückgabe des konfigurierten Ergebnisses erfassen.
+      // Record the interaction before returning the configured result.
       searchRequests += SearchRequest(searchText, page)
       return searchResult
    }

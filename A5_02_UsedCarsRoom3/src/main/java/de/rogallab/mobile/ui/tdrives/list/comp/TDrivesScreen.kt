@@ -75,7 +75,7 @@ private fun TDrivesList(
             deleteContentDescription = deleteContentDescription,
             modifier = Modifier.animateItem(),
          ) {
-            // Die Projektion enthält bereits Fahrer- und Fahrzeugnamen.
+            // The projection already contains driver and car names.
             TDriveCard(tDrive = tDrive)
          }
       }

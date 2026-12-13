@@ -25,7 +25,7 @@ fun AppNavigation(
    NavDisplay(
       backStack = backStack,
       onBack = { backStack.removeLastOrNull() },
-      // Saveable Compose-State und ViewModels je NavEntry erhalten.
+      // Preserves saveable Compose state and ViewModels per NavEntry.
       entryDecorators = listOf(
          rememberSaveableStateHolderNavEntryDecorator(
             rememberSaveableStateHolder()

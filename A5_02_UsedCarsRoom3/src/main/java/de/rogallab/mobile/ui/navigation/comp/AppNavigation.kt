@@ -40,22 +40,22 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun AppNavigation() {
-   // State und Navigationsregeln überleben einzelne Destinationen.
+   // State and navigation rules outlive individual destinations.
    val timing = koinInject<AppTiming>()
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // Jede Liste besitzt ein ViewModel unabhängig von Detail-Visits und Tabwechseln.
+   // Lists have one ViewModel each, independent of detail visits and tab changes.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
    val carsViewModel = koinViewModel<CarsViewModel>()
    val tDrivesViewModel = koinViewModel<TDrivesViewModel>()
 
-   // Der Controller-Scope hält aktuelle Meldungen, wartende Meldungen und Actions am Leben.
+   // The controller scope keeps current messages, queued messages and actions alive.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Jeden Entry an seinen tatsächlichen Historien-Owner binden, auch bei verborgenen Historien.
+   // Bind every entry to its actual history owner, including hidden histories.
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -89,7 +89,7 @@ fun AppNavigation() {
          }
 
          entry<PersonKey> { key ->
-            // Der Decorator stellt für diesen Visit einen eigenen ViewModelStore bereit.
+            // The decorator supplies a separate ViewModelStore for this visit.
             val viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) }
             PersonAdapter(
                viewModel = viewModel,
@@ -98,7 +98,7 @@ fun AppNavigation() {
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
                onNavigateBack = { reason ->
-                  // Save/Cancel sowie Busy-/Bildsession-Guards wurden bereits im Feature verarbeitet.
+                  // Save/Cancel and busy/image-session guards have already run in the feature.
                   navigator.navigateBack(
                      owner = owner,
                      from = key,
@@ -106,7 +106,7 @@ fun AppNavigation() {
                   )
                },
                onNavigateToCar = { carId ->
-                  // Ein aus einer Person geöffnetes Fahrzeug bleibt in deren Historie.
+                  // A car opened from a person stays in that person's history.
                   navigator.navigateTo(
                      owner = owner,
                      from = key,
@@ -143,7 +143,7 @@ fun AppNavigation() {
          }
 
          entry<CarKey> { key ->
-            // Der Decorator stellt für diesen Visit einen eigenen ViewModelStore bereit.
+            // The decorator supplies a separate ViewModelStore for this visit.
             val viewModel = koinViewModel<CarViewModel> { parametersOf(key.carId) }
             CarAdapter(
                viewModel = viewModel,
@@ -152,7 +152,7 @@ fun AppNavigation() {
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
                onNavigateBack = { reason ->
-                  // Save/Cancel sowie Busy-/Bildsession-Guards wurden bereits im Feature verarbeitet.
+                  // Save/Cancel and busy/image-session guards have already run in the feature.
                   navigator.navigateBack(
                      owner = owner,
                      from = key,
@@ -189,7 +189,7 @@ fun AppNavigation() {
          }
 
          entry<TDriveKey> { key ->
-            // Der Decorator stellt für diesen Visit einen eigenen ViewModelStore bereit.
+            // The decorator supplies a separate ViewModelStore for this visit.
             val viewModel = koinViewModel<TDriveViewModel> { parametersOf(key.tDriveId) }
             TDriveAdapter(
                viewModel = viewModel,
@@ -198,7 +198,7 @@ fun AppNavigation() {
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
                onNavigateBack = { reason ->
-                  // Save/Cancel sowie Busy-/Bildsession-Guards wurden bereits im Feature verarbeitet.
+                  // Save/Cancel and busy/image-session guards have already run in the feature.
                   navigator.navigateBack(
                      owner = owner,
                      from = key,
@@ -212,7 +212,7 @@ fun AppNavigation() {
    }
 }
 
-// Den abgeschlossenen fachlichen Close nur in den Darstellungsgrund überführen.
+// Translate the completed feature close into the presentation reason only.
 private fun BackReason.toPopReason(): PopReason = when (this) {
    BackReason.Save -> PopReason.SAVE
    BackReason.Cancel -> PopReason.CANCEL

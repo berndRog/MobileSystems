@@ -1,13 +1,13 @@
 package de.rogallab.mobile
 
-/** Modulspezifische Vorgaben für Demonstrationszeiten, Speicheridentität und Animationen */
+/** Module-specific defaults for demonstration timing, storage identity and animations. */
 object Globals {
    const val delayRead = 1000L
    const val delayWrite = 2000L
-   // Datenbankzeilen enthalten Pfade auf separat in diesem App-Verzeichnis gespeicherte Dateien.
+   // Database rows contain paths to files stored separately in this app directory.
    const val imageDirectoryName = "people51"
    const val databaseName = "people51.db"
-   // Rooms Schemaversion ist unabhängig von Bilddateien und UI-State.
+   // Room's schema version is independent of image files and UI state.
    const val databaseVersion = 1
    const val animationDuration = 1000
 }

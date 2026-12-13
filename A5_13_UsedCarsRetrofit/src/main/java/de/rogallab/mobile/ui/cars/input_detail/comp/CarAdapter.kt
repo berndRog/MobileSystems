@@ -75,7 +75,7 @@ fun CarAdapter(
    val canAddMoreImages = imageCount < MAX_CAR_IMAGE_COUNT
    val imageSaveError = stringResource(SharedR.string.error_image_save)
 
-   // Launcher auch während Save und Bildverarbeitung komponiert lassen.
+   // Keep launchers composed, including during Save and image processing.
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(CarIntent.GalleryImagesSelected(listOf(it))) },
    ) { singleGalleryActions ->
@@ -90,7 +90,7 @@ fun CarAdapter(
          ) { cameraActions ->
             val imageBusy = carUiState.isEditingImages || cameraActions.isBusy
 
-            // Back bei Busy abfangen; ein deaktivierter Handler würde NavDisplay den Pop erlauben.
+            // Consume Back while busy; disabling the handler would let NavDisplay pop.
             NavigationBackHandler(
                state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
                isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),

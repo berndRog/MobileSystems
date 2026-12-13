@@ -6,19 +6,19 @@ enum class BackReason {
 }
 
 /**
- * Flüchtige UI-Anforderungen, die der Adapter sammelt und an Host-Callbacks weitergibt
- * Eine Emission fordert Verarbeitung an; sie bestätigt nicht deren Abschluss in der UI.
+ * Transient UI requests, collected by the adapter and forwarded to host callbacks.
+ * Emission requests handling; it does not acknowledge that the UI has completed it.
  */
 sealed interface PersonEffect {
 
-   // Eine kurze Informationsmeldung in der UI anzeigen.
+   // Shows a short informational message in the UI.
    data class ShowMessage(val message: String) : PersonEffect
 
-   // Eine zeitlich begrenzte Fehler-Snackbar anfordern, die früher geschlossen werden kann.
+   // Requests a timed error Snackbar that the user may dismiss early.
    data class ShowError(val message: String) : PersonEffect
 
 
-   // Zum vorherigen Screen navigieren; die Navigation-3-Schicht verarbeitet dies.
+   // Navigates back to the previous screen. Handled by the Navigation 3 layer.
    data class NavigateBack(
       val reason: BackReason,
    ) : PersonEffect

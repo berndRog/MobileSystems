@@ -63,7 +63,7 @@ class PersonDaoReturnValuesTest {
          dao.insert(person.copy(firstName = "Augusta"))
          fail("ABORT must reject a duplicate primary key")
       } catch (_: SQLiteException) {
-         // Rooms tatsächliche Constraint-Behandlung statt des Fake-Verhaltens prüfen.
+         // Check Room's actual constraint handling, rather than a fake's behavior.
       }
 
       assertEquals(1, dao.count())

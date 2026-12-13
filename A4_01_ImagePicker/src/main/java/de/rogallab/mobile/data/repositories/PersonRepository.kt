@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
 class PersonRepository(
-   private val _personDao: IPersonDao  // Constructor Injection
+   private val _personDao: IPersonDao  // ctor injection
 ) : IPersonRepository {
 
    override fun observeAll(): Flow<Result<List<Person>>> {
@@ -20,8 +20,8 @@ class PersonRepository(
          .map { dtos ->
             Result.success(dtos.map(PersonDto::toPerson))
          }
-         // Flow.catch behandelt Fehler aus vorgelagerten Operationen, jedoch keine Exceptions für
-         // Flow-Cancellation. Deshalb wird CancellationException normal weitergegeben.
+         // Flow.catch handles upstream failures, but does not catch exceptions used for
+         // flow cancellation. Therefore, CancellationException propagates normally.
          .catch { throwable ->
             emit(Result.failure(throwable))
          }

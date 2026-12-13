@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// Neue PersonViewModel-Version mit der Inline-Funktion updateState
+// New version of PersonViewModel using updateState inline function
 class PeopleViewModel(
    private val _stringProvider: IStringProvider,
    private val _repository: IPersonRepository
@@ -26,30 +26,30 @@ class PeopleViewModel(
    private val _stateFlow = MutableStateFlow(PeopleUiState())
    val stateFlow = _stateFlow.asStateFlow()
 
-   // Job zur Beobachtung von Änderungen an der Personenliste im Repository
+   // Job to observe the repository for changes to the list of people.
    private var _observeJob: Job? = null
 
-   // Die reaktive Beobachtung starten
+   // Start the reactive observation pipeline
    init {
       Alog.i(TAG, "init: observePeople()")
       observePeople()
    }
 
-   // Repository-Änderungen beobachten und den UI-State entsprechend aktualisieren.
+   // Observe the repository for changes to the list of people and update the UI state accordingly.
    private fun observePeople() {
       _observeJob?.cancel()
 
       _observeJob = viewModelScope.launch {
-         // Den Ladeindikator bis zum ersten Ergebnis anzeigen.
+         // Show the loading indicator until the first result arrives.
          _stateFlow.update { state: PeopleUiState -> state.copy(isLoading = true) }
-         delay(1000) // Ladeverzögerung simulieren
+         delay(1000) // simulate loading delay
 
 
-         // Änderungen an der Personenliste im Repository beobachten.
+         // Observe the repository for changes to the list of people.
          _repository.observeAll().collect { result: Result<List<Person>> ->
 
             result
-               // Bei erfolgreicher Repository-Operation den UI-State mit der Personenliste aktualisieren.
+               // Update the UI state with the list of people when the repository operation succeeded.
                .onSuccess { people ->
                   _stateFlow.update { state: PeopleUiState ->
                      state.copy(people = people)
@@ -57,13 +57,13 @@ class PeopleViewModel(
                   Alog.d(TAG, "observePeople: people=${_stateFlow.value.people.size}")
                }
 
-               // Bei fehlgeschlagener Repository-Operation eine Fehlermeldung anzeigen.
+               // Show an error message when the repository operation failed.
                .onFailure { throwable ->
                   val error = _stringProvider.getString(R.string.error_people_observe)
                   Alog.e(TAG, error, throwable)
                }
 
-            // Das Loading-Flag unabhängig von Erfolg oder Fehler zurücksetzen.
+            // Reset the loading flag regardless of success or failure.
             _stateFlow.update { state: PeopleUiState ->
                state.copy(isLoading = false)
             }
@@ -71,13 +71,13 @@ class PeopleViewModel(
       }
    }
 
-   // Dispatcher: Intent in eine Action überführen.
+   // Dispatcher: transform intent into an action
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "intent: $intent")
 
       when (intent) {
-         PeopleIntent.Create -> Unit    // Navigation zum Anlegen wird in der UI-Schicht behandelt.
-         is PeopleIntent.Detail -> Unit // Navigation zu Details wird in der UI-Schicht behandelt.
+         PeopleIntent.Create -> Unit    // navigate to create handled in the UI layer
+         is PeopleIntent.Detail -> Unit // navigate to details handled in the UI layer
          is PeopleIntent.Remove -> remove(intent.person)
       }
    }

@@ -30,19 +30,19 @@ class MainActivity : BaseActivity(TAG) {
 
       setContent {
 
-         // Alle Screens teilen einen SnackbarHostState und einen sichtbaren Host.
+         // One SnackbarHostState and one visible host are shared by all screens.
          val snackbarHostState = remember { SnackbarHostState() }
          val snackbarController = rememberSnackbarController(
             snackbarHostState = snackbarHostState,
          )
 
-         // Create-/Detail-Screen.
+         // Create/Detail screen.
          val personViewModel = koinViewModel<PersonViewModel> {
             parametersOf("01000000-0000-0000-0000-000000000000")
             // parametersOf("12345000-0000-0000-0000-000000000000")
          }
 
-         // Listen-Screen.
+         // List screen.
          val list = false
          // val peopleViewModel = koinViewModel<PeopleViewModel>()
 

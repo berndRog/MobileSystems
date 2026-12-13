@@ -20,9 +20,9 @@ class PersonUcDelete(
 
             _repository.remove(person).getOrThrow()
 
-            // Remote-URLs gehören dem Server; nur lokale Dateien bereinigen.
+            // Remote URLs belong to the server; only clean up local files.
             if (person.imagePath.isLocalImagePath()) {
-               // Cleanup darf erfolgreiches Löschen im Repository nicht in einen Fehler umwandeln.
+               // Cleanup must not turn a successful repository deletion into a failure.
                try {
                   _imageFileStorage.deleteImageFromAppStorage(person.imagePath)
                      .onFailure { throwable ->

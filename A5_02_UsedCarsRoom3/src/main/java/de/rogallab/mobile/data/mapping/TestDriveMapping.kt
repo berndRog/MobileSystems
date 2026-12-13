@@ -5,8 +5,8 @@ import de.rogallab.mobile.data.readmodels.TDriveListRow
 import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.readmodels.TDriveListItem
 
-// Schreibseite: Persistenzmodell <-> Domain-Entität.
-// Kein requireNotNull mehr: Die Domain-Entität erlaubt nur gültige Probefahrten.
+// Write side: persistence model <-> domain entity.
+// No requireNotNull anymore: the domain entity only allows valid test drives.
 fun TDriveDto.toTestDrive(): TDrive =
    TDrive(
       id = id,
@@ -25,7 +25,7 @@ fun TDrive.toTestDriveDto(): TDriveDto =
       isCompleted = isCompleted,
    )
 
-// Leseseite: Abfrageergebnis -> Projektion.
+// Read side: query result -> projection.
 fun TDriveListRow.toTDriveListItem(): TDriveListItem =
    TDriveListItem(
       id = tDrive.id,

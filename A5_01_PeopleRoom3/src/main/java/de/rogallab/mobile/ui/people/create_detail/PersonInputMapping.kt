@@ -4,13 +4,13 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 import de.rogallab.mobile.shared.domain.utilities.sanitizePhoneInput
 
-// Optionalen Text trimmen; bei wahrem Prädikat in takeUnless null zurückgeben.
-// String::isEmpty prüft den Wert; takeUnless übernimmt die nullable Umwandlung.
+// Trim optional text and return null when takeUnless receives a true predicate.
+// String::isEmpty tests the value; takeUnless performs the nullable conversion.
 fun String.toNullableInput(): String? =
-   trim().takeUnless(String::isEmpty) // Eine leere optionale Eingabe besitzt keinen Domain-Wert.
+   trim().takeUnless(String::isEmpty) // Blank optional input has no domain value.
 
-// Ein neues Formular zur Save-Validierung erzeugen; Eingabe-Handler rufen dies nicht auf.
-// Das Kürzen äußerer Leerzeichen erhält innere Leerzeichen einschließlich Doppelnamen.
+// Produce a new form for Save validation; input handlers do not call this function.
+// Name trimming preserves inner spaces, including double names.
 fun PersonForm.normalized(): PersonForm = copy(
       firstName = firstName.trim(),
       lastName = lastName.trim(),
@@ -18,7 +18,7 @@ fun PersonForm.normalized(): PersonForm = copy(
       phone = sanitizePhoneInput(phone.trim()),
    )
 
-// Domain zu Formular: Fehlende optionale Werte als leere TextField-Strings darstellen.
+// Domain to form: represent absent optional values as empty TextField strings.
 fun Person.toPersonForm(): PersonForm = PersonForm(
    id = id,
    firstName = firstName,
@@ -28,8 +28,8 @@ fun Person.toPersonForm(): PersonForm = PersonForm(
    imagePath = imagePath,
 )
 
-// Formular zu Domain: Der Aufrufer muss vor dem Mapping normalisieren und validieren.
-// Optionale Kontaktdaten werden null; das Mapping selbst prüft ihre Gültigkeit nicht.
+// Form to domain: the caller must normalize and validate before invoking this mapper.
+// Optional contact values become null; mapping itself does not establish validity.
 fun PersonForm.toPerson(): Person = Person(
    id = id,
    firstName = firstName,

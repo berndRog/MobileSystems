@@ -6,11 +6,11 @@ import de.rogallab.mobile.ui.navigation.comp.AppNavigationState
 
 private const val TAG = "<-AppNavigator"
 
-// Führt alle Navigationsoperationen durch Änderung von AppNavigationState aus.
+// Executes all navigation operations by changing AppNavigationState.
 //
-// Die Klasse enthält weder Compose-Code noch ein Android-ViewModel. Sie wird
-// mit remember() neben dem NavigationState erzeugt und protokolliert jede Operation, damit der
-// die drei unabhängigen Backstacks in Logcat verfolgt werden können.
+// The class contains no Compose code and no Android ViewModel. It is created
+// with remember() next to the navigation state and logs every operation so the
+// three independent back stacks can be followed in Logcat.
 class AppNavigator(
    private val navigationState: AppNavigationState,
 ) {
@@ -21,7 +21,7 @@ class AppNavigator(
       )
    }
 
-   // Wechselt den sichtbaren Top-Level-Bereich, ohne seinen Backstack zu leeren.
+   // Switches the visible top-level section without clearing its back stack.
    fun switchTopLevel(
       topLevelNavItem: ITopLevelNavItem,
    ) {
@@ -41,7 +41,7 @@ class AppNavigator(
       )
    }
 
-   // Fügt dem Backstack des gewählten Top-Level-Bereichs eine Destination hinzu.
+   // Adds a destination to the back stack of the selected top-level section.
    fun push(destination: NavKey) {
       navigationState.currentBackStack().add(destination)
 
@@ -51,10 +51,10 @@ class AppNavigator(
       )
    }
 
-   // Entfernt die aktuelle Destination aus dem gewählten Backstack.
+   // Removes the current destination from the selected back stack.
    //
-   // Am Root Entry von Cars oder TestDrives führt Back zu People zurück. Am
-   // Root Entry von People bleibt der NavigationState unverändert.
+   // At the root of Cars or TestDrives, Back returns to People. At the
+   // root of People, the navigation state remains unchanged.
    fun pop() {
       val currentBackStack = navigationState.currentBackStack()
 
@@ -89,8 +89,8 @@ class AppNavigator(
       }
    }
 
-   // Protokolliert nach jeder Operation den aktuellen Bereich und alle drei Backstacks.
-   // Diese Methode verändert den NavigationState niemals.
+   // Logs the current section and all three back stacks after every operation.
+   // This method never changes navigation state.
    private fun logNavigationOperation(
       operation: String,
       destination: NavKey?,

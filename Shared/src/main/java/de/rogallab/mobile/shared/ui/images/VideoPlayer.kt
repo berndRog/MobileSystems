@@ -45,7 +45,7 @@ fun VideoPlayer(
 ) {
    val context = LocalContext.current
 
-   // Der Player gehört zur Composition: Je Uri erzeugt und beim Verlassen freigegeben.
+   // The player belongs to the composition: created per uri, released when it leaves.
    val player = remember(uri) {
       ExoPlayer.Builder(context).build().apply {
          setMediaItem(MediaItem.fromUri(uri))
@@ -57,7 +57,7 @@ fun VideoPlayer(
       onDispose { player.release() }
    }
 
-   // Beim Wechsel der App in den Hintergrund pausieren.
+   // Pause when the app goes to the background.
    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
       player.pause()
    }
@@ -74,7 +74,7 @@ fun VideoPlayer(
          modifier = Modifier.resizeWithContentScale(
             ContentScale.Fit, presentationState.videoSizeDp),
       )
-      // Die ersten Frames bis zur Wiedergabebereitschaft ausblenden, um Flackern zu vermeiden.
+      // Hide the first frames until the video is ready to avoid a flicker.
       if (presentationState.coverSurface) {
          Box(Modifier
             .matchParentSize()
@@ -94,11 +94,11 @@ fun VideoPlayer(
                else Icons.Filled.Pause,
                contentDescription = stringResource(
                   if (playPauseState.showPlay) R.string.action_play else R.string.action_pause),
-               tint = Color.White,        // Der Player-Hintergrund ist schwarz
+               tint = Color.White,        // the player background is black
             )
          }
 
-         // Anderes Video wählen
+         // Select other video
          IconButton(onClick = onSelectOther) {
             Icon(
                imageVector = Icons.Filled.VideoLibrary,

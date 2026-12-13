@@ -2,7 +2,7 @@ package de.rogallab.mobile.shared.domain.images
 
 import android.net.Uri
 
-// Ein Delegate je Edit-Session. Der Aufrufer serialisiert Auswahländerungen.
+// One delegate per edit session. The caller serializes selection changes.
 interface IImageEditDelegate {
    fun start(originalPaths: List<String>)
    suspend fun importGallery(uris: List<Uri>): Result<ImageChange>

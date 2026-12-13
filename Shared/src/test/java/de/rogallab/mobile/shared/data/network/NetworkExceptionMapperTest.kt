@@ -121,8 +121,8 @@ class NetworkExceptionMapperTest {
    }
 
    @Test fun actualOkHttpCallTimeout_matchesTheVersionSpecificSignature() {
-      // Die installierte OkHttp-Implementierung ohne echten Server oder Socket prüfen.
-      // Das Call-Timeout bricht den Aufruf ab und gibt den wartenden Interceptor frei.
+      // Exercise the installed OkHttp implementation without a real server or socket.
+      // The call timeout cancels the call and releases the waiting interceptor.
       val cancelled = CountDownLatch(1)
       val client = OkHttpClient.Builder()
          .callTimeout(100, TimeUnit.MILLISECONDS)

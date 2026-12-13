@@ -55,7 +55,7 @@ fun networkModule(
    Alog.i(tag, "single    -> HttpLoggingInterceptor")
    single<HttpLoggingInterceptor> {
       HttpLoggingInterceptor().apply {
-         // Verhindern, dass sensible HTTP-Header in Logs erscheinen.
+         // Prevent sensitive HTTP headers from appearing in logs.
          redactHeader("Authorization")
          redactHeader("Cookie")
          redactHeader("Set-Cookie")
@@ -87,24 +87,24 @@ fun networkModule(
    Alog.i(tag, "single    -> Json")
    single<Json> {
       Json {
-         // Unbekannte JSON-Eigenschaften ignorieren, die nicht in den DTOs definiert sind.
+         // Ignore unknown JSON properties that are not defined in the DTOs.
          ignoreUnknownKeys = true
 
-         // null-Eigenschaften bei der Serialisierung auslassen.
-         // Bei der Deserialisierung werden fehlende nullable Eigenschaften ohne
-         // Standardwerte werden als null interpretiert.
+         // Omit null properties during serialization.
+         // During deserialization, missing nullable properties without
+         // default values are interpreted as null.
          explicitNulls = false
 
-         // null-Werte für nicht nullable Eigenschaften und unbekannte Enum-
-         // Werte als fehlend behandeln, damit Standardwerte verwendet werden können.
+         // Treat null values for non-nullable properties and unknown enum
+         // values as missing, allowing default values to be applied.
          coerceInputValues = true
 
-         // Keine gelockerte JSON-Syntax erlauben, etwa unquotierte Keys
-         // oder unquotierte String-Werte.
+         // Do not allow relaxed JSON syntax, such as unquoted keys
+         // or unquoted string values.
          isLenient = false
 
-         // Serialisiertes JSON mit Einrückung und Zeilenumbrüchen formatieren
-         // für bessere Lesbarkeit bei der Fehlersuche.
+         // Format serialized JSON with indentation and line breaks
+         // for better readability during debugging.
          this.prettyPrint = prettyPrint
       }
    }

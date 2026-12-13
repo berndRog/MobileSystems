@@ -20,9 +20,9 @@ class CarUcDelete(
 
             _repository.remove(car).getOrThrow()
 
-            // Remote-URLs gehören dem Server; nur lokale Dateien bereinigen.
+            // Remote URLs belong to the server; only clean up local files.
             car.imagePaths.filter { it.isLocalImagePath() }.forEach { imagePath ->
-               // Cleanup darf erfolgreiches Löschen im Repository nicht in einen Fehler umwandeln.
+               // Cleanup must not turn a successful repository deletion into a failure.
                try {
                   _imageFileStorage.deleteImageFromAppStorage(imagePath)
                      .onFailure { throwable ->

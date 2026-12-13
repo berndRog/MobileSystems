@@ -72,7 +72,7 @@ class PeopleLoadFailureTest {
       assertFalse(viewModel.stateFlow.value.isLoading)
       assertEquals(1, observations)
 
-      // Ein neuer Repository-Wert darf einen fehlgeschlagenen Versuch nicht stillschweigend zurücksetzen.
+      // A new repository value must not silently clear a failed attempt.
       source.peopleFlow.value = Result.success(listOf(ada))
       advanceUntilIdle()
       assertEquals(strings.getString(R.string.error_people_observe), viewModel.stateFlow.value.loadFailure)

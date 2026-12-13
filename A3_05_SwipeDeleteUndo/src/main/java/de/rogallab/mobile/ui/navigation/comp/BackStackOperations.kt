@@ -5,23 +5,23 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 
 private const val TAG = "<-AppNavigation"
 
-// Eine Destination an den üblichen Navigation-3-Backstack anhängen.
+// Adds a destination to the standard Navigation 3 back stack.
 internal fun add(
    destination: NavKey,
    backStack: MutableList<NavKey>,
 ) {
-   // Am Listenende einfügen, damit die Destination aktuell wird.
+   // put at the end of the list, so that it becomes the current destination.
    backStack.add(destination)
 
    logNavigationOperation("add", destination, backStack)
 }
 
-// Die aktuelle Destination entfernen und die Root-Destination erhalten.
+// Removes the current destination while preserving the root destination.
 internal fun remove(
    backStack: MutableList<NavKey>,
 ) {
    if (backStack.size > 1) {
-      // Die letzte Destination entfernen, damit die vorherige zur aktuellen wird.
+      // remove the last destination, so that the previous one becomes the current destination.
       val removedDestination = backStack.removeLastOrNull()
       logNavigationOperation("pop", removedDestination, backStack)
    } else {
@@ -30,7 +30,7 @@ internal fun remove(
    }
 }
 
-// Eine Navigationsoperation und den vollständigen aktuellen Backstack protokollieren.
+// Logs one navigation operation and the complete current back stack.
 internal fun logNavigationOperation(
    operation: String,
    destination: NavKey?,

@@ -55,7 +55,7 @@ class PeopleScreenRestoreTest {
          }
       }
 
-      // Simuliert das sichtbare Entfernen des ersten Elements. Person 1 liegt nun an Index 0.
+      // Simulates visual removal of the first item. Person 1 now occupies index 0.
       composeRule.runOnIdle {
          people.value = allPeople.drop(1)
       }
@@ -66,7 +66,7 @@ class PeopleScreenRestoreTest {
             .fetchSemanticsNodes().size,
       )
 
-      // Undo simulieren: Denselben stabilen Key wieder an Index 0 einfügen.
+      // Simulates Undo: the same stable key is inserted again at index 0.
       composeRule.runOnIdle {
          people.value = allPeople
          restoredPersonId.value = "p0"
@@ -104,7 +104,7 @@ class PeopleScreenRestoreTest {
          }
       }
 
-      // Den Viewport vor dem Entfernen des letzten Elements an den unteren Rand setzen.
+      // Put the viewport at the lower edge before removing the last item.
       composeRule.onNodeWithTag("peopleList")
          .performScrollToNode(hasText("Person 9"))
       composeRule.waitForIdle()
@@ -119,7 +119,7 @@ class PeopleScreenRestoreTest {
             .fetchSemanticsNodes().size,
       )
 
-      // Undo fügt das Element unterhalb des aktuellen unteren Rands wieder ein.
+      // Undo reinserts the item below the current lower edge.
       composeRule.runOnIdle {
          people.value = allPeople
          restoredPersonId.value = "p9"

@@ -17,18 +17,18 @@ class ConnectionChecker(
 
       if (_policy == ConnectionPolicy.NONE) return
 
-      // Aktives Standardnetzwerk mit Transporttypen und Fähigkeiten
+      // Active default network with transport types and capabilities
       val network = _cm.activeNetwork
          ?: throw NoNetworkConnectionException()
       val caps = _cm.getNetworkCapabilities(network)
          ?: throw NoNetworkConnectionException()
 
-      // Die Netzwerkanforderungen gemäß der konfigurierten Policy prüfen.
+      // Check the network requirements according to the configured policy.
       when (_policy) {
 
          ConnectionPolicy.NONE -> Unit
 
-         ConnectionPolicy.LOCAL_NETWORK -> { // WLAN oder Ethernet voraussetzen.
+         ConnectionPolicy.LOCAL_NETWORK -> { // Require Wi-Fi or Ethernet.
             val hasWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
             val hasEthernet = caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
             if(!hasWifi && !hasEthernet)   throw NoLocalNetworkException()
@@ -45,22 +45,22 @@ class ConnectionChecker(
    }
 
    companion object {
-      // Die ConnectionPolicy ohne DNS-Abfrage aus der Server-URL ableiten.
+      // Derive the connection policy from the server URL without DNS lookup.
       fun policyFor(baseUrl: String): ConnectionPolicy {
          val host = baseUrl.toHttpUrl().host
 
          return when {
-            // Loopback-Verbindungen, etwa über adb reverse.
+            // Loopback connections, e.g. using adb reverse.
             host == "localhost" || host == "127.0.0.1" || host == "::1" -> ConnectionPolicy.NONE
 
-            // Spezielle Adresse des Entwicklungshosts im Android-Emulator.
+            // Special address of the development host in the Android emulator.
             host == "10.0.2.2" -> ConnectionPolicy.NONE
 
-            // Private IPv4-Adressen und lokale Hostnamen.
+            // Private IPv4 addresses and local hostnames.
             isPrivateIpv4(host) || host.endsWith(".local")
                -> ConnectionPolicy.LOCAL_NETWORK
 
-            // Für alle anderen Hosts erforderlichen Internetzugriff annehmen.
+            // Assume internet access is required for all other hosts.
             else -> ConnectionPolicy.INTERNET
          }
       }

@@ -28,14 +28,14 @@ class MainApplication : Application() {
          isComp = false
       )
 
-      // Koin-Dependency-Injection initialisieren
+      // Initialize Koin dependency injection
       Alog.i(TAG, "onCreate(): startKoin{...}")
       startKoin {
-         // Koin-Android-Logger verwenden
+         // Use Koin Android Logger
          androidLogger(Level.DEBUG)
-         // Referenz auf den Android-Context
+         // Reference to Android context
          androidContext(androidContext = this@MainApplication)
-         // Module laden
+         // Load modules
          modules(appModule())
          //modules(effectModule())
          modules(utilitiesModule())

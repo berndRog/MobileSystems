@@ -9,19 +9,19 @@ class CarUcDelete(
    private val _repository: ICarRepository,
    private val _imageFileStorage: IImageFileStorage,
 ) {
-   // Lädt das Aggregat, löscht den Datenbankeintrag und entfernt danach dessen Bilddateien.
+   // Loads the aggregate, deletes the database entry, then removes its image files.
    suspend operator fun invoke(carId: String): Result<Unit> =
       resultOf(
          block = {
             val car = _repository.findById(carId).getOrThrow()
                ?: throw NoSuchElementException("Car $carId not found")
 
-            // ForeignKey.RESTRICT schlägt hier fehl, falls Probefahrten das Fahrzeug noch referenzieren.
-            // Die Exception wird Result.failure; alle Bilder bleiben erhalten.
+            // ForeignKey.RESTRICT fails here if test drives still reference the car.
+            // The exception becomes Result.failure and all images are kept.
             _repository.remove(car).getOrThrow()
 
-            // Cleanup darf erfolgreiches Löschen aus der Datenbank nicht in einen Fehler umwandeln.
-            // deleteImageFromAppStorage liefert bereits ein Result und wirft keine Exception.
+            // Cleanup must not turn a successful database deletion into a failure.
+            // deleteImageFromAppStorage already returns a Result and never throws.
             car.imagePaths.forEach { imagePath ->
                _imageFileStorage.deleteImageFromAppStorage(imagePath)
                   .onFailure { throwable ->

@@ -20,19 +20,19 @@ import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
 /**
- * Composition Root der Anwendung: Startet Koin und plant das initiale Öffnen von Room.
- * Screen-ViewModels erhalten Abhängigkeiten von Koin, statt Speicher selbst zu erzeugen.
+ * Application composition root: starts Koin and schedules the initial Room open.
+ * Screen ViewModels receive dependencies from Koin rather than constructing storage.
  */
 class MainApplication : Application() {
-   // Anwendungsweite IO-Arbeit ist unabhängig vom viewModelScope eines Screens.
-   // SupervisorJob isoliert nebenläufige Jobs, unterdrückt aber selbst keine Exceptions.
+   // Application-wide IO work is independent of a screen's viewModelScope.
+   // SupervisorJob isolates sibling jobs; it does not suppress exceptions by itself.
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
       super.onCreate()
       Alog.set(true, true, true, true, false)
-      // Registrierungen stellen Datenbankdienste, fachliche Effects und Shared-Hilfen/Bilder bereit.
-      // Definitionen werden bei Bedarf aufgelöst, auch die parametrisierten Editor-Factories.
+      // Registrations supply database services, feature effects and Shared utilities/images.
+      // Definitions are resolved when needed, including the editor's parameterized factories.
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(this@MainApplication)
@@ -42,13 +42,13 @@ class MainApplication : Application() {
          modules(imageStorageModule(Globals.imageDirectoryName))
       }
       appScope.launch {
-         // Room außerhalb des Main-Thread öffnen; auch jeder DAO-Zugriff wartet auf die Erstellung.
+         // Open Room off the main thread; every DAO access also waits for creation.
          resultOf(
             block = {
                get<AppDatabase>().useReaderConnection { }
             }
          ).onFailure { throwable ->
-            // resultOf erzeugt das Result; dieser Callback protokolliert den Fehler.
+            // resultOf creates the Result; this callback performs the error logging.
             Alog.e("<-MainApplication", "Database initialization failed; opening can be retried", throwable)
          }
       }

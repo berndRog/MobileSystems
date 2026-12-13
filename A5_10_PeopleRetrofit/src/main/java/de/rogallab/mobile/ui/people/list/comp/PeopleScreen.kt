@@ -16,8 +16,8 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.SwipeCard
 
 /**
- * PersonListItem-Projektionen anzeigen und Zeilen-IDs über Callbacks zurückgeben.
- * Lade- und Fehlerzweige gehören zum Adapter; dieser Screen verwaltet keinen Beobachtungs-Job.
+ * Displays PersonListItem projections and returns row ids through callbacks.
+ * Loading and failure branches belong to the adapter; this screen owns no observation job.
  */
 @Composable
 fun PeopleScreen(
@@ -39,7 +39,7 @@ fun PeopleScreen(
    ) {
       items(
          items = people,
-         // Elementidentität erhalten, wenn eine Namensänderung die Listensortierung verändert.
+         // Preserve item identity when a name edit changes the list sort order.
          key = { person: PersonListItem -> person.id },
       ) { person ->
 

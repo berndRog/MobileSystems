@@ -24,8 +24,8 @@ class PersonRepository(
    private val _networkExceptionMapper: NetworkExceptionMapper,
 ) : IPersonRepository {
 
-   // Retrofit-GET-Requests liefern eine Response statt eines beobachtbaren Datenbank-Flows.
-   // Dieser StateFlow hält den aktuellen In-Memory-Beobachtungszustand für observeAll().
+   // Retrofit GET requests return one response instead of an observable database Flow.
+   // This StateFlow keeps the current in-memory observation state for observeAll().
    private val _peopleStateFlow: MutableStateFlow<Result<List<Person>>> =
       MutableStateFlow(Result.success(emptyList()))
 
@@ -43,13 +43,13 @@ class PersonRepository(
       emitAll(_peopleStateFlow)
    }
 
-   // Einen bereits gefüllten Snapshot explizit aktualisieren.
+   // Explicitly refresh an already populated snapshot.
    suspend fun refresh(): Result<Unit> = loadSnapshot(force = true)
 
    private suspend fun loadSnapshot(force: Boolean): Result<Unit> {
       val observedAttempt = _refreshAttempt
       return _requests.withLock {
-         // Gleichzeitige Aufrufer teilen den abgeschlossenen Versuch, auch bei Fehlern.
+         // Concurrent callers share the completed attempt, including failures.
          if (_refreshAttempt != observedAttempt) return@withLock _lastRefresh
          if (!force && _hasLoaded && _lastRefresh.isSuccess) return@withLock Result.success(Unit)
          _lastRefresh = try {
@@ -60,7 +60,7 @@ class PersonRepository(
          } catch (exception: CancellationException) {
             throw exception
          } catch (throwable: Throwable) {
-            // Die letzte erfolgreiche Liste erhalten, einschließlich von einem späteren Upsert unabhängiger Einträge.
+            // Keep the last successful list, including entries unrelated to a later upsert.
             Result.failure(_networkExceptionMapper.map(throwable))
          }
          _refreshAttempt++
@@ -71,7 +71,7 @@ class PersonRepository(
    override suspend fun findById(id: String): Result<Person?> =
       _requests.withLock {
          try {
-            // Eine Person vom Server per GET laden und den Beobachtungszustand synchronisieren.
+            // GET one person from the server and synchronize the observation state.
             val person = _webservice.getById(id).toPerson()
             upsertPerson(person)
             Alog.d(TAG, "findById: $person")
@@ -81,7 +81,7 @@ class PersonRepository(
             throw exception
          }
          catch (exception: HttpException) {
-            // HTTP 404 entspricht dem gültigen Ergebnis „Person nicht vorhanden“.
+            // HTTP 404 represents the valid result "person does not exist".
             if (exception.code() == 404) Result.success(null)
             else Result.failure(_networkExceptionMapper.map(exception))
          }
@@ -93,14 +93,14 @@ class PersonRepository(
    override suspend fun create(person: Person): Result<Unit> =
       _requests.withLock {
          try {
-            // Einen möglichen Dateiteil vor dem Anlegen der Ressource validieren und erstellen.
+            // Validate and build a possible file part before creating the resource.
             val imagePart = person.imagePath
                ?.takeUnless(String::isBlank)
                ?.takeUnless(String::isRemoteImageUrl)
                ?.toImageRequestPart()
 
-            // ImageUrl wird in PeopleImagesApi vom Server verwaltet und ist deshalb nicht
-            // Bestandteil der JSON-Create-Operation.
+            // ImageUrl is server-managed in PeopleImagesApi and is therefore not
+            // part of the JSON create operation.
             val created = _webservice
                .create(person.copy(imagePath = null).toPersonDto())
                .toPerson()
@@ -114,7 +114,7 @@ class PersonRepository(
                throw exception
             }
             catch (throwable: Throwable) {
-               // Create wiederholbar halten, wenn der zweite Request fehlschlägt.
+               // Keep Create retryable when the second request fails.
                rollbackCreate(created.id)
                throw throwable
             }
@@ -134,8 +134,8 @@ class PersonRepository(
    override suspend fun update(person: Person): Result<Unit> =
       _requests.withLock {
          try {
-            // Das JSON-Update ändert nur Person-Eigenschaften. PeopleImagesApi erhält
-            // seine aktuelle ImageUrl, bis einer der separaten Bild-Endpunkte aufgerufen wird.
+            // The JSON update changes only Person properties. PeopleImagesApi keeps
+            // its current ImageUrl until one of the separate image endpoints runs.
             val jsonUpdated = _webservice.update(
                id = person.id,
                person = person.copy(imagePath = null).toPersonDto(),
@@ -155,7 +155,7 @@ class PersonRepository(
                      .toPerson()
             }
 
-            // Den lokalen Beobachtungszustand durch das autoritative Serverergebnis ersetzen.
+            // Replace the local observation state with the authoritative server result.
             upsertPerson(updated)
             Alog.d(TAG, "update: $updated")
             Result.success(Unit)
@@ -168,8 +168,8 @@ class PersonRepository(
          }
       }
 
-   // POST Person und POST Image sind zwei unabhängige HTTP-Operationen. Wenn der
-   // zweite Request fehlschlägt, die neu angelegte Person entfernen, damit Save wiederholbar bleibt.
+   // POST Person and POST Image are two independent HTTP operations. If the
+   // second request fails, remove the newly created Person so Save can be retried.
    private suspend fun rollbackCreate(id: String) {
       try {
          val response = _webservice.delete(id)
@@ -184,7 +184,7 @@ class PersonRepository(
    override suspend fun remove(person: Person): Result<Unit> =
       _requests.withLock {
          try {
-            // DELETE liefert keinen Person-Body; deshalb wird der Beobachtungszustand explizit geändert.
+            // DELETE returns no Person body, therefore the observation state is changed explicitly.
             val response = _webservice.delete(person.id)
             if (!response.isSuccessful)
                throw HttpException(response)
@@ -207,7 +207,7 @@ class PersonRepository(
       _peopleStateFlow.value = Result.success(sorted(updated))
    }
 
-   // Nach einem erfolgreichen DELETE-Request eine Person aus dem Beobachtungszustand entfernen.
+   // Remove one Person from the observation state after a successful DELETE request.
    private fun removePersonFromState(id: String) {
       val people = _peopleStateFlow.value.getOrDefault(emptyList())
       _peopleStateFlow.value = Result.success(
@@ -215,7 +215,7 @@ class PersonRepository(
       )
    }
 
-   // Dieselbe sichtbare Reihenfolge wie auf dem Server und im Room-Beispiel erhalten.
+   // Keep the same visible order as the server and the Room example.
    private fun sorted(people: List<Person>): List<Person> =
       people.sortedWith(
          compareBy<Person> { person -> person.lastName.lowercase() }

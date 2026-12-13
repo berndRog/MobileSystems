@@ -1,7 +1,7 @@
 package de.rogallab.mobile.domain.usecases
 
-// In diesem Beispiel jeden nicht leeren Wert ohne HTTP(S) als lokal behandeln.
-// Diese Einordnung prüft nicht, ob eine Datei existiert oder zur App gehört.
+// Treat every nonblank, non-HTTP(S) value as local in this example.
+// This classification does not verify that a file exists or belongs to the app.
 internal fun String?.isLocalImagePath(): Boolean =
    !isNullOrBlank() &&
       !startsWith("http://", ignoreCase = true) &&

@@ -11,9 +11,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.count.CountViewModel
 
-// Zustandsbehaftetes Composable
+// Stateful Composable
 
-@Composable  // Zustandsbehaftet
+@Composable  // Stateful
 fun CountAdapter(
    viewModel: CountViewModel = viewModel(),
    modifier: Modifier
@@ -22,7 +22,7 @@ fun CountAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
 
-   // Änderungen von count über StateFlow beobachten.
+   // Observe state changes of count, via StateFlow
    val count: Int
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 

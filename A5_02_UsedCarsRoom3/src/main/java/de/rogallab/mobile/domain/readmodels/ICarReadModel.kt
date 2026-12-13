@@ -2,16 +2,16 @@ package de.rogallab.mobile.domain.readmodels
 
 import kotlinx.coroutines.flow.Flow
 
-// Leseseite für die Tabelle Car.
-// An die Screens angepasste Projektionen liefern; nicht für Schreibzugriffe verwenden.
+// Read side for the Car table.
+// Returns projections tailored to the screens; never used for writing.
 interface ICarReadModel {
 
-   // CarsScreen: Alle Fahrzeuge einschließlich des vollständigen Verkäufernamens.
+   // CarsScreen: all cars including the seller's full name.
    fun observeListItems(): Flow<Result<List<CarListItem>>>
 
-   // TDriveScreen: Fahrzeuge für das Fahrzeug-Auswahlfeld.
+   // TDriveScreen: cars for the car selection field.
    fun observeSelectItems(): Flow<Result<List<CarSelectItem>>>
 
-   // PersonScreen (Bottom Sheet): Von einem Verkäufer angebotene Fahrzeuge.
+   // PersonScreen (bottom sheet): cars offered by one seller.
    suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>>
 }

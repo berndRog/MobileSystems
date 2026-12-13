@@ -45,7 +45,7 @@ class CarConfirmationStringTest {
             val configuration = Configuration(application.resources.configuration).apply {
                setLocale(Locale.forLanguageTag(language))
             }
-            // Android-Resources und den echten Provider statt eines Formatierungs-Fakes verwenden.
+            // Use Android resources and the real provider, not a formatting fake.
             val context = application.createConfigurationContext(configuration)
             val repository = FakeCarRepository()
             val viewModel = CarsViewModel(

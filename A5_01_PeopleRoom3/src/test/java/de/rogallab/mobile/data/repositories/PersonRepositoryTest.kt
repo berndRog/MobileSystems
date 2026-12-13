@@ -30,7 +30,7 @@ class PersonRepositoryTest {
 
    @Before
    fun setup() {
-      // Lokale JVM-Tests dürfen den android.util.Log-Stub nicht aufrufen.
+      // Local JVM tests must not call the android.util.Log stub.
       Alog.set(useAndroidLog = false)
    }
 

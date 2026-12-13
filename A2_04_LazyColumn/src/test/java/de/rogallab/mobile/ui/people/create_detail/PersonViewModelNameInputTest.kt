@@ -50,7 +50,7 @@ class PersonViewModelNameInputTest {
 
    @Test fun nameChanges_acceptEveryPrefixOfDoubleNames() {
       val viewModel = PersonViewModel(null, RecordingRepository())
-      // Enthält "Anna " und "Meyer ", bevor der nächste Buchstabe eingegeben wird.
+      // Includes "Anna " and "Meyer " before the next letter is typed.
       for (name in listOf("Anna Lena", "Meyer Schmidt")) {
          for (length in 0..name.length) {
             val input = name.take(length)

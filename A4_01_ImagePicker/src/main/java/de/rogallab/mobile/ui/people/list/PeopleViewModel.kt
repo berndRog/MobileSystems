@@ -33,7 +33,7 @@ class PeopleViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
 
-   // Meldungen über denselben Delegate vorbereiten, den IEffectSource bereitstellt.
+   // Prepare messages through the same delegate exposed by IEffectSource.
    private val _effects = EffectDispatcher<PeopleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -43,20 +43,20 @@ class PeopleViewModel(
       _tag = TAG,
    )
 
-   // StateFlow hält die persistente Personenliste und den Ladefehler.
+   // StateFlow holds the persistent people list and load failure.
    private val _stateFlow = MutableStateFlow(PeopleUiState())
    val stateFlow: StateFlow<PeopleUiState> = _stateFlow.asStateFlow()
 
-   // Job zur Beobachtung von Repository-Änderungen
+   // Job used to observe changes from the repository.
    private var _observeJob: Job? = null
 
-   // Die reaktive Beobachtung starten
+   // Start the reactive observation pipeline
    init {
       Alog.i(TAG, "init: observePeople()")
       observePeople()
    }
 
-   // Eingehende UI-Intents an die zugehörige Action weiterleiten.
+   // Dispatches incoming UI intents to the corresponding action.
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "intent: $intent")
 
@@ -72,22 +72,22 @@ class PeopleViewModel(
       }
    }
 
-   // Repository beobachten und Listen-State aktualisieren.
+   // Observes the repository and updates the list state.
    private fun observePeople() {
       val previousJob = _observeJob
 
-      // Den Versuch markieren, bevor ein weiterer Retry-Intent eintreffen kann.
+      // Mark the attempt before another Retry intent can arrive.
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
 
       _observeJob = viewModelScope.launch {
-         // Warten, bis der vorherige Collector seine Bereinigung abgeschlossen hat.
+         // Wait until the previous collector has finished its cleanup.
          previousJob?.cancelAndJoin()
          currentCoroutineContext().ensureActive()
 
          delay(_timing.delayRead)
 
          _repository.observeAll().collect { result ->
-            // Nach Abbruch dieses Collectors eintreffende Emissionen ignorieren.
+            // Ignore emissions received after this collector was cancelled.
             currentCoroutineContext().ensureActive()
 
             result
@@ -97,7 +97,7 @@ class PeopleViewModel(
                   }
                }
                .onFailure { error ->
-                  // Cancellation ist Kontrollfluss, kein anzuzeigender fachlicher Fehler.
+                  // Cancellation is control flow, not a user-visible error.
                   if (error is CancellationException) throw error
                   val message = _stringProvider.getString(R.string.error_people_observe)
                   Alog.e(TAG, message, error)
@@ -105,7 +105,7 @@ class PeopleViewModel(
                      it.copy(isLoading = false, loadFailure = message)
                   }
 
-                  // Diesen Collector beenden, nicht einen neueren im Feld gespeicherten Job.
+                  // Stop this collector, not a newer job stored in the field.
                   currentCoroutineContext().cancel()
                   currentCoroutineContext().ensureActive()
                }
@@ -113,7 +113,7 @@ class PeopleViewModel(
       }
    }
 
-   // Ein Swipe fordert vor jeder Löschung eine Bestätigung an.
+   // A swipe asks for confirmation before anything is deleted.
    private fun requestRemove(personId: String) {
       val person = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -127,7 +127,7 @@ class PeopleViewModel(
       }
    }
 
-   // Die bestätigte Action übergibt nur die ID; der Use Case lädt die Person erneut.
+   // The confirmed action passes only the id; the use case reloads the person.
    private fun confirmRemove(personId: String) {
       val person = findPerson(personId) ?: return
       viewModelScope.launch {

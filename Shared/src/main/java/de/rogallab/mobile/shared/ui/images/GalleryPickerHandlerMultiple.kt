@@ -17,7 +17,7 @@ fun GalleryPickerHandlerMultiple(
    onImagesSelected: (List<Uri>) -> Unit,
    content: @Composable (GalleryPickerActions) -> Unit,
 ) {
-   // Der Multi-Select-Vertrag erfordert Platz für mindestens zwei Bilder.
+   // The multi-select contract requires room for at least two images.
    require(maxSelectionCount >= 2)
    val currentOnImagesSelected = rememberUpdatedState(onImagesSelected)
    val imageRequest = remember {
@@ -28,7 +28,7 @@ fun GalleryPickerHandlerMultiple(
          maxItems = maxSelectionCount,
       ),
    ) { uris ->
-      // Das Schließen des Pickers erzeugt kein Ereignis.
+      // Closing the picker does not emit an event.
       if (uris.isNotEmpty()) currentOnImagesSelected.value(uris)
    }
    content(GalleryPickerActions(

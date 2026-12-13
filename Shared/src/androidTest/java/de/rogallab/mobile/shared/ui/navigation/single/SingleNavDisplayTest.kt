@@ -31,7 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// Echtes Display und echte Decorators prüfen, ohne fachliche Persistenz oder Bildoperationen.
+// Exercise the real display and decorators, without feature persistence or image operations.
 @RunWith(AndroidJUnit4::class)
 class SingleNavDisplayTest {
    @get:Rule val compose = createComposeRule()

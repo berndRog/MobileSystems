@@ -4,16 +4,16 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 import de.rogallab.mobile.shared.domain.utilities.sanitizePhoneInput
 
-// Leeren Textfeldinhalt auf den nullable Domain-Wert abbilden.
+// Maps an empty text-field value to the nullable domain representation.
 // fun String.toNullableInput(): String? {
 //    val value = trim()
 //    return if (value.isEmpty()) null else value
 // }
-// Idiomatisches Kotlin
+// Kotlin idiomatic
 fun String.toNullableInput(): String? =
-   trim().takeUnless(String::isEmpty) // String::isEmpty liefert null
+   trim().takeUnless(String::isEmpty) // String::isEmpty gives null
 
-// Alle bearbeitbaren Werte vor der abschließenden Speicherprüfung normalisieren.
+// Normalizes all user-editable values before the final save validation.
 fun PersonForm.normalized(): PersonForm = copy(
       firstName = firstName.trim(),
       lastName = lastName.trim(),

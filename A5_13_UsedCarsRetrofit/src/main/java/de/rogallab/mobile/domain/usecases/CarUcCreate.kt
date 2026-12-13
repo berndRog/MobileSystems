@@ -19,7 +19,7 @@ class CarUcCreate(
          block = {
             _repository.create(car).getOrThrow()
 
-            // Lokalen Transportzustand erst nach Erfolg aller Server-Requests entfernen.
+            // Remove local transport state only after all server requests succeed.
             car.imagePaths.forEach { deleteLocalImageQuietly(it) }
             _imageEdit.commit()
          },

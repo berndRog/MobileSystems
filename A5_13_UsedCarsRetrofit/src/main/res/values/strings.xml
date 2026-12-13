@@ -23,7 +23,7 @@
   <string name="person_offered_cars">Offered cars</string>
   <string name="person_offered_cars_empty">No cars offered.</string>
 
-  <!-- Namen der aktuellen People-/Person-Funktionen aus A5_01. -->
+  <!-- Names used by the current People/Person feature from A5_01. -->
   <string name="people_list">People</string>
   <string name="person_create">Add person</string>
   <string name="person_detail">Edit person</string>

@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 
-// Auswahl und Navigationsoperationen bleiben beim Aufrufer.
+// Selection and navigation operations remain with the caller.
 @Composable
 fun AppBottomNavigation(
    topLevelKeys: List<TopLevelKey>,

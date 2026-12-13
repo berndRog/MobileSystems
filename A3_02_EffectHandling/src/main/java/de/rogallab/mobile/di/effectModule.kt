@@ -10,16 +10,16 @@ val personEffectQualifier = named("personEffect")
 val peopleEffectQualifier = named("peopleEffect")
 
 /**
- * Jede fachliche ViewModel-Instanz erhält einen eigenen EffectDelegate.
+ * Provides a separate EffectDelegate for every feature ViewModel instance.
  */
 fun effectModule() = module {
 
-   // Für jedes PersonViewModel einen eigenen PersonEffect-Delegate erzeugen.
+   // Creates a new PersonEffect delegate for each PersonViewModel.
    factory<EffectDelegate<PersonEffect>>(personEffectQualifier) {
       EffectDelegate()
    }
 
-   // Für jedes PeopleViewModel einen eigenen PeopleEffect-Delegate erzeugen.
+   // Creates a new PeopleEffect delegate for each PeopleViewModel.
    factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) {
       EffectDelegate()
    }

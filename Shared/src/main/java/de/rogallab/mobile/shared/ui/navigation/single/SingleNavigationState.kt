@@ -16,14 +16,14 @@ import java.util.Collections
 class SingleNavigationState internal constructor(
    internal val mutableBackStack: MutableList<NavKey>,
 ) {
-   // Snapshot-Lesezugriffe reaktiv halten und Mutation über die UI-API verhindern.
+   // Keep Snapshot reads live while preventing mutation through the UI API.
    val backStack: List<NavKey> =
       Collections.unmodifiableList(mutableBackStack)
 
    var popReason by mutableStateOf(PopReason.CANCEL)
       internal set
 
-   // Wiederhergestellte gleiche Keys identifizieren denselben serialisierten Besuch.
+   // Restored equal keys identify the same serialized visit.
    fun isActive(key: NavKey): Boolean =
       backStack.lastOrNull() == key
 }

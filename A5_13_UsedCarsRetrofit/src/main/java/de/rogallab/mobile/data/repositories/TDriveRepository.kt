@@ -36,13 +36,13 @@ class TDriveRepository(
       emitAll(_state)
    }
 
-   // Einen bereits gefüllten Snapshot explizit aktualisieren.
+   // Explicitly refresh an already populated snapshot.
    suspend fun refresh(): Result<Unit> = loadSnapshot(force = true)
 
    private suspend fun loadSnapshot(force: Boolean): Result<Unit> {
       val observedAttempt = _refreshAttempt
       return _requests.withLock {
-         // Gleichzeitige Aufrufer teilen den abgeschlossenen Versuch, auch bei Fehlern.
+         // Concurrent callers share the completed attempt, including failures.
          if (_refreshAttempt != observedAttempt) return@withLock _lastRefresh
          if (!force && _hasLoaded && _lastRefresh.isSuccess) return@withLock Result.success(Unit)
          _lastRefresh = try {
@@ -53,7 +53,7 @@ class TDriveRepository(
          } catch (exception: CancellationException) {
             throw exception
          } catch (throwable: Throwable) {
-            // Die letzte erfolgreiche Liste erhalten, einschließlich von einem späteren Upsert unabhängiger Einträge.
+            // Keep the last successful list, including entries unrelated to a later upsert.
             Result.failure(_networkExceptionMapper.map(throwable))
          }
          _refreshAttempt++

@@ -20,11 +20,11 @@ fun PersonAdapterSth(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
 
-   // Beobachtbarer lokaler State per Property-Delegation
+   // Observable local state,  state by delegate
    // var firstName by remember { mutableStateOf("") }
    // var lastName  by remember { mutableStateOf("") }
 
-   // unveränderbarer State eines Person-Objekts,
+   // immutable state of a Person object,
    var person by remember { mutableStateOf(Person()) }
 
    PersonScreen(
@@ -32,14 +32,14 @@ fun PersonAdapterSth(
       onFirstNameChange = { it: String ->        // Event ↑
          Alog.d(tag, "onFirstNameChange: $it")
       // firstName = it
-         person = person.copy(firstName = it)   // Den unveränderbaren Personen-State aktualisieren.
+         person = person.copy(firstName = it)   // Update immutable person state
       },
 
       lastName = person.lastName,
       onLastNameChange = { it: String ->
          Alog.d(tag, "onLastNameChange: $it")
       // lastName = it
-         person = person.copy(lastName = it)  // Den unveränderbaren Personen-State aktualisieren.
+         person = person.copy(lastName = it)  // Update immutable person state
       },
       onSave = { Alog.d(tag, "onSave clicked $person") },
       onCancel = { Alog.d(tag, "onCancel clicked") },

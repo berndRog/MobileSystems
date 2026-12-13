@@ -45,19 +45,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 // =====================================================================================
-// CameraViewModel – Überblick
+// CameraViewModel – overview
 //
-//   1. Setup       State und Scope für abschließende Arbeiten einrichten.
-//   2. CameraX     Use Cases: Preview, ImageCapture, VideoCapture
-//   3. Lifecycle   Kamera an den Screen binden und wieder freigeben.
-//   4. Intents     Zentraler Einstiegspunkt für alle Benutzeraktionen
-//   5. Photo       In eine private Datei aufnehmen, danach PhotoUcSave.
-//   6. Video       Direkt in MediaStore aufnehmen, danach VideoUcFinish
-//   7. Effects     Einmalige Meldungen an die UI senden.
-//   8. Cleanup     onCleared() und Hilfsfunktionen
+//   1. Setup       state and the scope for finishing work
+//   2. CameraX     use cases: Preview, ImageCapture, VideoCapture
+//   3. Lifecycle   bind the camera to the screen and release it again
+//   4. Intents     single entry point for all user actions
+//   5. Photo       capture into a private file, then PhotoUcSave
+//   6. Video       record directly into MediaStore, then VideoUcFinish
+//   7. Effects     one-time messages to the UI
+//   8. Cleanup     onCleared() and helpers
 //
 // Android Studio: Ctrl+Shift+Minus (macOS: Cmd+Shift+Minus) collapses all regions,
-// Ctrl+Shift+Plus klappt sie wieder auf.
+// Ctrl+Shift+Plus expands them again.
 // =====================================================================================
 class CameraViewModel(
    application: Application,
@@ -67,7 +67,7 @@ class CameraViewModel(
    // use cases (domain)
    private val _photoUcSave: PhotoUcSave,
    private val _videoUcFinish: VideoUcFinish,
-   // UI-Unterstützung: Texte und einmalige Effects
+   // UI support: texts and one-time effects
    private val _stringProvider: IStringProvider,
    private val _effectDelegate: EffectDelegate<CameraEffect>,
 ) : AndroidViewModel(application),
@@ -75,21 +75,21 @@ class CameraViewModel(
 
    //region 1. Setup – state and scopes ---------------------------------------------
 
-   // State: die einzige persistente Ausgabe dieses ViewModel
+   // State: the only persistent output of this ViewModel
    private val _stateFlow = MutableStateFlow(CameraUiState())
    val stateFlow: StateFlow<CameraUiState> = _stateFlow.asStateFlow()
 
-   // Zwei Scopes mit unterschiedlichen Aufgaben:
-   //   viewModelScope -> Vorbereitung; wird zusammen mit dem ViewModel abgebrochen.
-   //   finishScope    -> Abschlussarbeiten; müssen auch nach onCleared() enden,
-   //                     sonst bleibt ein verborgenes Video oder eine private Datei zurück.
+   // Two scopes with different tasks:
+   //   viewModelScope -> preparation, cancelled together with the ViewModel
+   //   finishScope    -> finishing work, must complete even after onCleared(),
+   //                     otherwise a hidden video or a private file is left behind
    private val finishScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
    //endregion
 
    //region 2. CameraX – use cases --------------------------------------------------
 
-   // Preview (Viewfinder) veröffentlicht seine SurfaceRequest als Teil des UI-State.
+   // Preview (viewfinder): publishes its SurfaceRequest as part of the UI state.
    private val preview = Preview.Builder().build().apply {
       setSurfaceProvider { request ->
          _stateFlow.update { it.copy(surfaceRequest = request) }
@@ -99,7 +99,7 @@ class CameraViewModel(
    // ImageCapture (photo)
    private val imageCapture = ImageCapture.Builder().build()
 
-   // VideoCapture (video): Der Recorder wählt HD oder die nächstmögliche Qualität.
+   // VideoCapture (video): the Recorder chooses HD or the next possible quality.
    private val recorder = Recorder.Builder()
       .setQualitySelector(
          QualitySelector.from(
@@ -115,8 +115,8 @@ class CameraViewModel(
 
    //region 3. Lifecycle – bind the camera to the screen ----------------------------
 
-   // Ausnahme von der Intent-Regel: Diese suspend-Funktion ist an den Lifecycle
-   // der Komposition gebunden, nicht an eine Benutzeraktion. Sie wartet bis zum Abbruch des Aufrufers.
+   // Exception to the intent rule: this is a suspend function bound to the lifecycle
+   // of the composition, not a user action. It suspends until the caller is cancelled.
    //
    //   awaitInstance -> unbindAll -> bindToLifecycle -> awaitCancellation
    //                                                    ... screen is left ...
@@ -132,7 +132,7 @@ class CameraViewModel(
       try {
          awaitCancellation()
       } finally {
-         // Beim Verlassen des Screens wird die Kamera freigegeben.
+         // Leaving the screen releases the camera.
          provider.unbindAll()
       }
    }
@@ -141,7 +141,7 @@ class CameraViewModel(
 
    //region 4. Intents – entry point for user actions -------------------------------
 
-   // Dispatcher: einziger öffentlicher Einstieg für alle Ereignisse aus der UI-Schicht.
+   // Dispatcher: single public entry point for all events coming from the UI layer.
    fun onIntent(intent: CameraIntent) {
       when (intent) {
          CameraIntent.TakePhoto -> takePhoto()
@@ -154,14 +154,14 @@ class CameraViewModel(
    //region 5. Photo – private file, then PhotoUcSave -------------------------------
    //
    //   takePhoto()     1. empty private JPEG file      (viewModelScope)
-   //                   2. CameraX schreibt in die Datei.
+   //                   2. CameraX writes into the file
    //   finishPhoto()   3. verify, export, delete       (finishScope)
 
    private fun takePhoto() {
       val app = getApplication<Application>()
 
       viewModelScope.launch {
-         // 1. Eine leere private JPEG-Datei als Aufnahmeziel anlegen.
+         // 1. Create an empty private JPEG file as the target of the capture.
          val imagePath = _imageFileStorage.createPrivateImageFile()
             .getOrElse { throwable ->
                Alog.e(TAG, "createPrivateImageFile failed: ${throwable.message}")
@@ -169,7 +169,7 @@ class CameraViewModel(
                return@launch
             }
 
-         // 2. CameraX schreibt das JPEG direkt in die private Datei.
+         // 2. CameraX writes the JPEG directly into the private file.
          val output = ImageCapture.OutputFileOptions.Builder(File(imagePath)).build()
 
          try {
@@ -184,7 +184,7 @@ class CameraViewModel(
                   override fun onError(e: ImageCaptureException) {
                      Alog.e(TAG, "takePhoto failed: ${e.message}")
                      finishScope.launch {
-                        // Die leere private Datei der fehlgeschlagenen Aufnahme entfernen.
+                        // Remove the empty private file of the failed capture.
                         _imageFileStorage.deleteImageFromAppStorage(imagePath)
                         emitError(R.string.camera_photo_failed)
                      }
@@ -192,7 +192,7 @@ class CameraViewModel(
                }
             )
          } catch (e: Exception) {
-            // takePicture konnte nicht starten: Die private Datei verwerfen.
+            // takePicture could not even be started: discard the private file.
             Alog.e(TAG, "takePicture failed to start: ${e.message}")
             _imageFileStorage.deleteImageFromAppStorage(imagePath)
             emitError(R.string.camera_photo_failed)
@@ -200,7 +200,7 @@ class CameraViewModel(
       }
    }
 
-   // 3. Private Datei prüfen, in die Galerie exportieren und die private Kopie entfernen.
+   // 3. Verify the private file, export it to the gallery, remove the private copy.
    private suspend fun finishPhoto(imagePath: String) {
       _photoUcSave(imagePath, ALBUM, "IMG_${timestamp()}")
          .onSuccess { emitMessage(R.string.camera_photo_saved) }
@@ -216,17 +216,17 @@ class CameraViewModel(
    //
    //   toggleRecording()  running? -> stop()                      (Finalize follows)
    //                      1. hidden MediaStore entry (IS_PENDING)  (viewModelScope)
-   //                      2. Der Recorder schreibt in dessen Descriptor
-   //   finishVideo()      3. Veröffentlichen oder verwerfen       (finishScope)
+   //                      2. Recorder writes into its descriptor
+   //   finishVideo()      3. publish or discard                    (finishScope)
 
-   private var activeRecording: Recording? = null  // != null während der Aufnahme
-   private var pendingVideo: PendingVideo? = null  // Verborgener Eintrag der Aufnahme
-   private var isPreparingVideo = false            // Schützt vor Doppelklicks
+   private var activeRecording: Recording? = null  // != null while recording
+   private var pendingVideo: PendingVideo? = null  // hidden entry of the recording
+   private var isPreparingVideo = false            // guards against double clicks
 
-   // Der Aufrufer prüft RECORD_AUDIO; ohne diese Berechtigung wird ohne Ton aufgenommen.
+   // The caller checks RECORD_AUDIO, without it the video is recorded without sound.
    @SuppressLint("MissingPermission")
    private fun toggleRecording(audioGranted: Boolean) {
-      // Eine Aufnahme läuft: Stoppen; das Finalize-Event beendet sie.
+      // A recording is running: stop it, the Finalize event ends the recording.
       val running = activeRecording
       if (running != null) {
          running.stop()
@@ -238,7 +238,7 @@ class CameraViewModel(
       viewModelScope.launch {
          val app = getApplication<Application>()
 
-         // 1. Verborgener MediaStore-Eintrag mit schreibbarem Descriptor.
+         // 1. Hidden MediaStore entry plus writable descriptor.
          val pending = _videoMediaStore
             .createPendingVideo(groupName = ALBUM, fileName = "VID_${timestamp()}")
             .getOrElse {
@@ -249,7 +249,7 @@ class CameraViewModel(
             }
          pendingVideo = pending
 
-         // 2. Der Recorder schreibt direkt in den Descriptor.
+         // 2. The recorder writes directly into the descriptor.
          try {
             val output = FileDescriptorOutputOptions.Builder(pending.fileDescriptor).build()
             var prepared = recorder.prepareRecording(app, output)
@@ -272,7 +272,7 @@ class CameraViewModel(
                }
             }
          } catch (e: Exception) {
-            // Aufnahme konnte nicht starten: Den verborgenen Eintrag verwerfen.
+            // Recording could not be started: discard the hidden entry.
             Alog.e(TAG, "start recording failed: ${e.message}")
             pendingVideo = null
             pending.close()
@@ -284,7 +284,7 @@ class CameraViewModel(
       }
    }
 
-   // 3. Ein abgeschlossenes Video veröffentlichen oder ein fehlgeschlagenes verwerfen.
+   // 3. Publish a finished video or discard a failed one.
    private suspend fun finishVideo(
       pending: PendingVideo?,
       event: VideoRecordEvent.Finalize,
@@ -295,7 +295,7 @@ class CameraViewModel(
       _videoUcFinish(pending, recordedSuccessfully = !event.hasError())
          .onSuccess { uri ->
             Alog.v(TAG, "video published, lastVideoUri = $uri")
-            // Das veröffentlichte Video merken, damit der Viewer es direkt öffnen kann.
+            // Remember the published video so that the viewer can open it directly.
             _stateFlow.update { it.copy(lastVideoUri = uri) }
             emitMessage(R.string.camera_video_saved)
          }
@@ -306,7 +306,7 @@ class CameraViewModel(
 
    //region 7. Effects – one-time messages to the UI --------------------------------
 
-   // Text mit IStringProvider aufbauen und als einmaligen Effect senden.
+   // Builds the text with IStringProvider and emits it as a one-time effect.
    private suspend fun emitMessage(@StringRes resId: Int) = _effectDelegate.emit(
       CameraEffect.ShowMessage(_stringProvider.getString(resId))
    )
@@ -320,7 +320,7 @@ class CameraViewModel(
    //region 8. Cleanup and helpers --------------------------------------------------
 
    override fun onCleared() {
-      activeRecording?.stop()           // Finalize läuft weiter und veröffentlicht das Video.
+      activeRecording?.stop()           // Finalize still runs and publishes the video
       super.onCleared()
    }
 
@@ -488,17 +488,17 @@ class CameraViewModel(
 ) : AndroidViewModel(application),
    IEffectSource<CameraEffect> by _effectDelegate {
 
-   // State: die einzige persistente Ausgabe dieses ViewModel
+   // State: the only persistent output of this ViewModel
    private val _stateFlow = MutableStateFlow(CameraUiState())
    val stateFlow: StateFlow<CameraUiState> = _stateFlow.asStateFlow()
 
-   // Scope über die ViewModel-Lebensdauer hinaus: Eine in onCleared() gestoppte Aufnahme endet
-   // asynchron; Foto oder Video müssen dennoch veröffentlicht oder verworfen werden.
+   // Scope that outlives the ViewModel: a recording stopped in onCleared() is finalized
+   // asynchronously, and the photo or video must still be published or discarded.
    private val finishScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
    // ---------------------------------------------------------------- CameraX
 
-   // Preview veröffentlicht seine SurfaceRequest als Teil des UI-State.
+   // Preview publishes its SurfaceRequest as part of the UI state.
    private val preview = Preview.Builder().build().apply {
       setSurfaceProvider { request ->
          _stateFlow.update { it.copy(surfaceRequest = request) }
@@ -522,7 +522,7 @@ class CameraViewModel(
    private var pendingVideo: PendingVideo? = null
    private var isPreparingVideo = false            // guards against double clicks
 
-   // Dispatcher: einziger öffentlicher Einstieg für alle Ereignisse aus der UI-Schicht.
+   // Dispatcher: single public entry point for all events coming from the UI layer.
    fun onIntent(intent: CameraIntent) {
       when (intent) {
          CameraIntent.TakePhoto -> takePhoto()
@@ -530,8 +530,8 @@ class CameraViewModel(
       }
    }
 
-   // Ausnahme von der Intent-Regel: Diese suspend-Funktion ist an den Lifecycle
-   // der Komposition gebunden, nicht an eine Benutzeraktion. Sie wartet bis zum Abbruch des Aufrufers.
+   // Exception to the intent rule: this is a suspend function bound to the lifecycle
+   // of the composition, not a user action. It suspends until the caller is cancelled.
    suspend fun bindToCamera(lifecycleOwner: LifecycleOwner) {
       val provider = ProcessCameraProvider.awaitInstance(getApplication())
       provider.unbindAll()
@@ -543,18 +543,18 @@ class CameraViewModel(
       try {
          awaitCancellation()
       } finally {
-         // Beim Verlassen des Screens wird die Kamera freigegeben.
+         // Leaving the screen releases the camera.
          provider.unbindAll()
       }
    }
 
-   // ---------------------------------------------------------------- Foto
+   // ---------------------------------------------------------------- photo
 
    private fun takePhoto() {
       val app = getApplication<Application>()
 
       viewModelScope.launch {
-         // 1. Eine leere private JPEG-Datei als Aufnahmeziel anlegen.
+         // 1. Create an empty private JPEG file as the target of the capture.
          val imagePath = _imageFileStorage.createPrivateImageFile()
             .getOrElse { throwable ->
                Alog.e(TAG, "createCameraImageFile failed: ${throwable.message}")
@@ -562,7 +562,7 @@ class CameraViewModel(
                return@launch
             }
 
-         // 2. CameraX schreibt das JPEG direkt in die private Datei.
+         // 2. CameraX writes the JPEG directly into the private file.
          val output = ImageCapture.OutputFileOptions.Builder(File(imagePath)).build()
 
          try {
@@ -577,7 +577,7 @@ class CameraViewModel(
                   override fun onError(e: ImageCaptureException) {
                      Alog.e(TAG, "takePhoto failed: ${e.message}")
                      finishScope.launch {
-                        // Die leere private Datei der fehlgeschlagenen Aufnahme entfernen.
+                        // Remove the empty private file of the failed capture.
                         _imageFileStorage.deleteImageFromAppStorage(imagePath)
                         emitError(R.string.camera_photo_failed)
                      }
@@ -585,7 +585,7 @@ class CameraViewModel(
                }
             )
          } catch (e: Exception) {
-            // takePicture konnte nicht starten: Die private Datei verwerfen.
+            // takePicture could not even be started: discard the private file.
             Alog.e(TAG, "takePicture failed to start: ${e.message}")
             _imageFileStorage.deleteImageFromAppStorage(imagePath)
             emitError(R.string.camera_photo_failed)
@@ -593,7 +593,7 @@ class CameraViewModel(
       }
    }
 
-   // 3. Private Datei prüfen, in die Galerie exportieren und die private Kopie entfernen.
+   // 3. Verify the private file, export it to the gallery, remove the private copy.
    private suspend fun finishPhoto(imagePath: String) {
       _photoUcSave(imagePath, ALBUM, "IMG_${timestamp()}")
          .onSuccess { emitMessage(R.string.camera_photo_saved) }
@@ -603,14 +603,14 @@ class CameraViewModel(
          }
    }
 
-   // ---------------------------------------------------------------- Video
+   // ---------------------------------------------------------------- video
 
-   // Der Aufrufer prüft RECORD_AUDIO; ohne diese Berechtigung wird ohne Ton aufgenommen.
+   // The caller checks RECORD_AUDIO, without it the video is recorded without sound.
    @SuppressLint("MissingPermission")
    private fun toggleRecording(audioGranted: Boolean) {
       val running = activeRecording
       if (running != null) {
-         running.stop()                  // Das Finalize-Ereignis beendet die Aufnahme
+         running.stop()                  // the Finalize event ends the recording
          return
       }
       if (isPreparingVideo) return
@@ -619,7 +619,7 @@ class CameraViewModel(
       viewModelScope.launch {
          val app = getApplication<Application>()
 
-         // 1. Verborgener MediaStore-Eintrag mit schreibbarem Descriptor.
+         // 1. Hidden MediaStore entry plus writable descriptor.
          val pending = _videoMediaStore
             .createPendingVideo(groupName = ALBUM, fileName = "VID_${timestamp()}")
             .getOrElse {
@@ -630,7 +630,7 @@ class CameraViewModel(
             }
          pendingVideo = pending
 
-         // 2. Der Recorder schreibt direkt in den Descriptor.
+         // 2. The recorder writes directly into the descriptor.
          try {
             val output = FileDescriptorOutputOptions.Builder(pending.fileDescriptor).build()
             var prepared = recorder.prepareRecording(app, output)
@@ -653,7 +653,7 @@ class CameraViewModel(
                }
             }
          } catch (e: Exception) {
-            // Aufnahme konnte nicht starten: Den verborgenen Eintrag verwerfen.
+            // Recording could not be started: discard the hidden entry.
             Alog.e(TAG, "start recording failed: ${e.message}")
             pendingVideo = null
             pending.close()
@@ -665,7 +665,7 @@ class CameraViewModel(
       }
    }
 
-   // 3. Ein abgeschlossenes Video veröffentlichen oder ein fehlgeschlagenes verwerfen.
+   // 3. Publish a finished video or discard a failed one.
    private suspend fun finishVideo(
       pending: PendingVideo?,
       event: VideoRecordEvent.Finalize,
@@ -676,16 +676,16 @@ class CameraViewModel(
       _videoUcFinish(pending, recordedSuccessfully = !event.hasError())
          .onSuccess { uri ->
             Alog.v(TAG, "video published, lastVideoUri = $uri")
-            // Das veröffentlichte Video merken, damit der Viewer es direkt öffnen kann.
+            // Remember the published video so that the viewer can open it directly.
             _stateFlow.update { it.copy(lastVideoUri = uri) }
             emitMessage(R.string.camera_video_saved)
          }
          .onFailure { emitError(R.string.camera_video_failed) }
    }
 
-   // ---------------------------------------------------------------- Effects
+   // ---------------------------------------------------------------- effects
 
-   // Text mit IStringProvider aufbauen und als einmaligen Effect senden.
+   // Builds the text with IStringProvider and emits it as a one-time effect.
    private suspend fun emitMessage(@StringRes resId: Int) = _effectDelegate.emit(
       CameraEffect.ShowMessage(_stringProvider.getString(resId))
    )
@@ -695,7 +695,7 @@ class CameraViewModel(
    )
 
    override fun onCleared() {
-      activeRecording?.stop()           // Finalize läuft weiter und veröffentlicht das Video.
+      activeRecording?.stop()           // Finalize still runs and publishes the video
       super.onCleared()
    }
 

@@ -9,9 +9,9 @@ import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Wartet auf JSON- und Bild-Requests, bevor lokale Transportdateien bereinigt werden.
- * Das Repository verwaltet Serverressourcen; der Speicher-Wrapper der Session ignoriert Remote-URLs.
- * Bei fehlgeschlagenen Serveroperationen bleibt die gewählte lokale Datei für Retry oder Cancel verfügbar.
+ * Awaits JSON and image requests before attempting local transport-file cleanup.
+ * The repository owns server resources; the session's storage wrapper ignores remote URLs.
+ * Failed server operations leave the selected local file available for Retry or Cancel.
  */
 class PersonUcUpdate(
    private val _repository: IPersonRepository,
@@ -24,7 +24,7 @@ class PersonUcUpdate(
          block = {
             _repository.update(person).getOrThrow()
 
-            // Lokalen Transportzustand erst nach Erfolg aller Server-Requests entfernen.
+            // Remove local transport state only after all server requests succeed.
             deleteLocalImageQuietly(person.imagePath)
             _imageEdit.commit()
          },

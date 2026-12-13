@@ -34,7 +34,7 @@ import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.ui.people.PersonValidator
 import org.koin.compose.koinInject
 
-@Composable  // MVI-Muster
+@Composable  // MVI pattern
 fun PersonScreen(
    isNew: Boolean,
    isLoading: Boolean,

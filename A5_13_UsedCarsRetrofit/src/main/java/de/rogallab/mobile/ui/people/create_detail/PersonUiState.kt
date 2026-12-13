@@ -6,7 +6,7 @@ import de.rogallab.mobile.domain.readmodels.SellerCarItem
 @Immutable
 data class PersonUiState(
    val form: PersonForm = PersonForm(),
-   val cars: List<SellerCarItem> = emptyList(),   // Bei Bedarf über ICarReadModel geladen
+   val cars: List<SellerCarItem> = emptyList(),   // loaded on demand via ICarReadModel
    val isNew: Boolean = true,
    val isLoading: Boolean = false,
    val isSaving: Boolean = false,

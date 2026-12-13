@@ -13,7 +13,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 @Composable
-fun InputName(   // mit lokalem State
+fun InputName(   // with local state
    name: String,                     // State ↓
    onNameChange: (String) -> Unit,   // Event ↑
    label: String = "Name"

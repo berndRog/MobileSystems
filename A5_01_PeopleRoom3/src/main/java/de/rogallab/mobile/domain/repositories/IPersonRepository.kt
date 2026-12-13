@@ -3,19 +3,19 @@ package de.rogallab.mobile.domain.repositories
 import de.rogallab.mobile.domain.entities.Person
 
 /**
- * Domain-Port zum Laden einer Person und Schreiben validierter Domain-Stände
- * Implementierungen melden Operationsfehler über Result und geben Cancellation weiter.
- * Reaktive Listenbeobachtung gehört zu IPersonReadModel.
+ * Domain port for loading one person and writing validated domain snapshots.
+ * Implementations report operation failures through Result and propagate cancellation.
+ * Reactive list observation belongs to IPersonReadModel.
  */
 interface IPersonRepository {
-   /** Erfolg mit null bedeutet, dass zu dieser ID keine Person existiert. */
+   /** Success with null means that no person exists for this id. */
    suspend fun findById(id: String): Result<Person?>
 
-   /** Neue Identität einfügen; die Room-Implementierung weist ID-Konflikte ab. */
+   /** Inserts a new identity; the Room implementation rejects conflicting ids. */
    suspend fun create(person: Person): Result<Unit>
-   /** Vorhandene Person aktualisieren; die Zeilenanzahlprüfung erkennt ein fehlendes Ziel. */
+   /** Updates an existing person; an affected-row check detects a missing target. */
    suspend fun update(person: Person): Result<Unit>
-   /** Nur die Zeile löschen. Der Delete-Use-Case koordiniert das Bilddatei-Cleanup. */
+   /** Deletes the row only. The delete use case coordinates image-file cleanup. */
    suspend fun remove(person: Person): Result<Unit>
 }
 

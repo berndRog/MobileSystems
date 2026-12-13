@@ -15,7 +15,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
 /**
- * Erzeugt das optionale Koin-Modul für wiederverwendbare Bilddienste.
+ * Creates the optional Koin module for the reusable image services.
  */
 fun imageStorageModule(
    directoryName: String,

@@ -50,7 +50,7 @@ class PersonViewModelEffectTest {
                else -> Result.failure(IllegalStateException("write failed"))
             }
          }
-         // Kein Bild ist ausgewählt; die echte Session führt keine Dateioperationen aus.
+         // No image is selected; the real session performs no file operations.
          val storage = ImageFileStorage(context, "effect-test")
          val edit = ImageEdit(storage)
          val vm = PersonViewModel(null, repository, FakeCarRepository(), strings,
@@ -81,7 +81,7 @@ class PersonViewModelEffectTest {
                expectNoEvents()
 
                if (outcome == "cancelled") {
-                  // Der Abschluss muss den internen Guard für ein späteres Save freigeben.
+                  // Completion must release the internal guard for a later Save.
                   repository.createResult = Result.success(Unit)
                   vm.onIntent(PersonIntent.Save)
                   advanceUntilIdle()

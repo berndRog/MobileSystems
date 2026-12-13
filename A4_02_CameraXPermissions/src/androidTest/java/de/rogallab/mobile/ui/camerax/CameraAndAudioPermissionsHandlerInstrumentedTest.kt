@@ -22,8 +22,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// Den Permission-Ablauf des Composable mit kontrollierten Systemergebnissen prüfen.
-// Kein Systemdialog wird geöffnet und reale Geräteberechtigungen bleiben unverändert.
+// Tests the composable's permission flow with controlled system results.
+// No system dialog is opened and the device's real permissions are not changed.
 @RunWith(AndroidJUnit4::class)
 class CameraAndAudioPermissionsHandlerInstrumentedTest {
    @get:Rule val compose = createComposeRule()

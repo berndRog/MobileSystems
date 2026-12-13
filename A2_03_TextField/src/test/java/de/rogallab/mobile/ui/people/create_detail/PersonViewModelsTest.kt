@@ -40,7 +40,7 @@ class PersonViewModelsTest {
    }
    @Test fun mvvm_acceptsEveryPrefixOfDoubleNames() {
       val viewModel = PersonViewModelMvvm()
-      // Auch Zwischenwerte mit abschließendem Trennzeichen wie "Anna " und "Meyer " sind enthalten.
+      // Includes the separator-only intermediate values "Anna " and "Meyer ".
       for (name in listOf("Anna Lena", "Meyer Schmidt", "  Anna  Lena  ")) {
          for (length in 0..name.length) {
             val input = name.take(length)

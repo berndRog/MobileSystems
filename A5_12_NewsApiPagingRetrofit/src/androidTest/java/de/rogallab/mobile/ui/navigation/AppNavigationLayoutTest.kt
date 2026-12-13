@@ -53,7 +53,7 @@ import org.koin.core.context.loadKoinModules
 import org.koin.core.context.unloadKoinModules
 import org.koin.dsl.module
 
-/** Echte Navigation und Adapter; isolierte Daten-Ports und eingebettetes HTML benötigen weder API noch Webserver. */
+/** Real navigation and adapters; isolated data ports and inline HTML need no API or web server. */
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
    @get:Rule val compose = createComposeRule()
@@ -216,7 +216,7 @@ class AppNavigationLayoutTest {
       compose.mainClock.autoAdvance = false
       compose.onNode(hasText(context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
       compose.mainClock.advanceTimeBy(16)
-      // Die verlassene Liste bleibt komponiert, besitzt aber keine Navigationszuständigkeit mehr.
+      // The outgoing list is still composed, but no longer owns navigation.
       emitNews(NewsEffect.NavigateToArticle(second))
       checkTransition()
       compose.mainClock.autoAdvance = true
@@ -314,11 +314,11 @@ class AppNavigationLayoutTest {
    @Test fun systemBackAtSavedRootReturnsToNews_thenFinishesActivity() {
       selectSaved()
       compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
-      // Saved ist nicht der Start-Tab: Back an seinem Root Entry führt zu News zurück.
+      // Saved is not the start tab: Back at its root returns to News (start tab).
       Espresso.pressBack()
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
       compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
-      // Nur Back am Root Entry des Start-Tabs beendet die Activity.
+      // Only Back at the start tab's root finishes the activity.
       assertRootBackFinishesActivity()
    }
 
@@ -360,7 +360,7 @@ class AppNavigationLayoutTest {
    @Test fun hostChangeRestartsCurrentMessageTimeout() {
       emitNews(NewsEffect.ShowError("Timeout handoff"))
       awaitMessage("Timeout handoff")
-      // Die Fehlerdauer beträgt 10 s; für das kurze Zeitlimit eine Erfolgsmeldung gespeicherter Artikel verwenden.
+      // Error duration is 10 s; use a saved-article success message for the short timeout.
       dismissMessage("Timeout handoff")
       selectSaved()
       emitSaved(ArticlesEffect.ShowMessage("Short timeout"))

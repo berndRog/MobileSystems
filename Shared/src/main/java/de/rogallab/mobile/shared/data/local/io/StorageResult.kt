@@ -3,7 +3,7 @@ package de.rogallab.mobile.shared.data.local.io
 import kotlinx.coroutines.CancellationException
 
 /**
- * Wandelt Speicherfehler in Result um und erhält Coroutine-Cancellation.
+ * Converts storage exceptions to Result while preserving coroutine cancellation.
  */
 internal inline fun <T> storageResult(
    block: () -> T,

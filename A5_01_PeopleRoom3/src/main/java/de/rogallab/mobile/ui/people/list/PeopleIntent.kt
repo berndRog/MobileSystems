@@ -1,15 +1,15 @@
 package de.rogallab.mobile.ui.people.list
 
-/** Listenaktionen übergeben IDs; Laden, Bestätigung und Persistenz bleiben im ViewModel. */
+/** List actions carry ids; loading, confirmation and persistence stay in the ViewModel. */
 sealed interface PeopleIntent {
    data object Create : PeopleIntent
    data class Detail(val personId: String) : PeopleIntent
 
-   // Löschen einer vorhandenen Person anfordern; das Repository bleibt zunächst unverändert.
+   // Requests deletion of an existing person. The repository is not changed yet.
    data class RequestRemove(val personId: String) : PeopleIntent
 
-   // Eine zuvor angeforderte Löschung bestätigen und die Repository-Operation starten.
+   // Confirms a previously requested deletion and starts the repository operation.
    data class ConfirmRemove(val personId: String) : PeopleIntent
-   // Nach persistentem Fehler die Beobachtung ohne überlappende Collector neu starten.
+   // Restart observation after a persistent failure, without overlapping collectors.
    data object RetryLoad : PeopleIntent
 }

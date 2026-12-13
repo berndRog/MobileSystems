@@ -4,7 +4,7 @@ import de.rogallab.mobile.data.remote.dtos.PersonDto
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 
-// Serverbildreferenz auf das bearbeitbare Domain-Modell abbilden.
+// Map the server image reference into the editable domain model.
 fun PersonDto.toPerson(): Person =
    Person(
       firstName = firstName,
@@ -15,7 +15,7 @@ fun PersonDto.toPerson(): Person =
       id = id,
    )
 
-// Werte nach JSON kopieren; Bildänderungen verwenden separate Serverendpunkte.
+// Copy values to JSON; image writes use separate server endpoints.
 fun Person.toPersonDto(): PersonDto =
    PersonDto(
       id = id,
@@ -26,7 +26,7 @@ fun Person.toPersonDto(): PersonDto =
       imageUrl = imagePath,
    )
 
-// Response direkt projizieren; Listenabrufe benötigen keine Domain-Entität.
+// Project the response directly; list reads do not need a domain entity.
 fun PersonDto.toPersonListItem(): PersonListItem =
    PersonListItem(
       id = id,

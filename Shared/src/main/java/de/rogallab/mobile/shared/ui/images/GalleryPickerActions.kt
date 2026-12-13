@@ -2,7 +2,7 @@ package de.rogallab.mobile.shared.ui.images
 
 import androidx.compose.runtime.Stable
 
-// Von GalleryPickerHandler für den aufrufenden Adapter bereitgestellte Aktionen.
+// Actions exposed by GalleryPickerHandler to the calling adapter.
 @Stable
 data class GalleryPickerActions(
    val selectFromGallery: () -> Unit

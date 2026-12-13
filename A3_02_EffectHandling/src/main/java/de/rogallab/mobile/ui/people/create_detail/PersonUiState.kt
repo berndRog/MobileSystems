@@ -11,7 +11,7 @@ data class PersonUiState(
    val isSaving: Boolean = false,
    val loadFailure: PersonLoadFailure? = null,
 
-// State entfernen und Effect-Verarbeitung verwenden.
+// remove state, use effect handling
 // val snackbarMessage: String? = null
 )
 

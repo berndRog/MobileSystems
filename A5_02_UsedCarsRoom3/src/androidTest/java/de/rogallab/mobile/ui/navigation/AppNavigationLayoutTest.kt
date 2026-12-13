@@ -96,8 +96,8 @@ import org.koin.dsl.module
 import kotlin.time.Instant
 
 /**
- * Echte Navigation, Adapter, ViewModels und Use Cases mit isolierten Datenports prüfen.
- * Kein Test verändert die Room-Daten der Anwendung oder startet eine externe Kamera-/Galerie-App.
+ * Exercises the real navigation, adapters, ViewModels and use cases with isolated data ports.
+ * No test changes the application's Room data or launches an external camera/gallery app.
  */
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
@@ -423,7 +423,7 @@ class AppNavigationLayoutTest {
          select(section)
          openDetail(section)
          field(section).performTextReplacement(if (index == 2) "07.12.2026 10:30" else "Test")
-         // IME nicht ausblenden: Save muss im verkleinerten scrollbaren Viewport erreichbar sein.
+         // Do not hide the IME: Save must be reachable in the resized scroll viewport.
          clickSave()
          val message = when (index) {
             0 -> context.getString(R.string.message_person_saved, "Test Person")
@@ -539,7 +539,7 @@ class AppNavigationLayoutTest {
          imported += listOf(personPath, carPath)
          assertTrue(File(personPath).isFile)
          assertTrue(File(carPath).isFile)
-         // Kontrollierte Kameraergebnisse prüfen die Übernahme ohne Start der externen Kamera.
+         // Controlled camera results exercise acceptance without starting the external camera.
          compose.runOnIdle {
             personVm.onIntent(PersonIntent.CameraImageTaken(source.imagePath))
             carVm.onIntent(CarIntent.CameraImageTaken(source.imagePath))
@@ -565,8 +565,8 @@ class AppNavigationLayoutTest {
    }
 
    private fun awaitSnackbarGone(message: String) {
-      // Eine Snackbar überlebt bewusst die Navigation und kann untere Actions des nächsten Formulars verdecken.
-      // Vor einem physischen Klick im nächsten Bereich die flüchtige Meldung abwarten.
+      // A snackbar deliberately survives navigation and may cover the next form's bottom actions.
+      // Let that transient message leave before physically tapping in the next section.
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(message).fetchSemanticsNodes().isEmpty()
       }

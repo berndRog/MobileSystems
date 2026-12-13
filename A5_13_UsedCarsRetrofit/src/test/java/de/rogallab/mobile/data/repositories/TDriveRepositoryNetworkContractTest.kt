@@ -87,7 +87,7 @@ class TDriveRepositoryNetworkContractTest {
    }
 
    @Test fun failedWrites_preserveObservedStateAndTheFailureContract() = runTest {
-      // Den initialen Schreib-Request fehlschlagen lassen, ohne Bild- oder Rollback-Algorithmen zu prüfen.
+      // Fail the initial write request, without exercising image or rollback algorithms.
       val failures = listOf(
          HttpException(Response.error<Unit>(503, "unavailable".toResponseBody())),
          NetworkTimeoutException("technical timeout"),
@@ -120,7 +120,7 @@ class TDriveRepositoryNetworkContractTest {
                } catch (actual: CancellationException) {
                   assertSame(failure, actual)
                }
-               // Kein fehlgeschlagener Schreibvorgang darf Ersetzen, Einfügen oder Löschen veröffentlichen.
+               // No failed write may publish a replacement, insertion, or deletion.
                assertEquals(before, observed)
             } finally {
                collector.cancel()

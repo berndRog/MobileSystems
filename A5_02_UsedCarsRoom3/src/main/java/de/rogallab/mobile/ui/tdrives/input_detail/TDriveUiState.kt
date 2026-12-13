@@ -7,8 +7,8 @@ import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 @Immutable
 data class TDriveUiState(
    val form: TDriveForm = TDriveForm(),
-   val people: List<PersonSelectItem> = emptyList(),   // Fahrerauswahl
-   val cars: List<CarSelectItem> = emptyList(),        // Fahrzeugauswahl
+   val people: List<PersonSelectItem> = emptyList(),   // driver selection
+   val cars: List<CarSelectItem> = emptyList(),        // car selection
    val isNew: Boolean = true,
    val isLoading: Boolean = false,
    val isSaving: Boolean = false,

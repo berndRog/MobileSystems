@@ -173,7 +173,7 @@ class TDriveViewModelSaveTest {
       advanceUntilIdle()
       vm.effects.test {
          vm.onIntent(TDriveIntent.Save)
-         // Die Adapter übersetzen System/Predictive Back in denselben Cancel-Intent.
+         // The adapters translate System/Predictive Back into the same Cancel intent.
          repeat(2) { vm.onIntent(TDriveIntent.Cancel) }
          advanceUntilIdle()
          repeat(2) { vm.onIntent(TDriveIntent.Cancel) }
@@ -310,7 +310,7 @@ class TDriveViewModelSaveTest {
       advanceUntilIdle()
       vm.onIntent(TDriveIntent.Save)
       advanceUntilIdle()
-      // Effects werden gepuffert; der Adapter hat NavigateBack noch nicht verarbeitet.
+      // Effects are buffered; the adapter has not consumed NavigateBack yet.
       vm.onIntent(TDriveIntent.Save)
       vm.onIntent(TDriveIntent.Cancel)
       advanceUntilIdle()

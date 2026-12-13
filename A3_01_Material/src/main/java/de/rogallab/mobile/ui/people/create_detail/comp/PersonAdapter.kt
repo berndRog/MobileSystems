@@ -33,11 +33,11 @@ import de.rogallab.mobile.ui.people.create_detail.PersonUiState
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 
 /**
- * Die ViewModel-Schnittstelle an den einfachen State und die Callbacks anpassen,
- * die der stateless PersonScreen erwartet.
+ * Adapts the ViewModel interface to the simple state and callbacks
+ * expected by the stateless PersonScreen.
  *
- * Der Adapter beobachtet den ViewModel-State und übersetzt UI-Callbacks
- * in PersonIntent-Instanzen.
+ * The adapter observes the ViewModel state and translates UI callbacks
+ * into PersonIntent instances.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,11 +46,11 @@ fun PersonAdapter(
 ) {
    val tag = "<-PersonAdapter"
 
-   // Zählt erfolgreiche Compositions für Diagnose-Logging.
+   // Counts successful compositions for diagnostic logging.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // PersonUiState unter Berücksichtigung des Lifecycles sammeln.
+   // Collect PersonUiState with lifecycle awareness.
    val personUiState: PersonUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
    val person = personUiState.person
 
@@ -73,7 +73,7 @@ fun PersonAdapter(
          )
       }
    ) { innerPadding ->
-      // Einen Ladeindikator anzeigen (Laden oder Speichern).
+      // Show a loading indicator (loading or saving).
       if (personUiState.isLoading || personUiState.isSaving) {
          Box(
             modifier = Modifier
@@ -84,7 +84,7 @@ fun PersonAdapter(
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
       }
-      // PersonScreen anzeigen
+      // Show PersonScreen
       else {
          PersonScreen(
             firstName = person.firstName,

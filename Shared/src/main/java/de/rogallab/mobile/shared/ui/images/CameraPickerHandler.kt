@@ -16,14 +16,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * Kapselt den TakePicture-Activity-Result-Vertrag.
+ * Encapsulates the TakePicture Activity Result contract.
  *
- * Eine Kamera-App benötigt vor dem Start eine Ziel-Uri.
- * Der Handler erstellt über IImageFileStorage eine vorläufige private Datei,
- * startet die Kamera mit deren FileProvider-Uri und bestätigt die Datei
- * nach erfolgreicher Aufnahme.
+ * A camera application needs a destination Uri before it is started.
+ * The handler creates a provisional private file through IImageFileStorage,
+ * launches the camera with its FileProvider Uri and confirms the file
+ * after a successful capture.
  *
- * Abgebrochene oder fehlgeschlagene Aufnahmen entfernen die vorläufige Datei.
+ * Cancelled or failed captures remove the provisional file.
  */
 @Composable
 fun CameraPickerHandler(
@@ -33,39 +33,39 @@ fun CameraPickerHandler(
    content: @Composable (CameraPickerActions) -> Unit,
 ) {
 
-   // Einen an dieses Composable gebundenen CoroutineScope erstellen.
+   // Create a coroutine scope bound to this composable.
    val coroutineScope = rememberCoroutineScope()
 
-   // Die neuesten Referenzen für Activity-Result-Callbacks erhalten.
+   // Keep the latest references for Activity Result callbacks.
    val currentImageFileStorage by rememberUpdatedState(imageFileStorage)
    val currentOnPhotoStored by rememberUpdatedState(onPhotoStored)
    val currentOnError by rememberUpdatedState(onError)
 
-   // Kurzlebige Zustände für Vorbereitung und Ergebnisverarbeitung.
-   // Diese Coroutines überleben das Verlassen der Composition nicht.
+   // Short-lived states for preparation and result processing.
+   // These coroutines do not survive leaving the composition.
    var isPreparing by remember { mutableStateOf(false) }
    var isProcessing by remember { mutableStateOf(false) }
 
-   // Den ausstehenden Dateipfad über eine Neuerstellung der Activity hinweg erhalten.
-   // Der TakePicture-Callback liefert nur einen Boolean.
+   // Preserve the pending file path across Activity recreation.
+   // The TakePicture callback only returns a Boolean.
    var pendingCameraImagePath by rememberSaveable {
       mutableStateOf<String?>(null)
    }
 
-   // Den Busy-State aus den einzelnen Operationszuständen ableiten.
+   // Derive the busy state from the individual operation states.
    val isBusy = isPreparing ||
       pendingCameraImagePath != null ||
       isProcessing
 
-   // Den TakePicture-Activity-Result-Vertrag registrieren.
+   // Register the TakePicture Activity Result contract.
    val launcher = rememberLauncherForActivityResult(
       contract = ActivityResultContracts.TakePicture(),
    ) { success ->
 
-      // Eine neue Operation während der Ergebnisverarbeitung verhindern.
+      // Prevent a new operation while processing the result.
       isProcessing = true
 
-      // Den Pfad vor dem Leeren des gespeicherten Zustands lokal merken.
+      // Keep the path locally before clearing the saved state.
       val imagePath = pendingCameraImagePath
       pendingCameraImagePath = null
 
@@ -73,18 +73,18 @@ fun CameraPickerHandler(
          try {
             if (success && imagePath != null) {
 
-               // Das vorläufige Bild prüfen und abschließen.
+               // Verify and finalize the provisional image.
                currentImageFileStorage
-                  // Prüft, ob die Kamera eine nicht leere private Bilddatei geschrieben hat.
+                  // Verifies that the camera wrote a non-empty private image file.
                   .confirmCameraImageFile(imagePath)
 
                   .onSuccess { confirmedImagePath ->
-                     // Nur bestätigte interne Dateipfade weitergeben.
+                     // Forward only confirmed internal file paths.
                      currentOnPhotoStored(confirmedImagePath)
                   }
 
                   .onFailure { throwable ->
-                     // Die vorläufige Datei entfernen, wenn die Bestätigung fehlschlägt.
+                     // Remove the provisional file if confirmation fails.
                      currentImageFileStorage
                         .deleteImageFromAppStorage(imagePath)
                         .onFailure(currentOnError)
@@ -93,32 +93,32 @@ fun CameraPickerHandler(
             }
             else {
 
-               // Aufnahme abgebrochen, fehlgeschlagen oder kein ausstehender Pfad verfügbar.
+               // Capture cancelled, failed or no pending path available.
                currentImageFileStorage
                   .deleteImageFromAppStorage(imagePath)
                   .onFailure(currentOnError)
             }
          }
          finally {
-            // Die Ergebnisverarbeitung ist abgeschlossen.
+            // Result processing has finished.
             isProcessing = false
          }
       }
    }
 
-   // Ein kleines Aktionsobjekt für die UI bereitstellen.
+   // Expose a small UI-facing action object.
    val actions = CameraPickerActions(
       isBusy = isBusy,
 
       takePhoto = {
 
-         // Überlappende Kameraoperationen verhindern.
+         // Prevent overlapping camera operations.
          if (!isBusy) {
             isPreparing = true
 
             coroutineScope.launch {
                try {
-                  // Die Zieldatei vor dem Start der Kamera erstellen.
+                  // Create the target file before starting the camera.
                   val cameraImageFile = currentImageFileStorage
                      .createCameraImageFile()
                      .getOrElse { throwable ->
@@ -126,16 +126,16 @@ fun CameraPickerHandler(
                         return@launch
                      }
 
-                  // Den Pfad für den späteren Ergebnis-Callback merken.
+                  // Remember the path for the later result callback.
                   pendingCameraImagePath = cameraImageFile.imagePath
 
                   try {
-                     // Die externe Kamera mit ihrer Ziel-Uri starten.
+                     // Start the external camera with its destination Uri.
                      launcher.launch(cameraImageFile.contentUri)
                   }
                   catch (throwable: Exception) {
 
-                     // Der Kamerastart ist fehlgeschlagen. Die vorläufige Datei entfernen.
+                     // Camera launch failed. Remove the provisional file.
                      pendingCameraImagePath = null
 
                      currentImageFileStorage
@@ -149,7 +149,7 @@ fun CameraPickerHandler(
                   }
                }
                finally {
-                  // Die Dateivorbereitung ist abgeschlossen.
+                  // File preparation has finished.
                   isPreparing = false
                }
             }
@@ -157,7 +157,7 @@ fun CameraPickerHandler(
       },
    )
 
-   // Die Aktionen an die umgebende UI übergeben.
+   // Pass the actions to the surrounding UI.
    content(actions)
 }
 

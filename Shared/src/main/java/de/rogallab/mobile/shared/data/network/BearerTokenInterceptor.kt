@@ -4,9 +4,9 @@ import okhttp3.Interceptor
 import okhttp3.Response
 
 /**
- * Fügt Requests des zugehörigen API-Clients das aktuelle Access Token hinzu.
- * Der Aufrufer liefert eine threadsichere, nicht blockierende Token-Abfrage.
- * Token-Beschaffung und Refresh erfolgen außerhalb dieses Interceptors.
+ * Adds the current access token to requests of the associated API client.
+ * The caller supplies a thread-safe, non-blocking token lookup.
+ * Token acquisition and refresh are handled outside this interceptor.
  */
 class BearerTokenInterceptor(
    private val _accessToken: () -> String?,
@@ -15,23 +15,23 @@ class BearerTokenInterceptor(
    override fun intercept(chain: Interceptor.Chain): Response {
       val originalRequest = chain.request()
 
-      // Eine explizit für diesen Request angegebene Autorisierung erhalten.
+      // Preserve authorization explicitly supplied for this request.
       if (originalRequest.header("Authorization") != null) {
          return chain.proceed(originalRequest)
       }
 
-      // Das aktuelle Token für jeden Request lesen, statt den
-      // Session-Wert beim Erzeugen des Interceptors festzuhalten.
+      // Read the current token for every request instead of capturing
+      // the session value when the interceptor is constructed.
       val token = _accessToken()
          ?.takeIf { it.isNotBlank() }
 
-      // Ohne Token den Request unverändert senden.
-      // Der Server entscheidet, ob anonymer Zugriff erlaubt ist.
+      // Without a token, send the request unchanged.
+      // The server decides whether anonymous access is permitted.
       if (token == null) {
          return chain.proceed(originalRequest)
       }
 
-      // Einen Authorization-Header zentral für authentifizierte Requests setzen.
+      // Set one Authorization header centrally for authenticated requests.
       val request = originalRequest.newBuilder()
          .header("Authorization", "Bearer $token")
          .build()

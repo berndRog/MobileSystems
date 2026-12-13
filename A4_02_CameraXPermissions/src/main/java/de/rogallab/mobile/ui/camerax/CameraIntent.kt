@@ -1,6 +1,6 @@
 package de.rogallab.mobile.ui.camerax
 
-// Ereignisse von der UI zum ViewModel als Benutzeraktionen
+// Events from the UI to the ViewModel (user actions).
 sealed interface CameraIntent {
    data object TakePhoto : CameraIntent
    data class ToggleRecording(val audioGranted: Boolean) : CameraIntent

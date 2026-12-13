@@ -90,7 +90,7 @@ class SingleNavigationRestorationTest {
          assertFalse(state.isActive(RootKey))
          assertFalse(state.isActive(covered))
          assertTrue(state.isActive(current))
-         // PopReason ist flüchtiger Darstellungs-State, keine gespeicherte Navigationshistorie.
+         // PopReason is transient presentation state, not persisted navigation history.
          assertEquals(PopReason.CANCEL, state.popReason)
          assertFalse(navigator.navigateBack(from = old, reason = PopReason.SAVE))
          assertFalse(navigator.navigateBack(from = covered, reason = PopReason.SAVE))

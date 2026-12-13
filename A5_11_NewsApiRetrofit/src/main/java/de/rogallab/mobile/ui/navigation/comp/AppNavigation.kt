@@ -28,23 +28,23 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AppNavigation() {
 
-   // State-Verwaltung von Navigationsregeln trennen; beide liegen oberhalb der Destinationen.
+   // Separate state ownership from navigation rules; both live above the destinations.
    val timing = koinInject<AppTiming>()
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // Listen-ViewModels leben oberhalb der Navigation und überleben deshalb Tabwechsel.
+   // List ViewModels live above the navigation, so they survive tab changes.
    val newsViewModel = koinViewModel<NewsViewModel>()
    val articlesViewModel = koinViewModel<ArticlesViewModel>()
 
-   // Gemeinsamer Snackbar-State; der Controller überlebt Destinations- und Tabwechsel.
+   // Common Snackbar state; the controller survives destination and tab changes.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
 
-   // Den initialen oder wiederhergestellten Zustand jedes Backstacks einmal protokollieren.
+   // Log the initial (or restored) state of every back stack once.
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Jeden Provider an seinen Backstack-Owner binden, auch bei verdeckten Backstacks.
+   // Bind each provider to its stack owner, including hidden stacks.
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -100,7 +100,7 @@ fun AppNavigation() {
             )
          }
          entry<ArticleKey> { key ->
-            // Das Detail-ViewModel gehört zu diesem Entry (ViewModelStore-Decorator).
+            // Detail ViewModel belongs to this entry (ViewModelStore decorator).
             val viewModel = koinViewModel<ArticleViewModel> { parametersOf(key.article) }
             ArticleAdapter(
                viewModel = viewModel,

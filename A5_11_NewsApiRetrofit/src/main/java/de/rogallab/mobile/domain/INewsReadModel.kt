@@ -3,7 +3,7 @@ package de.rogallab.mobile.domain
 import de.rogallab.mobile.domain.entities.Article
 
 interface INewsReadModel {
-   // Lädt eine Ergebnisseite für den angegebenen Suchbegriff aus der Nachrichtenquelle.
+   // Loads one result page for the given search term from the news source.
    suspend fun search(
       searchText: String,
       page: Int = 1,

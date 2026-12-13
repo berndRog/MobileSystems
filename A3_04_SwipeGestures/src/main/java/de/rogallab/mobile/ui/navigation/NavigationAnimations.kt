@@ -15,9 +15,9 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 
 class NavigationAnimations(private val animationDuration: Int) {
 
-   // Vorwärtsnavigation:
-   // - Der neue Screen kommt von rechts herein.
-   // - Der aktuelle Screen geht nach links hinaus.
+   // Forward navigation:
+   // - The new screen enters from the right.
+   // - The current screen exits to the left.
    val enterTransitionSpec: AnimatedContentTransitionScope<*>.() -> ContentTransform = {
       Alog.d("<-enterTransitionSpec","slideHorizontally")
       slideInHorizontally(
@@ -29,7 +29,7 @@ class NavigationAnimations(private val animationDuration: Int) {
       )
    }
 
-   // Rücknavigation verwendet unterschiedliche Animationen für Save und Cancel.
+   // Back navigation uses a different animation for Save and Cancel.
    fun popTransitionSpec(
       popReason: PopReason,
    ): AnimatedContentTransitionScope<*>.() -> ContentTransform = {
@@ -61,7 +61,7 @@ class NavigationAnimations(private val animationDuration: Int) {
       }
    }
 
-   // Predictive Back macht die Geste durch Skalierung und Überblendung sichtbar.
+   // Predictive back uses scale and fade to make the gesture visible.
    val predictivePopTransitionSpec: AnimatedContentTransitionScope<*>.(Int) -> ContentTransform = { _ ->
       Alog.d("<-predictivePopTransitionSpec","scale+fade")
       (

@@ -63,7 +63,7 @@ fun TDriveAdapter(
       }
    }
 
-   // Back hier abfangen, damit Gesten und Buttons den Save-Guard des ViewModel durchlaufen.
+   // Consume Back here so both gestures and buttons pass the ViewModel's save guard.
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
       isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),

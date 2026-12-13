@@ -4,11 +4,11 @@ sealed interface PeopleIntent {
    data object Create : PeopleIntent
    data class Detail(val personId: String) : PeopleIntent
 
-   // Löschen einer vorhandenen Person anfordern; das Repository bleibt zunächst unverändert.
+   // Requests deletion of an existing person. The repository is not changed yet.
    data class RequestRemove(val personId: String) : PeopleIntent
-   // Eine zuvor angeforderte Löschung bestätigen und die Repository-Operation starten.
+   // Confirms a previously requested deletion and starts the repository operation.
    data class ConfirmRemove(val personId: String) : PeopleIntent
 
-   // RetryLoad startet einen neuen Ladevorgang.
+   // RetryLoad starts a new load operation.
    data object RetryLoad : PeopleIntent
 }

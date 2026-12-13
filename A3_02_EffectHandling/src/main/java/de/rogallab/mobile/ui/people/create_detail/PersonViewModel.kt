@@ -29,7 +29,7 @@ class PersonViewModel(
    private val _effectDelegate: EffectDelegate<PersonEffect>,
 ) : ViewModel(), IEffectSource<PersonEffect> by _effectDelegate {
 
-   // Meldungen über denselben Delegate vorbereiten, den IEffectSource bereitstellt.
+   // Prepare messages through the same delegate exposed by IEffectSource.
    private val _effects = EffectDispatcher<PersonEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -39,10 +39,10 @@ class PersonViewModel(
       _tag = TAG,
    )
 
-   // Eine null- oder leere ID kennzeichnet eine neu anzulegende Person.
+   // A null or blank id means that a new person is created.
    private val _personId = personId?.toNullableInput()
 
-   // Der initiale State hängt davon ab, ob eine Person angelegt oder bearbeitet wird.
+   // The initial state depends on whether a person is created or edited.
    private val _initialState =
       if (_personId == null) PersonUiState(isNew = true,  isLoading = false)
       else                   PersonUiState(isNew = false, isLoading = true)
@@ -51,38 +51,38 @@ class PersonViewModel(
    private val _stateFlow = MutableStateFlow(_initialState)
    val stateFlow = _stateFlow.asStateFlow()
 
-   // Für einen Detail-Screen die vorhandene Person laden.
+   // For a detail screen load the existing person.
    init {
       if (!_stateFlow.value.isNew) loadPerson(_personId!!)
    }
 
-   // Vorhandene Person im Detailmodus laden.
+   // Load existing person in detail mode.
    private fun loadPerson(id: String) {
 
-      // Den Ladeversuch vor dem Start markieren, damit Retry-Aufrufe nicht überlappen.
+      // Mark the attempt before launching so repeated retries cannot overlap it.
       _stateFlow.update { state ->
          state.copy(isLoading = true, loadFailure = null)
       }
 
       viewModelScope.launch {
 
-         // Die vorhandene Verzögerung zur Demonstration des Ladens beibehalten.
+         // Keep the existing delay used to demonstrate loading.
          delay(1000)
 
-         // Person anhand ihrer ID aus dem Repository laden.
-         _repository.findById(id) // Result<Person?> wird zurückgegeben
+         // load person by id from repository
+         _repository.findById(id) // Result<Person?> is returned
 
-            // Erfolgreiches Repository-Ergebnis verarbeiten
+            // Handle successful repository result
             .onSuccess { person ->
                currentCoroutineContext().ensureActive()
-               // Die geladene Person speichern.
+               // Store the loaded person.
                if (person != null) {
                   Alog.d(TAG, "_repository.findById.onSuccess: $person")
                   _stateFlow.update { state ->
                      state.copy(person = person, loadFailure = null)
                   }
                }
-               // Ein erfolgreiches Result kann weiterhin null enthalten, wenn keine Person existiert.
+               // A successful Result may still contain null if no person exists.
                else {
                   val error = _stringProvider.getString(R.string.error_person_not_found)
                   Alog.d(TAG, "_repository.findById.onSuccess (error): $error")
@@ -92,7 +92,7 @@ class PersonViewModel(
                }
             }
 
-            // Als Result.failure zurückgegebenen Repository-Fehler verarbeiten
+            // Handle repository failure returned as Result.failure
             .onFailure { throwable ->
                if (throwable is CancellationException) throw throwable
                currentCoroutineContext().ensureActive()
@@ -103,12 +103,12 @@ class PersonViewModel(
                }
             }
 
-         // Das Loading-Flag unabhängig von Erfolg oder Fehler zurücksetzen.
+         // Reset the loading flag regardless of success or failure.
          _stateFlow.update { state -> state.copy(isLoading = false) }
       } // launch
    }
 
-   // Dispatcher: Intent in eine Action überführen.
+   // Dispatcher: transform intent into an action
    fun onIntent(intent: PersonIntent) {
       Alog.d(TAG, "intent: $intent")
 
@@ -120,7 +120,7 @@ class PersonViewModel(
          PersonIntent.Save -> save()
          PersonIntent.Cancel -> cancel()
          PersonIntent.RetryLoad ->
-            // A3_02 besitzt keine Back-Aktion; deshalb ist Retry auch bei NotFound möglich.
+            // A3_02 has no Back action, so NotFound can also be retried.
             if (!_stateFlow.value.isNew && !_stateFlow.value.isLoading &&
                _stateFlow.value.loadFailure != null
             ) {
@@ -151,55 +151,55 @@ class PersonViewModel(
       }
    }
 
-   // Die aktuelle Person validieren und speichern.
+   // Validates and persists the current person.
    private fun save() {
 
-      // Mehrere gleichzeitige Save-Operationen verhindern.
+      // Prevent multiple concurrent save operations.
       if (_stateFlow.value.isSaving || _stateFlow.value.isLoading ||
          _stateFlow.value.loadFailure != null) return
 
-      // Den normalisierten Stand auch bei fehlgeschlagener Validierung veröffentlichen.
+      // Publish the normalized snapshot even when validation fails.
       val person = _stateFlow.value.person.normalized()
       _stateFlow.update { state -> state.copy(person = person) }
 
-      // Vor dem Repository-Zugriff die vollständige Person validieren.
+      // Validate the complete person before accessing the repository.
       val error = _validator.validatePerson(person)
       if (error != null) {
-         // Validierung läuft außerhalb einer Coroutine; nur den Meldungsversand starten.
+         // Validation runs outside a coroutine; start only the message send.
          _effects.launchShowError(error)
          return
       }
 
-      // Den laufenden Save sowohl für die UI als auch für den Mehrfach-Save-Guard sichtbar machen.
+      // Expose the active save to both the UI and the duplicate-save guard.
       _stateFlow.update { state -> state.copy(isSaving = true) }
 
       val job = viewModelScope.launch {
          currentCoroutineContext().ensureActive()
-         // Neue Person anlegen oder vorhandene Person aktualisieren.
+         // Create a new person or update the existing person
          val result =
             if (_stateFlow.value.isNew) _repository.create(person)
             else                        _repository.update(person)
 
          result
-            // Repository-Ergebnis behandeln und einen einmaligen Erfolgs-Effect senden.
+            // Handle the repository result and emit a one-time effect for success
             .onSuccess {
-               // Diese Coroutine wiederverwenden, damit der Versand zur Save-Operation gehört.
+               // Reuse this coroutine so sending stays part of the save operation.
                _effects.showMessage(R.string.message_person_saved, person.fullName)
             }
-            // Repository-Fehler behandeln und einen einmaligen Fehler-Effect senden.
+            // Handle repository errors and emit a one-time effect for failure.
             .onFailure { throwable ->
                _effects.showError(R.string.error_person_save, throwable)
             }
 
       }
-      // Guard bei Abschluss freigeben, auch bei Abbruch vor dem Dispatch.
-      // Keine weitere Coroutine starten: Der ViewModel-Scope könnte bereits abgebrochen sein.
+      // Release the guard on completion, including cancellation before dispatch.
+      // Do not launch another coroutine: the ViewModel scope may be cancelled.
       job.invokeOnCompletion {
          _stateFlow.update { state -> state.copy(isSaving = false) }
       }
    }
 
-   // Bricht die Bearbeitung ab
+   // Cancels editing
    private fun cancel() {
       if (_stateFlow.value.isSaving) return
 

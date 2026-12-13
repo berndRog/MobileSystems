@@ -42,7 +42,7 @@ class AppNavigationTest {
    }
 
    @org.junit.Before fun setUp() {
-      // Repository und Demonstrationszeiten vor dem Erzeugen der UI überschreiben.
+      // Override the repository and demonstration timing before creating the UI.
       loadKoinModules(testModule)
       compose.setContent { AppTheme { AppNavigation() } }
       awaitList()

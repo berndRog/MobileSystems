@@ -2,7 +2,7 @@ package de.rogallab.mobile.data.remote.dtos
 
 import kotlinx.serialization.Serializable
 
-// Von PeopleImagesApi zurückgegebene JSON-Darstellung.
+// JSON representation returned by PeopleImagesApi.
 @Serializable
 data class PersonDto(
    val id: String,

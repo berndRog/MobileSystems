@@ -93,7 +93,7 @@ class PersonViewModelNormalizationTest {
 
    @Test fun nameChanges_acceptEveryPrefixOfDoubleNames() {
       val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
-      // Jedes Präfix enthält "Anna " vor dem ersten Buchstaben des zweiten Namens.
+      // Every prefix includes "Anna " before the first letter of the second name.
       for (name in listOf("Anna Lena", "Meyer Schmidt")) {
          for (length in 0..name.length) {
             val input = name.take(length)

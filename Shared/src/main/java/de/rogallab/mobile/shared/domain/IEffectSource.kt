@@ -3,11 +3,11 @@ package de.rogallab.mobile.shared.domain
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Stellt einen Stream einmaliger UI-Effects bereit.
+ * Exposes a stream of one-time UI effects.
  */
 interface IEffectSource<E> {
 
-   // Nur lesbarer Stream für die UI-Schicht.
+   // Read-only stream consumed by the UI layer.
    val effects: Flow<E>
 }
 

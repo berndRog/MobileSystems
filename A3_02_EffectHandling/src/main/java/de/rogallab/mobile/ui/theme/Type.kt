@@ -2,14 +2,14 @@ package de.rogallab.mobile.ui.theme
 
 import androidx.compose.material3.Typography
 
-// Für Google Fonts ist ein Zertifikat erforderlich.
+// a certificate is required to use Google Fonts
 //val provider = GoogleFont.Provider(
 //   providerAuthority = "com.google.android.gms.fonts",
 //   providerPackage = "com.google.android.gms",
 //   certificates = R.array.com_google_android_gms_fonts_certs
 //)
 
-// Google Font Roboto
+// GoogleFont Roboto
 //val bodyFontFamily = FontFamily(
 //   Font(
 //      googleFont = GoogleFont("Roboto"),
@@ -24,7 +24,7 @@ import androidx.compose.material3.Typography
 //   )
 //)
 
-// Standardwerte der Material-3-Typografie
+// Default Material 3 typography values
 val baseline = Typography()
 
 //val AppTypography = Typography(
@@ -112,7 +112,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 
-// Ausgangspunkt für Material-Typografiestile
+// Set of Material typography styles to start with
 val Typography = Typography(
 
    headlineLarge = TextStyle(

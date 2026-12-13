@@ -1,6 +1,6 @@
 package de.rogallab.mobile.domain.readmodels
 
-/** Anzeigeprojektionen und Ladestatus können bei erhaltenen Daten neben einem Fehler bestehen. */
+/** Display projections and load status can coexist with a retained-data error. */
 data class PersonListState(
    val listItems: List<PersonListItem> = emptyList(),
    val error: Throwable? = null,

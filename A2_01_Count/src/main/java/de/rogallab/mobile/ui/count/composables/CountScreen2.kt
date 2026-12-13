@@ -28,7 +28,7 @@ fun CountScreen2(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
 
-   // Den Wert des veränderbaren State über eine delegierte Property lesen und setzen.
+   // using delegated property to get and set the value of the mutable state
    var count: Int by remember { mutableIntStateOf(initCount) }
 
    Column(

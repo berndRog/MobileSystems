@@ -8,9 +8,9 @@ import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Lädt die aktuelle Entität anhand ihrer ID erneut und löscht sie über das Repository.
- * Nur ein verbleibender lokaler Pfad wird hier bereinigt; Serverbilder gehören zur API.
- * Normale Bereinigungsfehler werden nach dem Löschen protokolliert; Cancellation wird weitergegeben.
+ * Reloads the current entity by id, then deletes it through the repository.
+ * Only a remaining local path is cleaned up here; server images belong to the API.
+ * Ordinary cleanup errors are logged after deletion; cancellation still propagates.
  */
 class PersonUcDelete(
    private val _repository: IPersonRepository,
@@ -25,9 +25,9 @@ class PersonUcDelete(
 
             _repository.remove(person).getOrThrow()
 
-            // Remote-URLs gehören dem Server; nur lokale Dateien bereinigen.
+            // Remote URLs belong to the server; only clean up local files.
             if (person.imagePath.isLocalImagePath()) {
-               // Normale Bereinigungsfehler werden protokolliert; Cancellation wird weiterhin weitergegeben.
+               // Ordinary cleanup failures are logged; cancellation still propagates.
                try {
                   _imageFileStorage.deleteImageFromAppStorage(person.imagePath)
                      .onFailure { throwable ->

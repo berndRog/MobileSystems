@@ -14,7 +14,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
-// JSON- und Bild-Requests koordinieren, ohne fachliche Datenbestände zu halten.
+// Coordinate JSON and image requests without retaining feature data.
 class PersonRepository(
    private val _webservice: IPersonWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
@@ -24,15 +24,15 @@ class PersonRepository(
       resultOf(
          block = {
             try {
-               // Eine einzelne Person vom Server laden.
+               // Load a single person from the server.
                val person = _webservice.getById(id).toPerson()
 
                Alog.d(TAG, "findById: $person")
                person
             }
             catch (exception: HttpException) {
-               // HTTP 404 entspricht dem gültigen Ergebnis
-               // „Person nicht vorhanden“.
+               // HTTP 404 represents the valid result
+               // "person does not exist".
                if (exception.code() == 404) null
                else throw exception
             }
@@ -43,20 +43,20 @@ class PersonRepository(
    override suspend fun create(person: Person): Result<Unit> =
       resultOf(
          block = {
-            // Einen möglichen Dateiteil validieren und erstellen,
-            // bevor die Ressource angelegt wird.
+            // Validate and build a possible file part
+            // before creating the resource.
             val imagePart = person.imagePath
                ?.takeUnless(String::isBlank)
                ?.takeUnless(String::isRemoteImageUrl)
                ?.toImageRequestPart()
 
-            // ImageUrl wird vom Server verwaltet und ist deshalb
-            // kein Bestandteil der JSON-Create-Operation.
+            // ImageUrl is managed by the server and is therefore
+            // not part of the JSON create operation.
             val created = _webservice
                .create(person.copy(imagePath = null).toPersonDto())
                .toPerson()
 
-            // Das Bild hochladen, sofern eine lokale Bilddatei vorhanden ist.
+            // Upload the image if a local image file is available.
             val persisted = try {
                if (imagePart == null) created
                else _webservice
@@ -64,8 +64,8 @@ class PersonRepository(
                   .toPerson()
             }
             catch (t: Throwable) {
-               // Versuchen, die neu angelegte Person zu entfernen,
-               // wenn der Bild-Request fehlschlägt oder abgebrochen wird.
+               // Attempt to remove the newly created person
+               // if the image request fails or is cancelled.
                withContext(NonCancellable) { rollbackCreate(created.id) }
                throw t
             }
@@ -78,30 +78,30 @@ class PersonRepository(
    override suspend fun update(person: Person): Result<Unit> =
       resultOf(
          block = {
-            // Die Person-Eigenschaften aktualisieren.
-            // Der Server erhält die aktuelle ImageUrl.
+            // Update the person properties.
+            // The current ImageUrl is preserved by the server.
             val jsonUpdated = _webservice.update(
                id = person.id,
                person = person.copy(imagePath = null).toPersonDto(),
             ).toPerson()
 
-            // Ermitteln, ob das Bild gelöscht werden muss,
-            // erhalten oder ersetzt.
+            // Determine whether the image must be deleted,
+            // retained or replaced.
             val imagePath = person.imagePath
                ?.takeUnless(String::isBlank)
 
             val updated = when {
 
-               // Kein Bild: Das vorhandene Serverbild löschen.
+               // No image: delete the existing server image.
                imagePath == null ->
                   _webservice.deleteImage(person.id)
                      .toPerson()
 
-               // Remote-Bild-URL: Das vorhandene Serverbild erhalten.
+               // Remote image URL: retain the existing server image.
                imagePath.isRemoteImageUrl() ->
                   jsonUpdated
 
-               // Lokale Bilddatei: Das Ersatzbild hochladen.
+               // Local image file: upload the replacement image.
                else ->
                   _webservice
                      .uploadImage(person.id, imagePath.toImageRequestPart())
@@ -117,7 +117,7 @@ class PersonRepository(
       resultOf(
          block = {
 
-            // Die Person vom Server löschen.
+            // Delete the person from the server.
             val response = _webservice.delete(person.id)
 
             if (!response.isSuccessful)
@@ -128,12 +128,12 @@ class PersonRepository(
          mapException = _networkExceptionMapper::map,
       )
 
-   // POST Person und POST Image sind unabhängige HTTP-Operationen.
-   // Schlägt der Bild-Request fehl, versuchen, die neu
-   // angelegte Person vor einem Retry.
+   // POST Person and POST Image are independent HTTP operations.
+   // If the image request fails, attempt to delete the newly
+   // created person before retrying.
    //
-   // Dies ist eine Best-Effort-Kompensation. Cancellation oder ein
-   // fehlgeschlagenes DELETE können die Serverressource zurücklassen.
+   // This is a best-effort compensation. Cancellation or a
+   // failing DELETE can leave the server resource in place.
    private suspend fun rollbackCreate(id: String) {
       try {
          val response = _webservice.delete(id)

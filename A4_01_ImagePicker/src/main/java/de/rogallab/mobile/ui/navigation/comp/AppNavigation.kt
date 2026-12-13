@@ -28,9 +28,9 @@ import org.koin.compose.koinInject
 private const val TAG = "<-AppNavigation"
 
 /**
- * Hält den gespeicherten Backstack, gemeinsamen Snackbar-State und übergreifenden Controller.
+ * Owns the saveable back stack, shared Snackbar state and navigation-wide controller.
  * Feature adapters request host actions through callbacks; NavEntry decorators
- * Entry-State erhalten und für jeden Entry einen eigenen ViewModelStore bereitstellen.
+ * preserve entry state and supply a separate ViewModelStore for each entry.
  */
 @Composable
 fun AppNavigation() {
@@ -42,18 +42,18 @@ fun AppNavigation() {
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(TAG, "Composition #${nComp.intValue++}") }
 
-   // Erzeugt den speicherbaren Standard-Backstack von Navigation 3.
+   // Creates the standard saveable Navigation 3 back stack.
    val backStack = rememberNavBackStack(PeopleKey)
 
-   // Ein SnackbarHostState überlebt Hostwechsel zwischen Destinations-Scaffolds.
+   // One SnackbarHostState survives host changes between destination Scaffolds.
    val snackbarHostState = remember { SnackbarHostState() }
-   // Controller und CoroutineScope leben oberhalb von NavDisplay. Deshalb kann eine
-   // von einer Destination gestartete Snackbar nach der Navigation aktiv bleiben.
+   // The controller and its CoroutineScope live above NavDisplay. Therefore a
+   // Snackbar started by one destination can remain active after navigation.
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
    )
 
-   // Sichtbare Entfernen-Animation für Save oder Cancel auswählen.
+   // Selects the visible remove animation for Save or Cancel.
    var currentPopReason by remember { mutableStateOf(PopReason.CANCEL) }
 
    val navEntryProvider = appNavEntryProvider(
@@ -75,7 +75,7 @@ fun AppNavigation() {
       },
    )
 
-   // Protokolliert den initialen oder wiederhergestellten Backstack.
+   // Logs the initial or restored back stack.
    LaunchedEffect(backStack) {
       logNavigationOperation("initial", backStack.lastOrNull(), backStack)
    }
@@ -93,14 +93,14 @@ fun AppNavigation() {
       modifier = Modifier.fillMaxSize(),
       entries = entries,
 
-      // Fallback für unbehandeltes Back: Oberste Destination mit Cancel-Animation entfernen.
-      // Der NavigationBackHandler des Editors leitet Back normalerweise über dessen Cancel-Intent.
+      // Fallback for unhandled Back: remove the top destination with Cancel animation.
+      // The editor's NavigationBackHandler normally routes Back through its Cancel intent.
       onBack = {
          currentPopReason = PopReason.CANCEL
          remove(backStack)
       },
 
-      // Richtung und abgeschlossener Save-/Cancel-Grund bestimmen die sichtbare Transition.
+      // Direction and the completed Save/Cancel reason select the visual transition.
       transitionSpec = navigationAnimations.enterTransitionSpec,
       popTransitionSpec =
          navigationAnimations.popTransitionSpec(currentPopReason),

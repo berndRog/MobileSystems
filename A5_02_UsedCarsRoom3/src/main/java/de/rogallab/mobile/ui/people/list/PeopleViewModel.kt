@@ -33,7 +33,7 @@ class PeopleViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
 
-   // Vorhandenen Scope und Transport verwenden; suspend-Aufrufe erhalten die Effect-Reihenfolge.
+   // Reuse the existing scope and transport; suspend calls preserve effect order.
    private val _effects = EffectDispatcher<PeopleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -65,7 +65,7 @@ class PeopleViewModel(
       }
    }
 
-   // Fehler vor dem Cleanup veröffentlichen; Retry wartet auf den vorherigen Collector.
+   // Publish failures before cleanup; Retry waits for the previous collector.
    private fun observePeople() {
       val previousJob = _observeJob
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
@@ -104,7 +104,7 @@ class PeopleViewModel(
    }
 
 
-   // Ein Swipe fordert vor jeder Löschung eine Bestätigung an.
+   // A swipe asks for confirmation before anything is deleted.
    private fun requestRemove(personId: String) {
       val item = findItem(personId) ?: return
       viewModelScope.launch {
@@ -117,7 +117,7 @@ class PeopleViewModel(
       }
    }
 
-   // Die bestätigte Action übergibt nur die ID; der Use Case lädt das Aggregat.
+   // The confirmed action passes only the id; the use case loads the aggregate.
    private fun confirmRemove(personId: String) {
       val item = findItem(personId) ?: return
       viewModelScope.launch {
@@ -130,7 +130,7 @@ class PeopleViewModel(
             .onFailure { throwable ->
                _effects.showError(R.string.error_person_remove, throwable)
             }
-         // Bei Erfolg emittiert der ReadModel-Flow die Liste ohne diese Person.
+         // On success the read model flow emits the list without this person.
       }
    }
 

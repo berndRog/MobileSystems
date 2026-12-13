@@ -34,18 +34,18 @@ fun SwipeCard(
    modifier: Modifier = Modifier,
    content: @Composable () -> Unit,
 ) {
-   // Hält den aktuellen Material-Swipe-State der Karte.
+   // Holds the current Material swipe state of the card.
    val swipeState = rememberSwipeToDismissBoxState()
 
-   // Dient zum Zurücksetzen des Swipe-States vor Ausführung der daraus folgenden Aktion.
+   // Used to reset the swipe state before executing the resulting action.
    val coroutineScope = rememberCoroutineScope()
 
-   // Die neuesten Callbacks erhalten, ohne den Dismiss-Handler neu zu erstellen,
-   // wenn sich die umgebende Composition ändert.
+   // Keep the latest callbacks without recreating the dismiss handler
+   // when the surrounding composition changes.
    val onDetailState = rememberUpdatedState(onDetail)
    val onDeleteState = rememberUpdatedState(onDelete)
 
-   // Den Dismiss-Handler über Recompositions hinweg stabil halten.
+   // Keep the dismiss handler stable across recompositions.
    val onDismiss = remember<(SwipeToDismissBoxValue) -> Unit>(
       swipeState,
       coroutineScope,
@@ -53,11 +53,11 @@ fun SwipeCard(
       { direction: SwipeToDismissBoxValue ->
 
          coroutineScope.launch {
-            // Den Material-Swipe-State vor Navigation oder Listenänderung zurücksetzen
-            // die umgebende Composition verändert.
+            // Reset the Material swipe state before navigation or a list change
+            // modifies the surrounding composition.
             swipeState.snapTo(SwipeToDismissBoxValue.Settled)
 
-            // Die abgeschlossene Swipe-Richtung der zugehörigen Aktion zuordnen.
+            // Map the completed swipe direction to the corresponding action.
             when (direction) {
                SwipeToDismissBoxValue.StartToEnd -> onDetailState.value() // onDetail() is called
                SwipeToDismissBoxValue.EndToStart -> onDeleteState.value() // onDelete() is called
@@ -67,17 +67,17 @@ fun SwipeCard(
       }
    }
 
-   // Den übergebenen Karteninhalt mit horizontalen Swipe-Gesten umgeben.
+   // Wrap the supplied card content with horizontal swipe gestures.
    SwipeToDismissBox(
       state = swipeState,
       modifier = modifier,
       enableDismissFromStartToEnd = true,
       enableDismissFromEndToStart = true,
 
-      // Den Aktionshintergrund hinter der bewegten Karte zeichnen.
+      // Draw the action background behind the moving card.
       backgroundContent = {
 
-         // Den Hintergrund unmittelbar bei Änderung der Swipe-Richtung wechseln.
+         // Change the background immediately when the swipe direction changes.
          val backgroundColor by animateColorAsState(
             targetValue =
                when (swipeState.dismissDirection) {
@@ -94,10 +94,10 @@ fun SwipeCard(
                .background(backgroundColor),
          ) {
 
-            // Das Aktionsicon auf der durch den Swipe freigelegten Seite anzeigen.
+            // Show the action icon on the side revealed by the swipe.
             when (swipeState.dismissDirection) {
 
-               // StartToEnd öffnet den Detailscreen des vorhandenen Elements.
+               // StartToEnd opens the detail screen of the existing item.
                SwipeToDismissBoxValue.StartToEnd ->
                   Icon(
                      imageVector = Icons.Default.Edit,
@@ -110,7 +110,7 @@ fun SwipeCard(
                      tint = MaterialTheme.colorScheme.onPrimaryContainer,
                   )
 
-               // EndToStart fordert das Löschen des vorhandenen Elements an.
+               // EndToStart requests deletion of the existing item.
                SwipeToDismissBoxValue.EndToStart ->
                   Icon(
                      imageVector = Icons.Default.Delete,
@@ -123,18 +123,18 @@ fun SwipeCard(
                      tint = MaterialTheme.colorScheme.onErrorContainer,
                   )
 
-               // Im Ruhezustand wird kein Aktionsindikator angezeigt.
+               // No action indicator is shown while the card is settled.
                SwipeToDismissBoxValue.Settled ->
                   Unit
             }
          }
       },
 
-      // Die Aktion nach Abschluss des Material-Swipes verarbeiten.
+      // Handle the action after Material has completed the swipe.
       onDismiss = onDismiss,
    ) {
-      // Die konkrete Karte wird vom Aufrufer bereitgestellt.
-      // SwipeCard bleibt dadurch unabhängig von Person, Car oder anderen Entitäten.
+      // The concrete card is supplied by the caller.
+      // SwipeCard therefore remains independent of Person, Car, or other entities.
       content()
    }
 }

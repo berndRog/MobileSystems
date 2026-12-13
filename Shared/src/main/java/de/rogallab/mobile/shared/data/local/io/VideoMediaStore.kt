@@ -16,26 +16,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Schreibt Videos in den gemeinsamen Android-MediaStore.
+ * Writes videos into Android's shared MediaStore.
  *
- * Android 10 und neuer verwenden Scoped Storage mit RELATIVE_PATH und IS_PENDING.
- * Android 9 und älter verwenden die bisherige DATA-Spalte und benötigen
- * WRITE_EXTERNAL_STORAGE zur Laufzeit.
+ * Android 10 and newer use scoped storage with RELATIVE_PATH and IS_PENDING.
+ * Android 9 and older use the legacy DATA column and require
+ * WRITE_EXTERNAL_STORAGE at runtime.
  *
- * Anders als bei ImageMediaStore wird das Video nicht aus einer privaten Datei kopiert.
- * Der Recorder schreibt direkt in den MediaStore-Eintrag und vermeidet so das Speichern
- * großer Videodateien in doppelter Ausführung.
+ * In contrast to ImageMediaStore the video is not copied from a private file.
+ * The recorder writes directly into the MediaStore entry, which avoids storing
+ * large video files twice.
  *
- * @param context Android-Context. Intern wird der Application-Context gehalten.
- * @param ioDispatcher Dispatcher für alle MediaStore- und Dateioperationen.
+ * @param context Android context. The application context is retained internally.
+ * @param ioDispatcher Dispatcher used for all MediaStore and file operations.
  */
 class VideoMediaStore(
    context: Context,
    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : IVideoMediaStore {
 
-   // Nur den Application-Context halten, damit keine Activity festgehalten wird.
-   // oder einen anderen kurzlebigen UI-Context.
+   // Keep only the application context to avoid retaining an Activity
+   // or another short-lived UI context.
    private val appContext = context.applicationContext
 
    override suspend fun createPendingVideo(
@@ -44,17 +44,17 @@ class VideoMediaStore(
    ): Result<PendingVideo> =
       withContext(ioDispatcher) {
 
-         // Exceptions in Result.failure umwandeln, statt sie direkt offenzulegen.
+         // Convert exceptions into Result.failure instead of exposing them directly.
          storageResult {
 
-            // Das Zielverzeichnis unterhalb von Movies validieren und normalisieren.
+            // Validate and normalize the target directory below Movies.
             val normalizedGroupName = normalizeGroupName(groupName)
 
-            // Den angeforderten oder einen zeitbasiert erzeugten Namen verwenden.
+            // Use the requested name or generate a time-based one.
             val displayName = createDisplayName(fileName)
 
-            // Android 10 führte Scoped Storage und ein anderes
-            // Verfahren zur Veröffentlichung gemeinsamer Mediendateien ein.
+            // Android 10 introduced scoped storage and a different
+            // way of publishing shared media files.
             val videoUri =
                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                   insertScopedVideo(normalizedGroupName, displayName)
@@ -62,8 +62,8 @@ class VideoMediaStore(
                   insertLegacyVideo(normalizedGroupName, displayName)
 
             try {
-               // "rw" ist erforderlich: Der MP4-Muxer muss innerhalb der Datei suchen,
-               // um den Header nach Abschluss der Aufnahme zu schreiben.
+               // "rw" is required: the MP4 muxer must seek in the file
+               // to write the header after the recording has finished.
                val descriptor = appContext.contentResolver
                   .openFileDescriptor(videoUri, "rw")
                   ?: error("The MediaStore video could not be opened: $videoUri")
@@ -74,7 +74,7 @@ class VideoMediaStore(
                )
             }
             catch (throwable: Throwable) {
-               // Den leeren Eintrag entfernen, wenn er nicht zum Schreiben geöffnet werden kann.
+               // Remove the empty entry when it cannot be opened for writing.
                appContext.contentResolver.delete(videoUri, null, null)
                throw throwable
             }
@@ -85,12 +85,12 @@ class VideoMediaStore(
       withContext(ioDispatcher) {
          storageResult {
 
-            // Nur Scoped Storage kennt verborgene Einträge. Ältere Einträge sind
-            // unmittelbar nach dem Einfügen sichtbar.
+            // Only scoped storage knows hidden entries. Legacy entries are
+            // visible as soon as they have been inserted.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
 
-               // Das Video als vollständig markieren, damit es
-               // für andere Apps und die Systemgalerie sichtbar wird.
+               // Mark the video as complete so that it becomes visible
+               // to other apps and the system gallery.
                val completedValues = ContentValues().apply {
                   put(
                      MediaStore.Video.Media.IS_PENDING,
@@ -118,8 +118,8 @@ class VideoMediaStore(
       withContext(ioDispatcher) {
          storageResult {
 
-            // Den durch seine Content-Uri identifizierten MediaStore-Eintrag löschen.
-            // Der Media-Provider entfernt auch die zugrunde liegende Datei.
+            // Delete the MediaStore entry identified by its content Uri.
+            // The media provider also removes the underlying file.
             appContext.contentResolver.delete(
                videoUri,
                null,
@@ -130,18 +130,18 @@ class VideoMediaStore(
          }
       }
 
-   // Erzeugt mit Scoped Storage einen verborgenen Videoeintrag auf Android 10 und neuer.
+   // Creates a hidden video entry using scoped storage on Android 10 and newer.
    private fun insertScopedVideo(
       groupName: String,
       displayName: String,
    ): Uri {
 
-      // Die primäre gemeinsame externe Videosammlung verwenden.
+      // Use the primary shared external video collection.
       val collection = MediaStore.Video.Media.getContentUri(
          MediaStore.VOLUME_EXTERNAL_PRIMARY,
       )
 
-      // Den neuen MediaStore-Eintrag vor dem Einfügen beschreiben.
+      // Describe the new MediaStore entry before inserting it.
       val contentValues = ContentValues().apply {
          put(
             MediaStore.Video.Media.DISPLAY_NAME,
@@ -160,14 +160,14 @@ class VideoMediaStore(
             System.currentTimeMillis(),
          )
 
-         // Die Datei während des Schreibens vor anderen Apps verbergen.
+         // Keep the file hidden from other apps while it is still being written.
          put(
             MediaStore.Video.Media.IS_PENDING,
             1,
          )
       }
 
-      // Einen leeren MediaStore-Eintrag erstellen und seine Content-Uri erhalten.
+      // Create an empty MediaStore entry and receive its content Uri.
       return appContext.contentResolver.insert(
          collection,
          contentValues,
@@ -176,15 +176,15 @@ class VideoMediaStore(
       )
    }
 
-   // Erzeugt einen Videoeintrag mit dem älteren gemeinsamen Speichermodell,
-   // das Android 9 und älter benötigen.
+   // Creates a video entry using the legacy shared-storage model
+   // required on Android 9 and older.
    @Suppress("DEPRECATION")
    private fun insertLegacyVideo(
       groupName: String,
       displayName: String,
    ): Uri {
 
-      // Das öffentliche Verzeichnis unterhalb des gemeinsamen Movies-Verzeichnisses erstellen.
+      // Build the public directory below the shared Movies directory.
       val publicDirectory = File(
          Environment.getExternalStoragePublicDirectory(
             Environment.DIRECTORY_MOVIES,
@@ -196,13 +196,13 @@ class VideoMediaStore(
          }
       }
 
-      // Das Überschreiben einer vorhandenen gleichnamigen Datei vermeiden.
+      // Avoid overwriting an existing file with the same name.
       val targetFile = createUniqueTargetFile(
          directory = publicDirectory,
          displayName = displayName,
       )
 
-      // Der ältere MediaStore verwendet den absoluten DATA-Pfad statt RELATIVE_PATH.
+      // Legacy MediaStore uses the absolute DATA path instead of RELATIVE_PATH.
       val contentValues = ContentValues().apply {
          put(
             MediaStore.Video.Media.DISPLAY_NAME,
@@ -222,7 +222,7 @@ class VideoMediaStore(
          )
       }
 
-      // Das ältere Video im MediaStore registrieren.
+      // Register the legacy video in MediaStore.
       return appContext.contentResolver.insert(
          MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
          contentValues,
@@ -231,11 +231,11 @@ class VideoMediaStore(
       )
    }
 
-   // Erstellt den vom MediaStore verwendeten Anzeigenamen.
-   // Die Erweiterung ist immer ".mp4", da der Recorder MPEG-4-Dateien schreibt.
+   // Creates the display name used by MediaStore.
+   // The extension is always ".mp4", because the recorder writes MPEG-4 files.
    private fun createDisplayName(fileName: String?): String {
 
-      // Den angeforderten Namen verwenden, sofern vorhanden.
+      // Use the requested name when available.
       // File(...).name removes possible directory components.
       val requestedName = fileName
          ?.takeUnless(String::isBlank)
@@ -244,7 +244,7 @@ class VideoMediaStore(
          }
          ?: "VID_${timestamp()}"
 
-      // Eine vorhandene Erweiterung vor Anwendung der geforderten entfernen.
+      // Remove an existing extension before applying the required one.
       val baseName = requestedName.substringBeforeLast(
          delimiter = '.',
          missingDelimiterValue = requestedName,
@@ -253,10 +253,10 @@ class VideoMediaStore(
       return "$baseName$VIDEO_EXTENSION"
    }
 
-   // Normalisiert und validiert einen Verzeichnisnamen unterhalb des gemeinsamen Movies-Verzeichnisses.
+   // Normalizes and validates a directory name below the shared Movies directory.
    private fun normalizeGroupName(groupName: String): String {
 
-      // Beide Schrägstrichvarianten unterstützen und leere Pfadsegmente entfernen.
+      // Support both slash styles and remove empty path segments.
       val pathParts = groupName
          .trim()
          .replace('\\', '/')
@@ -267,7 +267,7 @@ class VideoMediaStore(
          "The MediaStore group name must not be blank."
       }
 
-      // Relative Pfadsegmente abweisen, die das vorgesehene Verzeichnis verlassen könnten.
+      // Reject relative path segments that could leave the intended directory.
       require(
          pathParts.none { pathPart ->
             pathPart == "." || pathPart == ".."
@@ -276,11 +276,11 @@ class VideoMediaStore(
          "The MediaStore group name contains an invalid path segment."
       }
 
-      // Einen normalisierten relativen Pfad neu aufbauen.
+      // Rebuild a normalized relative path.
       return pathParts.joinToString("/")
    }
 
-   // Findet einen freien Dateinamen, ohne eine vorhandene ältere Datei zu überschreiben.
+   // Finds a free file name without overwriting an existing legacy file.
    private fun createUniqueTargetFile(
       directory: File,
       displayName: String,
@@ -299,7 +299,7 @@ class VideoMediaStore(
 
       var index = 2
 
-      // Ein numerisches Suffix hinzufügen, bis ein unbenutzter Dateiname gefunden wurde.
+      // Add a numeric suffix until an unused file name is found.
       while (true) {
          val candidate = File(
             directory,
@@ -313,7 +313,7 @@ class VideoMediaStore(
       }
    }
 
-   // Zeitbasierter Bestandteil erzeugter Dateinamen.
+   // Time-based part of generated file names.
    private fun timestamp(): String =
       SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS", Locale.US)
          .format(System.currentTimeMillis())

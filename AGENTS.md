@@ -37,13 +37,8 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
 - Drei Leerzeichen Einrückung.
 - Funktionsdeklarationen ab zwei Parametern mehrzeilig: ein Parameter pro Zeile, mit Trailing Comma. Mehrzeilige Argumentlisten ebenfalls mit Trailing Comma.
 - Sinnvolle Named Arguments verwenden, besonders bei gleichartigen Parametertypen oder unklarer Bedeutung.
-- Deutsche Inline-Kommentare, Blockkommentare und KDoc sowie deutsche Didaktik- und Lernzielblöcke verwenden; KDoc nur bei tatsächlichem Bedarf. Kommentare präzise, verständlich und kompakt unmittelbar vor dem erläuterten Abschnitt formulieren.
-- Etablierte technische Fachbegriffe englisch beibehalten, nicht künstlich übersetzen. Klassen-, Funktions-, Property-, Variablen- und Package-Namen sowie Logging-Ausgaben und Testmethodennamen bleiben englisch.
+- Englische Inline-Kommentare unmittelbar vor dem erläuterten Abschnitt. Deutsche Didaktik- und Lernzielblöcke am Dateiende; KDoc nur bei tatsächlichem Bedarf.
 - Keine unnötigen generischen Abstraktionen, Basisklassen, Frameworks oder DSLs.
-
-## Sprache der Dokumentation
-
-READMEs und TeachingMaterials werden langfristig zweisprachig gepflegt: englische Dokumente mit .md, deutsche mit _ger.md. Gegenwärtig hat die deutsche Fassung Vorrang. Eine englisch kommentierte Projektversion wird später durch ein separates Exportskript erzeugt; keine zweite produktive Quellcodebasis pflegen.
 
 ## Lehrmaterialien und Abschluss
 

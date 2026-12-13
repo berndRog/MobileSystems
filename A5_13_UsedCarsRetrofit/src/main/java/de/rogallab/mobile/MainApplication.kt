@@ -36,7 +36,7 @@ class MainApplication : Application() {
          modules(effectModule())
          modules(utilitiesModule())
          modules(imageStorageModule(Globals.imageDirectoryName))
-         // Die allgemeine Bildsession durch die URL-geschützte App-Factory überschreiben.
+         // Override the generic image session with the URL-protected app factory.
          modules(appModule())
       }
       val seedApi: SeedApi = get()

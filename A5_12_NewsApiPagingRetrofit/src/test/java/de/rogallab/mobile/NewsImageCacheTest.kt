@@ -43,7 +43,7 @@ class NewsImageCacheTest {
       server.start()
       val factory = MainApplication()
       var loader = factory.newImageLoader(context).newBuilder()
-         // Die JVM kann Coils plattformspezifischen ImageDecoder nicht ausführen; produktive Caches und Fetcher erhalten.
+         // The JVM cannot execute Coil's platform ImageDecoder; retain the production caches/fetcher.
          .components { add(coil3.decode.BitmapFactoryDecoder.Factory()) }
          .build()
       try {
@@ -59,16 +59,16 @@ class NewsImageCacheTest {
          assertEquals(DataSource.MEMORY_CACHE, (loader.execute(request) as SuccessResult).dataSource)
          assertEquals(1, requests.get())
 
-         // Den Loader neu erstellen, um die Wiederverwendung des Disk Cache über den Memory Cache hinaus nachzuweisen.
+         // Recreate the loader to prove that disk reuse outlives the memory cache.
          loader.shutdown()
          loader = factory.newImageLoader(context).newBuilder()
-         // Die JVM kann Coils plattformspezifischen ImageDecoder nicht ausführen; produktive Caches und Fetcher erhalten.
+         // The JVM cannot execute Coil's platform ImageDecoder; retain the production caches/fetcher.
          .components { add(coil3.decode.BitmapFactoryDecoder.Factory()) }
          .build()
          assertEquals(DataSource.DISK, (loader.execute(request) as SuccessResult).dataSource)
          assertEquals(1, requests.get())
 
-         // Das Umgehen beider Caches muss tatsächlich erneut laden, nicht bloß schnell anzeigen.
+         // Bypassing both caches must really fetch again, not merely display quickly.
          val uncached = request.newBuilder()
             .memoryCachePolicy(CachePolicy.DISABLED)
             .diskCachePolicy(CachePolicy.DISABLED)
@@ -76,7 +76,7 @@ class NewsImageCacheTest {
          assertEquals(DataSource.NETWORK, (loader.execute(uncached) as SuccessResult).dataSource)
          assertEquals(2, requests.get())
 
-         // Ein gestoppter Quellserver weist die Offline-Wiederverwendung des Disk Cache nach; Memory Cache explizit ausschließen.
+         // A stopped origin proves offline disk reuse; explicitly exclude memory.
          server.stop(0)
          loader.memoryCache?.clear()
          val diskOnly = request.newBuilder()
@@ -89,7 +89,7 @@ class NewsImageCacheTest {
          assertEquals(DataSource.DISK, (loader.execute(networkDisabled) as SuccessResult).dataSource)
          assertEquals(2, requests.get())
 
-         // Eine URL ohne Disk-Cache-Eintrag garantiert keine Offline-Inhalte.
+         // A URL without a disk entry is not guaranteed offline content.
          val missing = networkDisabled.newBuilder()
             .data("http://127.0.0.1:${server.address.port}/not-cached.png")
             .build()

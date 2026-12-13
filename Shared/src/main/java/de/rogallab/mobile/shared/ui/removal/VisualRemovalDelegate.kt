@@ -3,27 +3,27 @@ package de.rogallab.mobile.shared.ui.removal
 import de.rogallab.mobile.shared.domain.IVisualRemoval
 
 /**
- * Speichert den temporären Löschzustand für eine Listenfunktion.
+ * Stores the temporary removal state for one list feature.
  *
- * Das Delegate hält die aktuelle Quellliste, die nur in der UI ausgeblendeten IDs
- * und die Elemente mit noch ausstehender Persistenzentscheidung. Es greift
- * auf kein Repository zu und sendet keine UI-Effects.
+ * The delegate keeps the current source list, the ids hidden only in the UI
+ * and the items that still wait for a final persistence decision. It does not
+ * access a repository and does not emit UI effects.
  */
 class VisualRemovalDelegate<T>(
    private val idOf: (T) -> String,
 ) : IVisualRemoval<T> {
 
-   // Hält die zuletzt vom ViewModel empfangene persistente Quellliste.
+   // Holds the latest persistent source list received from the ViewModel.
    private var _items: List<T> = emptyList()
 
-   // Nur aus der sichtbaren UI-Liste ausgeblendete IDs.
+   // IDs hidden only from the visible UI list.
    private val _hiddenIds = mutableSetOf<String>()
 
-   // Elemente, die durch Undo wiederhergestellt oder später vom ViewModel persistiert werden können.
+   // Items that may still be restored by Undo or later persisted by the ViewModel.
    private val _pendingItems = mutableMapOf<String, T>()
 
-   // Aktualisiert die persistente Quellliste und gibt ausgeblendete IDs frei, sobald die Quelle
-   // bestätigt, dass ein übernommenes Element nicht mehr existiert.
+   // Updates the persistent source list and releases hidden ids once the source
+   // confirms that a committed item no longer exists.
    override fun update(items: List<T>) {
       _items = items
 
@@ -34,8 +34,8 @@ class VisualRemovalDelegate<T>(
       }
    }
 
-   // Startet ein temporäres Entfernen. Wiederholte Löschanforderungen für dasselbe Element
-   // werden ignoriert, damit nur eine Undo-Operation entsteht.
+   // Starts one temporary removal. Repeated removal requests for the same item
+   // are ignored so that only one Undo operation is created.
    override fun remove(item: T): Boolean {
       val id = idOf(item)
       if (id in _pendingItems) return false
@@ -45,7 +45,7 @@ class VisualRemovalDelegate<T>(
       return true
    }
 
-   // Bricht ein ausstehendes Entfernen ab und macht das Element sofort wieder sichtbar.
+   // Cancels a pending removal and makes the item visible again immediately.
    override fun undo(id: String): Boolean {
       if (_pendingItems.remove(id) == null) return false
 
@@ -53,12 +53,12 @@ class VisualRemovalDelegate<T>(
       return true
    }
 
-   // Liefert das ursprüngliche Element für die spätere Repository-Operation.
+   // Returns the original item needed for the later repository operation.
    override fun pending(id: String): T? =
       _pendingItems[id]
 
-   // Beendet die Undo-Phase nach erfolgreicher Persistenz. Falls die neueste Quellliste
-   // das Entfernen bereits bestätigt, kann die temporär ausgeblendete ID jetzt freigegeben werden.
+   // Ends the Undo phase after persistence succeeded. If the latest source list
+   // already confirms the removal, the temporary hidden id can be released now.
    override fun commit(id: String) {
       _pendingItems.remove(id)
 
@@ -67,13 +67,13 @@ class VisualRemovalDelegate<T>(
       }
    }
 
-   // Stellt den sichtbaren Zustand nach fehlgeschlagener Persistenz wieder her.
+   // Restores the visual state after persistence failed.
    override fun restore(id: String) {
       _pendingItems.remove(id)
       _hiddenIds.remove(id)
    }
 
-   // Leitet die sichtbare Liste aus den neuesten Quelldaten und dem temporären Filter ab.
+   // Derives the visible list from the latest source data and temporary filter.
    override fun visibleItems(): List<T> =
       _items.filterNot { item ->
          idOf(item) in _hiddenIds

@@ -95,7 +95,7 @@ fun PersonAdapter(
    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
    val imageSaveError = stringResource(SharedR.string.error_image_save)
 
-   // Picker-Callbacks aktiv halten, während Save oder Bildverarbeitung das Formular ausblenden.
+   // Keep picker callbacks alive while Save or image processing hides the form.
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it))
       },
@@ -109,7 +109,7 @@ fun PersonAdapter(
       ) { cameraActions ->
          val imageBusy = personUiState.isEditingImages || cameraActions.isBusy
 
-         // Back während laufender Verarbeitung konsumieren, damit NavDisplay die Bereinigung nicht umgeht.
+         // Consume Back while busy so NavDisplay cannot bypass cleanup.
          NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
             isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
@@ -118,7 +118,7 @@ fun PersonAdapter(
             },
          )
 
-         // Dieser Adapter verwaltet sein Scaffold, System-Insets und den aktiven SnackbarHost.
+         // This adapter owns its Scaffold, system insets and active SnackbarHost.
          Scaffold(
             modifier = modifier.fillMaxSize().imePadding(),
             containerColor = MaterialTheme.colorScheme.surface,

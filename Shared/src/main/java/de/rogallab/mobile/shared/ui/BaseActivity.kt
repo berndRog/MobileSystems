@@ -8,7 +8,7 @@ open class BaseActivity(
    private val _tag: String
 ) : ComponentActivity() {
 
-   // Die Activity wird erstmals erstellt
+   // Activity is first created
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
       if (savedInstanceState == null)
@@ -17,43 +17,43 @@ open class BaseActivity(
          Alog.i(_tag, "onCreate() Bundle != null")
    }
 
-   // Die Activity wird neu gestartet
+   // Activity is restarted
    override fun onRestart() {
       super.onRestart()
       Alog.i(_tag, "onRestart()")
    }
 
-   // Die Activity ist sichtbar
+   // Activity is visible
    override fun onStart() {
       super.onStart()
       Alog.i(_tag, "onStart()")
    }
 
-   // Die Activity interagiert mit dem Benutzer
+   // Activity interacts with the user
    override fun onResume() {
       super.onResume()
       Alog.i(_tag, "onResume()")
    }
 
-   // Der Benutzer verlässt die Activity
+   // User is leaving activity
    override fun onPause() {
       Alog.i(_tag, "onPause()")
       super.onPause()
    }
 
-   // Die Activity ist nicht mehr sichtbar
+   // Activity is no longer visible
    override fun onStop() {
       Alog.i(_tag, "onStop()")
       super.onStop()
    }
 
-   // Wird vor dem Zerstören der Activity aufgerufen.
+   // Called before the activity is destroyed.
    override fun onDestroy() {
       Alog.i(_tag, "onDestroy()")
       super.onDestroy()
    }
 
-   // Instanzzustand speichern: Aufruf bei möglichem vorübergehendem Zerstören der Activity,
+   // Save instance state: invoked when the activity may be temporarily destroyed,
    override fun onSaveInstanceState(outState: Bundle) {
       super.onSaveInstanceState(outState)
       Alog.i(_tag, "onSaveInstanceState()")

@@ -21,17 +21,17 @@ import de.rogallab.mobile.ui.navigation.TDrivesKey
 import de.rogallab.mobile.ui.navigation.TDrivesTopLevel
 import de.rogallab.mobile.ui.navigation.topLevelNavItems
 
-// Erzeugt den speicherbaren NavigationState für die drei Top-Level-Bereiche.
+// Creates the saveable navigation state for the three top-level sections.
 //
-// Jedes Top-Level-Element erhält einen eigenen Standard-Backstack von Navigation 3.
-// rememberNavBackStack erhält die Keys bei Konfigurationsänderungen und
-// Prozessneustart, da alle NavigationKeys NavKey implementieren und
-// serialisierbar sind.
+// Every top-level item receives its own standard Navigation 3 back stack.
+// rememberNavBackStack preserves the keys across configuration changes and
+// process recreation because all navigation keys implement NavKey and are
+// serializable.
 @Composable
 fun rememberAppNavigationState(): AppNavigationState {
-   // Erzeugt einen unabhängigen Standard-Navigation-3-Backstack je
-   // Top-Level-Bereich. Explizite Variablen machen die drei Backstacks im Debugger
-   // leicht prüfbar und das Beispiel für Studierende verständlich.
+   // Creates one independent standard Navigation 3 back stack for each
+   // top-level section. The explicit variables make the three stacks easy to
+   // inspect in the debugger and keep the example approachable for students.
    val personBackStack: NavBackStack<NavKey> =
       rememberNavBackStack(PersonListKey)
    val carBackStack: NavBackStack<NavKey> =
@@ -39,14 +39,14 @@ fun rememberAppNavigationState(): AppNavigationState {
    val testDriveBackStack: NavBackStack<NavKey> =
       rememberNavBackStack(TDrivesKey)
 
-   // Der gewählte Index ist als einfacher Int-Wert speicherbar.
-   // Index 0 steht für People, den Startbereich der Anwendung.
+   // The selected index is saveable because it is a simple Int value.
+   // Index 0 represents People, the start section of the application.
    val selectedTopLevelIndexState = rememberSaveable {
       mutableStateOf(0)
    }
 
-   // Die Map verbindet die UI-Metadaten jedes NavigationBar-Elements mit dem
-   // Standard-Backstack des jeweiligen Bereichs.
+   // The map connects the UI metadata of each NavigationBar item with the
+   // standard back stack that belongs to that section.
    val backStacks: Map<ITopLevelNavItem, NavBackStack<NavKey>> = remember(
       personBackStack,
       carBackStack,
@@ -72,10 +72,10 @@ fun rememberAppNavigationState(): AppNavigationState {
    }
 }
 
-// Hält den NavigationState, führt aber keine Navigationsoperationen aus.
+// Holds navigation state but does not execute navigation operations.
 //
-// Nur AppNavigator verändert das gewählte Top-Level-Element oder
-// einen Backstack. Diese Trennung macht Zustand und Operationen explizit.
+// AppNavigator is the only class that changes the selected top-level item or
+// one of the back stacks. This separation keeps state and operations explicit.
 class AppNavigationState(
    val startTopLevelNavItem: ITopLevelNavItem,
    val navItems: List<ITopLevelNavItem>,
@@ -92,21 +92,21 @@ class AppNavigationState(
          selectedTopLevelIndexState.value = selectedIndex
       }
 
-   // Liefert den Backstack eines bestimmten Top-Level-Elements.
+   // Returns the back stack that belongs to a specific top-level item.
    fun backStackFor(
       topLevelNavItem: ITopLevelNavItem,
    ): NavBackStack<NavKey> =
       backStacks.getValue(topLevelNavItem)
 
-   // Liefert den Backstack des aktuell gewählten Bereichs.
+   // Returns the back stack of the currently selected section.
    fun currentBackStack(): NavBackStack<NavKey> =
       backStackFor(currentTopLevelNavItem)
 
-   // Dekoriert jeden Backstack unabhängig.
+   // Decorates every back stack independently.
    //
-   // Inaktive Bereiche werden nicht angezeigt, ihre dekorierten Entries bleiben jedoch
-   // erhalten. Dadurch bleiben rememberSaveable-Werte und Entry-spezifische
-   // ViewModels beim Wechsel zwischen BottomNavigation-Bereichen erhalten.
+   // Inactive sections are not displayed, but their decorated entries remain
+   // retained. This preserves rememberSaveable values and entry-scoped
+   // ViewModels while the user switches between bottom-navigation sections.
    @Composable
    fun toDecoratedEntries(
       entryProvider: (NavKey) -> NavEntry<NavKey>,
@@ -126,9 +126,9 @@ class AppNavigationState(
       val startEntries =
          decoratedEntriesByTopLevel[startTopLevelNavItem].orEmpty()
 
-      // People ist immer der erste Backstack in der zusammengeführten Entry-Liste.
-      // Dies setzt das Muster „Exit through Home“ der offiziellen
-      // Navigation-3-Beispiel für Multiple Backstacks.
+      // People is always the first stack in the flattened entry list.
+      // This implements the "exit through home" pattern used by the official
+      // Navigation 3 multiple-back-stacks recipe.
       return if (currentTopLevelNavItem == startTopLevelNavItem) {
          startEntries
       }

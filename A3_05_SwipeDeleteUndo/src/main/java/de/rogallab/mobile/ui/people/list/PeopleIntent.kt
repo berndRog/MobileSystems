@@ -6,16 +6,16 @@ sealed interface PeopleIntent {
    data object Create : PeopleIntent
    data class Detail(val personId: String) : PeopleIntent
 
-   // Person nur aus der sichtbaren Liste entfernen und das Undo-Zeitfenster starten.
+   // Removes the person only from the visible list and starts the Undo window.
    data class Remove(val person: Person) : PeopleIntent
 
-   // Eine visuell entfernte Person bei noch gültiger Undo-Action wiederherstellen.
+   // Restores a visually removed person while the Undo action is still valid.
    data class UndoRemove(val personId: String) : PeopleIntent
 
-   // Bestätigen, dass die UI das wiederhergestellte Element sichtbar gemacht hat.
+   // Acknowledges that the restored item has been made visible by the UI.
    data object RestoreHandled : PeopleIntent
 
-   // Erst nach ungenutzter Undo-Action die Löschung persistieren.
+   // Persists the deletion only after the Undo action was not selected.
    data class CommitRemove(val personId: String) : PeopleIntent
    data object RetryLoad : PeopleIntent
 }

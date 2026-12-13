@@ -17,13 +17,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Zustandsloses Composable, aufgerufen durch Stateholder oder CountAdapter
+// Stateless Composable called by Stateholder or CountAdapter
 
 @Composable
 fun CountScreen3(
    count: Int,                                  // State ↓
    onIncrementCount: () -> Unit,                // Event ↑
-   modifier: Modifier                           // Wert
+   modifier: Modifier                           // Value
 ) {
 
    val tag = "<-CountScreen3"

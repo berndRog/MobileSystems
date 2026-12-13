@@ -68,9 +68,3 @@ Verbindliche projektweite Regeln stehen in [AGENTS.md](../AGENTS.md). Die Abschl
 | A5_12_NewsApiPagingRetrofit | [AppNavigation](../A5_12_NewsApiPagingRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt) | [NavigationRestorationTest](../A5_12_NewsApiPagingRetrofit/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt) | Pager, Request-Zähler, geladene Seiten und Scrollposition |
 
 [Architektur](03_Navigation3/SharedNavigationDesign.md), [vollständige Quellen und Prüfsummen](03_Navigation3/SharedNavigationCodeExamples.md), [Diagramme](03_Navigation3/SharedNavigationDiagrams.md), [46 ursprüngliche Tests und heutige Nachfolger](03_Navigation3/SharedNavigationMigrationPlan.md), [aktuelle Modulprüfungen und Bilanz](03_Navigation3/SharedNavigationValidation7b4.md).
-
-## Sprachliche Konsolidierung
-
-AP 8b verwendet deutsche Kommentare bei englischen technischen Begriffen, Bezeichnern, Logs und Testmethodennamen. [Prüfbericht und Quellenmanifest](10_Testing/LanguageConsolidationValidation_ger.md). Bestehende Dokumentnamen bleiben bis zur gesonderten zweisprachigen Konsolidierung bestehen; neue deutsche Dokumente erhalten `_ger.md`.
-
-**A5_13 ist noch nicht architektonisch konsolidiert.** Es wurde nur sprachlich bearbeitet und ist keine Referenz für die endgültige REST- oder Navigationsarchitektur. Referenzen sind A5_10 für One-Shot Reads, Shared für Navigation und A5_12 für Paging. Die fachlichen Aussagen der bisherigen Lehrmaterialien bleiben erhalten.

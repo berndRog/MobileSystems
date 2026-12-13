@@ -24,7 +24,7 @@ class MainApplication : Application() {
    override fun onCreate() {
       super.onCreate()
 
-      // Logging für die Anwendung einrichten.
+      // Setup logging for the application.
       Alog.set(
          useAndroidLog = true,
          isVerbose = true,
@@ -33,27 +33,27 @@ class MainApplication : Application() {
          isComp = false
       )
 
-      // Koin-Dependency-Injection initialisieren
+      // Initialize Koin dependency injection
       Alog.i(TAG, "onCreate(): startKoin{...}")
       startKoin {
-         // Koin-Android-Logger verwenden
+         // Use Koin Android Logger
          androidLogger(Level.DEBUG)
-         // Referenz auf den Android-Context
+         // Reference to Android context
          androidContext(androidContext = this@MainApplication)
-         // Module laden
+         // Load modules
          modules(appModule())
          modules(utilitiesModule())
          modules(databaseModulePerson(Globals.databaseName))
          modules(imageStorageModule(directoryName = Globals.imageDirectoryName))
       }
 
-      // Datenbank mit initialen Daten befüllen.
+      // Seed the database with initial data
       val seedDatabase: SeedDatabase = get()
       val job = appScope.launch {
          seedDatabase.seedPerson()
       }
       appScope.launch {
-         job.join()   // Wartet auf den Abschluss des Seedings
+         job.join()   // waits until seeding is finished
       }
 
    }

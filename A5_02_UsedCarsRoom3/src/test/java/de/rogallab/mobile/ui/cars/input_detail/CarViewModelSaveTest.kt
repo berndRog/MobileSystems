@@ -183,7 +183,7 @@ class CarViewModelSaveTest {
       advanceUntilIdle()
       vm.effects.test {
          vm.onIntent(CarIntent.Save)
-         // Die Adapter übersetzen System/Predictive Back in denselben Cancel-Intent.
+         // The adapters translate System/Predictive Back into the same Cancel intent.
          repeat(2) { vm.onIntent(CarIntent.Cancel) }
          advanceUntilIdle()
          repeat(2) { vm.onIntent(CarIntent.Cancel) }
@@ -323,7 +323,7 @@ class CarViewModelSaveTest {
       advanceUntilIdle()
       vm.onIntent(CarIntent.Save)
       advanceUntilIdle()
-      // Effects werden gepuffert; der Adapter hat NavigateBack noch nicht verarbeitet.
+      // Effects are buffered; the adapter has not consumed NavigateBack yet.
       vm.onIntent(CarIntent.Save)
       vm.onIntent(CarIntent.Cancel)
       advanceUntilIdle()

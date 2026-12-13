@@ -4,15 +4,15 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
-/** Serialisierbare Root-Destination, die im Navigation-3-Backstack erhalten bleibt */
+/** Serializable root destination retained by the Navigation 3 back stack. */
 @Serializable
 data object PeopleKey : NavKey
 
-/** Eine Editor-Destination: null wählt Create, eine ID wählt Laden und Bearbeiten. */
+/** One editor destination: null selects create mode, an id selects loading/editing. */
 @Serializable
 data class PersonKey(
    val personId: String? = null,
-   // Ein Visit ist von der Person unabhängig; Serialisierung erhält die wiederhergestellte Identität.
+   // A visit is distinct from the person; serialization preserves restored identity.
    val entryId: String = UUID.randomUUID().toString(),
 ) : NavKey
 

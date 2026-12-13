@@ -65,11 +65,11 @@ fun PersonScreen(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Save ist nur aktiviert, wenn die verpflichtenden Namensfelder Werte enthalten.
+   // Saving is enabled only when the mandatory name fields contain values.
    val enableSave = firstName.isNotEmpty() && lastName.isNotEmpty()
 
-   // Das Formular bleibt stateless. Alle Änderungen werden über
-   // Von PersonAdapter bereitgestellte Callback-Funktionen.
+   // The form itself remains stateless. All changes are sent back through
+   // callback functions provided by PersonAdapter.
    Column(
       modifier = modifier
    ) {
@@ -114,9 +114,9 @@ fun PersonScreen(
          imeAction = ImeAction.Done,
       )
 
-      // ImageSelection stellt lediglich das aktuelle Bild und die verfügbaren
-      // Bildaktionen dar. Galerie- und Kameraverarbeitung übernimmt der
-      // PersonAdapter über die Callback-Funktionen.
+      // ImageSelection only renders the current image and the available
+      // image actions. Gallery and camera handling are provided by the
+      // PersonAdapter through the callback functions.
       ImageSelection(
          fullName = "$firstName $lastName".trim(),
          imagePath = imagePath,
@@ -127,7 +127,7 @@ fun PersonScreen(
          onRemovePhoto = onRemovePhoto
       )
 
-      // Auch Save und Cancel werden an den Aufrufer delegiert.
+      // Save and Cancel are also delegated to the caller.
       Row(
          modifier = Modifier.fillMaxWidth(),
          horizontalArrangement = Arrangement.spacedBy(

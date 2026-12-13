@@ -20,7 +20,7 @@ class TDriveReadModel(
    private val _cars: CarRepository,
    private val _dispatcherIo: CoroutineDispatcher,
 ) : ITDriveReadModel {
-   // Erforderliche Beziehungen erst nach Abschluss aller initialen Ladevorgänge auflösen.
+   // Resolve required relationships only after all initial loads have completed.
    override fun observeListItems(): Flow<Result<List<TDriveListItem>>> =
       combine(_repository.observeAll(), _people.observeAll(), _cars.observeAll()) { drives, people, cars ->
          resultOf(block = {

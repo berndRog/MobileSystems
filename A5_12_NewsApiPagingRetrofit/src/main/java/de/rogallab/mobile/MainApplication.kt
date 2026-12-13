@@ -31,9 +31,9 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
                .maxSizeBytes(100L * 1024 * 1024)
                .build()
          }
-         // Protokolliert MEMORY_CACHE / DISK / NETWORK je Bild ausschließlich in Debug-Builds.
+         // Logs MEMORY_CACHE / DISK / NETWORK per image in debug builds only.
          .logger(if (BuildConfig.DEBUG) DebugLogger() else null)
-         // Coil verwendet einen eigenen Bild-Client: Den NewsAPI-Key niemals an Bild-Hosts senden.
+         // Coil uses its own image client: never send the NewsAPI key to image hosts.
          .build()
 
    override fun onCreate() {

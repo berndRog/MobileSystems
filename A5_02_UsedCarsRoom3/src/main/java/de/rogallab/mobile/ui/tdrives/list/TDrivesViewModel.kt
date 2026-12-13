@@ -24,8 +24,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-// Liest über ITDriveReadModel und löscht über TDriveUcDelete.
-// Das Listen-ViewModel benötigt kein Repository.
+// Reads through ITDriveReadModel and deletes through TDriveUcDelete.
+// The list ViewModel needs no repository.
 class TDrivesViewModel(
    private val _readModel: ITDriveReadModel,
    private val _tDriveUcDelete: TDriveUcDelete,
@@ -34,7 +34,7 @@ class TDrivesViewModel(
    private val _effectDelegate: EffectDelegate<TDrivesEffect>,
 ) : ViewModel(), IEffectSource<TDrivesEffect> by _effectDelegate {
 
-   // Vorhandenen Scope und Transport verwenden; suspend-Aufrufe erhalten die Effect-Reihenfolge.
+   // Reuse the existing scope and transport; suspend calls preserve effect order.
    private val _effects = EffectDispatcher<TDrivesEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -66,8 +66,8 @@ class TDrivesViewModel(
       }
    }
 
-   // Der ReadModel-Flow emittiert bei Änderungen an TDrive, Person oder Car erneut,
-   // damit Fahrer- und Fahrzeugnamen aktuell bleiben.
+   // The read model flow emits again whenever TDrive, Person or Car changes,
+   // so driver and car names stay current.
    private fun observeTDrives() {
       val previousJob = _observeJob
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
@@ -106,7 +106,7 @@ class TDrivesViewModel(
    }
 
 
-   // Ein Swipe fordert vor jeder Löschung eine Bestätigung an.
+   // A swipe asks for confirmation before anything is deleted.
    private fun requestRemove(tDriveId: String) {
       val item = findItem(tDriveId) ?: return
       viewModelScope.launch {
@@ -118,7 +118,7 @@ class TDrivesViewModel(
       }
    }
 
-   // Die bestätigte Action übergibt nur die ID; der Use Case lädt das Aggregat.
+   // The confirmed action passes only the id; the use case loads the aggregate.
    private fun confirmRemove(tDriveId: String) {
       val item = findItem(tDriveId) ?: return
       viewModelScope.launch {
@@ -127,7 +127,7 @@ class TDrivesViewModel(
             .onFailure { throwable ->
                _effects.showError(R.string.error_test_drive_delete, throwable)
             }
-         // Der ReadModel-Flow aktualisiert die Liste nach erfolgreicher Löschung.
+         // The read model flow updates the list after successful deletion.
       }
    }
 

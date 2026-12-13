@@ -13,7 +13,7 @@ import de.rogallab.mobile.ui.camerax.CameraIntent
 import de.rogallab.mobile.ui.camerax.CameraViewModel
 import org.koin.androidx.compose.koinViewModel
 
-// Stateful: Verbindet ViewModel, Lifecycle und Permissions mit dem stateless Screen.
+// Stateful: connects ViewModel, lifecycle and permissions with the stateless screen.
 @Composable
 fun CameraAdapter(
    viewModel: CameraViewModel,
@@ -25,7 +25,7 @@ fun CameraAdapter(
    val lifecycleOwner = LocalLifecycleOwner.current
    val cameraUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Einmalige Effects getrennt vom persistenten UI-State behandeln.
+   // Handle one-time effects separately from the persistent UI state.
    EffectHandler(viewModel.effects) { cameraEffect ->
       when (cameraEffect) {
          is CameraEffect.ShowMessage -> onMessage(cameraEffect.message)
@@ -35,19 +35,19 @@ fun CameraAdapter(
 
    CameraAndAudioPermissionsHandler(modifier = modifier) { audioGranted ->
 
-      // Nur bei erteilter CAMERA-Berechtigung komponiert.
+      // Only composed while the CAMERA permission is granted.
       LaunchedEffect(lifecycleOwner) { viewModel.bindToCamera(lifecycleOwner) }
 
       CameraScreen(
          surfaceRequest = cameraUiState.surfaceRequest,
          isRecording = cameraUiState.isRecording,
          audioGranted = audioGranted,
-         // Ereignisse werden als Intents an das ViewModel gesendet.
+         // Events go to the ViewModel as intents.
          onTakePhoto = { viewModel.onIntent(CameraIntent.TakePhoto) },
          onToggleRecording = {
             viewModel.onIntent(CameraIntent.ToggleRecording(audioGranted))
          },
-         // Letzte Aufnahme, falls vorhanden; andernfalls öffnet der Viewer die Auswahl.
+         // last recording if there is one, otherwise the viewer opens its picker
          onOpenViewer = {
             onOpenViewer(cameraUiState.lastVideoUri?.toString())
          },

@@ -29,7 +29,7 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
-      // Logging-Einstellungen
+      // Log-Settings
       Alog.set(
          useAndroidLog = true,
          isVerbose = true,
@@ -38,18 +38,18 @@ class MainActivity : BaseActivity(TAG) {
          isComp = true
       )
 
-      // Edge-to-Edge aktivieren; Status- und Navigationsleiste sind transparent.
+      // Enable edge-to-edge mode (status bar and navigation bar are transparent)
       enableEdgeToEdge()
 
-      // Den Activity-Inhalt durch eine Composable-Funktion bereitstellen.
+      // Set the content of the activity to a composable function
       setContent {
          Alog.d(TAG,"setContent() Composition")
 
-         // Das Theme der App anwenden
+         // Apply the app's theme
          AppTheme {
 
-            // Scaffold stellt eine Layout-Grundstruktur mit Slots für TopBar, BottomBar,
-            // Floating Action Button usw.
+            // Scaffold provides a basic layout structure with slots for top bar, bottom bar,
+            // floating action button, etc.
             Scaffold(
                modifier = Modifier.fillMaxSize()
             ) { innerPadding ->

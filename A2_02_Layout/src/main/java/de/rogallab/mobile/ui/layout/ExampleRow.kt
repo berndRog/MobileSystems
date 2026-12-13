@@ -33,7 +33,7 @@ fun ExampleRow(
       )
 
       Row {
-         // Eine Box füllt die verbleibende Breite
+         // one box fills the remaining width
          Box(modifier = Modifier
             .fillMaxWidth(fraction = 0.9f)
             .height(120.dp)
@@ -82,7 +82,7 @@ fun ExampleRow(
          )
          Box(modifier = Modifier
             .height( 160.dp)
-            .weight(1f) // füllt nicht aus
+            .weight(1f) // does not fill
             .background(Color.Green)
          )
          Box(modifier = Modifier

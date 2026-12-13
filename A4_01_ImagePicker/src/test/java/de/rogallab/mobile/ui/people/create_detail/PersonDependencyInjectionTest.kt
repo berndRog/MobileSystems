@@ -61,7 +61,7 @@ class PersonDependencyInjectionTest {
             assertTrue(create(person).isSuccess)
             assertTrue(update(person).isSuccess)
             assertEquals(2, session.commitCount)
-            // Save-Factories müssen die übergebene Session verwenden, statt eine weitere aufzulösen.
+            // Save factories must use the supplied session, not resolve another one.
             assertEquals(0, sessionsCreated)
             assertNotSame(
                application.koin.get<PersonUcDelete>(),

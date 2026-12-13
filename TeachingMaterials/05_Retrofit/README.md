@@ -1,7 +1,5 @@
 # Retrofit: zustandslose REST-Persistenz
 
-Sprachstand AP 8b: Deutsche Quellcodekommentare und aktualisierte vollständige Beispiele; Architektur und fachliches Verhalten unverändert. [Prüfbericht](../10_Testing/LanguageConsolidationValidation_ger.md).
-
 Referenz: A5_10_PeopleRetrofit, AP 6f.2b.1. [Geprüfter Stand](Validation.md).
 
 HTTP beschreibt Request und Response. Ein suspendierender Retrofit-Aufruf liefert eine Antwort oder wirft eine Exception. Er meldet spätere Serveränderungen nicht automatisch.

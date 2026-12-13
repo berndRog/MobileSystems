@@ -17,14 +17,14 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
-// Leseseite für die Tabelle Car.
-// Abfrageergebnisse direkt auf Projektionen abbilden, ohne Umweg über die Domain-Entität Car.
+// Read side for the Car table.
+// Maps query results directly to projections, bypassing the domain entity Car.
 class CarReadModel(
    private val _carDao: ICarDao,
    private val _dispatcherIo: CoroutineDispatcher,
 ) : ICarReadModel {
 
-   // Bei Änderungen an Car oder Person erneut emittieren; beide Tabellen gehören zur Abfrage.
+   // Emits again whenever Car or Person changes (both tables are part of the query).
    override fun observeListItems(): Flow<Result<List<CarListItem>>> =
       _carDao.observeAllWithSeller()
          .map { rows -> Result.success(rows.map(CarListRow::toCarListItem)) }
@@ -43,7 +43,7 @@ class CarReadModel(
             emit(Result.failure(throwable))
          }
 
-   // Bei Bedarf beim Öffnen des Bottom Sheet laden.
+   // Loaded on demand when the bottom sheet is opened.
    override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> =
       resultOf(
          block = { _carDao.findByPersonId(sellerId).map(CarDto::toSellerCarItem) }

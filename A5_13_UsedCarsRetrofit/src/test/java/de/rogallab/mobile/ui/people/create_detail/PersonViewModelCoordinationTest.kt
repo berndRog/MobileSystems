@@ -63,7 +63,7 @@ class PersonViewModelCoordinationTest {
       }
    }
 
-   // Hier nur den Delegate-Vertrag faken; Dateialgorithmen werden in Shared geprüft.
+   // Only the delegate contract is faked here; file algorithms are tested in Shared.
    private class Images : IImageEditDelegate {
       var change: suspend () -> Result<ImageChange> = { Result.success(ImageChange()) }
       var imports = 0
@@ -201,7 +201,7 @@ class PersonViewModelCoordinationTest {
          assertTrue(vm.stateFlow.value.isSaving)
          vm.onIntent(PersonIntent.FirstNameChange("Changed"))
          vm.onIntent(PersonIntent.Save)
-         vm.onIntent(PersonIntent.Cancel) // Wird auch von System Back verwendet.
+         vm.onIntent(PersonIntent.Cancel) // Also used by System Back.
          vm.onIntent(PersonIntent.GalleryImageSelected(Uri.EMPTY))
          vm.onIntent(PersonIntent.CameraImageTaken("/images/late.jpg"))
          runCurrent()

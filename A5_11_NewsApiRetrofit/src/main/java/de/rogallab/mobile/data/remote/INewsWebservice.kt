@@ -6,7 +6,7 @@ import retrofit2.http.GET
 import retrofit2.http.Query
 
 interface INewsWebservice {
-   // Beschreibt den NewsAPI-Endpunkt, ohne Retrofit im ReadModel-Port offenzulegen.
+   // Describes the NewsAPI endpoint without exposing Retrofit to the read-model port.
    @GET("v2/everything")
    suspend fun getEverything(
       @Query("q") searchText: String,

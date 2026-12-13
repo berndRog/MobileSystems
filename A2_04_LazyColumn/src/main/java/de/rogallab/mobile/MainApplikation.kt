@@ -30,8 +30,8 @@ class MainApplication : Application() {
          isComp = true
       )
 
-      // Globalen Zustand oder Abhängigkeiten hier initialisieren
-      // Composition Root für Koin
+      // Initialize any global state or dependencies here
+      // Composition Root for Koin
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(androidContext = this@MainApplication)
@@ -44,7 +44,7 @@ class MainApplication : Application() {
          seedDatabase.seedPerson()
       }
       appScope.launch {
-         job.join()   // Wartet auf den Abschluss des Seedings
+         job.join()   // waits until seeding is finished
       }
 
    }

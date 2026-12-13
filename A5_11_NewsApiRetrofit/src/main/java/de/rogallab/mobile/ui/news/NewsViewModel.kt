@@ -37,7 +37,7 @@ class NewsViewModel(
    private val _stateFlow = MutableStateFlow(NewsUiState())
    val stateFlow: StateFlow<NewsUiState> = _stateFlow.asStateFlow()
 
-   // Verarbeitet alle UI-Ereignisse über einen öffentlichen Einstiegspunkt.
+   // Dispatches all UI events through one public entry point.
    fun onIntent(intent: NewsIntent) {
       when (intent) {
          is NewsIntent.SearchTextChanged -> changeSearchText(intent.value)
@@ -52,7 +52,7 @@ class NewsViewModel(
       }
 
    private fun search() {
-      // Benutzereingaben vor Beginn der Netzwerkarbeit normalisieren und validieren.
+      // Normalize and validate the user input before starting network work.
       val searchText = _stateFlow.value.searchText.trim()
       if (searchText.isBlank()) {
          _effects.launchShowError(R.string.error_search_required)
@@ -61,7 +61,7 @@ class NewsViewModel(
 
       _stateFlow.update { state: NewsUiState -> state.copy(isLoading = true) }
       viewModelScope.launch {
-         // Technische Klassifikation gehört zum ReadModel; diese Grenze stellt Fehler dar.
+         // Technical classification belongs to the read model; this boundary renders failures.
          try {
             val articles = _newsReadModel.search(searchText).getOrThrow()
             currentCoroutineContext().ensureActive()

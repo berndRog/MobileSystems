@@ -235,7 +235,7 @@ private fun CarsBottomSheet(
                      }
                   },
                ) {
-                  // Headline: Früher headlineContent, jetzt das nachgestellte Content-Lambda.
+                  // Headline: formerly headlineContent, now the trailing content lambda.
                   Text(text = car.displayName)
                }
             }

@@ -1,6 +1,6 @@
 package de.rogallab.mobile.ui.navigation
 
-/** Darstellungsgrund für eine Pop-Animation, kein Persistenzbefehl */
+/** Presentation reason for choosing a pop animation, not a persistence command. */
 enum class PopReason {
    SAVE,
    CANCEL,

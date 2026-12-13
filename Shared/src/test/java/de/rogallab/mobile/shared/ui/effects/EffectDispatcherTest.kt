@@ -152,7 +152,7 @@ class EffectDispatcherTest {
    @Test fun launchMethods_deferToTheSuppliedScopeAndReturnCompletingJobs() = runTest {
       val effects = dispatcher(this)
       val cause = IllegalStateException("failed")
-      // Jedes Senden explizit abwarten; unabhängige launch-Aufrufe müssen nicht geordnet sein.
+      // Join each send explicitly; independent launch calls need not be ordered.
       val sends = listOf<Pair<() -> Job, Event>>(
          { effects.launchEmit(Event.Navigate(1)) } to Event.Navigate(1),
          { effects.launchShowError(10, cause, "Ada", 3) } to Event.Error("res-10:Ada|3"),
@@ -285,7 +285,7 @@ class EffectDispatcherTest {
       val effects = dispatcher(this)
       var completedSends = 0
       val sender = launch {
-         // Eine Folge von Aufrufen füllt den normalen Puffer, ohne dessen genaue Kapazität vorauszusetzen.
+         // A burst fills the normal buffer without relying on its exact capacity.
          repeat(10_000) {
             effects.emit(Event.Navigate(it))
             completedSends++

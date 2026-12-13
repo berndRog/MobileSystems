@@ -2,11 +2,11 @@ package de.rogallab.mobile.domain.repositories
 
 import de.rogallab.mobile.domain.entities.Car
 
-// Schreibseite für das Car-Aggregat.
-// Ein Fahrzeug zum Bearbeiten oder Löschen laden und Änderungen speichern.
+// Write side for the Car aggregate.
+// Loads a car for editing or deleting and persists changes.
 interface ICarRepository {
 
-   // Lädt ein Aggregat zum Bearbeiten (CarViewModel) oder Löschen (CarUcDelete).
+   // Loads one aggregate for editing (CarViewModel) or deleting (CarUcDelete).
    suspend fun findById(id: String): Result<Car?>
 
    suspend fun create(car: Car): Result<Unit>

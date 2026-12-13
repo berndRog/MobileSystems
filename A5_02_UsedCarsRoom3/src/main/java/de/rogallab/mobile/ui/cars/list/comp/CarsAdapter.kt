@@ -70,7 +70,7 @@ fun CarsAdapter(
       }
    }
 
-   // Dieser Adapter verwaltet sein Scaffold, System-Insets und den aktiven SnackbarHost.
+   // This adapter owns its Scaffold, system insets and active SnackbarHost.
    Scaffold(
       modifier = Modifier.fillMaxSize(),
       containerColor = MaterialTheme.colorScheme.surface,

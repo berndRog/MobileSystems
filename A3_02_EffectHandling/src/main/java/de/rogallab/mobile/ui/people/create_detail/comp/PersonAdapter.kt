@@ -43,8 +43,8 @@ import de.rogallab.mobile.ui.people.create_detail.PersonUiState
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 
 /**
- * Die ViewModel-Schnittstelle an den einfachen State und die Callbacks anpassen,
- * die der stateless PersonScreen erwartet.
+ * Adapts the ViewModel interface to the simple state and callbacks
+ * expected by the stateless PersonScreen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,15 +55,15 @@ fun PersonAdapter(
    modifier: Modifier = Modifier
 ) {
    val tag = "<-PersonAdapter"
-   // Zählt erfolgreiche Compositions für Diagnose-Logging.
+   // Counts successful compositions for diagnostic logging.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // PersonUiState unter Berücksichtigung des Lifecycle sammeln.
+   // Collect the PersonUiState with lifecycle awareness.
    val personUiState: PersonUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
    val person = personUiState.person
 
-   // Einmalige Effects sammeln und an einfache Callbacks weitergeben.
+   // Collect one-time effects and forward them to simple callbacks.
    EffectHandler(viewModel.effects) { personEffect ->
       when (personEffect) {
          is PersonEffect.ShowMessage -> onMessage(personEffect.message)
@@ -95,7 +95,7 @@ fun PersonAdapter(
       }
    ) { innerPadding ->
 
-      // Beim initialen Laden sind noch keine Formulardaten zur Anzeige vorhanden.
+      // Initial loading has no form data to display yet.
       if (personUiState.isLoading) {
          Box(
             modifier = Modifier
@@ -107,7 +107,7 @@ fun PersonAdapter(
          }
       }
 
-      // Ladefehler und Retry-Button anzeigen.
+      // Show a load failure message and a retry button
       else if (personUiState.loadFailure != null) {
          Column(
             modifier = Modifier
@@ -133,7 +133,7 @@ fun PersonAdapter(
          }
       }
 
-      // Das Formular beim Speichern komponiert lassen, damit Fokus und Eingabe-State erhalten bleiben.
+      // Keep the form composed while saving so its local focus and input state survive.
       else {
          Box(
             modifier = Modifier
@@ -170,8 +170,8 @@ fun PersonAdapter(
             )
 
             if (personUiState.isSaving) {
-               // Während des Speicherns Klicks auf den Screen abfangen
-               // und Fortschritt anzeigen, während das Formular komponiert bleibt.
+               // Intercept clicks on the screen while saving,
+               // and show progress while the form stays composed.
                Box(
                   modifier = Modifier
                      .matchParentSize()
@@ -192,7 +192,7 @@ fun PersonAdapter(
       }
    }
 
-//   // State entfernen und Effect-Verarbeitung verwenden.
+//   // remove state, use effect handling
 //   personUiState.snackbarMessage?.let { message ->
 //      LaunchedEffect(message) {
 //         snackbarHostState.showSnackbar(message)

@@ -11,8 +11,8 @@ class PersonUcDelete(
    private val _imageFileStorage: IImageFileStorage,
 ) {
 
-   // Datenbankeintrag vor der Bilddatei entfernen.
-   // Diese Reihenfolge verhindert eine defekte Bildreferenz bei fehlgeschlagenem Repository-Aufruf.
+   // Deletes the database entry before removing its image file.
+   // This order prevents a failed repository call from leaving a broken image reference.
    suspend operator fun invoke(personId: String): Result<Unit> =
       resultOf(
          block = {
@@ -21,7 +21,7 @@ class PersonUcDelete(
 
             _repository.remove(person).getOrThrow()
 
-            // Cleanup darf erfolgreiches Löschen im Repository nicht in einen Fehler umwandeln.
+            // Cleanup must not turn a successful repository deletion into a failure.
             try {
                _imageFileStorage.deleteImageFromAppStorage(person.imagePath)
                   .onFailure { throwable ->

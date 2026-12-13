@@ -9,7 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Top-Level-Beschreibungen und Backstack-Zuordnung ausschließlich mit topLevelKeys prüfen.
+// Check top-level descriptions and stack ownership using only topLevelKeys.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class TopLevelKeyTest {

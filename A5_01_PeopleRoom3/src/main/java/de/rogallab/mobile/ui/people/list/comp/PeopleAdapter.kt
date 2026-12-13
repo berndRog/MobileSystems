@@ -43,8 +43,8 @@ import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
 /**
- * Verbindet Listen-Darstellungs-State und typisierte Effects mit Screen und Host-Callbacks.
- * AppNavigation verwaltet Navigation, Snackbar-State und Controller; dieses Scaffold deren Layout.
+ * Connects list rendering state and typed effects to the screen and host callbacks.
+ * AppNavigation owns navigation, Snackbar state and controller; this Scaffold owns their layout.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,19 +62,19 @@ fun PeopleAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Diese State-Collection mit dem Lifecycle pausieren; das ViewModel behält seinen
-   // State und verwaltet unabhängig den Job zur Room-Beobachtung.
+   // Pause this state collection with the lifecycle; the ViewModel retains its
+   // state and independently owns the Room observation job.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
-   // Temporäre Effects während der Composition durch LaunchedEffect sammeln. Weiterleiten
-   // an den Host weitergeben, statt Navigation oder Snackbar-Anfragen im UiState zu speichern.
+   // Collect transient effects through LaunchedEffect while composed. Forward them
+   // to the host instead of storing navigation or Snackbar requests in UiState.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
          is PeopleEffect.ShowError -> onError(peopleEffect.message)
-         // Der Controller reiht die Action-Snackbar ein; deren Aktion sendet ConfirmRemove zurück.
+         // The controller queues the action Snackbar; its action sends ConfirmRemove back.
          is PeopleEffect.ConfirmRemove -> onConfirmRemove(
             peopleEffect.message,
             peopleEffect.actionLabel,

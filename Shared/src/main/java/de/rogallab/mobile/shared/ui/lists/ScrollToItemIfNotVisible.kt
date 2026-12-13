@@ -5,11 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 
 /**
- * Macht nach einer Zustandsänderung ein Zielelement in LazyColumn oder LazyRow sichtbar.
+ * Makes a target item visible in a LazyColumn or LazyRow after a state change.
  *
- * Das Element wird nur hereingescrollt, wenn es aktuell außerhalb des sichtbaren
- * Bereichs liegt. Der Ziel-Key wird nach der Prüfung bestätigt, damit derselbe Auslöser
- * nicht wiederholt verarbeitet wird.
+ * The item is only scrolled into view when it is currently outside the visible
+ * viewport. The target key is acknowledged after the check so the same trigger
+ * is not processed repeatedly.
  */
 @Composable
 fun <T, K> ScrollToItemIfNotVisible(
@@ -27,8 +27,8 @@ fun <T, K> ScrollToItemIfNotVisible(
       }
 
       if (index >= 0) {
-         // Stabile Element-Keys statt Indizes vergleichen. Nach Entfernen/Wiederherstellen
-         // derselbe Index kann vorübergehend auf ein anderes sichtbares Element verweisen.
+         // Compare stable item keys instead of indices. After remove/restore,
+         // the same index may temporarily refer to a different visible item.
          val isVisible = listState.layoutInfo.visibleItemsInfo.any { itemInfo ->
             itemInfo.key == key
          }

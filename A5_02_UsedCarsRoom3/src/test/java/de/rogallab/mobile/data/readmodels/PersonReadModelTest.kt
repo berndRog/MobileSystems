@@ -44,7 +44,7 @@ class PersonReadModelTest {
       imagePath = "/images/ada.jpg",
    )
    private val grace = PersonDto("p2", "Grace", "Hopper", null, null, null)
-   // Erwartungswerte unabhängig aufbauen, nicht mit dem produktiven Mapper.
+   // Independent expectations: do not use the production mapper to construct them.
    private val adaItem = PersonListItem("p1", "Ada Lovelace", "ada@example.org", "+44 1234", "/images/ada.jpg")
    private val graceItem = PersonListItem("p2", "Grace Hopper", null, null, null)
 
@@ -93,7 +93,7 @@ class PersonReadModelTest {
          val actual = awaitItem().exceptionOrNull()
          assertTrue(actual is IllegalStateException)
          assertEquals(failure.message, actual?.message)
-         // Coroutine-Stacktrace-Recovery kann die Exception kopieren und ihre Ursache erhalten.
+         // Coroutine stack-trace recovery may copy the exception and retain its cause.
          assertTrue(actual === failure || actual?.cause === failure)
          awaitComplete()
       }

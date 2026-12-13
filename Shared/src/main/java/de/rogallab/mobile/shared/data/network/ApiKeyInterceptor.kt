@@ -8,10 +8,10 @@ class ApiKeyInterceptor(
 ) : Interceptor {
    override fun intercept(chain: Interceptor.Chain): Response {
       val originalRequest = chain.request()
-      // Bei Entwicklung ohne konfigurierten Key wird weiterhin der ursprüngliche Request gesendet.
+      // Development without a configured key still sends the original request.
       if (_apiKey.isBlank()) return chain.proceed(originalRequest)
 
-      // Den API-Key zentral hinzufügen, statt ihn an jedem Endpunkt zu wiederholen.
+      // Add the API key centrally instead of repeating it in every endpoint.
       val request = originalRequest.newBuilder()
          .header("X-Api-Key", _apiKey)
          .build()

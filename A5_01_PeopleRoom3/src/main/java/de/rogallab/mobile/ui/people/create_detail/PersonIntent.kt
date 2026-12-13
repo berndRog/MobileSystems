@@ -3,9 +3,9 @@ package de.rogallab.mobile.ui.people.create_detail
 import android.net.Uri
 
 /**
- * Vom Editor akzeptierte Benutzeraktionen und Picker-Ergebnisse
- * Textänderungen übertragen Rohwerte; Save übernimmt Normalisierung und abschließende Validierung.
- * Picker-Ergebnisse sind Anforderungen: Das ViewModel kann ein spätes Kameraergebnis ablehnen.
+ * User actions and picker results accepted by the editor.
+ * Text changes carry raw values; Save owns normalization and final validation.
+ * Picker results are requests: the ViewModel may reject a late camera result.
  */
 sealed interface PersonIntent {
    data class FirstNameChange(val firstName: String) : PersonIntent
@@ -19,7 +19,7 @@ sealed interface PersonIntent {
 
    data class ImageFailed(val message: String) : PersonIntent
 
-   // Retry ist nur nach fehlgeschlagenem Laden einer vorhandenen Person sinnvoll.
+   // Retry is meaningful only for a failed load of an existing person.
    data object RetryLoad : PersonIntent
    data object Save : PersonIntent
    data object Cancel : PersonIntent

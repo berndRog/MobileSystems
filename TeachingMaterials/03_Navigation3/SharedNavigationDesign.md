@@ -1,7 +1,5 @@
 # Shared Navigation 3 – endgültige Architektur
 
-Sprachstand AP 8b: Deutsche Quellcodekommentare und aktualisierte vollständige Beispiele; Architektur und fachliches Verhalten unverändert. [Prüfbericht](../10_Testing/LanguageConsolidationValidation_ger.md).
-
 Stand AP 7b.4, Basis `61f1feb3`. Dies ist die implementierte Architektur. Historische Vergleiche und Laufzahlen stehen ausschließlich in den jeweiligen Prüfberichten; aktuelle Ergebnisse in [Validation7b4](SharedNavigationValidation7b4.md).
 
 ## Modulgrenzen und Bestand

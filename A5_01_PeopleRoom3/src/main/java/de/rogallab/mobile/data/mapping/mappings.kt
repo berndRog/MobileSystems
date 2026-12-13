@@ -4,7 +4,7 @@ import de.rogallab.mobile.data.local.dtos.PersonDto
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 
-/** Domain-Entität laden, ohne Room-Annotationen an ihre Verwender weiterzugeben. */
+/** Load a domain entity without exposing Room annotations to its consumers. */
 fun PersonDto.toPerson(): Person =
    Person(
       id = id,
@@ -15,7 +15,7 @@ fun PersonDto.toPerson(): Person =
       imagePath = imagePath,
    )
 
-/** Einen bereits vorbereiteten Domain-Stand auf die Persistenzdarstellung abbilden. */
+/** Transfer an already prepared domain snapshot to the persistence representation. */
 fun Person.toPersonDto(): PersonDto =
    PersonDto(
       id = id,
@@ -26,7 +26,7 @@ fun Person.toPersonDto(): PersonDto =
       imagePath = imagePath,
    )
 
-/** Eine Zeile direkt auf das Listenelement projizieren, ohne ein bearbeitbares Formular aufzubauen. */
+/** Project a row directly for the list, without constructing an editable form. */
 fun PersonDto.toPersonListItem(): PersonListItem =
    PersonListItem(
       id = id,

@@ -39,9 +39,9 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Room-Dienste und fachliche Abhängigkeiten über Constructor Injection zusammenstellen.
- * dispatcherIo stellt Rooms Abfragekontext und den Flow-Dispatcher des ReadModel bereit.
- * Shared registriert Bildspeicher und Bildsession-Factory.
+ * Assembles Room services and feature dependencies using constructor injection.
+ * dispatcherIo supplies Room's query context and the read model's Flow dispatcher.
+ * Shared registers image storage and the image-session factory.
  */
 fun appModule(
    dispatcherIo: CoroutineContext = Dispatchers.IO
@@ -50,7 +50,7 @@ fun appModule(
    val tag = "<-appModule"
 
    Alog.i(tag, "single    -> CoroutineContext mit Dispatcher.IO")
-   // Eine Timing-Konfiguration unterstützt Demonstrationen und deterministische Test-Overrides.
+   // One timing configuration supports demonstrations and deterministic test overrides.
    single { AppTiming() }
 
    Alog.i(tag, "single    -> CoroutineContext mit Dispatcher.IO")
@@ -58,14 +58,14 @@ fun appModule(
       dispatcherIo
    }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
-      // Vollständigen Context für Room halten und seinen Dispatcher für flowOn wiederverwenden.
+      // Keep the full context for Room and reuse its dispatcher for flowOn.
       requireNotNull(
          get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor] as? CoroutineDispatcher
       ) { "dispatcherIo must contain a CoroutineDispatcher" }
    }
 
-   // Datenbank und DAO sind Singletons: Repositorys und ReadModels verwenden dieselbe Tabelle.
-   // Der Erstellungs-Callback erhält die von Room verwaltete Connection.
+   // Database and DAO are singletons: repositories and read models use the same table.
+   // The creation callback receives the connection owned by Room.
    Alog.i(tag, "single    -> AppDatabase")
    single<AppDatabase> {
       Room.databaseBuilder<AppDatabase>(
@@ -96,7 +96,7 @@ fun appModule(
       )
    }
 
-   // Getrennte Ports stellen Anzeigenbeobachtung und Domain-Schreibzugriffe ohne Room-Typen bereit.
+   // Separate ports expose display observation and domain writes without leaking Room.
    Alog.i(tag, "single    -> PersonReadModel: IPersonReadModel")
    single<IPersonReadModel> {
       PersonReadModel(
@@ -119,7 +119,7 @@ fun appModule(
       )
    }
 
-   // Parametrisierte Factories erhalten die Editor-Session, keine weitere Factory-Instanz.
+   // Parameterized factories receive the editor's session, not another factory instance.
    Alog.i(tag, "factory   -> PersonUcCreate")
    factory<PersonUcCreate> { parameters ->
       PersonUcCreate(
@@ -138,8 +138,8 @@ fun appModule(
 
    Alog.i(tag, "viewModel -> PersonViewModel")
    viewModel { parameters ->
-      // Für diesen Editor genau eine Bildsession auflösen. Dieselbe Instanz
-      // an Delegate und beide Save-Use-Cases übergeben; ein anderer Editor erhält eine eigene Session.
+      // Resolve exactly one image session for this editor. Pass that same instance
+      // to the delegate and both save use cases; another editor resolves its own session.
       val imageEdit = get<IImageEdit>()
 
       PersonViewModel(
@@ -172,7 +172,7 @@ fun appModule(
       )
    }
 
-   // Listenbeobachtung verwendet den Leseport; Löschen wird an einen Use Case delegiert.
+   // List observation uses the read port; deletion is delegated to a use case.
    Alog.i(tag, "viewModel -> PeopleViewModel")
    viewModel {
       PeopleViewModel(

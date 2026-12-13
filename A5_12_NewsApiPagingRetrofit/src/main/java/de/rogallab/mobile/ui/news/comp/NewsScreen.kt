@@ -76,7 +76,7 @@ fun NewsScreen(
          contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
          verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-         // Index-Keys tolerieren doppelte URLs in einer veränderlichen API mit Seitennummern.
+         // Index keys tolerate duplicate URLs in a changing, page-number based API.
          items(count = articles.itemCount) { index ->
             articles[index]?.let { article ->
                ArticleCard(article = article, onClick = { onIntent(NewsIntent.Detail(article)) })

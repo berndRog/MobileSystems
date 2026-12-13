@@ -11,8 +11,8 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Löst Meldungstexte auf und sendet typisierte Effects über das vorhandene Delegate.
- * Nur Methoden mit launch-Präfix starten eine neue Coroutine im übergebenen Scope.
+ * Resolves message texts and sends typed effects through the existing delegate.
+ * Only launch-prefixed methods start a new coroutine in the supplied scope.
  */
 class EffectDispatcher<E>(
    private val _scope: CoroutineScope,
@@ -23,7 +23,7 @@ class EffectDispatcher<E>(
    private val _messageEffect: ((String) -> E)? = null,
 ) {
    suspend fun emit(effect: E) {
-      // Den Context des Aufrufers einschließlich Cancellation und Lebensdauer erhalten.
+      // Keep the caller's context, including its cancellation and lifetime.
       currentCoroutineContext().ensureActive()
       _effectDelegate.emit(effect)
    }
@@ -35,11 +35,11 @@ class EffectDispatcher<E>(
       message: String,
       throwable: Throwable? = null,
    ) {
-      // Cancellation ist Kontrollfluss, niemals ein protokollierter oder angezeigter Fehler.
+      // Cancellation is control flow, never a logged or displayed failure.
       if (throwable is CancellationException) throw throwable
       currentCoroutineContext().ensureActive()
 
-      // Validierungsmeldungen ohne Ursache benötigen keinen zusätzlichen Fehlerlog.
+      // Validation messages without a cause do not need an additional error log.
       if (throwable != null) Alog.e(_tag, message, throwable)
       emit(_errorEffect(message))
    }
@@ -49,7 +49,7 @@ class EffectDispatcher<E>(
       throwable: Throwable? = null,
       vararg args: Any,
    ) {
-      // Vor der Ressourcenauflösung prüfen, nicht erst vor dem Senden des Effects.
+      // Check before resolving resources, not only before sending the effect.
       if (throwable is CancellationException) throw throwable
       currentCoroutineContext().ensureActive()
       showError(_stringProvider.getString(resId, *args), throwable)
@@ -68,7 +68,7 @@ class EffectDispatcher<E>(
 
    suspend fun showMessage(message: String) {
       currentCoroutineContext().ensureActive()
-      // Funktionen mit ausschließlich Fehler-Effects benötigen keinen künstlichen ShowMessage-Effect.
+      // Error-only features need no artificial ShowMessage effect.
       val create = checkNotNull(_messageEffect) {
          "No message effect factory configured"
       }

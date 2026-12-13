@@ -71,7 +71,7 @@ fun TDriveAdapter(
       }
    }
 
-   // Back hier abfangen, damit Gesten und Buttons den Save-Guard des ViewModel durchlaufen.
+   // Consume Back here so both gestures and buttons pass the ViewModel's save guard.
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
       isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
@@ -79,7 +79,7 @@ fun TDriveAdapter(
       },
    )
 
-   // Dieser Adapter verwaltet sein Scaffold, System-Insets und den aktiven SnackbarHost.
+   // This adapter owns its Scaffold, system insets and active SnackbarHost.
    Scaffold(
       modifier = Modifier.fillMaxSize().imePadding(),
       containerColor = MaterialTheme.colorScheme.surface,

@@ -2,10 +2,10 @@ package de.rogallab.mobile.domain.readmodels
 
 import kotlinx.coroutines.flow.Flow
 
-// Leseseite für die Tabelle TDrive.
-// An die Screens angepasste Projektionen liefern; nicht für Schreibzugriffe verwenden.
+// Read side for the TDrive table.
+// Returns projections tailored to the screens; never used for writing.
 interface ITDriveReadModel {
 
-   // TDrivesScreen: alle Probefahrten einschließlich Fahrer- und Fahrzeugnamen.
+   // TDrivesScreen: all test drives including driver and car names.
    fun observeListItems(): Flow<Result<List<TDriveListItem>>>
 }

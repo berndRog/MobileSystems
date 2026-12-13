@@ -34,7 +34,7 @@ class PeopleEffectIntegrationTest {
    @Test fun navigationResourceAndNetworkMessages_useTheSameEffectSource() = runBlocking {
       val context = ApplicationProvider.getApplicationContext<android.content.Context>()
       val source = MutableStateFlow<Result<List<Person>>>(Result.success(emptyList()))
-      // Für Android-Scope und echte Ressourcen wird keine Live-API benötigt.
+      // No live API is needed to exercise the Android scope and real resources.
       val repository = object : IPersonRepository {
          override fun observeAll(): Flow<Result<List<Person>>> = source
          override suspend fun findById(id: String): Result<Person?> = Result.success(null)

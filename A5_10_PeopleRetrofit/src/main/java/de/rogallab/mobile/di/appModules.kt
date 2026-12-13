@@ -32,7 +32,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
-// Zustandslose REST-Dienste teilen und die Bildsession jedes Editors isolieren.
+// Share stateless REST services and keep each editor's image session isolated.
 fun appModule(): Module = module {
 
    val tag = "<-appModule"
@@ -75,9 +75,9 @@ fun appModule(): Module = module {
       )
    }
 
-   // Diese fachliche Factory überschreibt die von Shared registrierte Bildsession-Factory.
-   // Deren Speicher-Wrapper ignoriert Remote-URLs bei replace, commit und discard.
-   // Jeder Editor erhält weiterhin eine eigene Session; Serverlöschung bleibt im Repository.
+   // This feature factory overrides the image-session factory registered by Shared.
+   // Its storage wrapper ignores remote URLs during replace, commit and discard.
+   // Each editor still receives its own session; server deletion stays in the repository.
    factory<IImageEdit> {
       val storage = get<IImageFileStorage>()
       de.rogallab.mobile.shared.ui.images.ImageEdit(
@@ -109,7 +109,7 @@ fun appModule(): Module = module {
 
    Alog.i(tag, "viewModel -> PersonViewModel")
    viewModel { parameters ->
-      // Beide Save-Use-Cases müssen die ImageEdit-Session des ViewModels teilen.
+      // Both save use cases must share the ViewModel's image edit session.
       val imageEdit = get<IImageEdit>()
 
       PersonViewModel(

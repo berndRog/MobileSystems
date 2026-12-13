@@ -23,7 +23,7 @@ class FakeNewsWebservice : INewsWebservice {
       sortBy: String,
       language: String,
    ): NewsResponseDto {
-      // Auch fehlgeschlagene Versuche erfassen, damit Retry-Tests jeden Request prüfen können.
+      // Record failed attempts as well, so retry tests can verify every request.
       requests += Request(searchText, page, pageSize, sortBy, language)
       failure?.let { throwable -> throw throwable }
       return response

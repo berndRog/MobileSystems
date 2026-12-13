@@ -15,14 +15,14 @@ private val LightColorScheme: ColorScheme = lightColorScheme()
 private val DarkColorScheme: ColorScheme = darkColorScheme()
 
 /**
- * Wählt System-Hell-/Dunkeldarstellung und optionale dynamische Farben ab Android 12.
- * Das aktive MaterialTheme verwendet die Standardtypografie; die Alternativen in Type.kt
- * sind nicht mit diesem Theme verbunden.
+ * Selects system light/dark appearance and optional Android 12+ dynamic colors.
+ * The active MaterialTheme uses default typography; the alternatives in Type.kt
+ * are not connected to this theme.
  */
 @Composable
 fun AppTheme(
    darkTheme: Boolean = isSystemInDarkTheme(),
-   // Dynamic Color ist ab Android 12 verfügbar.
+   // Dynamic color is available on Android 12+
    dynamicColor: Boolean = true,
    content: @Composable () -> Unit
 ) {

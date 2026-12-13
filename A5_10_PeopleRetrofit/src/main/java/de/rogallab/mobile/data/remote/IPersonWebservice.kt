@@ -14,36 +14,36 @@ import retrofit2.http.Path
 
 interface IPersonWebservice {
 
-   // Alle Personen anfordern
+   // Request all people
    @GET("peopleapi/v1/people")
    suspend fun getAll(): List<PersonDto>
 
-   // Nur die Anzahl gespeicherter Personen anfordern, ohne die vollständige Liste zu übertragen.
+   // Request only the number of stored people without transferring the complete list.
    @GET("peopleapi/v1/people/count")
    suspend fun countAll(): Int
 
-   // Übergebene ID in den {id}-Platzhalter des Request-Pfads einsetzen.
-   // Erfolgreichen Response-Body in ein PersonDto umwandeln.
+   // Insert the supplied id into the {id} placeholder of the request path.
+   // A successful response body is converted into one PersonDto.
    @GET("peopleapi/v1/people/{id}")
    suspend fun getById(
       @Path("id") id: String,
    ): PersonDto
 
-   // Das vollständige Transportobjekt wird als JSON serialisiert.
+   // The complete transport object is serialized as JSON.
    @POST("peopleapi/v1/people")
    suspend fun create(
       @Body person: PersonDto,
    ): PersonDto
 
-   // PUT adressiert eine Ressource und sendet das geänderte Transportobjekt als JSON.
+   // PUT addresses one resource and sends the changed transport object as JSON.
    @PUT("peopleapi/v1/people/{id}")
    suspend fun update(
       @Path("id") id: String,
       @Body person: PersonDto,
    ): PersonDto
 
-   // Nur die Bilddatei verwendet multipart/form-data. Der Server liefert das
-   // aktualisierte Person, deren imageUrl nun das gespeicherte Serverbild adressiert.
+   // Only the image file uses multipart/form-data. The server returns the
+   // updated person whose imageUrl now addresses the stored server image.
    @Multipart
    @POST("peopleapi/v1/people/{id}/image")
    suspend fun uploadImage(
@@ -51,14 +51,14 @@ interface IPersonWebservice {
       @Part file: MultipartBody.Part,
    ): PersonDto
 
-   // Auch das Entfernen eines Bildes ist eine eigene Ressourcenoperation.
+   // Removing an image is a separate resource operation as well.
    @DELETE("peopleapi/v1/people/{id}/image")
    suspend fun deleteImage(
       @Path("id") id: String,
    ): PersonDto
 
-   // DELETE liefert keinen Person-Response-Body. Response<Unit> erhält den HTTP-Status,
-   // damit das Repository den Erfolg des Requests prüfen kann.
+   // DELETE has no Person response body. Response<Unit> keeps the HTTP status
+   // available so the repository can verify that the request succeeded.
    @DELETE("peopleapi/v1/people/{id}")
    suspend fun delete(
       @Path("id") id: String,
