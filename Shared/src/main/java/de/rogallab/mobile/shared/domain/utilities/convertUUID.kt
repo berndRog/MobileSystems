@@ -11,7 +11,7 @@ fun newUuid(): String = Uuid.random().toString()
 fun emptyUuid(): String =
    Uuid.parse("00000000-0000-0000-0000-000000000000").toString()
 
-// UUID is handled as String
+// Kürzt die als String vorliegende UUID für die Anzeige.
 fun String.as8(): String =
    if(this.length < 8) this
    else this.substring(0..7) + "..."

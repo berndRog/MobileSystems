@@ -1807,13 +1807,19 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
 Projekt: Shared  
 Pfad: [src/main/java/de/rogallab/mobile/shared/domain/utilities/resultOf.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/domain/utilities/resultOf.kt)  
 Beschreibung/Lernziel: Cancellation weiterreichen, andere Fehler in Result klassifizieren.  
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `0ea44ff1a9ff8d756b8c92f0526234d78f32d199caf29d5032c5af4f6a1c7ae4`. Kein neuer Commit behauptet.
+Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `72b99b02deb850be4e3c7704b297c37af18a1ccb8ad824389920d9b0fe81f44d`.
 
 ```kotlin
 package de.rogallab.mobile.shared.domain.utilities
 
 import kotlin.coroutines.cancellation.CancellationException
 
+/**
+ * Führt [block] suspendierend aus und verpackt den Rückgabewert in Result.success.
+ * @param mapException Ordnet Fehler aus [block] vor Result.failure zu. Wirft der Mapper selbst, wird diese Exception weitergegeben.
+ * @param onFinally Läuft beim Verlassen des Aufrufs auch bei Fehler oder Abbruch. Eine hier geworfene Exception kann das ursprüngliche Ergebnis ersetzen.
+ * @throws CancellationException Wenn [block] einen Coroutine-Abbruch meldet.
+ */
 suspend inline fun <T> resultOf(
    crossinline block: suspend () -> T,       // try { block }
    crossinline onFinally: () -> Unit = {},   // finally { onFinally }
@@ -1824,27 +1830,28 @@ suspend inline fun <T> resultOf(
       Result.success(block())
    }
 
-   // Coroutine cancellation must be propagated.
+   // Eine CancellationException wird als Abbruch weitergegeben.
    catch (e: CancellationException) {
       throw e
    }
 
-   // Convert unexpected exceptions to Result.failure.
+   // Nur Exceptions aus block gelangen in diesen catch-Zweig. Der Mapper läuft außerhalb des try-Blocks.
    catch (throwable: Throwable) {
       Result.failure(mapException(throwable))
    }
 
-   // Always executed, including return and exception.
+   // onFinally läuft sowohl bei Erfolg als auch bei einer Exception.
    finally {
       onFinally()
-   }```
+   }
+```
 
 ## Netzwerkfehlerklassifikation
 
 Projekt: Shared
 Pfad: [src/main/java/de/rogallab/mobile/shared/data/network/NetworkExceptionMapper.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/data/network/NetworkExceptionMapper.kt)
 Beschreibung/Lernziel: HTTP-Status und technische Ursache erhalten.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `42f42671a8b8d1b4831e84a923d54f3207740b7bdc321a997a44ead1ac54f5b4`. Kein neuer Commit behauptet.
+Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `a85c48e10444517b279a29465a5b437919e1cf9b8288923bde4343351fbe4347`.
 
 ```kotlin
 package de.rogallab.mobile.shared.data.network
@@ -1857,8 +1864,16 @@ import java.net.UnknownHostException
 import kotlin.coroutines.cancellation.CancellationException
 import retrofit2.HttpException
 
+/**
+ * Ordnet Transport- und HTTP-Fehler der NetworkException-Hierarchie zu.
+ * Die technische Ursache bleibt bei neu klassifizierten Fehlern erhalten.
+ */
 class NetworkExceptionMapper {
 
+   /**
+    * Klassifiziert [throwable]. Gibt bereits klassifizierte und unbekannte Fehler unverändert zurück.
+    * @throws CancellationException Wenn die übergebene Exception einen Coroutine-Abbruch meldet.
+    */
    fun map(throwable: Throwable): Throwable =
       when {
          throwable is CancellationException -> throw throwable
@@ -1893,10 +1908,10 @@ class NetworkExceptionMapper {
          else -> throwable
       }
 
-   // OkHttp 5.5.1 RealCall.timeoutExit creates exactly InterruptedIOException("timeout").
-   // There is no dedicated public call-timeout type. Keep this version-specific
-   // signature narrow: other interruptions and subclasses are not call timeouts.
-   // Recheck this contract and its executable test when upgrading OkHttp.
+   // In OkHttp 5.5.1 erzeugt RealCall.timeoutExit die Exception InterruptedIOException("timeout").
+   // OkHttp stellt dafür keinen eigenen öffentlichen Exception-Typ bereit.
+   // Darum prüft der Mapper für diese Version die exakte Klasse und Meldung.
+   // Bei einem OkHttp-Update den Erzeugungspfad und den zugehörigen Test erneut prüfen.
    // https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/commonJvmAndroid/kotlin/okhttp3/internal/connection/RealCall.kt
    private fun Throwable.isOkHttpCallTimeout(): Boolean =
       javaClass == InterruptedIOException::class.java && message == "timeout"
@@ -1923,7 +1938,7 @@ class NetworkExceptionMapper {
 Projekt: Shared
 Pfad: [src/main/java/de/rogallab/mobile/shared/ui/effects/EffectDispatcher.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/effects/EffectDispatcher.kt)
 Beschreibung/Lernziel: Operation und anschließende Meldung in nachvollziehbarer Reihenfolge ausführen.
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `5f52f680090137aa88b371dc54b555ca68a6cd43d7b9c69b08aa0b41c6307620`. Kein neuer Commit behauptet.
+Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `7aad65b94644bc3744d9b259943bc1e87aa0ad254caa06e12167321bcf6da6aa`.
 
 ```kotlin
 package de.rogallab.mobile.shared.ui.effects
@@ -1939,8 +1954,9 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Resolves message texts and sends typed effects through the existing delegate.
- * Only launch-prefixed methods start a new coroutine in the supplied scope.
+ * Erzeugt typisierte Effects aus Meldungstexten und übergibt sie an den EffectDelegate.
+ * Suspendierende Methoden verwenden die aufrufende Coroutine. Die Methoden mit dem
+ * Präfix launch starten im übergebenen Scope und liefern den Job.
  */
 class EffectDispatcher<E>(
    private val _scope: CoroutineScope,
@@ -1950,8 +1966,12 @@ class EffectDispatcher<E>(
    private val _tag: String,
    private val _messageEffect: ((String) -> E)? = null,
 ) {
+   /**
+    * Prüft, ob die aktuelle Coroutine aktiv ist, und sendet den Effect an den Delegate.
+    * Der Aufruf kann bis zur Übergabe an den Channel suspendieren.
+    */
    suspend fun emit(effect: E) {
-      // Keep the caller's context, including its cancellation and lifetime.
+      // Der Versand folgt der Lebensdauer der aufrufenden Coroutine.
       currentCoroutineContext().ensureActive()
       _effectDelegate.emit(effect)
    }
@@ -1959,15 +1979,20 @@ class EffectDispatcher<E>(
    fun launchEmit(effect: E): Job =
       _scope.launch { emit(effect) }
 
+   /**
+    * Sendet einen Fehler-Effect für den bereits aufgelösten Text. Einen übergebenen
+    * Throwable protokolliert der Dispatcher, sofern kein Abbruch vorliegt.
+    * @throws CancellationException Bei Abbruch der Coroutine oder entsprechender Exception als Argument.
+    */
    suspend fun showError(
       message: String,
       throwable: Throwable? = null,
    ) {
-      // Cancellation is control flow, never a logged or displayed failure.
+      // Eine übergebene CancellationException gehört zum Abbruchpfad.
       if (throwable is CancellationException) throw throwable
       currentCoroutineContext().ensureActive()
 
-      // Validation messages without a cause do not need an additional error log.
+      // Meldungen ohne zugehörigen Throwable werden ohne Exception-Log versendet.
       if (throwable != null) Alog.e(_tag, message, throwable)
       emit(_errorEffect(message))
    }
@@ -1977,7 +2002,7 @@ class EffectDispatcher<E>(
       throwable: Throwable? = null,
       vararg args: Any,
    ) {
-      // Check before resolving resources, not only before sending the effect.
+      // Bei einem Abbruch entfällt bereits das Auflösen der String-Ressource.
       if (throwable is CancellationException) throw throwable
       currentCoroutineContext().ensureActive()
       showError(_stringProvider.getString(resId, *args), throwable)
@@ -1994,9 +2019,13 @@ class EffectDispatcher<E>(
       throwable: Throwable? = null,
    ): Job = _scope.launch { showError(message, throwable) }
 
+   /**
+    * Erzeugt einen Meldungs-Effect mit der konfigurierten Factory.
+    * @throws IllegalStateException Wenn keine Factory für Meldungs-Effects eingerichtet ist.
+    */
    suspend fun showMessage(message: String) {
       currentCoroutineContext().ensureActive()
-      // Error-only features need no artificial ShowMessage effect.
+      // Wer nur Fehlermeldungen ausgibt, muss keine Factory für Meldungs-Effects übergeben.
       val create = checkNotNull(_messageEffect) {
          "No message effect factory configured"
       }
@@ -2024,8 +2053,8 @@ class EffectDispatcher<E>(
  * Didaktik und Lernziele
  *
  * - EffectDispatcher bereitet Meldungen auf; EffectDelegate transportiert sie.
- *   Er verwendet denselben Delegate wie IEffectSource im ViewModel und besitzt
- *   weder einen eigenen Channel noch einen eigenen CoroutineScope.
+ *   Er verwendet denselben Delegate wie IEffectSource im ViewModel und arbeitet
+ *   mit dem CoroutineScope des Aufrufers.
  *
  * - Factory-Funktionen erzeugen die typisierten Effects des jeweiligen Features.
  *   Eine optionale Message-Factory unterstützt Features mit reinen Fehlermeldungen.
@@ -2039,8 +2068,8 @@ class EffectDispatcher<E>(
  *
  * - Ressourcen und Formatargumente werden über IStringProvider aufgelöst.
  *   Bereits aufgelöste Texte bleiben unverändert. Nur Fehler mit Throwable
- *   werden zentral protokolliert; derselbe Fehler wird am Aufrufer nicht erneut
- *   geloggt. Cancellation wird vor Ressourcenauflösung und Logging weitergegeben.
+ *   protokolliert der Dispatcher. So kann der Aufrufer auf einen zweiten
+ *   Logeintrag verzichten. Cancellation wird vor dem Auflösen des Textes weitergegeben.
  *
  * - Persistente Ladefehler, Validierungsentscheidungen und fachliche Abläufe
  *   bleiben im ViewModel. Der Dispatcher übernimmt keine Zustandsverwaltung.

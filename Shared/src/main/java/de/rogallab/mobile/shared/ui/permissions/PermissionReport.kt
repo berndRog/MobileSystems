@@ -12,6 +12,10 @@ data class PermissionEntry(
    val isGranted: Boolean,
 )
 
+/**
+ * Liest die im Manifest der aktuellen App angeforderten Berechtigungen. Der Bericht
+ * enthält für jede Berechtigung die Schutzkategorie und den derzeitigen Erteilungsstatus.
+ */
 fun Context.createPermissionsReport(): List<PermissionEntry> {
    val info = if (Build.VERSION.SDK_INT >= 33)
       packageManager.getPackageInfo(

@@ -4,11 +4,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
+/**
+ * ComponentActivity, die Lifecycle-Callbacks und Änderungen des Fensterfokus
+ * für Lehrbeispiele protokolliert. Die Android-Basisimplementierung bleibt beteiligt.
+ */
 open class BaseActivity(
    private val _tag: String
 ) : ComponentActivity() {
 
-   // Activity is first created
+   // Android erstellt die Activity. Das Bundle kann gesicherten Zustand enthalten.
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
       if (savedInstanceState == null)
@@ -17,43 +21,43 @@ open class BaseActivity(
          Alog.i(_tag, "onCreate() Bundle != null")
    }
 
-   // Activity is restarted
+   // Android startet die zuvor gestoppte Activity erneut.
    override fun onRestart() {
       super.onRestart()
       Alog.i(_tag, "onRestart()")
    }
 
-   // Activity is visible
+   // Die Activity wird sichtbar.
    override fun onStart() {
       super.onStart()
       Alog.i(_tag, "onStart()")
    }
 
-   // Activity interacts with the user
+   // onResume meldet den Eintritt in den interaktiven Lifecycle-Zustand der Activity.
    override fun onResume() {
       super.onResume()
       Alog.i(_tag, "onResume()")
    }
 
-   // User is leaving activity
+   // Die Activity verliert den Vordergrund und kann noch sichtbar sein.
    override fun onPause() {
       Alog.i(_tag, "onPause()")
       super.onPause()
    }
 
-   // Activity is no longer visible
+   // Die Activity ist nicht mehr sichtbar.
    override fun onStop() {
       Alog.i(_tag, "onStop()")
       super.onStop()
    }
 
-   // Called before the activity is destroyed.
+   // Android baut die Activity ab.
    override fun onDestroy() {
       Alog.i(_tag, "onDestroy()")
       super.onDestroy()
    }
 
-   // Save instance state: invoked when the activity may be temporarily destroyed,
+   // Android gibt der Activity Gelegenheit, Zustand für eine spätere Wiederherstellung zu sichern.
    override fun onSaveInstanceState(outState: Bundle) {
       super.onSaveInstanceState(outState)
       Alog.i(_tag, "onSaveInstanceState()")

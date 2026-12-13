@@ -13,7 +13,10 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import java.util.Collections
 
-// Hold static configuration, navigation state and reactive queries.
+/**
+ * Hält die Tab-Auswahl und einen eigenen Backstack je konfigurierter Top-Level-Destination.
+ * Die öffentlichen Stack-Ansichten sind schreibgeschützt und spiegeln Änderungen am jeweiligen Backstack.
+ */
 @Stable
 class MultiNavigationState internal constructor(
    topLevelKeys: List<TopLevelKey>,
@@ -38,9 +41,16 @@ class MultiNavigationState internal constructor(
    var popReason by mutableStateOf(PopReason.CANCEL)
       internal set
 
+   /**
+    * Liefert die reaktive, schreibgeschützte Ansicht für einen konfigurierten Key.
+    * @throws NoSuchElementException Falls der Key zu keinem konfigurierten Backstack gehört.
+    */
    fun stackFor(key: TopLevelKey): List<NavKey> = stackViews.getValue(key)
 
-   // The selected owner and complete visit identity must match at query time.
+   /**
+    * Liefert `true`, wenn [owner] ausgewählt ist und [key] dem obersten NavKey entspricht.
+    * Die Wertgleichheit des Keys entscheidet. Andere Visits derselben Entität können andere Keys haben.
+    */
    fun isActive(
       owner: TopLevelKey,
       key: NavKey,
@@ -48,7 +58,11 @@ class MultiNavigationState internal constructor(
       selectedTopLevel == owner && stackFor(owner).lastOrNull() == key
 }
 
-// Configuration and its order remain static for this composition's lifetime.
+/**
+ * Erzeugt einen stabilen Navigationszustand mit Saveable State für die Auswahl und für jeden Backstack.
+ * @param topLevelKeys Geordnete, statische Konfiguration. Der erste Key ist die Startdestination.
+ * @throws IllegalArgumentException Bei leerer Liste, doppelten Keys oder geänderter Konfiguration.
+ */
 @Composable
 fun rememberMultiNavigationState(
    topLevelKeys: List<TopLevelKey>,
@@ -58,7 +72,7 @@ fun rememberMultiNavigationState(
    val configuredKeys = remember { topLevelKeys.toList() }
    require(configuredKeys == topLevelKeys) { "Top-level configuration must remain static." }
 
-   // Call every stack factory in a fixed order throughout composition.
+   // Eine feste Aufrufreihenfolge ordnet jeder Destination ihren gespeicherten Backstack zu.
    val backStacks: Map<TopLevelKey, NavBackStack<NavKey>> =
       configuredKeys.associateWith { rememberNavBackStack(it) }
    val selectedTopLevel = rememberNavKey(
@@ -77,11 +91,7 @@ fun rememberMultiNavigationState(
 /*
  * Didaktik und Lernziele
  *
- * Die Anwendung liefert eine statische, geordnete Liste konkreter Root-Keys.
- * Die erste Wurzel ist die Startdestination; Auswahl und Historien sind getrennt.
- * Die öffentliche Konfiguration und Stack-Ansichten sind unveränderbar.
- * Snapshot-Lesezugriffe bleiben reaktiv; Mutationen und Setter bleiben internal.
- * rememberNavBackStack speichert jede Historie, rememberNavKey die Auswahl.
- * Serialisierbare Keys bleiben in der Anwendung; fachliche Daten gehören nicht hierher.
- * NavigationEntries dekoriert alle Historien, MultiNavigator führt Operationen aus.
+ * Top-Level-Auswahl und Historien sind voneinander unabhängig. rememberNavBackStack
+ * speichert jede Historie, rememberNavKey die Auswahl. PopReason beginnt nach einer
+ * Wiederherstellung erneut mit CANCEL, da ihn die Factory nicht speichert.
  */

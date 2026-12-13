@@ -10,14 +10,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * Encapsulates the Snackbar variants used by the application UI.
+ * Fordert Snackbars im übergebenen CoroutineScope an. SnackbarHostState koordiniert
+ * wartende Meldungen. Sichtbar werden sie in einem SnackbarHost, der diesen Zustand verwendet.
  */
 class SnackbarController(
    private val snackbarHostState: SnackbarHostState,
    private val coroutineScope: CoroutineScope,
 ) {
 
-   // Shows an informational message that disappears automatically.
+   /**
+    * Fordert eine kurze Meldung ohne zusätzliche Aktion an.
+    */
    fun showMessage(message: String) {
       coroutineScope.launch {
          snackbarHostState.showSnackbar(
@@ -27,7 +30,9 @@ class SnackbarController(
       }
    }
 
-   // Shows an error for a limited time; the user can dismiss it sooner.
+   /**
+    * Fordert eine lange Fehlermeldung mit Schaltfläche zum Schließen an.
+    */
    fun showError(error: String) {
       coroutineScope.launch {
          snackbarHostState.showSnackbar(
@@ -38,7 +43,12 @@ class SnackbarController(
       }
    }
 
-   // Shows a message with an action, for example Delete or Undo.
+   /**
+    * Fordert eine Meldung mit Aktion an. Der Callback richtet sich nach dem Ergebnis,
+    * das SnackbarHostState meldet. Bei Cancellation der Anzeige können beide Callbacks ausbleiben.
+    * @param onAction Wird bei ausgeführter Aktion aufgerufen.
+    * @param onDismiss Wird bei SnackbarResult.Dismissed aufgerufen.
+    */
    fun showAction(
       message: String,
       actionLabel: String,
@@ -61,7 +71,8 @@ class SnackbarController(
 }
 
 /**
- * Creates a SnackbarController whose CoroutineScope belongs to this composition.
+ * Behält einen Controller für denselben [snackbarHostState] in der Composition.
+ * Die Anzeige-Coroutines verwenden den an diese Composition gebundenen Scope.
  */
 @Composable
 fun rememberSnackbarController(
@@ -92,8 +103,8 @@ fun rememberSnackbarController(
  *   Ein zusätzliches Nachrichtenobjekt mit eigenem Typ ist deshalb nicht
  *   erforderlich. Die Information wäre sonst doppelt modelliert.
  *
- * - Der Controller wird ab A3_03 oberhalb von NavDisplay erzeugt. Sein Scope
- *   bleibt deshalb beim Wechsel zwischen PeopleScreen und PersonScreen erhalten.
+ * - Erzeugt die Anwendung den Controller oberhalb von NavDisplay, überdauert
+ *   sein Scope den Wechsel zwischen PeopleScreen und PersonScreen.
  *
  * - SnackbarHostState übernimmt die Verwaltung gleichzeitig angeforderter
  *   Snackbars. Eine eigene Message-Queue, IDs und MessageConsumed-Intents sind

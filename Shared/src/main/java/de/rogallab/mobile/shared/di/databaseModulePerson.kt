@@ -11,6 +11,10 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
+/**
+ * Registriert die Person-Datenbank und ihren DAO jeweils als Singleton.
+ * Beide Bindings beziehen sich auf dieselbe Room-Instanz.
+ */
 fun databaseModulePerson(
    databaseName: String,
    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,

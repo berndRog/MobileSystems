@@ -2,7 +2,10 @@ package de.rogallab.mobile.shared.domain.utilities
 
 import android.util.Log
 
-// Central logger whose backend can be switched for local JVM tests.
+/**
+ * Gemeinsamer Logger mit umschaltbarer Ausgabe über Android Log oder Standardausgabe.
+ * Die Einstellungen gelten pro Prozess. Lokale JVM-Tests können die Standardausgabe wählen.
+ */
 object Alog {
    private const val TAG = "Alog"
 
@@ -18,7 +21,9 @@ object Alog {
    private var _isInfo = DEFAULT_IS_INFO
    private var _isComp = DEFAULT_IS_COMP
 
-   // Changes only settings whose argument is not null.
+   /**
+    * Ändert die übergebenen Einstellungen. Ein `null`-Wert behält die bisherige Einstellung bei.
+    */
    fun set(
       useAndroidLog: Boolean? = null,
       isVerbose: Boolean? = null,
@@ -33,7 +38,7 @@ object Alog {
       _isComp = isComp ?: _isComp
    }
 
-   // Restores the normal Android application configuration.
+   // Stellt die Voreinstellungen für den Android-Betrieb wieder her.
    fun reset() {
       _useAndroidLog = DEFAULT_USE_ANDROID_LOG
       _isVerbose = DEFAULT_IS_VERBOSE
@@ -42,7 +47,9 @@ object Alog {
       _isComp = DEFAULT_IS_COMP
    }
 
-   // Disables all output, for example during local unit tests.
+   /**
+    * Deaktiviert die optionalen Logstufen. Fehlerausgaben bleiben aktiv.
+    */
    fun disable() {
       _isVerbose = false
       _isDebug = false
@@ -61,7 +68,7 @@ object Alog {
          println("V/$tag: ${formatMessage(message)}")
    }
 
-   fun d(  // debug
+   fun d(  // Debug-Stufe
       tag: String = TAG,
       message: String = "",
    ) {
@@ -73,7 +80,7 @@ object Alog {
          println("D/$tag: ${formatMessage(message)}")
    }
 
-   fun i(  // info
+   fun i(  // Info-Stufe
       tag: String = TAG,
       message: String = "",
    ) {
@@ -86,7 +93,7 @@ object Alog {
 
    }
 
-   fun c(  // compose
+   fun c(  // Compose-Protokoll
       tag: String = TAG,
       message: String = "",
    ) {
@@ -99,7 +106,7 @@ object Alog {
 
    }
 
-   fun e(  // error
+   fun e(  // Fehlerausgabe
       tag: String = TAG,
       message: String = "",
       throwable: Throwable? = null,

@@ -18,6 +18,13 @@ import org.koin.dsl.module
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
+/**
+ * Registriert einen Retrofit-Client samt Verbindungspolitik, JSON-Konfiguration und Fehlerklassifikation.
+ * Zusätzliche Interceptors laufen zwischen Verbindungsprüfung und HTTP-Logging.
+ * @param baseUrl Basis-URL für Retrofit, aus der standardmäßig auch die ConnectionPolicy folgt.
+ * @param isDebug Aktiviert das Logging von HTTP-Bodies. Bekannte Authentifizierungsheader werden im Log maskiert.
+ * @param rwTimeout Gemeinsamer Grenzwert in Sekunden für Lese- und Schreibvorgänge.
+ */
 @OptIn(ExperimentalSerializationApi::class)
 fun networkModule(
    baseUrl: String,
@@ -55,7 +62,7 @@ fun networkModule(
    Alog.i(tag, "single    -> HttpLoggingInterceptor")
    single<HttpLoggingInterceptor> {
       HttpLoggingInterceptor().apply {
-         // Prevent sensitive HTTP headers from appearing in logs.
+         // Die Werte dieser Header werden im HTTP-Log maskiert.
          redactHeader("Authorization")
          redactHeader("Cookie")
          redactHeader("Set-Cookie")
@@ -87,24 +94,24 @@ fun networkModule(
    Alog.i(tag, "single    -> Json")
    single<Json> {
       Json {
-         // Ignore unknown JSON properties that are not defined in the DTOs.
+         // Die DTOs müssen zusätzliche JSON-Felder eines Servers nicht abbilden.
          ignoreUnknownKeys = true
 
-         // Omit null properties during serialization.
-         // During deserialization, missing nullable properties without
-         // default values are interpreted as null.
+         // null-Werte entfallen beim Serialisieren.
+         // Fehlt beim Lesen eine nullable Property ohne Standardwert,
+         // setzt die Deserialisierung den Wert auf null.
          explicitNulls = false
 
-         // Treat null values for non-nullable properties and unknown enum
-         // values as missing, allowing default values to be applied.
+         // Ein unerlaubtes null oder ein unbekannter Enum-Wert gilt als fehlende Eingabe.
+         // Dadurch kann kotlinx.serialization einen vorhandenen Standardwert einsetzen.
          coerceInputValues = true
 
-         // Do not allow relaxed JSON syntax, such as unquoted keys
-         // or unquoted string values.
+         // Der Parser verlangt reguläre JSON-Syntax.
+         // Schlüssel und String-Werte müssen in Anführungszeichen stehen.
          isLenient = false
 
-         // Format serialized JSON with indentation and line breaks
-         // for better readability during debugging.
+         // Einrückung und Zeilenumbrüche machen serialisiertes JSON
+         // bei der Fehlersuche leichter lesbar.
          this.prettyPrint = prettyPrint
       }
    }
@@ -135,12 +142,12 @@ fun networkModule(
  * - HttpLoggingInterceptor verwendet BODY bei isDebug=true und sonst NONE.
  *   Authorization, Cookie, Set-Cookie und X-Api-Key werden unabhängig von der
  *   Stufe maskiert. Übertragene Header bleiben dabei unverändert.
- *   Headernamen dürfen im Log erscheinen, ihre Zugangsdaten nicht. Die Redaktion
- *   betrifft keine vertraulichen Werte in URLs oder Request-/Response-Bodies.
- * - ConnectionChecker prüft das aktive Netzwerk und den von Android
- *   validierten Internetzugang.
- * - ConnectionInterceptor führt diese Prüfung unmittelbar vor jedem
- *   HTTP-Request aus und bricht den Request bei fehlender Verbindung ab.
+ *   Die Header-Namen bleiben im Log sichtbar. Die Maskierung erfasst weder
+ *   URL-Werte noch den Inhalt von Requests und Responses.
+ * - ConnectionChecker wertet das aktive Netzwerk gemäß ConnectionPolicy aus.
+ *   Nur die Policy INTERNET verlangt bestätigten Internetzugang.
+ * - ConnectionInterceptor prüft die Verbindung zu Beginn des OkHttp-Aufrufs
+ *   und bricht ihn ab, wenn die konfigurierte Voraussetzung nicht erfüllt ist.
  * - NetworkExceptionMapper übersetzt technische Netzwerk-, Timeout- und
  *   HTTP-Fehler in technische NetworkException-Typen ohne Ressourcenabhängigkeit.
  *   Erst userMessageOr(...) in Shared/UI löst lokalisierte Benutzermeldungen auf.

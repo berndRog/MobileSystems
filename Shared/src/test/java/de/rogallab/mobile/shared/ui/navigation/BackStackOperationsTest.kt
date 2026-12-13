@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import java.util.UUID
 
-// Exercise the shared primitives without feature models, Compose or persistence.
+// Die gemeinsamen Backstack-Operationen lassen sich mit einfachen Listen und technischen Keys prüfen.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class BackStackOperationsTest {
@@ -176,7 +176,7 @@ class BackStackOperationsTest {
  * Drei technische Roots prüfen unabhängige Historien und Root-Schutz.
  * entityId bezeichnet den Inhalt, entryId einen konkreten Besuch.
  * JSON-Roundtrip prüft Wertgleichheit einschließlich Besuchsidentität.
- * Die bestehenden Prüfziele aus Single- und Multiple-Projekten werden vereinigt.
+ * Dieselben Tests sichern die Operationen für Single und Multiple ab.
  * Logging und resultierende Stack-Größe sind Teil der technischen Beobachtbarkeit.
- * Die lokalen Helper-Tests bleiben bis zur jeweiligen Variantenmigration bestehen.
+ * Die Tests sind in Shared zentralisiert.
  */

@@ -10,7 +10,11 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import de.rogallab.mobile.shared.ui.navigation.NavigationAnimations
 
-// Display owner-bound entries; navigation operations remain behind the Back callback.
+/**
+ * Zeigt die dekorierten Entries der Multiple-Backstack-Navigation an.
+ * @param entryProviderFor Liefert pro Owner den EntryProvider, auch für inaktive Backstacks.
+ * @param onSystemBack Verarbeitet System Back. Bei `false` versucht das Display, die aktuelle Activity zu beenden.
+ */
 @Composable
 fun MultiNavDisplay(
    navState: MultiNavigationState,
@@ -38,10 +42,7 @@ fun MultiNavDisplay(
 /*
  * Didaktik und Lernziele
  *
- * MultiNavDisplay zeigt die von NavigationEntries erzeugten Entries an.
- * Die Extension MultiNavigationState.toDecoratedEntries erhält Decorators je Stack,
- * Besitzer-Zuordnung und Start-Stack-Präfix für System Back und Predictive Back.
- * Die App übergibt die Animationsdauer; hier verbleiben Transitionen und Back.
- * MultiNavigator führt die Back-Operation aus; nur false an der Start-Wurzel beendet
- * die Activity. Fachliche Aktionen und Stack-Mutationen gehören nicht hierher.
+ * MultiNavDisplay verbindet die dekorierten Entries mit den Übergängen von Navigation 3.
+ * Die Auswahl und die Backstacks bleiben auch während der Vorschau einer Predictive-Back-Geste
+ * im Navigationszustand. Erst der Back-Callback verarbeitet die abgeschlossene Geste.
  */

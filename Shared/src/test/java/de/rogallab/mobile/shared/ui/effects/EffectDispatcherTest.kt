@@ -152,7 +152,7 @@ class EffectDispatcherTest {
    @Test fun launchMethods_deferToTheSuppliedScopeAndReturnCompletingJobs() = runTest {
       val effects = dispatcher(this)
       val cause = IllegalStateException("failed")
-      // Join each send explicitly; independent launch calls need not be ordered.
+      // join wartet auf den einzelnen Versand. So prüft jede Assertion genau den gestarteten Job.
       val sends = listOf<Pair<() -> Job, Event>>(
          { effects.launchEmit(Event.Navigate(1)) } to Event.Navigate(1),
          { effects.launchShowError(10, cause, "Ada", 3) } to Event.Error("res-10:Ada|3"),
@@ -285,7 +285,7 @@ class EffectDispatcherTest {
       val effects = dispatcher(this)
       var completedSends = 0
       val sender = launch {
-         // A burst fills the normal buffer without relying on its exact capacity.
+         // Die Anzahl genügt für den Puffer dieser Testkonfiguration. Geprüft wird die Suspension, die genaue Kapazität bleibt offen.
          repeat(10_000) {
             effects.emit(Event.Navigate(it))
             completedSends++
@@ -360,9 +360,8 @@ class EffectDispatcherTest {
 /*
  * Didaktik und Lernziele
  *
- * - Die Tests prüfen Aufbereitung und Versand unabhängig von einem Feature.
- * - Der vorhandene Delegate bleibt der einzige Transport für typisierte Effects.
- * - Tests unterscheiden neue Jobs von suspendierenden Aufrufen im aktuellen Scope.
- * - Cancellation erzeugt weder einen Ersatz-Effect noch einen zusätzlichen Log.
- * - Backpressure und Reihenfolge bleiben auch ohne aktiven UI-Collector erhalten.
+ * Die Unit-Tests unterscheiden Aufbereitung und Übergabe an den Channel. Mit
+ * einem Testdispatcher prüfen sie Job-Abschluss, Reihenfolge und Abbruch.
+ * Bei vollem Puffer bleiben die bereits gesendeten Effects nach Cancellation
+ * des Senders abrufbar. Die Tests greifen weder auf SnackbarHostState noch UI zu.
  */

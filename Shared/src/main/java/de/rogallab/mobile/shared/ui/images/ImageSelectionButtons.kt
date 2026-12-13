@@ -19,6 +19,10 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 
 private const val TAG = "<-ImageSelectionBtns"
 
+/**
+ * Bietet Galerie- und Kameraaktionen an. Die Aktion zum Entfernen erscheint
+ * nur, wenn [imagePath] einen nicht leeren Wert enthält. [enabled] gilt für alle Buttons.
+ */
 @Composable
 fun ImageSelectionButtons(
    modifier: Modifier = Modifier,
@@ -38,7 +42,7 @@ fun ImageSelectionButtons(
          Alignment.CenterVertically
       ),
    ) {
-      // Renders the button for selecting a photo from the gallery.
+      // Ein Bild aus der Galerie auswählen.
       Button(
          modifier = Modifier.fillMaxWidth(),
          onClick = onSelectPhoto,
@@ -46,7 +50,7 @@ fun ImageSelectionButtons(
       ) {
          Text(stringResource(R.string.action_select_photo))
       }
-      // Renders the button for taking a photo with the camera.
+      // Ein Foto mit der Kamera aufnehmen.
       Button(
          modifier = Modifier.fillMaxWidth(),
          onClick = onTakePhoto,
@@ -55,7 +59,7 @@ fun ImageSelectionButtons(
          Text(stringResource(R.string.action_take_photo))
       }
 
-      // Renders the button for removing the current photo.
+      // Der Button zum Entfernen erscheint nur bei vorhandenem Bildpfad.
       if (!imagePath.isNullOrBlank()) {
          OutlinedButton(
             modifier = Modifier.fillMaxWidth(),

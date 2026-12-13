@@ -1,7 +1,11 @@
 package de.rogallab.mobile.shared.domain.images
 
+/**
+ * Ergebnis einer Änderung der Bildauswahl. [failedImports] zählt die beim
+ * Galerieimport fehlgeschlagenen Kopiervorgänge.
+ */
 data class ImageChange(
-   // null means unchanged; an empty list means the selection was cleared.
+   // null bedeutet, dass die Auswahl gleich bleibt. Eine leere Liste leert sie.
    val paths: List<String>? = null,
    val failedImports: Int = 0,
 )

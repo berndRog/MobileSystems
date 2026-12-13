@@ -4,9 +4,10 @@ import okhttp3.Interceptor
 import okhttp3.Response
 
 /**
- * Adds the current access token to requests of the associated API client.
- * The caller supplies a thread-safe, non-blocking token lookup.
- * Token acquisition and refresh are handled outside this interceptor.
+ * Setzt den Authorization-Header mit dem aktuellen Access Token, falls der Request
+ * keinen eigenen Header enthält und ein nicht leeres Token vorliegt.
+ * @param _accessToken Threadsichere, nicht blockierende Abfrage des Tokens ohne Bearer-Präfix.
+ *   Die Anwendung beschafft und erneuert das Token außerhalb des Interceptors.
  */
 class BearerTokenInterceptor(
    private val _accessToken: () -> String?,
@@ -15,23 +16,23 @@ class BearerTokenInterceptor(
    override fun intercept(chain: Interceptor.Chain): Response {
       val originalRequest = chain.request()
 
-      // Preserve authorization explicitly supplied for this request.
+      // Ein ausdrücklich gesetzter Authorization-Header hat Vorrang.
       if (originalRequest.header("Authorization") != null) {
          return chain.proceed(originalRequest)
       }
 
-      // Read the current token for every request instead of capturing
-      // the session value when the interceptor is constructed.
+      // Ein langlebiger Interceptor liest den aktuellen Sitzungswert erst dann,
+      // wenn ihm der Request keinen Authorization-Header vorgibt.
       val token = _accessToken()
          ?.takeIf { it.isNotBlank() }
 
-      // Without a token, send the request unchanged.
-      // The server decides whether anonymous access is permitted.
+      // Ohne Token läuft der Request unverändert weiter.
+      // Ob anonymer Zugriff zulässig ist, entscheidet der Server.
       if (token == null) {
          return chain.proceed(originalRequest)
       }
 
-      // Set one Authorization header centrally for authenticated requests.
+      // Der Authorization-Header erhält das Bearer-Präfix erst hier.
       val request = originalRequest.newBuilder()
          .header("Authorization", "Bearer $token")
          .build()
@@ -43,37 +44,11 @@ class BearerTokenInterceptor(
 /*
  * Didaktik und Lernziele
  *
- * - Der Interceptor ergänzt den Authorization-Header zentral.
- *   Webservice-Methoden und Repository müssen den Token nicht übergeben.
+ * Dependency Injection kann auch eine Funktion übergeben. So bleibt der Client
+ * über mehrere Sitzungen hinweg verwendbar, während die Anwendung die Herkunft
+ * des aktuellen Tokens bestimmt.
  *
- * - Die App stellt über DI eine Funktion bereit, die den aktuellen
- *   Access-Token liefert. Shared kennt weder Login noch konkrete
- *   Token-Speicherung. Der gelieferte Wert enthält nur den Token,
- *   ohne das Präfix "Bearer ".
- *
- * - Die Funktion wird bei jedem Request aufgerufen. Dadurch kann auch
- *   ein langlebiger Interceptor Änderungen der Sitzung berücksichtigen.
- *   Der Zugriff muss threadsicher sein und darf keine blockierenden
- *   Speicherzugriffe oder Login-Requests ausführen.
- *
- * - Ohne Token bleibt der Request unverändert. Das bedeutet nicht,
- *   dass kein Request stattfindet: Der Server kann anonymen Zugriff
- *   erlauben oder einen Authentifizierungsfehler zurückgeben.
- *
- * - Ein bereits gesetzter Authorization-Header wird beibehalten.
- *   Der Token-Lieferant allein kann diesen Header daher nicht entfernen.
- *
- * - Der Interceptor gehört ausschließlich zum Client der vorgesehenen
- *   API. Bearer-Tokens werden über HTTPS übertragen und dürfen nicht
- *   in Logs erscheinen. Die Logging-Konfiguration muss den
- *   Authorization-Header entsprechend ausblenden.
- *
- * - Das Anhängen eines Tokens und dessen Erneuerung sind getrennte
- *   Aufgaben. Dieser Interceptor führt keinen automatischen Refresh aus.
- *
- * Lernziele:
- *
- * - Veränderliche Sitzungsdaten über einen Funktionsparameter beziehen.
- * - Authentifizierungsmechanik und Sitzungsverwaltung trennen.
- * - Unveränderte Requests von unterdrückten Requests unterscheiden.
+ * Authentifizierung und Logging gehören zusammen konfiguriert. Der Client ist
+ * auf die vorgesehene API beschränkt. Der Authorization-Header gehört bei HTTPS
+ * in den Request und wird im Log maskiert.
  */

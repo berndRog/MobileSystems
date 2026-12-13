@@ -8,13 +8,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 
-// Selects one image and forwards its content Uri.
+/**
+ * Stellt die Aktion zum Öffnen des Photo Pickers für ein Bild bereit. Liefert eine
+ * ausgewählte Content-URI an den aktuellen Callback. Die Übernahme in den privaten Speicher
+ * ist Aufgabe des Aufrufers.
+ */
 @Composable
 fun GalleryPickerHandlerSingle(
    onImageSelected: (Uri) -> Unit,
    content: @Composable (GalleryPickerActions) -> Unit,
 ) {
-   // Keep the latest callback available after recomposition.
+   // Auch nach einer Recomposition steht der aktuelle Callback zur Verfügung.
    val currentOnImageSelected = rememberUpdatedState(onImageSelected)
    val imageRequest = remember {
       PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -22,7 +26,7 @@ fun GalleryPickerHandlerSingle(
    val launcher = rememberLauncherForActivityResult(
       contract = ActivityResultContracts.PickVisualMedia(),
    ) { uri ->
-      // Closing the picker does not emit an event.
+      // Ohne ausgewähltes Bild wird kein Callback aufgerufen.
       uri?.let { currentOnImageSelected.value(it) }
    }
    content(GalleryPickerActions(
@@ -35,7 +39,7 @@ fun GalleryPickerHandlerSingle(
 /*
  * Didaktik und Lernziele
  *
- * - PickVisualMedia liefert höchstens eine Content-Uri.
+ * - PickVisualMedia liefert höchstens eine Content-URI.
  * - Erst selectFromGallery öffnet den Photo Picker.
  * - Das ViewModel kopiert das gewählte Bild über IImageFileStorage.
  */

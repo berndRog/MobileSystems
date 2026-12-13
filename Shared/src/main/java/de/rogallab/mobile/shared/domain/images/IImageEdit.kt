@@ -1,23 +1,44 @@
 package de.rogallab.mobile.shared.domain.images
 
+/**
+ * Hält die ursprüngliche und die aktuelle Bildauswahl einer Editor-Session.
+ * Der Aufrufer verarbeitet Änderungen nacheinander und speichert die fachlichen Daten selbst.
+ */
 interface IImageEdit {
 
-   // Starts an edit session with the images currently stored by the entity.
+   /**
+    * Beginnt eine Session mit den bereits gespeicherten Pfaden der Entität.
+    */
    fun start(imagePaths: List<String>)
 
-   // Replaces the current selection.
+   /**
+    * Ersetzt die Auswahl und liefert die aktuellen Pfade. Der Aufrufer kann die
+    * zurückgegebene Auswahl in seinen UiState übernehmen.
+    */
    suspend fun replace(imagePaths: List<String>): List<String>
 
-   // Adds images to the current selection.
+   /**
+    * Ergänzt die Auswahl und liefert alle aktuell ausgewählten Pfade.
+    */
    suspend fun add(imagePaths: List<String>): List<String>
 
-   // Removes one image from the current selection.
+   /**
+    * Entfernt [imagePath] aus der Auswahl und liefert die verbleibenden Pfade.
+    * Ein bestehendes Original bleibt bis zum erfolgreichen Speichern erhalten.
+    */
    suspend fun remove(imagePath: String): List<String>
 
-   // Completes a successful Save.
+   /**
+    * Übernimmt die aktuelle Auswahl als neuen Ausgangszustand. Der Aufrufer ruft
+    * diese Funktion erst nach erfolgreichem Speichern auf. Abgewählte Originale
+    * können jetzt gelöscht werden.
+    */
    suspend fun commit()
 
-   // Discards the edit session.
+   /**
+    * Setzt die Auswahl auf die Pfade am Beginn der Session oder nach dem letzten Commit zurück.
+    * Dateien, die in der aktuellen Auswahl hinzugekommen sind, versucht die Implementierung zu löschen.
+    */
    suspend fun discard()
 
 }

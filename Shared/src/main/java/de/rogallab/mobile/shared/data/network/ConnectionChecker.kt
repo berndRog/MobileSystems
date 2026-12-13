@@ -6,6 +6,10 @@ import android.net.NetworkCapabilities
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
+/**
+ * Prüft Androids aktives Standardnetz anhand einer [ConnectionPolicy].
+ * Für die Prüfung der Netzwerkeigenschaften benötigt die App ACCESS_NETWORK_STATE.
+ */
 class ConnectionChecker(
    context: Context,
    private val _policy: ConnectionPolicy,
@@ -13,22 +17,28 @@ class ConnectionChecker(
    private val _cm: ConnectivityManager =
       context.getSystemService(ConnectivityManager::class.java)
 
+   /**
+    * Kehrt bei NONE sofort zurück. Andernfalls prüft die Funktion das aktive Standardnetz.
+    * @throws NoNetworkConnectionException Wenn Netzwerk oder NetworkCapabilities fehlen.
+    * @throws NoLocalNetworkException Wenn LOCAL_NETWORK verlangt wird und WLAN sowie Ethernet fehlen.
+    * @throws NoInternetConnectionException Wenn INTERNET verlangt wird und Android den Internetzugang nicht bestätigt.
+    */
    fun checkConnection() {
 
       if (_policy == ConnectionPolicy.NONE) return
 
-      // Active default network with transport types and capabilities
+      // Die Prüfung bezieht sich auf das aktuelle Standardnetzwerk von Android.
       val network = _cm.activeNetwork
          ?: throw NoNetworkConnectionException()
       val caps = _cm.getNetworkCapabilities(network)
          ?: throw NoNetworkConnectionException()
 
-      // Check the network requirements according to the configured policy.
+      // Eine lokale Verbindung braucht keinen von Android validierten Internetzugang.
       when (_policy) {
 
          ConnectionPolicy.NONE -> Unit
 
-         ConnectionPolicy.LOCAL_NETWORK -> { // Require Wi-Fi or Ethernet.
+         ConnectionPolicy.LOCAL_NETWORK -> { // Für das lokale Netz genügt WLAN oder Ethernet.
             val hasWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
             val hasEthernet = caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
             if(!hasWifi && !hasEthernet)   throw NoLocalNetworkException()
@@ -45,27 +55,31 @@ class ConnectionChecker(
    }
 
    companion object {
-      // Derive the connection policy from the server URL without DNS lookup.
+      /**
+       * Leitet die voreingestellte Policy aus dem Host der HTTP- oder HTTPS-URL ab.
+       * Die Zuordnung verwendet nur die Adresse und führt keine DNS- oder Erreichbarkeitsprüfung durch.
+       * @throws IllegalArgumentException Wenn [baseUrl] keine gültige HTTP- oder HTTPS-URL ist.
+       */
       fun policyFor(baseUrl: String): ConnectionPolicy {
          val host = baseUrl.toHttpUrl().host
 
          return when {
-            // Loopback connections, e.g. using adb reverse.
+            // Für Loopback-Verbindungen, etwa über adb reverse, entfällt die Vorabprüfung.
             host == "localhost" || host == "127.0.0.1" || host == "::1" -> ConnectionPolicy.NONE
 
-            // Special address of the development host in the Android emulator.
+            // Diese Emulator-Adresse verweist auf den Entwicklungsrechner.
             host == "10.0.2.2" -> ConnectionPolicy.NONE
 
-            // Private IPv4 addresses and local hostnames.
+            // Für private IPv4-Adressen und .local-Hosts wählt die Voreinstellung LOCAL_NETWORK.
             isPrivateIpv4(host) || host.endsWith(".local")
                -> ConnectionPolicy.LOCAL_NETWORK
 
-            // Assume internet access is required for all other hosts.
+            // Für alle anderen Hosts setzt die Voreinstellung Internetzugang voraus.
             else -> ConnectionPolicy.INTERNET
          }
       }
 
-      // Identify private IPv4 address ranges (RFC 1918).
+      // Prüft die privaten IPv4-Bereiche nach RFC 1918.
       private fun isPrivateIpv4(host: String): Boolean {
          val p = host.split(".").mapNotNull { it.toIntOrNull() }
          if (p.size != 4) return false

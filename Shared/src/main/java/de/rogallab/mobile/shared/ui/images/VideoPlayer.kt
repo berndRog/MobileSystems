@@ -35,6 +35,11 @@ import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import androidx.media3.ui.compose.state.rememberPresentationState
 import de.rogallab.mobile.shared.R
 
+/**
+ * Startet die Wiedergabe für [uri]. Der Player pausiert bei ON_STOP und wird
+ * beim Wechsel der URI oder beim Verlassen der Composition freigegeben.
+ * Schließen und erneute Auswahl meldet das Composable über die übergebenen Callbacks.
+ */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun VideoPlayer(
@@ -45,7 +50,7 @@ fun VideoPlayer(
 ) {
    val context = LocalContext.current
 
-   // The player belongs to the composition: created per uri, released when it leaves.
+   // remember bindet die Player-Instanz an die aktuelle URI.
    val player = remember(uri) {
       ExoPlayer.Builder(context).build().apply {
          setMediaItem(MediaItem.fromUri(uri))
@@ -57,7 +62,7 @@ fun VideoPlayer(
       onDispose { player.release() }
    }
 
-   // Pause when the app goes to the background.
+   // Die Wiedergabe pausiert beim Lifecycle-Ereignis ON_STOP.
    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
       player.pause()
    }
@@ -74,7 +79,7 @@ fun VideoPlayer(
          modifier = Modifier.resizeWithContentScale(
             ContentScale.Fit, presentationState.videoSizeDp),
       )
-      // Hide the first frames until the video is ready to avoid a flicker.
+      // Eine schwarze Fläche verdeckt das Player-Bild, bis es angezeigt werden kann.
       if (presentationState.coverSurface) {
          Box(Modifier
             .matchParentSize()
@@ -84,7 +89,7 @@ fun VideoPlayer(
          modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
          horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-         // Pause
+         // Wiedergabe starten oder pausieren.
          IconButton(
             onClick = playPauseState::onClick,
             enabled = playPauseState.isEnabled,
@@ -94,11 +99,11 @@ fun VideoPlayer(
                else Icons.Filled.Pause,
                contentDescription = stringResource(
                   if (playPauseState.showPlay) R.string.action_play else R.string.action_pause),
-               tint = Color.White,        // the player background is black
+               tint = Color.White,        // Weißes Symbol auf schwarzem Player-Hintergrund.
             )
          }
 
-         // Select other video
+         // Ein anderes Video auswählen.
          IconButton(onClick = onSelectOther) {
             Icon(
                imageVector = Icons.Filled.VideoLibrary,
@@ -107,7 +112,7 @@ fun VideoPlayer(
             )
          }
 
-         // close
+         // Player schließen.
          IconButton(onClick = onClose) {
             Icon(
                imageVector = Icons.Filled.Close,

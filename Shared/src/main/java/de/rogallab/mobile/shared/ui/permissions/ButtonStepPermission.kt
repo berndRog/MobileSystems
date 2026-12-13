@@ -11,6 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 
+/**
+ * Prüft beim Klick die Berechtigung für Aktivitätserkennung. Vor Android 10
+ * oder bei bereits erteilter Berechtigung ruft der Button [onGranted] sofort auf.
+ * Andernfalls wartet er auf eine erfolgreiche Berechtigungsanfrage.
+ */
 @Composable
 fun StepPermissionButton(
    onGranted: () -> Unit,

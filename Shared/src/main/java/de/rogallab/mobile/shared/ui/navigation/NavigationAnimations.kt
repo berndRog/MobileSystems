@@ -13,13 +13,15 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Choose NavDisplay transitions from direction and the completed action.
-// Choosing an animation never performs Save, Cancel or a stack mutation.
+/**
+ * Liefert die Übergänge für Navigation 3 mit einer gemeinsamen Dauer in Millisekunden.
+ * Die Auswahl zwischen Save und Cancel erfolgt über [PopReason].
+ */
 class NavigationAnimations(private val animationDuration: Int) {
 
-   // Forward navigation:
-   // - The new screen enters from the right.
-   // - The current screen exits to the left.
+   // Vorwärtsnavigation:
+   // - Der neue Screen schiebt sich von rechts ins Bild.
+   // - Der bisherige Screen weicht nach links aus.
    val enterTransitionSpec: AnimatedContentTransitionScope<*>.() -> ContentTransform = {
       Alog.d("<-enterTransitionSpec", "slideHorizontally")
       slideInHorizontally(
@@ -31,7 +33,10 @@ class NavigationAnimations(private val animationDuration: Int) {
       )
    }
 
-   // Back navigation uses a different animation for Save and Cancel.
+   // Beim Pop unterscheiden sich die Animationen für Save und Cancel.
+   /**
+    * Liefert die Rückwärtsanimation für den beim Pop gesetzten [PopReason].
+    */
    fun popTransitionSpec(
       popReason: PopReason,
    ): AnimatedContentTransitionScope<*>.() -> ContentTransform = {
@@ -63,7 +68,7 @@ class NavigationAnimations(private val animationDuration: Int) {
       }
    }
 
-   // Predictive back uses scale and fade to make the gesture visible.
+   // Predictive Back macht die Geste durch Skalieren und Überblenden sichtbar.
    val predictivePopTransitionSpec: AnimatedContentTransitionScope<*>.(Int) -> ContentTransform = { _ ->
       Alog.d("<-predictivePopTransitionSpec", "scale+fade")
       (
@@ -87,19 +92,10 @@ class NavigationAnimations(private val animationDuration: Int) {
 /*
  * Didaktik und Lernziele
  *
- * - Vorwärts- und Rückwärtsnavigation erhalten bewusst unterschiedliche
- *   Animationen. Dadurch ist die Richtung einer Navigation sofort sichtbar.
+ * - Die Bewegungsrichtung hilft, Push und Pop auch ohne Änderung der Toolbar zu erkennen.
+ * - SAVE verwendet eine horizontale Rückbewegung. CANCEL blendet den vorherigen Screen ein
+ *   und bewegt den aktuellen Screen nach unten.
+ * - Predictive Back nutzt Skalieren und Überblenden für die Vorschau.
  *
- * - Auch Save und Cancel unterscheiden sich beim Zurücknavigieren:
- *   Save verwendet die klassische horizontale Rückwärtsanimation, Cancel
- *   blendet den vorherigen Screen ein und lässt den aktuellen nach unten
- *   verschwinden.
- *
- * - Predictive Back besitzt eine eigene Scale-/Fade-Animation.
- *
- * Lernziele:
- *
- * - Navigationsrichtung über Animationen sichtbar machen.
- * - transitionSpec, popTransitionSpec und predictivePopTransitionSpec
- *   unterscheiden.
+ * Lernziel: transitionSpec, popTransitionSpec und predictivePopTransitionSpec zuordnen.
  */

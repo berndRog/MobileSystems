@@ -6,11 +6,10 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
 /**
- * Manages image files that belong to one edit session.
- *
- * The delegate is independent of Person, Car or another feature. It only
- * compares the images that existed when editing started with the images that
- * are currently selected.
+ * Hält die ursprüngliche und aktuelle Bildauswahl einer Editor-Session.
+ * Pfade, die erst in der laufenden Session ausgewählt wurden, können beim Abwählen
+ * sofort bereinigt werden. Originale dürfen erst nach einem erfolgreichen Save entfernt werden.
+ * Fehler beim Löschen werden protokolliert. Cancellation wird weitergegeben.
  */
 class ImageEdit(
    private val _imageFileStorage: IImageFileStorage,
@@ -18,15 +17,15 @@ class ImageEdit(
    private var _originalImages: List<String> = emptyList()
    private var _images: List<String> = emptyList()
 
-   // Starts an edit session with the images currently stored by the entity.
+   // Beginnt die Editor-Session mit den gespeicherten Bildpfaden der Entität.
    override fun start(imagePaths: List<String>) {
       val images = normalized(imagePaths)
       _originalImages = images
       _images = images
    }
 
-   // Replaces the current selection. Images created during this edit session
-   // that are no longer selected can be deleted immediately.
+   // Ersetzt die bisherige Auswahl. Entfallen dabei Bilder aus dieser Session,
+   // können ihre Dateien direkt gelöscht werden.
    override suspend fun replace(imagePaths: List<String>): List<String> {
       val images = normalized(imagePaths)
       val obsoleteImages = _images.filter { imagePath ->
@@ -38,26 +37,26 @@ class ImageEdit(
       return _images
    }
 
-   // Adds images to the current selection. This is useful for entities such as
-   // cars that may own more than one image.
+   // Ergänzt die Auswahl um weitere Bilder, etwa bei der Bearbeitung
+   // eines Fahrzeugs mit mehreren Fotos.
    override suspend fun add(imagePaths: List<String>): List<String> =
       replace(_images + imagePaths)
 
-   // Removes one image from the current selection without deleting a persisted
-   // original before Save has succeeded.
+   // Entfernt ein Bild aus der Auswahl. Eine bereits gespeicherte Originaldatei
+   // bleibt bis zum erfolgreichen Speichern erhalten.
    override suspend fun remove(imagePath: String): List<String> =
       replace(_images.filterNot { it == imagePath })
 
-   // Completes a successful Save. Persisted originals that are no longer used
-   // can now be deleted safely.
+   // Schließt eine erfolgreiche Speicherung ab. Jetzt dürfen die Originaldateien
+   // gelöscht werden, auf die die neue Auswahl nicht mehr verweist.
    override suspend fun commit() {
       val obsoleteOriginals = _originalImages.filter { it !in _images }
       deleteImages(obsoleteOriginals, "delete original image failed")
       _originalImages = _images
    }
 
-   // Discards the edit session. Only images created during this session are
-   // removed; persisted originals remain untouched.
+   // Verwirft die Bearbeitung. Nur Bilder, die in dieser Editor-Session
+   // hinzugekommen sind, kommen für das Löschen infrage.
    override suspend fun discard() {
       val unsavedImages = _images.filter { it !in _originalImages }
       deleteImages(unsavedImages, "delete unsaved image failed")
@@ -69,7 +68,7 @@ class ImageEdit(
 
    private suspend fun deleteImages(imagePaths: List<String>, message: String) {
       imagePaths.forEach { imagePath ->
-         // Cleanup errors must not hide an already changed selection from the caller.
+         // Fehlgeschlagene Löschversuche werden protokolliert. Ein Coroutine-Abbruch läuft weiter zum Aufrufer.
          resultOf(block = { _imageFileStorage.deleteImageFromAppStorage(imagePath).getOrThrow() })
             .onFailure { throwable ->
                Alog.e(TAG, "$message: ${throwable.message}")
@@ -89,11 +88,11 @@ class ImageEdit(
  *   kennt keine fachliche Entität wie Person oder Car.
  *
  * - start(...) übernimmt den persistenten Ausgangszustand einer Bearbeitung.
- *   replace(...), add(...) und remove(...) ändern nur die aktuelle Auswahl.
+ *   replace(...), add(...) und remove(...) können dabei neue Dateien bereinigen.
  *
- * - Ein persistiertes Originalbild wird erst nach erfolgreichem Save durch
- *   commit() gelöscht. discard() entfernt dagegen nur neu erzeugte, noch nicht
- *   persistierte Bilder.
+ * - commit() versucht erst nach erfolgreichem Speichern, abgewählte Originale zu löschen.
+ *   discard() versucht, die während der Bearbeitung hinzugekommenen Dateien
+ *   zu löschen, und stellt die ursprüngliche Auswahl wieder her.
  *
  * - Der Delegate besitzt bewusst keinen eigenen StateFlow. Der Feature-State
  *   bleibt weiterhin der einzige StateFlow, den der Screen beobachtet.

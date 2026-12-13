@@ -92,8 +92,8 @@ class MultiNavigationRestorationTest {
 /*
  * Didaktik und Lernziele
  *
- * Alle drei Bereichs-Keys werden mit dem produktiven Serializer gespeichert.
- * StateRestorationTester erzeugt neue Auswahl- und Stack-Instanzen. Fachliche IDs,
- * Besuchsidentität und Historienbesitzer bleiben einschließlich Person -> Fahrzeug
- * erhalten. Dies ist ein Saveable-State-Restore, kein vollständiger Prozesstod.
+ * Die Tests stellen die Tab-Auswahl und zwei beziehungsweise drei Backstacks wieder her.
+ * StateRestorationTester prüft dabei den Saveable State. Fachliche IDs, Visits und
+ * Owner bleiben auch bei Person -> Fahrzeug erhalten. Den Neustart des gesamten
+ * Android-Prozesses deckt der Test nicht ab.
  */

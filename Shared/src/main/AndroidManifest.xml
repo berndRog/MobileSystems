@@ -5,7 +5,7 @@
   <uses-permission android:name="android.permission.INTERNET" />
 
   <application>
-      <!-- Shares provisional camera files with an external camera application. -->
+      <!-- Der FileProvider gibt vorläufige Bilddateien für eine externe Kamera-App frei. -->
       <provider
          android:name="androidx.core.content.FileProvider"
          android:authorities="${applicationId}.fileprovider"

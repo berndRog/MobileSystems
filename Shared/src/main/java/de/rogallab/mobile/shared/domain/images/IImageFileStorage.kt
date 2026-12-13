@@ -3,29 +3,41 @@ package de.rogallab.mobile.shared.domain.images
 import android.net.Uri
 
 /**
- * Provides image operations for the app's private files directory.
- *
- * The interface intentionally returns absolute file paths. These paths can be
- * stored in Room without retaining access to the original content Uri.
+ * Kapselt Bildoperationen für das private Dateiverzeichnis der App. Pfade für
+ * erfolgreich angelegte oder bestätigte Dateien sind absolut. Dateioperationen
+ * melden Fehler als Result und geben Cancellation weiter.
  */
 interface IImageFileStorage {
 
-   // Copies an image from a readable content Uri into private app storage.
-   // The Uri may originate from the Photo Picker, MediaStore, another
-   // ContentProvider or a FileProvider.
+   /**
+    * Kopiert ein Bild aus einer lesbaren Content-URI in die privaten App-Dateien.
+    * @return Bei Erfolg der absolute Pfad der Kopie. Die Kopie ist vom weiteren Zugriff auf die Quelle unabhängig.
+    */
    suspend fun copyImageToAppStorage(sourceUri: Uri): Result<String>
 
-   // Creates an empty private JPEG file and its FileProvider Uri for TakePicture.
+   /**
+    * Bereitet eine leere private JPEG-Datei und ihre FileProvider-URI für TakePicture vor.
+    * Die Kamera-App schreibt in diese Datei. Der Aufrufer bestätigt das Ergebnis danach.
+    */
    suspend fun createCameraImageFile(): Result<CameraImageFile>
 
-   // Creates an empty private JPEG file, e.g. as the target of CameraX ImageCapture.
+   /**
+    * Legt eine leere private JPEG-Datei an und liefert ihren absoluten Pfad.
+    * Die Aufgabe, die Datei zu füllen, bleibt beim Aufrufer.
+    */
    suspend fun createPrivateImageFile(): Result<String>
 
-    // Verifies that a camera application wrote a non-empty private image file.
-    // The verified absolute path is returned unchanged.
+    /**
+     * Prüft, ob [imagePath] eine vorhandene, nicht leere Datei im konfigurierten
+     * Bildverzeichnis bezeichnet. Liefert bei Erfolg den bestätigten absoluten Pfad.
+     */
    suspend fun confirmCameraImageFile(imagePath: String): Result<String>
 
-   // Writes a drawable resource into private app storage.
+   /**
+    * Speichert eine Drawable-Ressource im privaten Bildverzeichnis.
+    * @param fileName Dateiname ohne Verzeichnisbestandteile. Das gewählte Format bestimmt die Endung.
+    * @param quality Wert von 0 bis 100 für die Bitmap-Kompression.
+    */
    suspend fun saveDrawableToAppStorage(
       drawableResId: Int,
       fileName: String,
@@ -33,6 +45,9 @@ interface IImageFileStorage {
       quality: Int = 100,
    ): Result<String>
 
-   // Deletes a private image. A null, blank or missing path is treated as success.
+   /**
+    * Löscht die Datei am übergebenen Pfad. Der Aufrufer liefert ausschließlich Pfade
+    * zu privaten Bilddateien der App. Ein leerer Pfad oder eine fehlende Datei gilt als erledigt.
+    */
    suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit>
 }

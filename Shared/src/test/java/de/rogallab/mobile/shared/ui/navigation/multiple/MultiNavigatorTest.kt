@@ -16,12 +16,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import java.util.UUID
 
-// Navigation rules with state queries; no feature ViewModels or I/O.
+// Die Tests prüfen Navigationsregeln anhand des Backstack-Zustands.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class MultiNavigatorTest {
 
-   // Detail destination with a visit id, like ArticleKey, DetailKey or DetailKey.
+   // Zwei Besuche derselben Entität unterscheiden sich durch ihre entryId.
    private data class VisitKey(
       val id: String,
       val entryId: String = UUID.randomUUID().toString(),
@@ -30,7 +30,7 @@ class MultiNavigatorTest {
    private val home = topLevelKeys.first()
    private val other = topLevelKeys.last()
 
-   // Same structure as rememberNavigationState, but with plain lists.
+   // Die Backstacks folgen dem Aufbau von rememberMultiNavigationState und verwenden einfache Listen.
    private fun newState(selected: TopLevelKey = home) = MultiNavigationState(topLevelKeys = topLevelKeys,
       backStacks = topLevelKeys.associateWith { mutableListOf<NavKey>(it) },
       selectedTopLevelState = mutableStateOf(selected),
@@ -57,7 +57,7 @@ class MultiNavigatorTest {
       val first = VisitKey(id = "a")
 
       assertTrue(navigator.navigateTo(owner = home, from = home, destination = first))
-      // Second click on the list while the detail is already on top (double click).
+      // Der zweite Klick geht noch vom Listen-Entry aus, obwohl das Detail bereits darüber liegt.
       assertFalse(navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "a")))
       assertEquals(listOf(home, first), state.backStack)
    }
@@ -67,7 +67,7 @@ class MultiNavigatorTest {
       val navigator = MultiNavigator(state)
       navigator.selectTab(other)
 
-      // The start root is still top of its own stack, but its tab is no longer selected.
+      // Das Root Entry liegt weiterhin oben in seinem Backstack. Der zugehörige Tab ist inzwischen inaktiv.
       assertFalse(navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "late")))
 
       topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
@@ -93,11 +93,11 @@ class MultiNavigatorTest {
       navigator.navigateTo(owner = home, from = home, destination = visit)
 
       assertTrue(state.isActive(owner = home, key = visit))
-      assertFalse(state.isActive(owner = home, key = home))     // covered
-      assertFalse(state.isActive(owner = other, key = visit))   // wrong owner
+      assertFalse(state.isActive(owner = home, key = home))     // Entry verdeckt
+      assertFalse(state.isActive(owner = other, key = visit))   // Falscher Owner
 
       navigator.selectTab(other)
-      assertFalse(state.isActive(owner = home, key = visit))    // owner not selected
+      assertFalse(state.isActive(owner = home, key = visit))    // Owner ist nicht ausgewählt
       assertTrue(state.isActive(owner = other, key = other))
    }
 
@@ -166,7 +166,7 @@ class MultiNavigatorTest {
       assertEquals(PopReason.CANCEL, state.popReason)
       assertEquals(listOf(home), state.backStack)
 
-      // At the start tab's root the caller finishes the activity.
+      // Am Root Entry des Start-Tabs meldet der Navigator false, damit der Aufrufer die Activity beenden kann.
       assertFalse(navigator.onSystemBack())
       assertEquals(listOf(home), state.backStack)
    }
@@ -246,7 +246,7 @@ class MultiNavigatorTest {
       assertEquals(PopReason.CANCEL, state.popReason)
       navigator.navigateTo(owner = home, from = home, destination = visit)
       navigator.navigateBack(owner = home, from = visit, reason = PopReason.SAVE)
-      // Preserve the previous root-Back behavior: it resets CANCEL before returning false.
+      // System Back setzt auch am Root Entry CANCEL, bevor der Navigator false zurückgibt.
       assertFalse(navigator.onSystemBack())
       assertEquals(PopReason.CANCEL, state.popReason)
    }
@@ -282,9 +282,9 @@ class MultiNavigatorTest {
  * Didaktik und Lernziele
  *
  * MultiNavigator wird mit MultiNavigationState, einfachen Listen und MutableState<TopLevelKey> geprüft.
- * Die ursprünglichen Operationsprüfungen bleiben erhalten: Besitzer- und Besuchs-
- * Guards, Tab-Historien, Root-Schutz, SAVE/CANCEL und System-Back zur Startseite.
- * Hinzu kommen abgewiesene Callbacks nach SAVE, unveränderte Reselect-Regeln
- * und der Nachweis des bestehenden Loggers für Initialzustand, Push und Pop.
- * Reine Zustandsabfragen werden separat in NavigationStateTest geprüft.
+ * Die Tests prüfen Owner- und Visit-Guards, unabhängige Backstacks, Root-Schutz,
+ * PopReason und System Back. Verspätete Callbacks ändern einen gespeicherten
+ * SAVE-Grund nicht. Erneute Tab-Auswahl erhält den Backstack. Die Tests prüfen
+ * außerdem Logeinträge zum Anfangszustand, zu Push und Pop.
+ * Reine Zustandsabfragen prüft MultiNavigationStateTest.
  */

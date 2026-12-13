@@ -8,8 +8,16 @@ import java.net.UnknownHostException
 import kotlin.coroutines.cancellation.CancellationException
 import retrofit2.HttpException
 
+/**
+ * Ordnet Transport- und HTTP-Fehler der NetworkException-Hierarchie zu.
+ * Die technische Ursache bleibt bei neu klassifizierten Fehlern erhalten.
+ */
 class NetworkExceptionMapper {
 
+   /**
+    * Klassifiziert [throwable]. Gibt bereits klassifizierte und unbekannte Fehler unverändert zurück.
+    * @throws CancellationException Wenn die übergebene Exception einen Coroutine-Abbruch meldet.
+    */
    fun map(throwable: Throwable): Throwable =
       when {
          throwable is CancellationException -> throw throwable
@@ -44,10 +52,10 @@ class NetworkExceptionMapper {
          else -> throwable
       }
 
-   // OkHttp 5.5.1 RealCall.timeoutExit creates exactly InterruptedIOException("timeout").
-   // There is no dedicated public call-timeout type. Keep this version-specific
-   // signature narrow: other interruptions and subclasses are not call timeouts.
-   // Recheck this contract and its executable test when upgrading OkHttp.
+   // In OkHttp 5.5.1 erzeugt RealCall.timeoutExit die Exception InterruptedIOException("timeout").
+   // OkHttp stellt dafür keinen eigenen öffentlichen Exception-Typ bereit.
+   // Darum prüft der Mapper für diese Version die exakte Klasse und Meldung.
+   // Bei einem OkHttp-Update den Erzeugungspfad und den zugehörigen Test erneut prüfen.
    // https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/commonJvmAndroid/kotlin/okhttp3/internal/connection/RealCall.kt
    private fun Throwable.isOkHttpCallTimeout(): Boolean =
       javaClass == InterruptedIOException::class.java && message == "timeout"

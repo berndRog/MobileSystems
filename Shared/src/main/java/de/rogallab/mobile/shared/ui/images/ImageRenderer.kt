@@ -16,6 +16,10 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import de.rogallab.mobile.shared.ui.common.toImageModel
 
+/**
+ * Lädt ein Bild über Coil. Ist [imagePath] leer oder fehlt er, zeigt das
+ * Composable das übergebene Platzhaltersymbol.
+ */
 @Composable
 fun ImageRenderer(
    modifier: Modifier = Modifier,

@@ -6,7 +6,9 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Collects one-time effects and forwards them to the given handler.
+ * Sammelt [effects] in einer Coroutine der Composition und ruft [onEffect]
+ * für jeden empfangenen Effect auf. Der Handler läuft nacheinander für die empfangenen Werte.
+ * Beim Wechsel des Flow startet die Sammlung mit dem zu diesem Zeitpunkt übergebenen Handler neu.
  */
 @Composable
 fun <E> EffectHandler(
@@ -24,17 +26,8 @@ fun <E> EffectHandler(
 /*
  * Didaktik und Lernziele
  *
- * - EffectHandler ist generisch und kennt keinen konkreten Effect-Typ.
- *
- * - Der Handler übernimmt ausschließlich das Sammeln des Effect-Flow.
- *   Die fachliche Auswertung bleibt beim jeweiligen Adapter.
- *
- * - Dadurch kann dieselbe Funktion für PersonEffect, PeopleEffect und
- *   weitere Effect-Typen wiederverwendet werden.
- *
- * Lernziele:
- *
- * - Generische Composables einsetzen.
- * - Flow-basierte Effects mit LaunchedEffect sammeln.
- * - Technisches Flow-Collecting und fachliche Effect-Auswertung trennen.
+ * - LaunchedEffect bindet die Sammlung an die Composition und den Effect-Flow.
+ *   Gleichbleibende Flow-Identität führt bei einer Recomposition nicht zu einer neuen Sammlung.
+ * - Die fachliche Bedeutung eines Effects legt der aufrufende Adapter fest.
+ *   So kann dieselbe Technik Meldungen und Navigationswünsche verarbeiten.
  */

@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Displays the current image and delegates all image actions to callbacks.
+ * Zeigt das aktuelle Bild an und reicht alle Bildaktionen über Callbacks weiter.
  */
 @Composable
 fun ImageSelection(
@@ -35,7 +35,7 @@ fun ImageSelection(
          .fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(12.dp),
    ) {
-      // Renders the current image or a placeholder icon if no image is available.
+      // Ohne Bildpfad erscheint ein Platzhaltersymbol.
       ImageRenderer(
          modifier = Modifier
             .weight(1f)
@@ -46,8 +46,8 @@ fun ImageSelection(
          contentDescription = fullName,
       )
 
-      // Renders the buttons for selecting a photo from galleyr or
-      // taking a photo with camera or removing a photo.
+      // Der Aufrufer bindet die Aktionen für Galerie und Kamera über die Callbacks an.
+      // Ein vorhandenes Bild lässt sich außerdem aus der Auswahl entfernen.
       ImageSelectionButtons(
          modifier = Modifier
             .weight(1f)
@@ -65,7 +65,7 @@ fun ImageSelection(
 /*
  * Didaktik und Lernziele
  *
- * - ImageSelection ist jetzt eine rein darstellende Compose-Komponente.
+ * - ImageSelection zeigt die Bildauswahl an und meldet Eingaben über Callbacks.
  * - Sie kennt weder ActivityResultLauncher noch IImageFileStorage oder Koin.
  * - GalleryPickerHandlerSingle, GalleryPickerHandlerMultiple und CameraPickerHandler werden im Adapter verbunden.
  */

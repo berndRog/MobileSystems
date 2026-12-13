@@ -13,10 +13,11 @@ import de.rogallab.mobile.shared.domain.IStringProvider
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Resolves classified network failures through Shared's localized Android resources.
- * The provider supplies the current language; technical messages and causes stay intact
- * for diagnosis. Unknown failures use the caller's localized feature fallback.
- * Cancellation propagates before any resource lookup or user-visible feedback.
+ * Liefert eine lokalisierte Meldung für klassifizierte Netzwerkfehler.
+ * @param fallback Fachliche Ersatzmeldung für alle anderen Fehler.
+ * @param stringProvider Löst die Ressourcen in der aktuellen Sprachkonfiguration auf.
+ * @throws CancellationException Wenn diese Exception einen Coroutine-Abbruch meldet.
+ *   Der Abbruch wird vor der Ressourcenabfrage weitergegeben.
  */
 fun Throwable.userMessageOr(
    fallback: String,
@@ -44,7 +45,7 @@ fun Throwable.userMessageOr(
       is NetworkRequestException -> R.string.error_network_request
    }
 
-   // The generic HTTP resource includes the status code as a format argument.
+   // Die allgemeine HTTP-Fehlermeldung setzt den Statuscode als Formatargument ein.
    return if (networkException is HttpRequestException && resId == R.string.error_http_request) {
       stringProvider.getString(resId, networkException.code)
    } else {
@@ -55,22 +56,12 @@ fun Throwable.userMessageOr(
 /*
  * Didaktik und Lernziele
  *
- * - Die Data-Schicht klassifiziert Fehler und erhält technische Meldung, Ursache
- *   und HTTP-Status. Diese Informationen dienen Logging und Fehleranalyse.
- * - Erst die Präsentationsschicht ordnet alle sieben Exception-Typen vollständig
- *   String-Ressourcen zu. Neue Typen erfordern dadurch eine bewusste UI-Zuordnung.
- * - IStringProvider löst Ressourcen in der aktuellen Sprache auf und ermöglicht
- *   Tests ohne Android-Context. Technische Exception-Meldungen werden nie angezeigt.
- * - HTTP-Statuscodes erlauben differenzierte Meldungen ohne Retrofit-Abhängigkeit.
- *   Die fachliche Entscheidung, etwa HTTP 404 als erfolgreiches null-Ergebnis
- *   bei findById zu behandeln, verbleibt im Repository.
- * - Für nicht klassifizierte Fehler bleibt der fachliche Fallback erhalten.
- *   Cancellation wird weder lokalisiert noch als Benutzerfehler behandelt.
- * - Shared/res/values enthält die englischen Standardtexte, values-de deren
- *   deutsche Übersetzungen. Die bestehenden error_*-Namen werden gemeinsam genutzt;
- *   für allgemeine HTTP-Fehler wird der Status über %1$d formatiert.
- * - UiState und einmalige Effects verwenden in allen Retrofit-Apps dieselbe
- *   Auflösung an der Präsentationsgrenze. Fachliche Fallbacks bleiben in den Apps.
- * - EffectDispatcher übernimmt weiterhin Logging und Effect-Versand; diese
- *   Funktion übernimmt ausschließlich die gemeinsame Meldungsauflösung.
+ * Data klassifiziert technische Fehler und behält Ursache und HTTP-Status zur Diagnose.
+ * Die Präsentation kann dadurch etwa zwischen ungültiger Anfrage, fehlender Ressource
+ * und allgemeinem Serverfehler unterscheiden. userMessageOr(...) liest den passenden
+ * Text aus den Ressourcen. In values liegen die englischen Standardtexte und in
+ * values-de die deutschen Texte. Allgemeine HTTP-Fehler verwenden %1$d für den Status.
+ *
+ * Die fachliche Interpretation bleibt im Repository oder im Feature. Beispiel: Ein
+ * Repository kann HTTP 404 für findById als gültiges null-Ergebnis behandeln.
  */

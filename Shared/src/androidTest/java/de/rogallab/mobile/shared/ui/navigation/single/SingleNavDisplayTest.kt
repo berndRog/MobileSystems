@@ -31,7 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// Exercise the real display and decorators, without feature persistence or image operations.
+// Der Test verwendet den produktiven SingleNavDisplay und seine Decorators mit technischen TestKeys.
 @RunWith(AndroidJUnit4::class)
 class SingleNavDisplayTest {
    @get:Rule val compose = createComposeRule()
@@ -195,7 +195,7 @@ class SingleNavDisplayTest {
  * Didaktik und Lernziele
  *
  * Die Tests verwenden SingleNavDisplay samt produktiver Decorators.
- * Ein wirklich verdeckter Entry verliert seine Komposition, behält aber
- * ViewModelStore, Saveable State und Scrollposition. Erst Pop räumt den Store
- * auf; ein neuer Besuch derselben Person beginnt mit einem frischen ViewModel.
+ * Verlässt ein verdeckter Entry die Composition, behält er seinen ViewModelStore
+ * und Saveable State einschließlich der Scrollposition. Pop gibt den Store frei.
+ * Ein neuer Visit für dieselbe fachliche ID erhält ein neues ViewModel.
  */

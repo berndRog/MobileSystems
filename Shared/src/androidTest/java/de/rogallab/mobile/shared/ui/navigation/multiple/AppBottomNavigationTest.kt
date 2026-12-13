@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-// App-independent: uses only topLevelKeys. Identical in every project.
+// Der Test verwendet nur die in Shared definierten TestKeys.
 @RunWith(AndroidJUnit4::class)
 class AppBottomNavigationTest {
 
@@ -46,11 +46,11 @@ class AppBottomNavigationTest {
       compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = home) { clicks += it } }
 
       compose.onNodeWithText(label(other)).performClick()
-      // v2 rule (StandardTestDispatcher): let queued work run before plain assertions.
+      // waitForIdle wartet auf die eingeplante Arbeit, bevor die JUnit-Assertion die Klickliste liest.
       compose.waitForIdle()
 
       assertEquals(listOf(other), clicks)
-      // Stateless: selection only changes when AppNavigation passes a new key.
+      // Die Auswahl wechselt erst, wenn der Aufrufer einen anderen Key übergibt.
       compose.onNodeWithText(label(home)).assertIsSelected()
    }
    @Test fun configuredOrderIsRendered_andReselectOnlyReportsTheExistingKey() {
@@ -83,6 +83,6 @@ class AppBottomNavigationTest {
  *
  * AppBottomNavigation ist zustandslos: Sie zeigt die übergebene Auswahl an
  * und meldet Klicks nur über den Callback. Die Einträge entstehen aus topLevelKeys.
- * Die v2-ComposeRule reiht Arbeit ein (StandardTestDispatcher). onNode-Assertions
- * warten selbst auf Idle; vor normalen JUnit-Assertions steht waitForIdle().
+ * Die v2-ComposeRule plant Arbeit über den StandardTestDispatcher ein.
+ * onNode-Assertions warten auf Idle. Vor JUnit-Assertions synchronisiert waitForIdle() die ausstehende Compose-Arbeit.
  */

@@ -28,7 +28,7 @@ class RememberNavKeyTest {
       for (key in topLevelKeys) {
          val saved = encodeToSavedState(serializer, key)
          assertSame(key, decodeFromSavedState(serializer, saved))
-         // The same serializer uses Navigation 3's class-name/key format, never a tab ordinal.
+         // JSON enthält den konkreten Klassennamen. Anschließend prüfen wir die Rückwandlung in denselben Key.
          val json = Json.encodeToString(serializer, key)
          assertTrue(json.contains(key.javaClass.name))
          assertFalse(json.contains("index", ignoreCase = true))
@@ -110,8 +110,8 @@ class RememberNavKeyTest {
 /*
  * Didaktik und Lernziele
  *
- * Alle drei Bereichs-Keys werden mit dem produktiven Serializer gespeichert.
- * StateRestorationTester erzeugt neue Auswahl- und Stack-Instanzen. Fachliche IDs,
- * Besuchsidentität und Historienbesitzer bleiben einschließlich Person -> Fahrzeug
- * erhalten. Dies ist ein Saveable-State-Restore, kein vollständiger Prozesstod.
+ * Alle drei Top-Level-Keys durchlaufen den produktiven Serializer.
+ * StateRestorationTester stellt die Auswahl in einer neuen State-Instanz wieder her.
+ * Der Test prüft auch den Rückfall zur Startdestination bei einem unbekannten Key.
+ * Die Wiederherstellung der Backstacks prüft MultiNavigationRestorationTest.
  */

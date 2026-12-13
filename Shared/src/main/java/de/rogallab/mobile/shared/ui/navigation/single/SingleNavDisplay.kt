@@ -12,6 +12,10 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import de.rogallab.mobile.shared.ui.navigation.NavigationAnimations
 
+/**
+ * Zeigt einen Backstack mit Decorators für Saveable State und ViewModelStore.
+ * @param onSystemBack Verarbeitet System Back. Bei `false` versucht das Display, die aktuelle Activity zu beenden.
+ */
 @Composable
 fun SingleNavDisplay(
    navState: SingleNavigationState,
@@ -25,7 +29,7 @@ fun SingleNavDisplay(
    }
    val activity = LocalActivity.current
 
-   // Keep both decorators at one permanent composition location.
+   // Beide Decorators bleiben bei jedem Entry-Wechsel an derselben Stelle der Composition.
    NavDisplay(
       backStack = navState.backStack,
       modifier = modifier,
@@ -46,10 +50,7 @@ fun SingleNavDisplay(
 /*
  * Didaktik und Lernziele
  *
- * SingleNavDisplay dekoriert und zeigt genau einen Backstack.
- * SaveableState und ViewModelStores gehören zu den Navigationseinträgen.
- * Der SingleNavigator verarbeitet Back; Transitionen verändern keine Fachzustände.
- * Die unveränderbare Stack-Ansicht benötigt einen ausdrücklichen Back-Callback.
- * An der Root-Szene kann Androids reguläre Activity-Back-Verarbeitung greifen;
- * der interne NavDisplay-Back-Handler benötigt eine Vorgängerszene.
+ * Ein Decorator ergänzt den Entry um die für seine Lebensdauer benötigte Infrastruktur.
+ * Der SingleNavigator verarbeitet die Back-Operation. An der Root-Szene kann Androids
+ * reguläre Activity-Back-Verarbeitung greifen, da NavDisplay eine Vorgängerszene benötigt.
  */

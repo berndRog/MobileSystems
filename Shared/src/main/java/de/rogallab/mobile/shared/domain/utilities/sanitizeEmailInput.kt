@@ -2,9 +2,10 @@ package de.rogallab.mobile.shared.domain.utilities
 
 import java.text.Normalizer
 
-// Filters email input while the user types.
-// The result contains only a restricted set of ASCII characters
-// commonly used in email addresses.
+/**
+ * Bereitet eine E-Mail-Eingabe für die weitere Validierung auf. Schreibt deutsche
+ * Umlaute und ß um und behält ASCII-Buchstaben, Ziffern sowie `@ . _ - +`.
+ */
 fun sanitizeEmailInput(
    input: String
 ): String {
@@ -17,7 +18,7 @@ fun sanitizeEmailInput(
       val c = nfd[i]
       val next = nfd.getOrNull(i + 1)
 
-      // Dead-key first: ¨a / ¨o / ¨u
+      // Tottaste vor dem Grundbuchstaben: ¨a / ¨o / ¨u
       if ((c == '\u00A8' || c == '\u0308') && next != null) {
          when (next) {
             'a' -> { out.append("ae"); i += 2; continue }
@@ -29,7 +30,7 @@ fun sanitizeEmailInput(
          }
       }
 
-      // Base letter + combining diaeresis: ä / ö / ü
+      // Grundbuchstabe mit nachfolgendem Trema: ä / ö / ü
       if (next == '\u0308') {
          when (c) {
             'a' -> { out.append("ae"); i += 2; continue }
@@ -70,8 +71,8 @@ fun sanitizeEmailInput(
  * - Normalizer.Form.NFD zerlegt z. B. é in e + Akzent.
  * - Sprachspezifische Regeln wie ä -> ae werden nach der ersten
  *   NFD-Zerlegung auf Grundzeichen und kombinierende Zeichen angewendet.
- *   Die abschließende Normalisierung und Whitelist entfernen übrige Akzente.
- * - filter erlaubt eine explizite Whitelist zulässiger Zeichen.
+ *   Die abschließende Normalisierung und Zeichenfilterung entfernen übrige Akzente.
+ * - filter behält nur die ausdrücklich zugelassenen Zeichen.
  *
  * Die Funktion prüft nicht, ob eine syntaktisch gültige E-Mail-Adresse
  * vorliegt. Diese Aufgabe bleibt der anschließenden Validierung überlassen.

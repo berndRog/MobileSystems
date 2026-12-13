@@ -25,6 +25,11 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import de.rogallab.mobile.shared.R
 
+/**
+ * Stellt dem UI-Slot eine Aktion zur Prüfung oder Anfrage der Kameraberechtigung bereit.
+ * Ist die Berechtigung verfügbar, ruft die Aktion [onGranted] auf. Nach einer Ablehnung
+ * zeigt die UI je nach Android-Rückmeldung eine Begründung oder den Hinweis auf die App-Einstellungen.
+ */
 @Composable
 fun CameraPermissionHandler(
    onGranted: () -> Unit,
@@ -41,7 +46,7 @@ fun CameraPermissionHandler(
       if (granted) {
          currentOnGranted()
       } else {
-         // After a denial, "false" means the system will not ask again.
+         // Nach einer Ablehnung zeigt die UI entweder die Begründung oder den Hinweis auf die Einstellungen.
          val canAskAgain = context.findActivity()?.let {
             ActivityCompat.shouldShowRequestPermissionRationale(
                it, Manifest.permission.CAMERA)
@@ -96,7 +101,10 @@ fun CameraPermissionHandler(
    content(request)
 }
 
-// Helper: a Compose context is often wrapped.
+/**
+ * Sucht eine Activity im Context und gegebenenfalls in dessen ContextWrappern.
+ * Liefert `null`, wenn die Kette keine Activity enthält.
+ */
 fun Context.findActivity(): Activity? = when (this) {
    is Activity -> this
    is ContextWrapper -> baseContext.findActivity()

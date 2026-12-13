@@ -9,13 +9,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 
-// Selects one video and forwards its content URI.
+/**
+ * Stellt die Aktion zur Auswahl eines Videos bereit. Eine ausgewählte Content-URI
+ * wird an den aktuellen Callback übergeben. Schließen ohne Auswahl beendet den Vorgang ohne Ergebnis.
+ */
 @Composable
 fun VideoPickerHandlerSingle(
    onVideoSelected: (Uri) -> Unit,
    content: @Composable (VideoPickerActions) -> Unit,
 ) {
-   // Keep the latest callback available after recomposition.
+   // Auch nach einer Recomposition steht dem Launcher der aktuelle Callback zur Verfügung.
    val currentOnVideoSelected by rememberUpdatedState(onVideoSelected)
    val videoRequest = remember {
       PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
@@ -23,7 +26,7 @@ fun VideoPickerHandlerSingle(
    val launcher = rememberLauncherForActivityResult(
       contract = ActivityResultContracts.PickVisualMedia(),
    ) { uri ->
-      // Closing the picker without a selection does not emit an event.
+      // Schließt der Benutzer die Auswahl ohne Video, bleibt der Callback aus.
       uri?.let { currentOnVideoSelected(it) }
    }
    content(

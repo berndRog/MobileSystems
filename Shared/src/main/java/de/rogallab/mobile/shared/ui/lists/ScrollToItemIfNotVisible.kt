@@ -5,11 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 
 /**
- * Makes a target item visible in a LazyColumn or LazyRow after a state change.
- *
- * The item is only scrolled into view when it is currently outside the visible
- * viewport. The target key is acknowledged after the check so the same trigger
- * is not processed repeatedly.
+ * Scrollt zu einem vorhandenen Zielelement, wenn sein Key in den aktuellen Layoutinformationen fehlt.
+ * @param targetKey Einmaliger Auftrag, dessen Änderung die Prüfung startet. Null löst keinen Auftrag aus.
+ * @param keyOf Liefert denselben stabilen Key, den die LazyList für das Element verwendet.
+ * @param onHandled Bestätigt die Prüfung, auch wenn das Zielelement fehlt. Erfolgt ein Scrollen,
+ *   wartet der Callback auf dessen Abschluss. Ein vorheriger Coroutine-Abbruch kann ihn verhindern.
  */
 @Composable
 fun <T, K> ScrollToItemIfNotVisible(
@@ -27,8 +27,8 @@ fun <T, K> ScrollToItemIfNotVisible(
       }
 
       if (index >= 0) {
-         // Compare stable item keys instead of indices. After remove/restore,
-         // the same index may temporarily refer to a different visible item.
+         // Stabile Schlüssel stellen die Zuordnung zum richtigen Element sicher.
+         // Nach Entfernen oder Wiederherstellen kann derselbe Index bereits ein anderes Element bezeichnen.
          val isVisible = listState.layoutInfo.visibleItemsInfo.any { itemInfo ->
             itemInfo.key == key
          }
@@ -53,7 +53,7 @@ fun <T, K> ScrollToItemIfNotVisible(
  *   des Elements in der aktuellen Liste.
  *
  * - Die Sichtbarkeitsprüfung verwendet den stabilen Item-Key. Ein Index reicht
- *   nach Remove/Undo nicht aus, weil sich die Personen an derselben Position
+ *   nach Entfernen und Undo nicht aus, weil sich die Elemente in der Liste
  *   verschieben können, während LazyListState noch Layoutinformationen enthält.
  *
  * - Nur wenn der konkrete Key außerhalb des sichtbaren Bereichs liegt, wird
@@ -67,6 +67,6 @@ fun <T, K> ScrollToItemIfNotVisible(
  *
  * - LazyListState zur gezielten Steuerung einer LazyColumn verwenden.
  * - Stabile Keys auch für die Zuordnung sichtbarer LazyList-Elemente verwenden.
- * - Einmalige UI-Aufträge über State und anschließendes Acknowledge modellieren.
- * - Generische UI-Hilfsfunktionen unabhängig von konkreten Entities entwerfen.
+ * - Einmalige UI-Aufträge im Zustand ablegen und nach Abschluss bestätigen.
+ * - Generische UI-Hilfsfunktionen unabhängig von konkreten Entitäten entwerfen.
  */

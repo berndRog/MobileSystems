@@ -6,15 +6,22 @@ import de.rogallab.mobile.shared.ui.navigation.add
 import de.rogallab.mobile.shared.ui.navigation.remove
 import de.rogallab.mobile.shared.ui.navigation.logNavigationOperation
 
-// Apply navigation rules without performing feature actions.
+/**
+ * Ändert den Backstack der Single-Backstack-Navigation.
+ * Die Anwendung verarbeitet fachliche Aktionen selbst und übergibt den auslösenden NavKey.
+ */
 class SingleNavigator(
    private val navigationState: SingleNavigationState,
 ) {
+   /**
+    * Hängt [destination] an, wenn [from] dem obersten Key entspricht.
+    * @return `true`, wenn der Backstack erweitert wurde.
+    */
    fun navigateTo(
       from: NavKey,
       destination: NavKey,
    ): Boolean {
-      // Ignore callbacks from covered, removed or superseded visits.
+      // Callbacks verdeckter, entfernter oder abgelöster Visits werden abgelehnt.
       if (!navigationState.isActive(from)) return false
 
       add(
@@ -24,27 +31,36 @@ class SingleNavigator(
       return true
    }
 
+   /**
+    * Entfernt den obersten Entry und setzt [reason], wenn [from] aktiv ist und
+    * ein Vorgänger im Backstack liegt.
+    * @return `true` bei einem Pop. Bei `false` bleiben Backstack und PopReason erhalten.
+    */
    fun navigateBack(
       from: NavKey,
       reason: PopReason = PopReason.CANCEL,
    ): Boolean {
       val stack = navigationState.mutableBackStack
 
-      // Only the active visit may close itself; preserve the root.
+      // Nur der aktive Visit darf sich schließen. Der Root Entry bleibt erhalten.
       if (!navigationState.isActive(from) || stack.size <= 1) {
          return false
       }
 
-      // Set the presentation reason only after accepting the pop.
+      // Erst ein akzeptierter Pop übernimmt den neuen PopReason.
       navigationState.popReason = reason
       remove(stack)
       return true
    }
 
+   /**
+    * Entfernt den obersten Entry mit CANCEL. Am Root Entry liefert die Funktion
+    * `false` und lässt den PopReason unverändert.
+    */
    fun onSystemBack(): Boolean {
       val from = navigationState.backStack.lastOrNull() ?: return false
 
-      // At the root navigateBack returns false without changing state.
+      // Am Root Entry liefert navigateBack false und lässt den Zustand unverändert.
       return navigateBack(
          from = from,
          reason = PopReason.CANCEL,
@@ -63,9 +79,7 @@ class SingleNavigator(
 /*
  * Didaktik und Lernziele
  *
- * Nur der aktuelle Besuch darf Navigation auslösen.
- * BackStackOperations erhält Root-Schutz und Logging.
- * SAVE und CANCEL beschreiben die Darstellung nach fachlichem Closing.
- * System Back liefert an der Wurzel false, ohne Stack oder PopReason zu ändern.
- * Fachliche Aktionen bleiben beim Feature und werden hier nicht ausgeführt.
+ * Der Navigator vergleicht den NavKey des Callbacks mit dem obersten Key.
+ * Damit bleibt ein verspäteter Callback eines früheren Visits auch dann wirkungslos,
+ * wenn inzwischen dieselbe fachliche Entität erneut geöffnet wurde.
  */

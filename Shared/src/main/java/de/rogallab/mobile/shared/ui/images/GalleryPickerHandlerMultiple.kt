@@ -8,8 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 
-/** Ermöglicht die Auswahl von bis zu maxSelectionCount Bildern und gibt ihre Content-Uris weiter.
- *  maxSelectionCount muss mindestens 2 sein; ein einzelnes ausgewähltes Bild ist zulässig.
+/**
+ * Öffnet den Photo Picker für eine Mehrfachauswahl. Der Handler reicht ein nicht leeres
+ * Ergebnis an den aktuellen Callback weiter. Eine einzelne Auswahl bleibt zulässig.
+ * @param maxSelectionCount Obergrenze für den Vertrag zur Mehrfachauswahl. Der Handler verlangt mindestens zwei Plätze.
  */
 @Composable
 fun GalleryPickerHandlerMultiple(
@@ -17,7 +19,7 @@ fun GalleryPickerHandlerMultiple(
    onImagesSelected: (List<Uri>) -> Unit,
    content: @Composable (GalleryPickerActions) -> Unit,
 ) {
-   // The multi-select contract requires room for at least two images.
+   // Der Vertrag für Mehrfachauswahl verlangt mindestens zwei mögliche Plätze.
    require(maxSelectionCount >= 2)
    val currentOnImagesSelected = rememberUpdatedState(onImagesSelected)
    val imageRequest = remember {
@@ -28,7 +30,7 @@ fun GalleryPickerHandlerMultiple(
          maxItems = maxSelectionCount,
       ),
    ) { uris ->
-      // Closing the picker does not emit an event.
+      // Schließt der Benutzer den Picker ohne Auswahl, wird kein Callback aufgerufen.
       if (uris.isNotEmpty()) currentOnImagesSelected.value(uris)
    }
    content(GalleryPickerActions(
@@ -39,7 +41,7 @@ fun GalleryPickerHandlerMultiple(
 /*
  * Didaktik und Lernziele
  *
- * - PickMultipleVisualMedia liefert eine Liste von Content-Uris.
+ * - PickMultipleVisualMedia liefert eine Liste von Content-URIs.
  * - Der Aufrufer begrenzt die Auswahl auf die noch freien Bildplätze.
  * - Bei nur einem freien Platz wird GalleryPickerHandlerSingle verwendet.
  * - Das ViewModel kopiert die Bilder über IImageFileStorage.

@@ -9,9 +9,17 @@ import androidx.room3.Update
 import de.rogallab.mobile.shared.data.local.dtos.PersonDto
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * Room-DAO für die Tabelle Person. Leseabfragen liefern PersonDto, Änderungen
+ * werden über den Primärschlüssel zugeordnet.
+ */
 @Dao
 interface IPersonDao {
-   // QUERIES ---------------------------------------------
+   // LESEZUGRIFFE ---------------------------------------
+   /**
+    * Beobachtet die Personenliste und liefert sie nach Vornamen sortiert. Room
+    * führt die Abfrage erneut aus, wenn die Tabelle Person invalidiert wird.
+    */
    @Query("SELECT * FROM Person ORDER BY firstName")
    fun observeAll(): Flow<List<PersonDto>>
 
@@ -21,7 +29,10 @@ interface IPersonDao {
    @Query("SELECT COUNT(*) FROM Person")
    suspend fun count(): Int
 
-   // COMMANDS --------------------------------------------
+   // SCHREIBZUGRIFFE ------------------------------------
+   /**
+    * Fügt einen Datensatz ein. Bei einem Konflikt bricht Room den Insert ab.
+    */
    @Insert(onConflict = OnConflictStrategy.Companion.ABORT)
    suspend fun insert(personDto: PersonDto)
 

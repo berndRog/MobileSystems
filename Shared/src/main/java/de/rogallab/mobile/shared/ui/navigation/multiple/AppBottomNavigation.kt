@@ -9,7 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 
-// Selection and navigation operations remain with the caller.
+/**
+ * Zeigt die konfigurierten Tabs in der übergebenen Reihenfolge an.
+ * Die Auswahl stammt aus [selectedTopLevel]. Jeder Klick meldet den zugehörigen Key
+ * an [onTopLevelSelected], auch bei erneuter Auswahl des aktiven Tabs.
+ */
 @Composable
 fun AppBottomNavigation(
    topLevelKeys: List<TopLevelKey>,
@@ -38,8 +42,6 @@ fun AppBottomNavigation(
 /*
  * Didaktik und Lernziele
  *
- * Die Anwendung übergibt topLevelKeys; Icon und Text liefert der Key.
- * selected steuert die Material-3-Hervorhebung; das Icon bleibt unverändert.
- * Auswahl und Wechsel-Callback kommen aus AppNavigation; diese Komponente
- * kennt weder Backstacks noch fachliche ViewModels.
+ * Die Anwendung hält die Auswahl und reagiert auf Klicks. Damit lässt sich das
+ * Composable mit vorgegebenen Keys und einem Callback getrennt von der Navigation testen.
  */

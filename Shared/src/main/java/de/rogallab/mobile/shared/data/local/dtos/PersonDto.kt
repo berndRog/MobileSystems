@@ -14,5 +14,5 @@ data class PersonDto (
    val phone: String? = null,
    val imagePath: String? = null,
    @PrimaryKey
-   val id: String = newUuid()  // Uuid
+   val id: String = newUuid()  // UUID als Primärschlüssel
 )

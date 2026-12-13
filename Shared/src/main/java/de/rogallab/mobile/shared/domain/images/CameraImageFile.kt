@@ -3,10 +3,10 @@ package de.rogallab.mobile.shared.domain.images
 import android.net.Uri
 
 /**
- * Result of preparing a private image file for a camera application.
+ * Beschreibt eine private Datei, die für eine Kameraaufnahme vorbereitet wurde.
  *
- * @property imagePath Absolute path stored later in an entity or UI state.
- * @property contentUri Temporary FileProvider Uri passed to the camera application.
+ * @property imagePath Absoluter Pfad für den späteren UiState oder die gespeicherte Entität.
+ * @property contentUri FileProvider-URI für den vorübergehenden Zugriff durch die Kamera-App.
  */
 data class CameraImageFile(
    val imagePath: String,

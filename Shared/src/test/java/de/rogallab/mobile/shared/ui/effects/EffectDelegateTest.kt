@@ -59,6 +59,6 @@ class EffectDelegateTest {
  * - Ein gesendeter Effect muss über den bereitgestellten Flow ankommen.
  * - Mehrere gepufferte Effects müssen in ihrer Sendereihenfolge ankommen.
  * - Die Kotlin-Delegation `IEffectSource<E> by EffectDelegate<E>` stellt nach
- *   außen denselben read-only Effect-Flow bereit.
+ *   außen denselben lesenden Effect-Flow bereit.
  * - Feature-spezifische Effects werden bewusst in den jeweiligen Modulen getestet.
  */

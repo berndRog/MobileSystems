@@ -6,6 +6,10 @@ import androidx.room3.RoomDatabase
 import de.rogallab.mobile.shared.data.local.IPersonDao
 import de.rogallab.mobile.shared.data.local.dtos.PersonDto
 
+/**
+ * Room-Datenbank für die Tabelle Person. Registriert den ISO-Text-Converter
+ * für Instant-Werte. Der DAO steht über [createPersonDao] zur Verfügung.
+ */
 @Database(
    entities = [
       PersonDto::class

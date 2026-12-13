@@ -1,37 +1,47 @@
 package de.rogallab.mobile.shared.domain
 
 /**
- * Manages items that are temporarily hidden from a visible list while an
- * Undo operation is still possible.
- *
- * The interface is independent of a concrete entity, repository or UI toolkit.
- * It only describes the temporary state between visual removal, Undo and the
- * final persistence result.
+ * Verwaltet vorläufige Entfernungen unabhängig von Repository und UI.
+ * Der Aufrufer entscheidet, wann er die Löschung persistiert oder rückgängig macht.
+ * Die sichtbare Liste wird aus der letzten Quellliste und den ausgeblendeten IDs abgeleitet.
  */
 interface IVisualRemoval<T> {
 
-   // Replaces the current persistent source list.
+   /**
+    * Übernimmt die neueste Quellliste. Vorgemerkte Entfernungen bleiben ausgeblendet.
+    */
    fun update(items: List<T>)
 
-   // Hides one item temporarily and remembers it for a possible later commit.
-   // Returns false when the same item is already pending.
+   /**
+    * Blendet [item] aus und merkt es für die spätere Löschung vor.
+    * @return `false`, wenn bereits eine Entfernung für dieselbe ID vorgemerkt ist.
+    */
    fun remove(item: T): Boolean
 
-   // Cancels a pending removal and makes the item visible again.
-   // Returns false when no pending removal exists for the id.
+   /**
+    * Hebt die vorgemerkte Entfernung für [id] auf.
+    * @return `false`, wenn keine Vormerkung vorlag.
+    */
    fun undo(id: String): Boolean
 
-   // Returns the item that still waits for the final persistence operation.
+   /**
+    * Liefert den vorgemerkten Eintrag für [id] oder `null`.
+    */
    fun pending(id: String): T?
 
-   // Marks a successful persistence operation as completed. The temporary
-   // hidden state ends once the source list has confirmed the removal.
+   /**
+    * Bestätigt die erfolgreiche Löschung. Die ID bleibt ausgeblendet, solange sie
+    * in der zuletzt übernommenen Quellliste noch vorkommt.
+    */
    fun commit(id: String)
 
-   // Restores an item after the persistence operation failed.
+   /**
+    * Beendet die vorläufige Entfernung nach einem fehlgeschlagenen Schreibvorgang.
+    * Ist die ID noch in der Quellliste vorhanden, wird der Eintrag wieder sichtbar.
+    */
    fun restore(id: String)
 
-   // Returns the persistent source list without temporarily hidden items.
+   // Liefert die aktuelle Quellliste ohne die vorübergehend ausgeblendeten Elemente.
    fun visibleItems(): List<T>
 }
 

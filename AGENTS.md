@@ -37,8 +37,19 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
 - Drei Leerzeichen Einrückung.
 - Funktionsdeklarationen ab zwei Parametern mehrzeilig: ein Parameter pro Zeile, mit Trailing Comma. Mehrzeilige Argumentlisten ebenfalls mit Trailing Comma.
 - Sinnvolle Named Arguments verwenden, besonders bei gleichartigen Parametertypen oder unklarer Bedeutung.
-- Englische Inline-Kommentare unmittelbar vor dem erläuterten Abschnitt. Deutsche Didaktik- und Lernzielblöcke am Dateiende; KDoc nur bei tatsächlichem Bedarf.
 - Keine unnötigen generischen Abstraktionen, Basisklassen, Frameworks oder DSLs.
+
+## Sprachkonventionen
+
+- Inline-, Block- und KDoc-Kommentare sowie Didaktik- und Lernzielblöcke auf Deutsch verfassen. Das gilt auch für Erläuterungen in Tests. Technische Given-, When- und Then-Markierungen beibehalten.
+- Etablierte englische Fachbegriffe nach dem [technischen Glossar](TeachingMaterials/00_Architecture/TechnicalGlossary_ger.md) verwenden. Technische Bezeichner und Testmethodennamen sind englisch.
+- Kommentare aus dem Quellcodekontext fachsprachlich neu formulieren. Bei sprachlichen Überarbeitungen bleiben ausführbarer Code, Logging-Texte, String-Literale, technische Direktiven, Referenzen und auskommentierter Code unverändert.
+
+## Quellcodedokumentation
+
+- Öffentliche Interfaces und Klassen in Shared mit eigener Verantwortung sowie öffentliche Funktionen mit nicht trivialem Verhalten dokumentieren ihren Vertrag in einem KDoc. Einfache Properties, triviale Funktionen und private Implementierungsdetails erhalten KDoc nur bei erklärungsbedürftiger Semantik.
+- Inline-Kommentare erläutern konkrete Implementierungsentscheidungen unmittelbar vor der betreffenden Stelle. Didaktik- und Lernzielblöcke am Dateiende vermitteln die übergeordneten Zusammenhänge. Wiederholungen zwischen den drei Ebenen vermeiden.
+- In Tests KDoc auf erklärungsbedürftige Fixtures, Testhosts und Prüfkonzepte beschränken. Kommentare an den tatsächlichen Assertions und kontrollierten Abläufen orientieren.
 
 ## Lehrmaterialien und Abschluss
 

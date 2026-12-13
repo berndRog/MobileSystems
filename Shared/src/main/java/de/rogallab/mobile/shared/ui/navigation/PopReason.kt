@@ -1,6 +1,9 @@
 package de.rogallab.mobile.shared.ui.navigation
 
-// Choose a pop animation; this value does not execute Save or Cancel.
+/**
+ * Wählt die Übergangsvariante für einen Pop. [SAVE] steht für die von der Anwendung
+ * gemeldete Rückkehr nach dem Speichern. [CANCEL] wird auch für System Back verwendet.
+ */
 enum class PopReason {
    SAVE,
    CANCEL,
@@ -9,6 +12,6 @@ enum class PopReason {
 /*
  * Didaktik und Lernziele
  *
- * PopReason beschreibt die Rückwärtsanimation nach fachlichem Closing.
- * SAVE und CANCEL führen selbst keine fachlichen Operationen aus.
+ * Fachliches Speichern und Verwerfen sind Aufgaben des Features. Der PopReason
+ * übermittelt dem NavDisplay die passende Rückwärtsanimation.
  */

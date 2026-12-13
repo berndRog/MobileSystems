@@ -29,6 +29,11 @@ import kotlin.coroutines.cancellation.CancellationException
 class ImageEditProcessingTest {
    private val original = "/images/original.jpg"
    private val photo = "/images/photo.jpg"
+   /**
+    * Fake für Bilddateien. Er protokolliert Kopier- und Löschversuche und passt
+    * seinen Dateibestand nur nach einem erfolgreichen Ergebnis an. Die Tests können
+    * einzelne Schritte über suspendierende Callbacks anhalten oder fehlschlagen lassen.
+    */
    private class Storage(original: String) : IImageFileStorage {
       val files = mutableSetOf(original)
       val copied = mutableListOf<Uri>()
@@ -261,7 +266,7 @@ class ImageEditProcessingTest {
       val change = images.importGallery(listOf(uri("next"))).getOrThrow()
       assertEquals(listOf("/images/next.jpg"), change.paths)
       assertEquals(change.paths, session.add(emptyList()))
-      assertTrue(photo in storage.files) // Cleanup failure leaves an orphan, not a stale selection.
+      assertTrue(photo in storage.files) // Der Fake enthält die alte Datei weiterhin, obwohl der Rückgabewert schon die neue Auswahl enthält.
    }
 
    @Test fun thrownDeleteAfterRemove_returnsActualSelection() = runTest {

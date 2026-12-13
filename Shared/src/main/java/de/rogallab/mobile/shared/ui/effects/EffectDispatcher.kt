@@ -11,8 +11,9 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Resolves message texts and sends typed effects through the existing delegate.
- * Only launch-prefixed methods start a new coroutine in the supplied scope.
+ * Erzeugt typisierte Effects aus Meldungstexten und übergibt sie an den EffectDelegate.
+ * Suspendierende Methoden verwenden die aufrufende Coroutine. Die Methoden mit dem
+ * Präfix launch starten im übergebenen Scope und liefern den Job.
  */
 class EffectDispatcher<E>(
    private val _scope: CoroutineScope,
@@ -22,8 +23,12 @@ class EffectDispatcher<E>(
    private val _tag: String,
    private val _messageEffect: ((String) -> E)? = null,
 ) {
+   /**
+    * Prüft, ob die aktuelle Coroutine aktiv ist, und sendet den Effect an den Delegate.
+    * Der Aufruf kann bis zur Übergabe an den Channel suspendieren.
+    */
    suspend fun emit(effect: E) {
-      // Keep the caller's context, including its cancellation and lifetime.
+      // Der Versand folgt der Lebensdauer der aufrufenden Coroutine.
       currentCoroutineContext().ensureActive()
       _effectDelegate.emit(effect)
    }
@@ -31,15 +36,20 @@ class EffectDispatcher<E>(
    fun launchEmit(effect: E): Job =
       _scope.launch { emit(effect) }
 
+   /**
+    * Sendet einen Fehler-Effect für den bereits aufgelösten Text. Einen übergebenen
+    * Throwable protokolliert der Dispatcher, sofern kein Abbruch vorliegt.
+    * @throws CancellationException Bei Abbruch der Coroutine oder entsprechender Exception als Argument.
+    */
    suspend fun showError(
       message: String,
       throwable: Throwable? = null,
    ) {
-      // Cancellation is control flow, never a logged or displayed failure.
+      // Eine übergebene CancellationException gehört zum Abbruchpfad.
       if (throwable is CancellationException) throw throwable
       currentCoroutineContext().ensureActive()
 
-      // Validation messages without a cause do not need an additional error log.
+      // Meldungen ohne zugehörigen Throwable werden ohne Exception-Log versendet.
       if (throwable != null) Alog.e(_tag, message, throwable)
       emit(_errorEffect(message))
    }
@@ -49,7 +59,7 @@ class EffectDispatcher<E>(
       throwable: Throwable? = null,
       vararg args: Any,
    ) {
-      // Check before resolving resources, not only before sending the effect.
+      // Bei einem Abbruch entfällt bereits das Auflösen der String-Ressource.
       if (throwable is CancellationException) throw throwable
       currentCoroutineContext().ensureActive()
       showError(_stringProvider.getString(resId, *args), throwable)
@@ -66,9 +76,13 @@ class EffectDispatcher<E>(
       throwable: Throwable? = null,
    ): Job = _scope.launch { showError(message, throwable) }
 
+   /**
+    * Erzeugt einen Meldungs-Effect mit der konfigurierten Factory.
+    * @throws IllegalStateException Wenn keine Factory für Meldungs-Effects eingerichtet ist.
+    */
    suspend fun showMessage(message: String) {
       currentCoroutineContext().ensureActive()
-      // Error-only features need no artificial ShowMessage effect.
+      // Wer nur Fehlermeldungen ausgibt, muss keine Factory für Meldungs-Effects übergeben.
       val create = checkNotNull(_messageEffect) {
          "No message effect factory configured"
       }
@@ -96,8 +110,8 @@ class EffectDispatcher<E>(
  * Didaktik und Lernziele
  *
  * - EffectDispatcher bereitet Meldungen auf; EffectDelegate transportiert sie.
- *   Er verwendet denselben Delegate wie IEffectSource im ViewModel und besitzt
- *   weder einen eigenen Channel noch einen eigenen CoroutineScope.
+ *   Er verwendet denselben Delegate wie IEffectSource im ViewModel und arbeitet
+ *   mit dem CoroutineScope des Aufrufers.
  *
  * - Factory-Funktionen erzeugen die typisierten Effects des jeweiligen Features.
  *   Eine optionale Message-Factory unterstützt Features mit reinen Fehlermeldungen.
@@ -111,8 +125,8 @@ class EffectDispatcher<E>(
  *
  * - Ressourcen und Formatargumente werden über IStringProvider aufgelöst.
  *   Bereits aufgelöste Texte bleiben unverändert. Nur Fehler mit Throwable
- *   werden zentral protokolliert; derselbe Fehler wird am Aufrufer nicht erneut
- *   geloggt. Cancellation wird vor Ressourcenauflösung und Logging weitergegeben.
+ *   protokolliert der Dispatcher. So kann der Aufrufer auf einen zweiten
+ *   Logeintrag verzichten. Cancellation wird vor dem Auflösen des Textes weitergegeben.
  *
  * - Persistente Ladefehler, Validierungsentscheidungen und fachliche Abläufe
  *   bleiben im ViewModel. Der Dispatcher übernimmt keine Zustandsverwaltung.

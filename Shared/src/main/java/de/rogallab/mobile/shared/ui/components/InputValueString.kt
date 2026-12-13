@@ -27,30 +27,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Displays a reusable single-line input field with optional validation.
+ * Zeigt eine einzeilige Eingabe, deren Wert der Aufrufer hält. Das Composable
+ * blendet die Validierungsmeldung beim Tippen aus und zeigt sie nach Fokusverlust
+ * oder den IME-Aktionen Next und Done wieder an, sofern ein Fehler vorliegt.
  *
- * The actual input value is owned by the calling composable or its ViewModel.
- * This composable only manages presentation-related validation state.
- *
- * Validation is triggered when:
- * - the input field loses focus,
- * - the user selects the Next IME action,
- * - the user selects the Done IME action.
- *
- * While the user edits the value again, an existing validation message is
- * hidden. The field is validated again when editing is finished.
- *
- * @param value Current text value supplied by the state owner.
- * @param onValueChange Called whenever the input value changes.
- * The callback should usually dispatch an intent to the ViewModel.
- * @param label Label displayed inside the outlined text field.
- * @param leadingIcon Optional icon displayed at the beginning of the field.
- * @param validate Reine Validierungsfunktion. Sie liefert bei gültiger Eingabe
- * null, andernfalls eine Fehlermeldung.
- * @param keyboardType Type of software keyboard requested for this input.
- * @param imeAction Action displayed in the software keyboard, such as Next
- * or Done.
- * @param modifier Modifier applied to the complete text field.
+ * @param value Aktueller Text aus dem Zustand des Aufrufers.
+ * @param onValueChange Callback bei geändertem Eingabetext.
+ * @param label Beschriftung des Eingabefelds.
+ * @param leadingIcon Optionales Icon am Anfang des Felds.
+ * @param validate Reine Prüffunktion. Gibt bei gültiger Eingabe null zurück, sonst die Meldung.
+ * @param keyboardType Angeforderter Typ der Bildschirmtastatur.
+ * @param imeAction Aktion der Bildschirmtastatur. Next bewegt den Fokus und Done entfernt ihn.
+ * @param modifier Modifier für das gesamte Eingabefeld.
  */
 @Composable
 fun InputValueString(
@@ -69,18 +57,18 @@ fun InputValueString(
 
    val focusManager = LocalFocusManager.current
 
-   // Prevents validation before the user has interacted with the field.
-   // onFocusChanged may also be called during initial composition.
+   // Die Prüfung bei Fokusverlust setzt voraus, dass das Feld vorher Fokus hatte.
+   // onFocusChanged kann schon während der ersten Composition aufgerufen werden.
    var hasBeenFocused by rememberSaveable { mutableStateOf(false) }
 
-   // Controls whether validation feedback is currently visible.
-   // The input value itself remains outside this composable.
+   // Dieser Zustand steuert nur, ob die Validierung sichtbar ist.
+   // Den eigentlichen Eingabewert hält weiterhin der Aufrufer.
    var showValidation by rememberSaveable { mutableStateOf(false) }
 
-   // Validator returns either:
-   // - null: the current value is valid,
-   // - String: the current value is invalid.
-   // Validation function should be pure and should not update state.
+   // Das Ergebnis der Prüffunktion bestimmt die Anzeige:
+   // - null bedeutet, dass kein Fehler vorliegt.
+   // - Ein String enthält die Fehlermeldung.
+   // validate bleibt eine reine Funktion. Sie ändert keinen Zustand.
    val errorMessage: String? = if (showValidation) validate(value) else null
    val isError = errorMessage != null
 
@@ -98,12 +86,12 @@ fun InputValueString(
 
       onValueChange = { newValue ->
 
-         // Hide an existing error while the user edits the value.
-         // Validation is performed again when editing is finished.
+         // Beim Tippen verschwindet eine vorhandene Fehlermeldung.
+         // Beim Fokusverlust oder bei Next und Done wird erneut geprüft.
          showValidation = false
 
-         // Propagate only actual value changes.
-         // Validation itself never invokes this callback.
+         // Nur ein geänderter Text wird an den Aufrufer gemeldet.
+         // Die Validierung löst selbst keinen Eingabe-Callback aus.
          if (newValue != value) {
             onValueChange(newValue)
          }
@@ -115,8 +103,8 @@ fun InputValueString(
 
       textStyle = MaterialTheme.typography.bodyLarge,
 
-      // The icon is decorative because the field already has a descriptive label.
-      // A null content description prevents duplicate screen-reader announcements.
+      // Das Feld hat bereits eine Beschriftung. Das Icon ist dekorativ.
+      // Ohne eigene Content Description kündigt der Screenreader das Icon nicht zusätzlich an.
 
       leadingIcon = leadingIcon?.let { icon -> {
             Icon(imageVector = icon,  null)
@@ -134,8 +122,8 @@ fun InputValueString(
          onNext = {
             showValidation = true
 
-            // FocusDirection.Next follows the logical focus order instead of
-            // assuming that the next field is physically below this field.
+            // FocusDirection.Next folgt der logischen Fokusreihenfolge.
+            // Das nächste Eingabefeld muss daher räumlich nicht unter dem aktuellen liegen.
             focusManager.moveFocus(
                focusDirection = FocusDirection.Next,
             )
@@ -181,7 +169,7 @@ fun InputValueString(
  *
  * 1. State Hoisting erklären und anwenden.
  *
- *    Der fachlich relevante Eingabewert wird nicht innerhalb der Composable
+ *    Der fachlich relevante Eingabewert wird nicht im Composable
  *    gespeichert. Er wird über `value` übergeben und über `onValueChange`
  *    verändert.
  *
@@ -193,7 +181,7 @@ fun InputValueString(
  *       InputValueString
  *          |
  *          v
- *       UI Event
+ *       UI-Ereignis
  *          |
  *          v
  *       Intent
@@ -223,7 +211,7 @@ fun InputValueString(
  *    geändert hat.
  *
  *    Die Validierung bei Fokusverlust löst keine künstliche Wertänderung und
- *    damit auch kein unnötiges Intent an das ViewModel aus.
+ *    damit auch keinen unnötigen Intent an das ViewModel aus.
  *
  *
  * 4. eine reine Validierungsfunktion formulieren.
@@ -244,7 +232,7 @@ fun InputValueString(
  * 5. Eingabebereinigung und Validierung unterscheiden.
  *
  *    Diese Komponente führt keine Eingabetransformation aus. Der Aufrufer kann
- *    den neuen Wert in `onValueChange` vor dem Speichern bereinigen, etwa um:
+ *    den neuen Wert in `onValueChange` vor dem Speichern bereinigen. Beispiele:
  *
  *       - nicht erlaubte Zeichen entfernen,
  *       - Telefonnummern auf erlaubte Zeichen begrenzen,
@@ -294,7 +282,7 @@ fun InputValueString(
  * Verantwortlichkeiten
  * ---------------------
  *
- * Die Composable übernimmt:
+ * Das Composable übernimmt:
  *
  *    - Darstellung,
  *    - lokale Sichtbarkeit der Fehlermeldung,
@@ -319,7 +307,7 @@ fun InputValueString(
  * Wichtige Erkenntnis
  * -------------------
  *
- * Eine Validierung in der UI verbessert die Bedienbarkeit, ersetzt aber keine
- * eine abschließende Prüfung vor dem Speichern.
+ * Eine Validierung in der UI gibt früh Rückmeldung. Vor dem Speichern prüft
+ * das aufrufende ViewModel die fachlichen Regeln abschließend.
  * ============================================================================
  */

@@ -11,23 +11,33 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import java.util.Collections
 
-// Hold navigation data; SingleNavigator applies navigation operations.
+/**
+ * Hält einen Backstack und den PopReason für die Single-Backstack-Navigation.
+ * Die öffentliche [backStack]-Ansicht bleibt reaktiv und ist schreibgeschützt.
+ */
 @Stable
 class SingleNavigationState internal constructor(
    internal val mutableBackStack: MutableList<NavKey>,
 ) {
-   // Keep Snapshot reads live while preventing mutation through the UI API.
+   // Die Backstack-Ansicht bleibt reaktiv und erlaubt über die öffentliche API keine Änderungen.
    val backStack: List<NavKey> =
       Collections.unmodifiableList(mutableBackStack)
 
    var popReason by mutableStateOf(PopReason.CANCEL)
       internal set
 
-   // Restored equal keys identify the same serialized visit.
+   /**
+    * Prüft, ob [key] dem aktuellen obersten NavKey entspricht. Ein wertgleicher,
+    * wiederhergestellter Key bezeichnet denselben Visit.
+    */
    fun isActive(key: NavKey): Boolean =
       backStack.lastOrNull() == key
 }
 
+/**
+ * Erzeugt den Zustand für einen speicherbaren Backstack.
+ * @param startKey Root Entry, wenn kein Backstack aus Saveable State wiederhergestellt wird.
+ */
 @Composable
 fun rememberSingleNavigationState(
    startKey: NavKey,
@@ -42,8 +52,7 @@ fun rememberSingleNavigationState(
 /*
  * Didaktik und Lernziele
  *
- * SingleNavigationState besitzt einen gespeicherten Backstack und den PopReason.
- * Die öffentliche Ansicht ist unveränderbar und bleibt reaktiv.
- * SingleNavigator prüft Navigationswünsche und verändert den Zustand.
- * Eine Bereichsauswahl und Besitzer-Zuordnung werden hier nicht benötigt.
+ * Der State hält den Backstack. Der SingleNavigator entscheidet, wann er ihn ändert.
+ * Die Factory stellt den gespeicherten Backstack wieder her. PopReason beginnt
+ * im neu erzeugten Zustand mit CANCEL.
  */

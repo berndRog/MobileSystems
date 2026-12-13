@@ -57,7 +57,8 @@ class MultiNavDisplayTest {
 /*
  * Didaktik und Lernziele
  *
- * Der produktive MultiNavDisplay verbindet Entry-Zusammensetzung und System Back.
- * An einer fremden Tab-Wurzel erscheint zuerst der erhaltene Start-Stack.
- * Die getrennten Decorator-/Store-Prüfungen stehen in NavigationEntriesTest.
+ * Der Test sendet System Back über Espresso. Am Root Entry des zweiten Tabs
+ * wird der erhaltene Detail-Entry im Start-Backstack sichtbar. Erst der nächste
+ * Back-Aufruf entfernt diesen Visit. Die Tests in NavigationEntriesTest prüfen
+ * getrennt davon den Zustand der Decorators.
  */

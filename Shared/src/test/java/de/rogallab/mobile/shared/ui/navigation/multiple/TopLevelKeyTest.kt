@@ -9,7 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Check top-level descriptions and stack ownership using only topLevelKeys.
+// topLevelKeys liefert die Beschreibungen der Tabs und die Zuordnung zu den Backstacks.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class TopLevelKeyTest {

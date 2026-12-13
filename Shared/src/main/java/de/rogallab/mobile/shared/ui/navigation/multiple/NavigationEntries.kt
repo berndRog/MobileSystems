@@ -7,12 +7,17 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 
-// Decorate all stacks before selecting the entries to display.
+/**
+ * Erzeugt dekorierte Entries für alle konfigurierten Backstacks. Jeder Backstack
+ * erhält eigene Decorators für Saveable State und ViewModelStore.
+ * @param entryProviderFor Liefert den EntryProvider für den jeweiligen Owner.
+ * @return Entries des Start-Backstacks, bei abweichender Auswahl gefolgt von den Entries des ausgewählten Backstacks.
+ */
 @Composable
 fun MultiNavigationState.toDecoratedEntries(
    entryProviderFor: (TopLevelKey) -> (NavKey) -> NavEntry<NavKey>,
 ): List<NavEntry<NavKey>> {
-   // Keep independent saveable state and ViewModelStores for EVERY stack, even while hidden.
+   // Die feste Reihenfolge der Owner hält die Positionen der Decorators in der Composition stabil.
    val entriesByTab = this.topLevelKeys.associateWith { owner ->
       rememberDecoratedNavEntries(
          backStack = stackFor(owner),
@@ -24,8 +29,8 @@ fun MultiNavigationState.toDecoratedEntries(
       )
    }
 
-   // The start stack remains below the selected stack, including its detail entries.
-   // This also supplies the previous scene for predictive Back at another tab's root.
+   // Der vollständige Start-Backstack liegt unter dem ausgewählten Backstack.
+   // So findet Predictive Back am Root Entry eines anderen Tabs die vorherige Szene.
    val start = startTopLevel
    val selected = selectedTopLevel
    return if (selected == start) entriesByTab.getValue(start)
@@ -35,15 +40,8 @@ fun MultiNavigationState.toDecoratedEntries(
 /*
  * Didaktik und Lernziele
  *
- * NavigationEntries übersetzt Navigationszustand in dekorierte Entries, ohne
- * Stacks, Auswahl oder PopReason zu verändern. stackFor liefert lesende, reaktive
- * Ansichten; Push, Pop und Tabwechsel werden dadurch bei der Komposition sichtbar.
- * Jeder Backstack behält unabhängig von seiner Sichtbarkeit eigene SaveableState-
- * und ViewModelStore-Decorators am selben Kompositionsort. Die Dekoration aller
- * Stacks erfolgt vor der Auswahl der anzuzeigenden Entries.
- * Der Provider wird an den Besitzer-Stack gebunden, nicht an den ausgewählten Tab.
- * Dadurch behalten verdeckte und restaurierte Entries ihre Herkunft und Guards.
- * Bei einem anderen Tab bleibt der gesamte Start-Stack als Präfix erhalten:
- * System Back und Predictive Back können dessen bisherige Destination zeigen.
- * MultiNavDisplay übernimmt nur Darstellung, Transitionen und System-Back-Callback.
+ * Saveable State und ViewModelStore haben verschiedene Aufgaben. Gespeicherte Werte
+ * können nach State Restoration einen neuen Entry initialisieren. Der Store hält
+ * die ViewModel-Instanz des laufenden Visits auch bei einem Tabwechsel. Ein Pop
+ * kann den Store freigeben. Ein neuer Visit hat einen eigenen Store.
  */

@@ -5,23 +5,23 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 
 private const val TAG = "<-AppNavigation"
 
-// Append a key to make it the current destination; the entry provider creates its UI.
+// Der angehängte NavKey wird zum aktuellen Ziel. Dessen UI liefert der EntryProvider.
 internal fun add(
    destination: NavKey,
    backStack: MutableList<NavKey>,
 ) {
-   // The back stack stores destination keys rather than screens or domain objects.
+   // Der Backstack enthält nur NavKeys. UI und fachliche Daten bleiben außerhalb der Liste.
    backStack.add(destination)
 
    logNavigationOperation("add", destination, backStack)
 }
 
-// Removes the current destination while preserving the root destination.
+// Entfernt das aktuelle Ziel, sofern es über dem Root Entry liegt.
 internal fun remove(
    backStack: MutableList<NavKey>,
 ) {
    if (backStack.size > 1) {
-      // Returning to the previous key must never remove the root destination.
+      // Der Root Entry muss beim Zurücknavigieren erhalten bleiben.
       val removedDestination = backStack.removeLastOrNull()
       logNavigationOperation("pop", removedDestination, backStack)
    } else {
@@ -33,7 +33,7 @@ internal fun remove(
    }
 }
 
-// Logs one navigation operation and the complete current back stack.
+// Protokolliert die Operation und den gesamten aktuellen Backstack.
 internal fun logNavigationOperation(
    operation: String,
    destination: NavKey?,

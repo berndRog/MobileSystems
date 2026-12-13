@@ -3,15 +3,20 @@ package de.rogallab.mobile.shared.data.network
 import okhttp3.Interceptor
 import okhttp3.Response
 
+/**
+ * Setzt für Requests des zugehörigen Clients den Header `X-Api-Key`.
+ * Ein nicht leerer Schlüssel ersetzt einen bereits vorhandenen Header dieses Namens.
+ * Bei leerem oder ausschließlich aus Leerzeichen bestehendem Schlüssel bleibt der Request unverändert.
+ */
 class ApiKeyInterceptor(
    private val _apiKey: String,
 ) : Interceptor {
    override fun intercept(chain: Interceptor.Chain): Response {
       val originalRequest = chain.request()
-      // Development without a configured key still sends the original request.
+      // Ohne konfigurierten API-Schlüssel geht der ursprüngliche Request unverändert weiter.
       if (_apiKey.isBlank()) return chain.proceed(originalRequest)
 
-      // Add the API key centrally instead of repeating it in every endpoint.
+      // header ersetzt den bisherigen Wert, damit der Request genau einen API-Key-Header enthält.
       val request = originalRequest.newBuilder()
          .header("X-Api-Key", _apiKey)
          .build()
@@ -23,19 +28,11 @@ class ApiKeyInterceptor(
 /*
  * Didaktik und Lernziele
  *
- * - Der OkHttp-Interceptor ergänzt den API-Schlüssel zentral für alle Requests.
- *   Webservice-Methoden und Repository müssen den Header daher nicht kennen.
- *
- * - Der Schlüssel stammt aus BuildConfig und wird nicht fest im Quellcode
- *   hinterlegt. Ein leerer Entwicklungswert verändert den Request nicht.
- * - Shared fügt diesen Interceptor vor seinem HTTP-Logger ein. Der Schlüssel
- *   steht ausschließlich im Header, nie in Query-Parametern der geloggten URL.
- *   Der Logger maskiert X-Api-Key auch beim BODY-Logging in Debug-Builds.
- *   Release-Builds verwenden Logging-Level NONE. Header-Redaktion verändert
- *   weder den übertragenen Schlüssel noch mögliche vertrauliche Body-Inhalte.
- *
- * Lernziele:
- *
- * - Querschnittliche Netzwerkbelange mit einem Interceptor kapseln.
- * - Konfiguration und fachliche Request-Beschreibung voneinander trennen.
+ * - Ein Interceptor bündelt die Authentifizierung über einen API-Schlüssel. So bleiben
+ *   die Webservice-Methoden auf fachliche Requests beschränkt.
+ * - Die App liefert den Schlüssel aus ihrer Konfiguration und registriert diesen
+ *   Interceptor am Client der vorgesehenen API. networkModule fügt die zusätzlichen
+ *   Interceptors vor dem HTTP-Logger ein.
+ * - Das Maskieren von X-Api-Key schützt den Header-Wert im Log. Der übertragene
+ *   Header und die Inhalte von Requests und Responses bleiben davon unabhängig.
  */
