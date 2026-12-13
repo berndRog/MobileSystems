@@ -5,7 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.entryProvider
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigator
+import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
 import de.rogallab.mobile.ui.article.ArticleViewModel
 import de.rogallab.mobile.ui.article.comp.ArticleAdapter
 import de.rogallab.mobile.ui.articles.ArticlesIntent
@@ -14,10 +18,10 @@ import de.rogallab.mobile.ui.articles.comp.ArticlesAdapter
 import de.rogallab.mobile.ui.navigation.ArticleKey
 import de.rogallab.mobile.ui.navigation.ArticlesKey
 import de.rogallab.mobile.ui.navigation.NewsKey
-import de.rogallab.mobile.ui.navigation.Navigator
-import de.rogallab.mobile.ui.navigation.rememberNavigationState
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import de.rogallab.mobile.ui.news.NewsViewModel
 import de.rogallab.mobile.ui.news.comp.NewsAdapter
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -25,8 +29,9 @@ import org.koin.core.parameter.parametersOf
 fun AppNavigation() {
 
    // Separate state ownership from navigation rules; both live above the destinations.
-   val navigationState = rememberNavigationState()
-   val navigator = remember(navigationState) { Navigator(navigationState) }
+   val timing = koinInject<AppTiming>()
+   val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
+   val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
    // List ViewModels live above the navigation, so they survive tab changes.
    // NewsViewModel also retains cachedIn pages; navigation never resubmits its query.
@@ -41,9 +46,10 @@ fun AppNavigation() {
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
    // Bind each provider to its stack owner, including hidden stacks.
-   AppNavDisplay(
+   MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
+      animationDuration = timing.animationDuration,
    ) { owner ->
       entryProvider {
          entry<NewsKey> { key ->
@@ -117,14 +123,14 @@ fun AppNavigation() {
  *
  * AppNavigation beschreibt nur die App: welche ViewModels, welche Snackbar und
  * welcher Key welchen Adapter zeigt. NavigationEntries dekoriert die Stacks;
- * AppNavDisplay zeigt die Entries mit Transitionen und System Back an.
- * NavigationState besitzt Stacks, Tab und PopReason, Navigator Operationen und Guards.
- * Der Navigator bleibt hier in der UI-Anbindung;
+ * MultiNavDisplay zeigt die Entries mit Transitionen und System Back an.
+ * NavigationState besitzt Stacks, Tab und PopReason, MultiNavigator Operationen und Guards.
+ * Der MultiNavigator bleibt hier in der UI-Anbindung;
  * fachliche ViewModels erhalten keine Navigationsabhängigkeit.
  *
  * Die Listen-ViewModels leben oberhalb der Navigation. Eine Snackbar-Action behält
  * ihr ursprüngliches ArticlesViewModel und die konkrete Artikel-URL.
- * Navigator prüft Besitzer und Stack-Ende erst beim Callback-Aufruf;
+ * MultiNavigator prüft Besitzer und Stack-Ende erst beim Callback-Aufruf;
  * ein später Effect eines ausgehenden Tabs verändert keinen der Stacks.
  * ArticleViewModel gehört seinem Entry und wird erst beim Pop entsorgt.
  *

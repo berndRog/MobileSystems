@@ -19,8 +19,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
-import de.rogallab.mobile.ui.navigation.TopLevelKey
-import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
+import de.rogallab.mobile.shared.ui.navigation.multiple.AppBottomNavigation
+import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import de.rogallab.mobile.ui.news.NewsEffect
 import de.rogallab.mobile.ui.news.NewsViewModel
 
@@ -49,6 +50,7 @@ fun NewsAdapter(
       topBar = { TopAppBar(title = { Text(stringResource(R.string.news_title)) }) },
       bottomBar = {
          AppBottomNavigation(
+            topLevelKeys = topLevelKeys,
             selectedTopLevel = selectedTopLevel,
             onTopLevelSelected = onTopLevelSelected,
          )

@@ -47,6 +47,9 @@ dependencies {
    // Kotlin date and time: https://github.com/Kotlin/kotlinx-datetime
    implementation(libs.kotlinx.datetime)
 
+   // Compose restoration and bottom-navigation tests on Robolectric.
+   testImplementation(libs.androidx.ui.test.junit4)
+
    // Koin testing: https://insert-koin.io/docs/reference/koin-test/testing/
    testImplementation(libs.koin.test)
    testImplementation(libs.koin.test.junit4)

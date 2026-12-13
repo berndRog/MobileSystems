@@ -25,10 +25,12 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
 
 - Navigationstechnik bleibt persistenzunabhängig und kennt keine Repositories, ReadModels oder fachlichen ViewModels.
 - Single- und Multiple-Backstack-Navigation bleiben getrennte Varianten. Keine gemeinsame generische Basisklasse erzwingen.
-- Gemeinsame Navigationstechnik wird in Shared zentral gepflegt. Weitere Auslagerungen erfolgen ausschließlich im dafür freigegebenen Arbeitspaket.
-- Anwendungsspezifische NavigationKeys und AppNavigation verbleiben in den Anwendungen.
-- Zentralisierte Single-Navigation ausschließlich aus Shared verwenden: SingleNavigationState, SingleNavigator und SingleNavDisplay; keine lokalen Kopien oder Wrapper. StartKey und Animationsdauer werden von der Anwendung explizit übergeben.
+- Gemeinsame Single- und Multiple-Navigation wird zentral in Shared gepflegt. Keine lokalen Kopien gemeinsamer Navigationstechnik oder Kompatibilitäts-Wrapper; noch nicht migrierte Projekte nur im freigegebenen Umfang ändern.
+- Konkrete serialisierbare NavKeys, fachliche Parameter, Icons und Labels bleiben in NavigationKeys der Anwendungen; EntryProvider, ViewModels und fachliche Callbacks bleiben in AppNavigation.
+- Eindeutige Klassennamen verwenden: SingleNavigationState/SingleNavigator/SingleNavDisplay beziehungsweise MultiNavigationState/MultiNavigator/MultiNavDisplay. Die Anwendung übergibt StartKey beziehungsweise statische geordnete TopLevelKeys sowie die Animationsdauer explizit.
 - Backstacks sind öffentlich nur lesbar; Mutation und PopReason-Setter bleiben modulintern. Fachliche Navigation wird über App-Callbacks mit der technischen Navigation verbunden.
+- Technische Navigationstests liegen in Shared; fachliche Integration und Restoration mit echten App-Keys bleiben in den Anwendungen.
+- Shared-Gradle-Tasks über einen bestehenden Anwendungs-Build ausführen, beispielsweise ./gradlew -p A5_01_PeopleRoom3 :Shared:testDebugUnitTest; Shared ist kein eigenständiger Gradle-Build.
 
 ## Kotlin-Konventionen
 

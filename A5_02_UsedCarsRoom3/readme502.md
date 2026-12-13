@@ -70,61 +70,35 @@ In `di/appModules.kt`, Koin registers one `single<AppDatabase>`, three DAO singl
 
 Person, Car, and TDrive editors keep their own form state. Text input remains unchanged during editing; Save normalizes and validates a snapshot before persistence. Read models provide projections for lists and selection fields, including related seller, participant, and vehicle data. Entity repositories and use cases handle persistence and image operations. The Room relationships and integrity rules above remain unchanged.
 
-## Common navigation standard
+## Multiple-backstack navigation in Shared – AP 7b.3
 
-The Navigation 3 architecture follows the completed A5_11 reference. Navigation state, navigation operations and presentation have separate responsibilities:
+Only concrete keys and feature integration remain local:
 
 ```text
 ui/navigation/
-├── NavigationState.kt
-├── Navigator.kt
-├── RememberNavKey.kt
-├── NavigationEntries.kt
 ├── NavigationKeys.kt
-├── TopLevelKey.kt
-├── BackStackOperations.kt
 └── comp/
-    ├── AppNavigation.kt
-    ├── AppNavDisplay.kt
-    └── AppBottomNavigation.kt
+    └── AppNavigation.kt
 ```
 
-| Component | Responsibility |
-|---|---|
-| AppNavigation | App-specific Keys, ViewModels, callbacks and shared snackbar state/controller |
-| NavigationState | Three independent histories, selected TopLevelKey, PopReason and reactive read-only queries |
-| Navigator | Tab selection, guarded push/pop, System Back and navigation logging |
-| RememberNavKey | Typed selection serialization and saveable-state restoration |
-| NavigationEntries | Permanent per-history decorators and composition of displayed entries |
-| AppNavDisplay | NavDisplay, transitions, Predictive Back and the Activity-exit callback |
+Shared owns BackStackOperations, NavigationAnimations and PopReason plus seven multiple-backstack components: MultiNavigationState, MultiNavigator, MultiNavDisplay, NavigationEntries, RememberNavKey, TopLevelKey and AppBottomNavigation. Single remains a separate variant; persistence details never enter navigation.
 
-AppNavigation internally remembers NavigationState and its Navigator. NavigationKeys defines PeopleKey, CarsKey and TDrivesKey in that order. People is the start destination. Each root supplies one icon and label through getters without backing fields; these UI properties are not serialized. The order must remain static: it defines the bottom bar, the start destination and stable composition positions for saved back stacks and decorators. Reordering histories between app versions requires separate migration work.
+AppNavigation explicitly passes the static ordered topLevelKeys list to rememberMultiNavigationState and the AppTiming animation duration to MultiNavDisplay. The first key is the start destination. TopLevelKey is an open technical interface with one icon and labelRes; concrete Serializable keys, resource getters, ordering and visit identities stay in the application.
 
-The selected destination is saved directly as MutableState<TopLevelKey>, independently of a numeric tab index. rememberNavKey uses rememberSerializable and TopLevelKeyStateSerializer, delegating to NavKeySerializer. A readable restored key that is not an allowed top-level destination falls back to People. rememberNavBackStack retains each history, including serialized detail visit IDs. Saveable-state tests verify restoration; they do not prove complete Android process-death recovery.
+MultiNavigationState exposes immutable reactive stack views. Mutation and the PopReason setter remain Shared-internal. MultiNavigator checks the actual owner and complete originating visit when callbacks execute. Covered, removed, foreign or obsolete visits cannot change any history. Rejected feature pops also preserve PopReason. Tab changes and reselect retain all histories.
 
-Public stack queries expose stable, unmodifiable live views. Mutable stacks and setters remain module-internal. Navigator checks both the owning history and its current visit before changing anything through BackStackOperations. An inactive owner, removed visit or superseded callback is rejected without changing PopReason. Keys use value equality, including entryId; each new PersonKey, CarKey or TDriveKey receives its own visit ID. The entity ID identifies the business object, while entryId identifies the editor visit and its ViewModelStore.
+System Back first pops the selected stack. At another tab root it returns to the preserved start stack without clearing other histories. Only the start root returns false for existing Activity exit behavior. The multiple variant keeps its existing CANCEL semantics; it is not forced into Single behavior.
 
-AppNavigation binds an EntryProvider to each actual owner. The owner is the navigation history, not the type of the displayed entity. The existing routes remain:
-- People list → new or existing Person.
-- Cars list → new or existing Car.
-- Test drives list → new or existing TDrive.
-- Person → Car in the same People history → Back to the unchanged Person editor.
+Selection is saved as a typed key, never an index. rememberSerializable delegates to Android NavKeySerializer through a configuration-bound serializer. Readable but unconfigured root or detail keys fall back to the start destination; corrupt data is not swallowed. NavigationRestorationTest exercises actual application keys across the Shared module boundary using the public factory and MultiNavigator. This proves saveable-state restoration, not complete process-death coverage.
 
-Person/car choices inside the existing feature selectors remain dialogs or sheets; they do not create extra navigation destinations. Save and Cancel return to the preceding entry of the owning history. Accepted successful closing after persistence/image-session work uses SAVE; accepted Cancel uses CANCEL. Failure and busy guards prevent closing. Toolbar Back and the existing feature Back handlers retain their validation/session behavior. Completed System/Predictive Back uses CANCEL; cancelling a predictive gesture changes neither history nor reason. System Back at Cars/TestDrives roots returns to People without clearing another history. Only Back at the People root requests Activity exit. Reselect introduces no new reset or pop behavior.
+NavigationEntries permanently decorates every history independently, with a SaveableStateHolder and ViewModelStore per stack, including inactive areas. The entire start stack prefixes another selected history. Owners, form state, scroll position and entry ViewModels survive transitions; popped stores are released and new visits receive new stores. MultiNavDisplay connects these entries to existing save/cancel/predictive transitions and the Back callback.
 
-NavigationEntries decorates **all three histories on every composition**, including the hidden third history. Each owns independent SaveableStateHolder and ViewModelStore decorators. When People is selected, its full history is displayed; otherwise its full history prefixes the selected history. This supplies the preceding People scene for Predictive Back without destroying any hidden history. Owner binding is retained for every entry.
+AppNavigation keeps list ViewModels above entries and resolves detail ViewModels inside their decorated entries. Shared SnackbarHostState and a long-lived SnackbarController stay locally above destinations. Adapters keep their scaffolds, top bars, FAB, IME and insets; only the active entry composes a SnackbarHost. Stateless BottomNavigation remains on lists only and receives its keys, selection and callbacks explicitly. Messages and confirmation actions retain their original feature context.
 
-The three list ViewModels are created above AppNavDisplay and survive detail visits and tab changes. Detail ViewModels are created inside their decorated entries with the existing Koin entity-ID parameters. Hidden entries retain their stores; popping an entry releases its store, and a new visit creates a new detail ViewModel. Repositories, Room, read models, use cases and feature MVI behavior remain unchanged.
+Technical tests are centralized in Shared. App keys, paths, feature effects, save/cancel, Snackbar, geometry and gesture assertions remain in application tests. [Current checks, limitations and measured balance](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b3.md).
 
-All six adapters retain their own Scaffolds, toolbar/system insets and active SnackbarHost. Only the three lists own AppBottomNavigation and FAB slots. Details/forms have no bottom bar and are left through Back or accepted Save/Cancel. Detail Scaffolds retain imePadding; the screen receives and consumes innerPadding once. No outer Scaffold or manual snackbar/FAB/keyboard offsets are introduced.
+People, Cars and TDrives retain independent histories. Person → Car stays in the original People stack; Back returns to the preserved person form. Room read models stay reactive. NavigationPathsTest verifies these feature paths on-device using the public Shared factory.
 
-The shared SnackbarHostState and controller scope remain above destination composition. Current messages, queued messages and original entity action callbacks survive navigation. Only the selected history's top visit composes a host, including during transitions and People-prefix composition. Material 3 positions the snackbar relative to the local FAB, bottom bar and IME. Moving a message between hosts restarts its full display timeout; this accepted extension needs no custom queue. Camera/gallery handlers and image-session rules are unchanged.
-
-Navigation code follows the reference conventions: three-space indentation, multiline declarations from two parameters, trailing commas, helpful named arguments, short English explanatory comments and German didactic blocks. The ten common production files match A5_11; NavigationKeys and AppNavigation remain app-specific. The old separate AppNavEntryProvider and top-level item wrappers are removed.
-
-Local navigation tests cover state, operations, logging, all three entity visit identities, restored keys, root protection and cross-feature ownership. Compose tests for bottom navigation, actual StateRestorationTester restoration and decorator/ViewModel lifetime run as instrumented tests using A5_02's existing dependencies; no additional dependencies are required. They include the otherwise invisible third history, scroll/saveable state retention, store release after pop and new visits.
-
-The existing AppNavigationLayoutTest methods remain intact and use isolated data ports with real adapters/ViewModels. Their coverage includes list-only bars, Person → Car → unchanged Person, late effects, snackbar queue/actions and host uniqueness, keyboard geometry, Save/Cancel, retry and picker-result delivery. The known sporadic method allDetailsSaveWithKeyboardOpen_andSnackbarSurvivesNavigationAboveFabAndBar remains unchanged. One successful run does not establish that its intermittent timeout has been fixed; targeted investigation belongs to AP 5b.
 
 ## Effect handling
 
@@ -143,11 +117,3 @@ Keep seller assignment and test-drive participation distinct throughout:
 As a learning outcome, provide an ER diagram, one sample dataset, and expected seller/test-drive query results. Relationships, JOINs, and integrity are the new focus; image handling and UI architecture support the example.
 
 Source basis: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A5_02_UsedCarsRoom3).
-
-## Shared navigation components – AP 7b.1
-
-NavigationAnimations and PopReason now exist only under Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/. Enter, SAVE, CANCEL and predictive transitions are unchanged; each application still supplies its existing animation duration.
-
-BackStackOperations is also present as an internal Shared helper. Its unchanged local copy and tests remain until AP 7b.2 (single) or AP 7b.3 (multiple), because local navigators cannot call Shared-internal functions. The local tree above therefore contains two fewer files. State, Navigator and Display have not yet moved; AppTiming injection and concrete keys remain local.
-
-Feature closing, navigation effects, ViewModel/decorator lifetime, Snackbar, Scaffold and persistence remain unchanged. Central helper tests use only technical serializable keys. Execution evidence and temporary copies: [AP 7b.1 validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).

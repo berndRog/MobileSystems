@@ -1,5 +1,10 @@
 package de.rogallab.mobile.ui.navigation
 
+import org.koin.compose.koinInject
+import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigator
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigationState
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import android.app.Application
 import androidx.compose.material3.SnackbarHostState
@@ -14,7 +19,6 @@ import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
 import de.rogallab.mobile.ui.article.comp.ArticleAdapter
 import de.rogallab.mobile.ui.articles.ArticlesIntent
 import de.rogallab.mobile.ui.articles.comp.ArticlesAdapter
-import de.rogallab.mobile.ui.navigation.comp.AppNavDisplay
 import de.rogallab.mobile.ui.news.comp.NewsAdapter
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -96,8 +100,8 @@ class AppNavigationTest {
    private val visits = mutableListOf<ArticleViewModel>()
    private val pagerStarts = AtomicInteger()
    private val requests = CopyOnWriteArrayList<Pair<String, Int>>()
-   private lateinit var harnessState: NavigationState
-   private lateinit var harnessNavigator: Navigator
+   private lateinit var harnessState: MultiNavigationState
+   private lateinit var harnessNavigator: MultiNavigator
    private val harnessVisits = mutableMapOf<ArticleKey, ArticleViewModel>()
    private val harnessProbes = mutableMapOf<ArticleKey, EntryProbe>()
 
@@ -416,10 +420,11 @@ class AppNavigationTest {
    // Same adapters and hoisted ViewModels as the app, with private access to technical tab selection.
    @Composable
    private fun StackHarness() {
+      val timing = koinInject<AppTiming>()
 
       // Separate state ownership from navigation rules; both live above the destinations.
-      val navigationState = rememberNavigationState()
-      val navigator = remember(navigationState) { Navigator(navigationState) }
+      val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
+      val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
       // List ViewModels live above the navigation, so they survive tab changes.
       val newsViewModel = koinViewModel<NewsViewModel>()
@@ -438,9 +443,10 @@ class AppNavigationTest {
       LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
       // Bind each provider to its stack owner, including hidden stacks.
-      AppNavDisplay(
+      MultiNavDisplay(
          navState = navigationState,
          onSystemBack = navigator::onSystemBack,
+         animationDuration = timing.animationDuration,
       ) { owner ->
          entryProvider {
             entry<NewsKey> { key ->
@@ -605,10 +611,10 @@ class AppNavigationTest {
  * Didaktik und Lernziele
  *
  * AppNavigationTest ergänzt State- und BottomNavigation-Tests um echte Compose-
- * Navigation auf der JVM: AppNavigation, AppNavDisplay, Adapter und ViewModels.
+ * Navigation auf der JVM: AppNavigation, MultiNavDisplay, Adapter und ViewModels.
  * Nur Datenports sind isoliert; Pager/PagingSource und cachedIn bleiben produktiv.
  * Seiten, Scrollposition und Request-Zähler werden über Ziel- und Tabwechsel geprüft.
- * Ein privater Harness verwendet NavigationState, Navigator und AppNavDisplay für
+ * Ein privater Harness verwendet MultiNavigationState, MultiNavigator und MultiNavDisplay für
  * zwei gleichzeitig offene Detail-Stacks. Entry-Probes prüfen die Freigabe ihrer
  * ViewModelStores, ohne eine öffentliche Test-API in AppNavigation einzuführen.
  * Queue, aktive Hosts und Action-Ziele werden durch UI-Aktionen und Effects geprüft.

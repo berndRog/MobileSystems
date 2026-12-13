@@ -1,15 +1,15 @@
-# Shared Navigation: implementierte Quellen und Multiple-Entwürfe
+# Shared Navigation: implementierte Quellen und technische Tests
 
-**Stand AP 7b.2: gemeinsame Helfer und Single-Variante implementiert. Die Multiple-Variante und ihre Integrationsbeispiele bleiben Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**Stand AP 7b.3: gemeinsame Helfer, Single und Multiple sind implementiert. Die folgenden vollständigen Quellen und Prüfsummen beschreiben den aktuellen Arbeitsstand; keine parallelen Multiple-Implementierungsentwürfe.**
 
-Basis: `c458552e`. Die existierenden Anwendungsdateien bleiben die getesteten Referenzen. Die gemeinsamen Dateien wurden in AP 7b.1, die Single-Dateien und A5_01-/A5_10-Integrationen in AP 7b.2 implementiert. Nur die Multiple-Entwürfe sind noch nicht produktiv implementiert. Erforderliche Signaturen und Abläufe wurden gegen den vorhandenen Quellcode geprüft; Ausführungsnachweise gehören zu AP 7b.
+Basis der ursprünglichen Planung: `c458552e`. Aktueller Arbeitsstand AP 7b.3 basiert auf `b04994fe`. Single blieb in diesem Arbeitspaket unverändert; Multiple und die drei App-Integrationen sind implementiert. Aktuelle Testnachweise stehen in SharedNavigationValidation7b3.md.
 
 ## BackStackOperations.kt
 
 **AP 7b.1 – produktiver Shared-Quellcode. Prüfnachweise: SharedNavigationValidation7b1.md.**
 
 Produktiver Pfad: `Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/BackStackOperations.kt`.
-Referenz: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/BackStackOperations.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/BackStackOperations.kt); SHA-256 der produktiven Shared-Datei: `92df3d2fd934ed3fcd07f2fa7d01838279bcb98ab2672432685403bd337601d9`.
+Referenz: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/BackStackOperations.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/BackStackOperations.kt); SHA-256 der produktiven Shared-Datei: `92df3d2fd934ed3fcd07f2fa7d01838279bcb98ab2672432685403bd337601d9`.
 
 Umgesetzt: ausschließlich das Package geändert; Sichtbarkeit, Algorithmen, Logging und Kommentare unverändert. Ausgangsreferenz: c458552e, A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/BackStackOperations.kt.
 
@@ -370,14 +370,12 @@ class SingleNavigator(
 
 ## multiple/MultiNavigator.kt
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierter Quellcode. Aktuelle Prüfungen: SharedNavigationValidation7b3.md.**
 
-Vorgesehener Pfad: `Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigator.kt`.
-Referenz: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/Navigator.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/Navigator.kt); SHA-256 der bestehenden Referenz: `dae9ab0f4af61312ede5c18655e85f9ed87f93c5f44a2c777599cd62fba96393`.
+Produktiver Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigator.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigator.kt).
+SHA-256: `4cb51b30351f07eeb1d41210965b7aadb34733718b41ef0d19fcfc28d9459516`. Version: AP 7b.3 auf Basis b04994fe, noch nicht committed.
 
-Erforderliche Änderungen: Neues Package/Klassenname und gemeinsame Helper-Imports. Owner-, Visit-, Root- und System-Back-Regeln unverändert.
-
-Lernziel: Zustand, Operation, Darstellung und Anwendungskonfiguration getrennt nachvollziehen.
+Lernziel: Gemeinsame Technik von App-Keys, EntryProvidern, ViewModels und fachlichen Callbacks trennen. Die Anwendung konfiguriert TopLevelKeys und Animationsdauer explizit.
 
 ```kotlin
 package de.rogallab.mobile.shared.ui.navigation.multiple
@@ -548,14 +546,12 @@ fun SingleNavDisplay(
 
 ## multiple/MultiNavDisplay.kt
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierter Quellcode. Aktuelle Prüfungen: SharedNavigationValidation7b3.md.**
 
-Vorgesehener Pfad: `Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavDisplay.kt`.
-Referenz: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavDisplay.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavDisplay.kt); SHA-256 der bestehenden Referenz: `ba7870e7170798ef38b9aec945163c4c44cb4001b74f35b837505973cdbdfa8a`.
+Produktiver Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavDisplay.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavDisplay.kt).
+SHA-256: `c03aa46c9ed4c3ca60b6f07853934c23cf29457081e61508521fb5cbcd0de3c3`. Version: AP 7b.3 auf Basis b04994fe, noch nicht committed.
 
-Erforderliche Änderungen: Neues Package/Funktionsname und explizite animationDuration; Koin/AppTiming entfernen. Start-Präfix, Activity-Verhalten und Animationen beibehalten.
-
-Lernziel: Zustand, Operation, Darstellung und Anwendungskonfiguration getrennt nachvollziehen.
+Lernziel: Gemeinsame Technik von App-Keys, EntryProvidern, ViewModels und fachlichen Callbacks trennen. Die Anwendung konfiguriert TopLevelKeys und Animationsdauer explizit.
 
 ```kotlin
 package de.rogallab.mobile.shared.ui.navigation.multiple
@@ -609,14 +605,12 @@ fun MultiNavDisplay(
 
 ## multiple/MultiNavigationState.kt
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierter Quellcode. Aktuelle Prüfungen: SharedNavigationValidation7b3.md.**
 
-Vorgesehener Pfad: `Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationState.kt`.
-Referenz: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/NavigationState.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/NavigationState.kt); SHA-256 der bestehenden Referenz: `fc3e3aef8c163842287e3257ac1e8effe29a09af591c8a327bdf01a7aa257bea`.
+Produktiver Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationState.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationState.kt).
+SHA-256: `476f54ade74c0190f0d6aa408b160307ffb64efdf81361f89fb642c5f25c325b`. Version: AP 7b.3 auf Basis b04994fe, noch nicht committed.
 
-Erforderliche Änderungen: Statische geordnete TopLevelKeys als Parameter und schreibgeschützte Konfiguration; leere/duplizierte/dynamisch geänderte Konfiguration abweisen. Factory/Klasse umbenennen.
-
-Lernziel: Zustand, Operation, Darstellung und Anwendungskonfiguration getrennt nachvollziehen.
+Lernziel: Gemeinsame Technik von App-Keys, EntryProvidern, ViewModels und fachlichen Callbacks trennen. Die Anwendung konfiguriert TopLevelKeys und Animationsdauer explizit.
 
 ```kotlin
 package de.rogallab.mobile.shared.ui.navigation.multiple
@@ -710,14 +704,12 @@ fun rememberMultiNavigationState(
 
 ## multiple/TopLevelKey.kt
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierter Quellcode. Aktuelle Prüfungen: SharedNavigationValidation7b3.md.**
 
-Vorgesehener Pfad: `Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKey.kt`.
-Referenz: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/TopLevelKey.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/TopLevelKey.kt); SHA-256 der bestehenden Referenz: `a6d8462ebf3b75f9cee45d242ad173d4ef2ccdd66d7ed061ead965ffa564cbb0`.
+Produktiver Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKey.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKey.kt).
+SHA-256: `8ac1afcd2c743152ace2368a80f128c30b00542613b2cf6be6e962313053796f`. Version: AP 7b.3 auf Basis b04994fe, noch nicht committed.
 
-Erforderliche Änderungen: Neues Package und offene statt versiegelter Schnittstelle für app-lokale Implementierungen. icon und labelRes-Vertrag bleiben.
-
-Lernziel: Zustand, Operation, Darstellung und Anwendungskonfiguration getrennt nachvollziehen.
+Lernziel: Gemeinsame Technik von App-Keys, EntryProvidern, ViewModels und fachlichen Callbacks trennen. Die Anwendung konfiguriert TopLevelKeys und Animationsdauer explizit.
 
 ```kotlin
 package de.rogallab.mobile.shared.ui.navigation.multiple
@@ -747,14 +739,12 @@ interface TopLevelKey : NavKey {
 
 ## multiple/RememberNavKey.kt
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierter Quellcode. Aktuelle Prüfungen: SharedNavigationValidation7b3.md.**
 
-Vorgesehener Pfad: `Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKey.kt`.
-Referenz: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/RememberNavKey.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/RememberNavKey.kt); SHA-256 der bestehenden Referenz: `3f3d68b1b367fdca2e2473c18a7c51af7cc8bf3144216c4460a4dc72fe19bf5d`.
+Produktiver Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKey.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKey.kt).
+SHA-256: `9db915629849e5bac9b0c8a01dfcb63ec172021e759d992eb4d22aa0879d3dec`. Version: AP 7b.3 auf Basis b04994fe, noch nicht committed.
 
-Erforderliche Änderungen: Geordnete Konfiguration explizit übergeben; Serializer wird eine internal Klasse statt globalem object. Bestehende Android-NavKeySerializer-Delegation und Fallback-Regel bleiben.
-
-Lernziel: Zustand, Operation, Darstellung und Anwendungskonfiguration getrennt nachvollziehen.
+Lernziel: Gemeinsame Technik von App-Keys, EntryProvidern, ViewModels und fachlichen Callbacks trennen. Die Anwendung konfiguriert TopLevelKeys und Animationsdauer explizit.
 
 ```kotlin
 package de.rogallab.mobile.shared.ui.navigation.multiple
@@ -827,14 +817,12 @@ internal class TopLevelKeyStateSerializer(
 
 ## multiple/NavigationEntries.kt
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierter Quellcode. Aktuelle Prüfungen: SharedNavigationValidation7b3.md.**
 
-Vorgesehener Pfad: `Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntries.kt`.
-Referenz: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/NavigationEntries.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/NavigationEntries.kt); SHA-256 der bestehenden Referenz: `adb6c605dfe9df46f938b4fe2780d363f53103b56d4df9481bd6ba7fba838a7c`.
+Produktiver Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntries.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntries.kt).
+SHA-256: `0d34e4c810c84e32bd5d6bfe910ae991ce86b835acb1934f983a0d9bd4b1e2fb`. Version: AP 7b.3 auf Basis b04994fe, noch nicht committed.
 
-Erforderliche Änderungen: Neues Package; Extension auf MultiNavigationState; topLevelKeys aus dem State statt aus der Anwendung beziehen. Dekorationsreihenfolge und Start-Präfix bleiben.
-
-Lernziel: Zustand, Operation, Darstellung und Anwendungskonfiguration getrennt nachvollziehen.
+Lernziel: Gemeinsame Technik von App-Keys, EntryProvidern, ViewModels und fachlichen Callbacks trennen. Die Anwendung konfiguriert TopLevelKeys und Animationsdauer explizit.
 
 ```kotlin
 package de.rogallab.mobile.shared.ui.navigation.multiple
@@ -890,14 +878,12 @@ fun MultiNavigationState.toDecoratedEntries(
 
 ## multiple/AppBottomNavigation.kt
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierter Quellcode. Aktuelle Prüfungen: SharedNavigationValidation7b3.md.**
 
-Vorgesehener Pfad: `Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigation.kt`.
-Referenz: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppBottomNavigation.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppBottomNavigation.kt); SHA-256 der bestehenden Referenz: `6d07d5fa30366f2477a441540039c5edb410e103d616ee7dd8f1660e8078adf5`.
+Produktiver Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigation.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigation.kt).
+SHA-256: `3780211d48f20d32396370a0b1352138955e0d602df3183a12bca79eba728a18`. Version: AP 7b.3 auf Basis b04994fe, noch nicht committed.
 
-Erforderliche Änderungen: Neues Package; topLevelKeys als Parameter statt globalem App-Import. Stateless Material-3-Darstellung und Callback bleiben.
-
-Lernziel: Zustand, Operation, Darstellung und Anwendungskonfiguration getrennt nachvollziehen.
+Lernziel: Gemeinsame Technik von App-Keys, EntryProvidern, ViewModels und fachlichen Callbacks trennen. Die Anwendung konfiguriert TopLevelKeys und Animationsdauer explizit.
 
 ```kotlin
 package de.rogallab.mobile.shared.ui.navigation.multiple
@@ -1226,25 +1212,27 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
 
 ## Anwendung: A5_02_UsedCarsRoom3
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierter Quellcode. Aktuelle Prüfungen: SharedNavigationValidation7b3.md.**
 
-Vorgesehener Pfad bleibt `A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt`. Referenz: [A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt).
+Produktiver Pfad: [A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt).
+SHA-256: `c1ca20337a98cf0a0b92d16d3d25358fae2db4d36c389a8397ad24b349c8ae9f`. Version: AP 7b.3 auf Basis b04994fe, noch nicht committed.
 
-Änderungen: neue Shared-Imports, parametrisierte Factory und explizite Animationsdauer. Koin-Parameter, EntryProvider, fachliche Callbacks, Snackbar-Scope und Listen-/Detail-Scoping bleiben erhalten. Lernziel: Fachliche Verdrahtung lokal belassen.
+Lernziel: Gemeinsame Technik von App-Keys, EntryProvidern, ViewModels und fachlichen Callbacks trennen. Die Anwendung konfiguriert TopLevelKeys und Animationsdauer explizit.
 
 ```kotlin
 package de.rogallab.mobile.ui.navigation.comp
 
-import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
-import org.koin.compose.koinInject
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import de.rogallab.mobile.ui.navigation.topLevelKeys
 import androidx.navigation3.runtime.entryProvider
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigator
+import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
 import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
 import de.rogallab.mobile.ui.cars.input_detail.comp.CarAdapter
 import de.rogallab.mobile.ui.cars.list.CarsIntent
@@ -1252,13 +1240,11 @@ import de.rogallab.mobile.ui.cars.list.CarsViewModel
 import de.rogallab.mobile.ui.cars.list.comp.CarsAdapter
 import de.rogallab.mobile.ui.navigation.CarKey
 import de.rogallab.mobile.ui.navigation.CarsKey
-import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigator
 import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
-import de.rogallab.mobile.shared.ui.navigation.PopReason
 import de.rogallab.mobile.ui.navigation.TDriveKey
 import de.rogallab.mobile.ui.navigation.TDrivesKey
-import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
@@ -1270,6 +1256,7 @@ import de.rogallab.mobile.ui.tdrives.input_detail.comp.TDriveAdapter
 import de.rogallab.mobile.ui.tdrives.list.TDrivesIntent
 import de.rogallab.mobile.ui.tdrives.list.TDrivesViewModel
 import de.rogallab.mobile.ui.tdrives.list.comp.TDrivesAdapter
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -1457,7 +1444,7 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
  * Didaktik und Lernziele
  *
  * AppNavigation verdrahtet die sechs fachlichen Ziele, ihre ViewModels und Callbacks.
- * MultiNavigationState hält drei Historien und die Auswahl; MultiNavigator prüft Besitzer
+ * NavigationState hält drei Historien und die Auswahl; MultiNavigator prüft Besitzer
  * und auslösenden Besuch vor jeder Operation. NavigationEntries dekoriert alle
  * Historien dauerhaft, MultiNavDisplay übernimmt Darstellung, Transitionen und Back.
  * Die Listen-ViewModels leben oberhalb der Ziele; Detail-ViewModels gehören ihrem
@@ -1476,25 +1463,26 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
 
 ## Anwendung: A5_11_NewsApiRetrofit
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierter Quellcode. Aktuelle Prüfungen: SharedNavigationValidation7b3.md.**
 
-Vorgesehener Pfad bleibt `A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt`. Referenz: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt).
+Produktiver Pfad: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt).
+SHA-256: `ebd05a40d1c0d64cc394df8cb7540d53b0179f0135102dc78dd01e4694a883fe`. Version: AP 7b.3 auf Basis b04994fe, noch nicht committed.
 
-Änderungen: neue Shared-Imports, parametrisierte Factory und explizite Animationsdauer. Koin-Parameter, EntryProvider, fachliche Callbacks, Snackbar-Scope und Listen-/Detail-Scoping bleiben erhalten. Lernziel: Fachliche Verdrahtung lokal belassen.
+Lernziel: Gemeinsame Technik von App-Keys, EntryProvidern, ViewModels und fachlichen Callbacks trennen. Die Anwendung konfiguriert TopLevelKeys und Animationsdauer explizit.
 
 ```kotlin
 package de.rogallab.mobile.ui.navigation.comp
 
-import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
-import org.koin.compose.koinInject
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import de.rogallab.mobile.ui.navigation.topLevelKeys
 import androidx.navigation3.runtime.entryProvider
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigator
+import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
 import de.rogallab.mobile.ui.article.ArticleViewModel
 import de.rogallab.mobile.ui.article.comp.ArticleAdapter
 import de.rogallab.mobile.ui.articles.ArticlesIntent
@@ -1503,10 +1491,10 @@ import de.rogallab.mobile.ui.articles.comp.ArticlesAdapter
 import de.rogallab.mobile.ui.navigation.ArticleKey
 import de.rogallab.mobile.ui.navigation.ArticlesKey
 import de.rogallab.mobile.ui.navigation.NewsKey
-import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigator
-import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import de.rogallab.mobile.ui.news.NewsViewModel
 import de.rogallab.mobile.ui.news.comp.NewsAdapter
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -1608,7 +1596,7 @@ fun AppNavigation() {
  * AppNavigation beschreibt nur die App: welche ViewModels, welche Snackbar und
  * welcher Key welchen Adapter zeigt. NavigationEntries dekoriert die Stacks;
  * MultiNavDisplay zeigt die Entries mit Transitionen und System Back an.
- * MultiNavigationState besitzt Stacks, Tab und PopReason, MultiNavigator Operationen und Guards.
+ * NavigationState besitzt Stacks, Tab und PopReason, MultiNavigator Operationen und Guards.
  * Der MultiNavigator bleibt hier in der UI-Anbindung;
  * fachliche ViewModels erhalten keine Navigationsabhängigkeit.
  *
@@ -1630,25 +1618,26 @@ fun AppNavigation() {
 
 ## Anwendung: A5_12_NewsApiPagingRetrofit
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierter Quellcode. Aktuelle Prüfungen: SharedNavigationValidation7b3.md.**
 
-Vorgesehener Pfad bleibt `A5_12_NewsApiPagingRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt`. Referenz: [A5_12_NewsApiPagingRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_12_NewsApiPagingRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt).
+Produktiver Pfad: [A5_12_NewsApiPagingRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_12_NewsApiPagingRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt).
+SHA-256: `c4ab1bf80ca53639601556c25afa9cdb912d1468fbc52014884148b4d24d47da`. Version: AP 7b.3 auf Basis b04994fe, noch nicht committed.
 
-Änderungen: neue Shared-Imports, parametrisierte Factory und explizite Animationsdauer. Koin-Parameter, EntryProvider, fachliche Callbacks, Snackbar-Scope und Listen-/Detail-Scoping bleiben erhalten. Lernziel: Fachliche Verdrahtung lokal belassen.
+Lernziel: Gemeinsame Technik von App-Keys, EntryProvidern, ViewModels und fachlichen Callbacks trennen. Die Anwendung konfiguriert TopLevelKeys und Animationsdauer explizit.
 
 ```kotlin
 package de.rogallab.mobile.ui.navigation.comp
 
-import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
-import org.koin.compose.koinInject
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import de.rogallab.mobile.ui.navigation.topLevelKeys
 import androidx.navigation3.runtime.entryProvider
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigator
+import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
 import de.rogallab.mobile.ui.article.ArticleViewModel
 import de.rogallab.mobile.ui.article.comp.ArticleAdapter
 import de.rogallab.mobile.ui.articles.ArticlesIntent
@@ -1657,10 +1646,10 @@ import de.rogallab.mobile.ui.articles.comp.ArticlesAdapter
 import de.rogallab.mobile.ui.navigation.ArticleKey
 import de.rogallab.mobile.ui.navigation.ArticlesKey
 import de.rogallab.mobile.ui.navigation.NewsKey
-import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigator
-import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import de.rogallab.mobile.ui.news.NewsViewModel
 import de.rogallab.mobile.ui.news.comp.NewsAdapter
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -1763,7 +1752,7 @@ fun AppNavigation() {
  * AppNavigation beschreibt nur die App: welche ViewModels, welche Snackbar und
  * welcher Key welchen Adapter zeigt. NavigationEntries dekoriert die Stacks;
  * MultiNavDisplay zeigt die Entries mit Transitionen und System Back an.
- * MultiNavigationState besitzt Stacks, Tab und PopReason, MultiNavigator Operationen und Guards.
+ * NavigationState besitzt Stacks, Tab und PopReason, MultiNavigator Operationen und Guards.
  * Der MultiNavigator bleibt hier in der UI-Anbindung;
  * fachliche ViewModels erhalten keine Navigationsabhängigkeit.
  *
@@ -1785,9 +1774,9 @@ fun AppNavigation() {
 
 ## NavigationKeys und Adapter der Multiple-Anwendungen
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementierte Integration; aktuelle Prüfungen in SharedNavigationValidation7b3.md.**
 
-In A5_02, A5_11 und A5_12 entfällt die lokale TopLevelKey-Datei erst mit AP 7b.3. In NavigationKeys.kt wird ausschließlich der Vertrag neu importiert:
+In A5_02, A5_11 und A5_12 ist die lokale TopLevelKey-Datei entfernt. NavigationKeys.kt importiert den offenen Shared-Vertrag:
 
 ```kotlin
 import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
@@ -1817,58 +1806,55 @@ Scaffold, FAB, Insets, IME, Adapter-Schnittstellen und fachliche Logik werden ni
 
 ## Serialisierbare technische TestKeys
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3 – implementiert.** Die identischen Keys liegen in den getrennten Unit- und Android-Test-Source-Sets. App-Key-Tests bleiben in den Anwendungen.
 
-Vorgesehene Quelle: `Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/testing/TestKeys.kt`. Für instrumentierte Shared-Tests wird dieselbe kleine Definition in `src/androidTest/` mit Package `de.rogallab.mobile.shared.ui.navigation.androidtesting` verwendet. Kein neues Test-Fixtures-Plugin und keine produktiven TestKeys.
+Pfad: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiTestKeys.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiTestKeys.kt). SHA-256: `99f89bd4a9fbf3547d879105dd9612ca2351b587fd232b1a72d924225ec43d4d`.
 
-Referenz: bestehende NavigationKeys der Anwendungen; ersetzt deren Geschäftsmodelle nur in technischen Shared-Tests. Lernziel: generische Navigation mit echten serialisierbaren, offenen Root-Implementierungen testen.
+Lernziel: Zwei-/Drei-Stack-Konfigurationen und Visit-Identität ohne fachliche Abhängigkeiten prüfen.
 
 ```kotlin
-package de.rogallab.mobile.shared.ui.navigation.testing
+package de.rogallab.mobile.shared.ui.navigation.multiple
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Star
 import androidx.navigation3.runtime.NavKey
-import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
-import kotlinx.serialization.Serializable
 import java.util.UUID
+import kotlinx.serialization.Serializable
 
 @Serializable
-data object TestSingleRoot : NavKey
-
-@Serializable
-data object TestStart : TopLevelKey {
-   override val icon get() = Icons.Filled.Home
+internal data object FirstKey : TopLevelKey {
+   override val icon get() = Icons.Default.Home
    override val labelRes get() = android.R.string.ok
 }
 
 @Serializable
-data object TestSecond : TopLevelKey {
-   override val icon get() = Icons.Filled.Search
+internal data object SecondKey : TopLevelKey {
+   override val icon get() = Icons.Default.Star
    override val labelRes get() = android.R.string.cancel
 }
 
 @Serializable
-data object TestThird : TopLevelKey {
-   override val icon get() = Icons.Filled.Star
+internal data object ThirdKey : TopLevelKey {
+   override val icon get() = Icons.Default.Info
    override val labelRes get() = android.R.string.copy
 }
 
 @Serializable
-data class TestVisit(
-   val businessId: String,
+internal data class DetailKey(
+   val id: String? = null,
    val entryId: String = UUID.randomUUID().toString(),
 ) : NavKey
+
+internal val topLevelKeys: List<TopLevelKey> = listOf(FirstKey, SecondKey, ThirdKey)
 
 /*
  * Didaktik und Lernziele
  *
- * Drei Roots prüfen getrennte Historien ohne fachliche Modelle.
- * Derselbe businessId-Wert darf mehrere unterschiedliche Besuche besitzen.
- * UI-Eigenschaften sind Getter und kein serialisierter Zustand.
- * Anwendungsspezifische Key-Tests werden hierdurch nicht ersetzt.
+ * Technische Keys besitzen keine fachlichen Daten oder App-Ressourcen.
+ * Zwei beziehungsweise drei Wurzeln und unabhängige Besuchsidentitäten
+ * erlauben Navigationstests ohne Persistenz, Paging oder Feature-ViewModels.
  */
 ```
 
@@ -2771,5 +2757,1264 @@ class SingleNavigationRestorationTest {
  * Factory mit rememberNavBackStack. Der Test übergibt keine vorrestaurierte Liste
  * an einen Konstruktor. Er prüft Besuchsidentität und Guards nach Wiederherstellung.
  * Dies ist Saveable-State-Restore, kein vollständiger Android-Process-Death-Test.
+ */
+```
+
+## Multiple-Tests – implementiert AP 7b.3
+
+Die folgenden acht zentralen Testklassen übernehmen die technische Vereinigungsmenge. App-spezifische Pfade, echte App-Key-Restoration, Snackbar/Scaffold und Paging bleiben in den jeweiligen Modulen. Zusätzliche Fälle prüfen statische Konfiguration, ungültige Auswahl, beschädigte Daten, zwei/drei Historien und BottomNavigation-Reihenfolge.
+
+### MultiNavigationStateTest
+
+Quelle: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationStateTest.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationStateTest.kt). SHA-256: `f28cdd916308c6e2f741cf527526dfb56ba68dafca46cb2e3e106b1cef103cf9`. Version: AP 7b.3, Basis b04994fe.
+
+Lernziel: Reaktive Ansichten, Owner-/Visit-Guards, typisierte Serialisierung, Root-/System-Back und unabhängige Decorator-Lebensdauer mit echten Navigationskomponenten prüfen.
+
+```kotlin
+package de.rogallab.mobile.shared.ui.navigation.multiple
+
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import android.app.Application
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.navigation3.runtime.NavKey
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+// State queries and exposure, without navigation commands or feature ViewModels.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class MultiNavigationStateTest {
+   private data class VisitKey(
+      val id: String,
+      val entryId: String,
+   ) : NavKey
+   private val home = topLevelKeys.first()
+   private val other = topLevelKeys.last()
+
+   private fun stacks(): Map<TopLevelKey, MutableList<NavKey>> =
+      topLevelKeys.associateWith { mutableStateListOf<NavKey>(it) }
+
+   @Test fun startsOnTheStartTab_withOneRootPerStack() {
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(home))
+      assertTrue(topLevelKeys.size >= 2)
+      assertSame(home, state.startTopLevel)
+      assertSame(home, state.selectedTopLevel)
+      topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
+      assertSame(state.stackFor(home), state.backStack)
+   }
+
+   @Test fun savedKeySelectsItsOwnStack() {
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(other))
+      assertSame(other, state.selectedTopLevel)
+      assertSame(home, state.startTopLevel)
+      assertEquals(listOf(other), state.backStack)
+   }
+
+   @Test fun ownerQueriesKeepIndependentHistories() {
+      val stacks = stacks()
+      val first = VisitKey(id = "same article", entryId = "first")
+      val second = VisitKey(id = "same article", entryId = "second")
+      stacks.getValue(home).add(first)
+      stacks.getValue(other).add(second)
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks, selectedTopLevelState = mutableStateOf<TopLevelKey>(home))
+      assertEquals(listOf(home, first), state.stackFor(home))
+      assertEquals(listOf(other, second), state.stackFor(other))
+      assertEquals(first, state.backStack.last())
+   }
+
+   @Test fun activityRequiresSelectedOwnerAndValueEqualTopVisit() {
+      val stacks = stacks()
+      val visit = VisitKey(id = "article", entryId = "visit")
+      stacks.getValue(home).add(visit)
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks, selectedTopLevelState = mutableStateOf<TopLevelKey>(home))
+      assertTrue(state.isActive(owner = home, key = visit.copy()))
+      assertFalse(state.isActive(owner = home, key = home))
+      assertFalse(state.isActive(owner = other, key = visit))
+      assertFalse(state.isActive(owner = other, key = other))
+      assertFalse(state.isActive(owner = home, key = visit.copy(entryId = "older visit")))
+   }
+
+   @Test fun activityReadsTheCurrentSelectionAndStackEnd() {
+      val stacks = stacks()
+      val selection = mutableStateOf<TopLevelKey>(home)
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks, selectedTopLevelState = selection)
+      val visit = VisitKey(id = "article", entryId = "visit")
+      assertTrue(state.isActive(owner = home, key = home))
+      stacks.getValue(home).add(visit)
+      assertFalse(state.isActive(owner = home, key = home))
+      assertTrue(state.isActive(owner = home, key = visit))
+      selection.value = other
+      assertFalse(state.isActive(owner = home, key = visit))
+      assertTrue(state.isActive(owner = other, key = other))
+   }
+
+   @Test fun publicStackViewsAreStableAndCannotBeMutated() {
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(home))
+      val view = state.stackFor(home)
+      assertSame(view, state.stackFor(home))
+      assertSame(view, state.backStack)
+      assertThrows(UnsupportedOperationException::class.java) {
+         (view as MutableList<NavKey>).clear()
+      }
+      assertEquals(listOf(home), state.backStack)
+   }
+
+   @Test fun liveViewsPreserveSnapshotReadsForDerivedState() {
+      val stacks = stacks()
+      val selection = mutableStateOf<TopLevelKey>(home)
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks, selectedTopLevelState = selection)
+      val top = derivedStateOf { state.backStack.last() }
+      val view = state.backStack
+      assertEquals(home, top.value)
+      val visit = VisitKey(id = "article", entryId = "visit")
+      stacks.getValue(home).add(visit)
+      assertEquals(visit, top.value)
+      assertEquals(listOf(home, visit), view)
+      selection.value = other
+      assertEquals(other, top.value)
+   }
+
+   @Test fun selectionDoesNotDependOnTheOrderOfStackEntries() {
+      val selection = mutableStateOf<TopLevelKey>(other)
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys,
+         backStacks = stacks().entries.reversed().associate { it.toPair() },
+         selectedTopLevelState = selection,
+      )
+      assertSame(other, state.selectedTopLevel)
+      assertEquals(listOf(other), state.backStack)
+      assertSame(home, state.startTopLevel)
+      assertSame(other, selection.value)
+   }
+
+   @Test fun initialPopReasonIsCancelEvenWithRestoredSelection() {
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(other))
+      assertEquals(PopReason.CANCEL, state.popReason)
+   }
+   @Test fun publicConfigurationIsAnImmutableCopy_andTwoStacksRemainIndependent() {
+      val configured = mutableListOf<TopLevelKey>(FirstKey, SecondKey)
+      val state = MultiNavigationState(
+         topLevelKeys = configured,
+         backStacks = configured.associateWith { mutableStateListOf<NavKey>(it) },
+         selectedTopLevelState = mutableStateOf<TopLevelKey>(FirstKey),
+      )
+      configured.clear()
+      assertEquals(listOf(FirstKey, SecondKey), state.topLevelKeys)
+      assertThrows(UnsupportedOperationException::class.java) {
+         (state.topLevelKeys as MutableList<TopLevelKey>).clear()
+      }
+      val navigator = MultiNavigator(state)
+      val visit = DetailKey(id = "two-stack")
+      assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = visit))
+      navigator.selectTab(SecondKey)
+      assertEquals(listOf(SecondKey), state.backStack)
+      assertEquals(listOf(FirstKey, visit), state.stackFor(FirstKey))
+   }
+
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * MultiNavigationState beschreibt Zustand: Startseite, gespeicherter TopLevelKey,
+ * Besitzer-Stacks, aktiver Entry und PopReason. Die Tests brauchen keine UI,
+ * Navigationseffekte, ViewModels oder Persistenz.
+ * Wertgleiche wiederhergestellte Besuche bleiben aktiv; neue Besuchs-IDs nicht.
+ * Unveränderbare Ansichten verhindern UI-Mutationen und behalten Snapshot-Reads.
+ */
+```
+
+### MultiNavigatorTest
+
+Quelle: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigatorTest.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigatorTest.kt). SHA-256: `e05e2c0db95a157d2e2cab28b9c1b7d2c5de90b7a66eb7490031530c063ffdfe`. Version: AP 7b.3, Basis b04994fe.
+
+Lernziel: Reaktive Ansichten, Owner-/Visit-Guards, typisierte Serialisierung, Root-/System-Back und unabhängige Decorator-Lebensdauer mit echten Navigationskomponenten prüfen.
+
+```kotlin
+package de.rogallab.mobile.shared.ui.navigation.multiple
+
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import android.app.Application
+import androidx.compose.runtime.mutableStateOf
+import androidx.navigation3.runtime.NavKey
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
+import java.util.UUID
+
+// Navigation rules with state queries; no feature ViewModels or I/O.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class MultiNavigatorTest {
+
+   // Detail destination with a visit id, like ArticleKey, DetailKey or DetailKey.
+   private data class VisitKey(
+      val id: String,
+      val entryId: String = UUID.randomUUID().toString(),
+   ) : NavKey
+
+   private val home = topLevelKeys.first()
+   private val other = topLevelKeys.last()
+
+   // Same structure as rememberNavigationState, but with plain lists.
+   private fun newState(selected: TopLevelKey = home) = MultiNavigationState(topLevelKeys = topLevelKeys,
+      backStacks = topLevelKeys.associateWith { mutableListOf<NavKey>(it) },
+      selectedTopLevelState = mutableStateOf(selected),
+   )
+
+   @Before fun clearLogs() = ShadowLog.clear()
+
+   @Test fun tabChangeKeepsTheDetailEntryOfTheOtherStack() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val visit = VisitKey(id = "a")
+
+      navigator.navigateTo(owner = home, from = home, destination = visit)
+      navigator.selectTab(other)
+      assertEquals(listOf(other), state.backStack)
+
+      navigator.selectTab(home)
+      assertEquals(listOf(home, visit), state.backStack)
+   }
+
+   @Test fun navigationFromACoveredEntryIsIgnored() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val first = VisitKey(id = "a")
+
+      assertTrue(navigator.navigateTo(owner = home, from = home, destination = first))
+      // Second click on the list while the detail is already on top (double click).
+      assertFalse(navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "a")))
+      assertEquals(listOf(home, first), state.backStack)
+   }
+
+   @Test fun lateEffectOfAnOutgoingTab_cannotPushIntoAnyStack() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      navigator.selectTab(other)
+
+      // The start root is still top of its own stack, but its tab is no longer selected.
+      assertFalse(navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "late")))
+
+      topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
+      navigator.selectTab(home)
+      assertEquals(listOf(home), state.backStack)
+   }
+
+   @Test fun outgoingDetailEntry_cannotPopAfterTabChange() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val visit = VisitKey(id = "a")
+      navigator.navigateTo(owner = home, from = home, destination = visit)
+      navigator.selectTab(other)
+
+      assertFalse(navigator.navigateBack(owner = home, from = visit))
+      assertEquals(listOf(home, visit), state.stackFor(home))
+   }
+
+   @Test fun isActiveRequiresSelectedOwnerAndTopOfOwnerStack() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val visit = VisitKey(id = "a")
+      navigator.navigateTo(owner = home, from = home, destination = visit)
+
+      assertTrue(state.isActive(owner = home, key = visit))
+      assertFalse(state.isActive(owner = home, key = home))     // covered
+      assertFalse(state.isActive(owner = other, key = visit))   // wrong owner
+
+      navigator.selectTab(other)
+      assertFalse(state.isActive(owner = home, key = visit))    // owner not selected
+      assertTrue(state.isActive(owner = other, key = other))
+   }
+
+   @Test fun oldVisitCannotCloseAReopenedVisit_andARestoredEqualVisitCanClose() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val old = VisitKey(id = "a")
+      navigator.navigateTo(owner = home, from = home, destination = old)
+      navigator.navigateBack(owner = home, from = old)
+      val current = VisitKey(id = "a")
+      navigator.navigateTo(owner = home, from = home, destination = current)
+
+      assertFalse(navigator.navigateBack(owner = home, from = old, reason = PopReason.SAVE))
+      assertEquals(PopReason.CANCEL, state.popReason)
+      assertEquals(listOf(home, current), state.backStack)
+      assertTrue(navigator.navigateBack(owner = home, from = current.copy()))
+   }
+
+   @Test fun equalKeysInDifferentStacksStillRequireTheSelectedOwner() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val visit = VisitKey(id = "a")
+      navigator.navigateTo(owner = home, from = home, destination = visit)
+      navigator.selectTab(other)
+      navigator.navigateTo(owner = other, from = other, destination = visit.copy())
+
+      assertFalse(navigator.navigateBack(owner = home, from = visit))
+      assertEquals(listOf(home, visit), state.stackFor(home))
+      assertTrue(navigator.navigateBack(owner = other, from = visit.copy()))
+      assertEquals(listOf(other), state.backStack)
+   }
+
+   @Test fun navigateBackPopsOnlyTheTopEntry_andStoresThePopReason() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val first = VisitKey(id = "a")
+      val second = VisitKey(id = "b")
+      navigator.navigateTo(owner = home, from = home, destination = first)
+      navigator.navigateTo(owner = home, from = first, destination = second)
+
+      assertFalse(navigator.navigateBack(owner = home, from = first))
+      assertEquals(listOf(home, first, second), state.backStack)
+
+      assertTrue(navigator.navigateBack(owner = home, from = second, reason = PopReason.SAVE))
+      assertEquals(PopReason.SAVE, state.popReason)
+      assertEquals(listOf(home, first), state.backStack)
+   }
+
+   @Test fun navigateBackNeverRemovesTheRoot() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+
+      assertFalse(navigator.navigateBack(owner = home, from = home))
+      assertEquals(listOf(home), state.backStack)
+   }
+
+   @Test fun systemBackPopsTheVisibleStack_andReturnsFalseAtTheStartRoot() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val visit = VisitKey(id = "a")
+      navigator.navigateTo(owner = home, from = home, destination = visit)
+      navigator.navigateBack(owner = home, from = visit, reason = PopReason.SAVE)
+      navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "b"))
+
+      assertTrue(navigator.onSystemBack())
+      assertEquals(PopReason.CANCEL, state.popReason)
+      assertEquals(listOf(home), state.backStack)
+
+      // At the start tab's root the caller finishes the activity.
+      assertFalse(navigator.onSystemBack())
+      assertEquals(listOf(home), state.backStack)
+   }
+
+   @Test fun systemBackOnAnotherTabPopsItsOwnStackFirst() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val homeVisit = VisitKey(id = "h")
+      val otherVisit = VisitKey(id = "o")
+      navigator.navigateTo(owner = home, from = home, destination = homeVisit)
+      navigator.selectTab(other)
+      navigator.navigateTo(owner = other, from = other, destination = otherVisit)
+
+      assertTrue(navigator.onSystemBack())
+      assertSame(other, state.selectedTopLevel)
+      assertEquals(listOf(other), state.stackFor(other))
+      assertEquals(listOf(home, homeVisit), state.stackFor(home))
+   }
+
+   @Test fun systemBackAtAnotherRootReturnsToTheStartTab_withoutClearingStacks() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val homeVisit = VisitKey(id = "h")
+      navigator.navigateTo(owner = home, from = home, destination = homeVisit)
+
+      topLevelKeys.drop(1).forEach { tab ->
+         navigator.selectTab(tab)
+         assertTrue(navigator.onSystemBack())
+         assertSame(home, state.selectedTopLevel)
+         assertEquals(listOf(tab), state.stackFor(tab))
+         assertEquals(listOf(home, homeVisit), state.backStack)
+      }
+   }
+
+   @Test fun tabChangeAndBackToStartAreLogged() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+
+      navigator.selectTab(other)
+      navigator.onSystemBack()
+
+      val logs = ShadowLog.getLogsForTag("<-AppNavigation").map { it.msg }
+      assertTrue(logs.any { it.contains("select tab: $other") && it.contains("stack(1)") })
+      assertTrue(logs.any { it.contains("back to start from $other") })
+   }
+
+   @Test fun rejectedCallbacksDoNotChangeAnExistingSaveReason() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val old = VisitKey(id = "article")
+      navigator.navigateTo(owner = home, from = home, destination = old)
+      assertTrue(navigator.navigateBack(owner = home, from = old, reason = PopReason.SAVE))
+      val current = VisitKey(id = "article")
+      assertTrue(navigator.navigateTo(owner = home, from = home, destination = current))
+      assertFalse(navigator.navigateBack(owner = home, from = old, reason = PopReason.CANCEL))
+      assertFalse(navigator.navigateTo(owner = home, from = old, destination = VisitKey(id = "late")))
+      assertEquals(PopReason.SAVE, state.popReason)
+      assertEquals(listOf(home, current), state.backStack)
+   }
+
+   @Test fun rootPopWithSaveReasonIsRejectedWithoutChangingTheReason() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      assertFalse(navigator.navigateBack(owner = home, from = home, reason = PopReason.SAVE))
+      assertEquals(PopReason.CANCEL, state.popReason)
+      assertEquals(listOf(home), state.backStack)
+   }
+
+   @Test fun acceptedCancelAndSystemBackKeepTheirExistingReasonRules() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val visit = VisitKey(id = "article")
+      navigator.navigateTo(owner = home, from = home, destination = visit)
+      navigator.navigateBack(owner = home, from = visit, reason = PopReason.SAVE)
+      navigator.navigateTo(owner = home, from = home, destination = visit.copy(entryId = "next"))
+      assertTrue(navigator.navigateBack(owner = home, from = state.backStack.last(), reason = PopReason.CANCEL))
+      assertEquals(PopReason.CANCEL, state.popReason)
+      navigator.navigateTo(owner = home, from = home, destination = visit)
+      navigator.navigateBack(owner = home, from = visit, reason = PopReason.SAVE)
+      // Preserve the previous root-Back behavior: it resets CANCEL before returning false.
+      assertFalse(navigator.onSystemBack())
+      assertEquals(PopReason.CANCEL, state.popReason)
+   }
+
+   @Test fun selectingTheCurrentTabDoesNotResetItsHistoryOrPopReason() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val visit = VisitKey(id = "article")
+      navigator.navigateTo(owner = home, from = home, destination = visit)
+      navigator.navigateBack(owner = home, from = visit, reason = PopReason.SAVE)
+      navigator.navigateTo(owner = home, from = home, destination = visit)
+      navigator.selectTab(home)
+      assertEquals(listOf(home, visit), state.backStack)
+      assertEquals(PopReason.SAVE, state.popReason)
+   }
+
+   @Test fun initialPushAndPopUseTheExistingLogger() {
+      val state = newState()
+      val navigator = MultiNavigator(state)
+      val visit = VisitKey(id = "article")
+      navigator.logStacks("initial")
+      navigator.navigateTo(owner = home, from = home, destination = visit)
+      navigator.navigateBack(owner = home, from = visit)
+      val logs = ShadowLog.getLogsForTag("<-AppNavigation").map { it.msg }
+      assertTrue(logs.any { it.contains("initial $home") && it.contains("stack(1)") })
+      assertTrue(logs.any { it.contains("add: $visit") && it.contains("stack(2)") })
+      assertTrue(logs.any { it.contains("pop: $visit") && it.contains("stack(1)") })
+   }
+
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * MultiNavigator wird mit MultiNavigationState, einfachen Listen und MutableState<TopLevelKey> geprüft.
+ * Die ursprünglichen Operationsprüfungen bleiben erhalten: Besitzer- und Besuchs-
+ * Guards, Tab-Historien, Root-Schutz, SAVE/CANCEL und System-Back zur Startseite.
+ * Hinzu kommen abgewiesene Callbacks nach SAVE, unveränderte Reselect-Regeln
+ * und der Nachweis des bestehenden Loggers für Initialzustand, Push und Pop.
+ * Reine Zustandsabfragen werden separat in NavigationStateTest geprüft.
+ */
+```
+
+### RememberNavKeyTest
+
+Quelle: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKeyTest.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKeyTest.kt). SHA-256: `b4c9521ba6d971896e277d608485e1d75174d6c584ffd740bac384e1e63d0816`. Version: AP 7b.3, Basis b04994fe.
+
+Lernziel: Reaktive Ansichten, Owner-/Visit-Guards, typisierte Serialisierung, Root-/System-Back und unabhängige Decorator-Lebensdauer mit echten Navigationskomponenten prüfen.
+
+```kotlin
+package de.rogallab.mobile.shared.ui.navigation.multiple
+
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.serialization.NavKeySerializer
+import androidx.savedstate.serialization.decodeFromSavedState
+import androidx.savedstate.serialization.encodeToSavedState
+import kotlinx.serialization.json.Json
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import android.app.Application
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class RememberNavKeyTest {
+   @get:Rule val compose = createComposeRule()
+
+   private val serializer = TopLevelKeyStateSerializer(topLevelKeys)
+
+   @Test fun allThreeTopLevelKeysRoundTripThroughTheProductionSavedStateSerializer() {
+      for (key in topLevelKeys) {
+         val saved = encodeToSavedState(serializer, key)
+         assertSame(key, decodeFromSavedState(serializer, saved))
+         // The same serializer uses Navigation 3's class-name/key format, never a tab ordinal.
+         val json = Json.encodeToString(serializer, key)
+         assertTrue(json.contains(key.javaClass.name))
+         assertFalse(json.contains("index", ignoreCase = true))
+         assertSame(key, Json.decodeFromString(serializer, json))
+      }
+   }
+
+   @Test fun aRestoredDetailKeyFallsBackToTheStartDestination() {
+      val detail = DetailKey(id = "car")
+      val saved = encodeToSavedState(NavKeySerializer<NavKey>(), detail)
+      assertSame(topLevelKeys.first(), decodeFromSavedState(serializer, saved))
+   }
+
+   @Test fun selectedPeopleKeySurvivesActualSaveableStateRestore() {
+      assertSelectionRestores(initial = ThirdKey, selected = FirstKey)
+   }
+
+   @Test fun selectedCarsKeySurvivesActualSaveableStateRestore() {
+      assertSelectionRestores(initial = FirstKey, selected = SecondKey)
+   }
+
+   @Test fun selectedTestDrivesKeySurvivesActualSaveableStateRestore() {
+      assertSelectionRestores(initial = SecondKey, selected = ThirdKey)
+   }
+
+   private fun assertSelectionRestores(
+      initial: TopLevelKey,
+      selected: TopLevelKey,
+   ) {
+      val restoration = StateRestorationTester(compose)
+      lateinit var selection: MutableState<TopLevelKey>
+      restoration.setContent { selection = rememberNavKey(initialKey = initial, topLevelKeys = topLevelKeys) }
+      compose.runOnIdle {
+         assertSame(initial, selection.value)
+         selection.value = selected
+      }
+      lateinit var original: MutableState<TopLevelKey>
+      compose.runOnIdle { original = selection }
+      restoration.emulateSavedInstanceStateRestore()
+      compose.runOnIdle {
+         assertNotSame(original, selection)
+         assertSame(selected, selection.value)
+      }
+   }
+
+   @Test fun anUnconfiguredReadableTopLevelKeyFallsBackToTheFirstConfiguredKey() {
+      val serializer = TopLevelKeyStateSerializer(listOf(FirstKey, SecondKey))
+      val saved = encodeToSavedState(NavKeySerializer<NavKey>(), ThirdKey)
+      assertSame(FirstKey, decodeFromSavedState(serializer, saved))
+   }
+
+   @Test fun malformedSavedSelectionIsNotSilentlyReplaced() {
+      assertThrows(kotlinx.serialization.SerializationException::class.java) {
+         Json.decodeFromString(TopLevelKeyStateSerializer(topLevelKeys), "{")
+      }
+   }
+
+   @Test fun emptyConfigurationIsRejected() {
+      assertThrows(IllegalArgumentException::class.java) {
+         compose.setContent { rememberMultiNavigationState(topLevelKeys = emptyList()) }
+      }
+   }
+
+   @Test fun duplicateConfigurationIsRejected() {
+      assertThrows(IllegalArgumentException::class.java) {
+         compose.setContent { rememberMultiNavigationState(topLevelKeys = listOf(FirstKey, FirstKey)) }
+      }
+   }
+
+   @Test fun changedStaticConfigurationIsRejected() {
+      val keys = androidx.compose.runtime.mutableStateOf(topLevelKeys)
+      compose.setContent { rememberMultiNavigationState(topLevelKeys = keys.value) }
+      compose.runOnIdle { keys.value = listOf(FirstKey, SecondKey) }
+      assertThrows(IllegalArgumentException::class.java) { compose.waitForIdle() }
+   }
+
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Alle drei Bereichs-Keys werden mit dem produktiven Serializer gespeichert.
+ * StateRestorationTester erzeugt neue Auswahl- und Stack-Instanzen. Fachliche IDs,
+ * Besuchsidentität und Historienbesitzer bleiben einschließlich Person -> Fahrzeug
+ * erhalten. Dies ist ein Saveable-State-Restore, kein vollständiger Prozesstod.
+ */
+```
+
+### TopLevelKeyTest
+
+Quelle: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKeyTest.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKeyTest.kt). SHA-256: `7d341bdba0f9b989e7f2ce8d8d947c8e1c6c2d4eb4d89070434933babf7abf01`. Version: AP 7b.3, Basis b04994fe.
+
+Lernziel: Reaktive Ansichten, Owner-/Visit-Guards, typisierte Serialisierung, Root-/System-Back und unabhängige Decorator-Lebensdauer mit echten Navigationskomponenten prüfen.
+
+```kotlin
+package de.rogallab.mobile.shared.ui.navigation.multiple
+
+import android.app.Application
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+// Check top-level descriptions and stack ownership using only topLevelKeys.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class TopLevelKeyTest {
+
+   @Test fun thereAreAtLeastTwoDistinctTabs() {
+      assertTrue(topLevelKeys.size >= 2)
+      assertEquals(topLevelKeys.size, topLevelKeys.toSet().size)
+   }
+
+   @Test fun everyTabHasItsOwnLabel_andAnIconWithPositiveDimensions() {
+      assertEquals(topLevelKeys.size, topLevelKeys.map { it.labelRes }.toSet().size)
+      topLevelKeys.forEach { key ->
+         assertTrue("$key icon width", key.icon.defaultWidth.value > 0)
+         assertTrue("$key icon height", key.icon.defaultHeight.value > 0)
+      }
+   }
+
+   @Test fun firstKeyDefinesTheStartDestination_andEveryKeyOwnsAStack() {
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys,
+         backStacks = topLevelKeys.associateWith { mutableListOf<androidx.navigation3.runtime.NavKey>(it) },
+         selectedTopLevelState = androidx.compose.runtime.mutableStateOf(topLevelKeys.last()),
+      )
+      assertSame(topLevelKeys.first(), state.startTopLevel)
+      topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
+      assertSame(topLevelKeys.last(), state.selectedTopLevel)
+   }
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * TopLevelKeys sind Navigationsziele und Beschreibung der BottomNavigation zugleich.
+ * Der Test sichert eindeutige Tabs, Texte und Icons sowie Startdestination und Stack-Zuordnung.
+ * Reihenfolge und Serialisierung der konkreten Keys prüft NavigationKeysTest.
+ */
+```
+
+### MultiNavDisplayTest
+
+Quelle: [Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavDisplayTest.kt](../../Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavDisplayTest.kt). SHA-256: `80c447a66417a68b92799cdad93c0c598405d312ca11a7597ecfb86d72b476e9`. Version: AP 7b.3, Basis b04994fe.
+
+Lernziel: Reaktive Ansichten, Owner-/Visit-Guards, typisierte Serialisierung, Root-/System-Back und unabhängige Decorator-Lebensdauer mit echten Navigationskomponenten prüfen.
+
+```kotlin
+package de.rogallab.mobile.shared.ui.navigation.multiple
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.navigation3.runtime.NavEntry
+import androidx.test.espresso.Espresso
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class MultiNavDisplayTest {
+   @get:Rule val compose = createComposeRule()
+
+   @Test fun systemBackRevealsTheStartHistoryBeforePoppingItsVisit() {
+      lateinit var state: MultiNavigationState
+      lateinit var navigator: MultiNavigator
+      compose.setContent {
+         state = rememberMultiNavigationState(topLevelKeys = listOf(FirstKey, SecondKey))
+         navigator = remember(state) { MultiNavigator(state) }
+         MultiNavDisplay(
+            navState = state,
+            onSystemBack = navigator::onSystemBack,
+            animationDuration = 10,
+            entryProviderFor = { owner ->
+               { key -> NavEntry(key) { Text("$owner:$key") } }
+            },
+         )
+      }
+      val visit = DetailKey(id = "start-history")
+      compose.runOnIdle {
+         assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = visit))
+         navigator.selectTab(SecondKey)
+      }
+      compose.onNodeWithText("$SecondKey:$SecondKey").assertIsDisplayed()
+      Espresso.pressBack()
+      compose.onNodeWithText("$FirstKey:$visit").assertIsDisplayed()
+      compose.runOnIdle {
+         assertSame(FirstKey, state.selectedTopLevel)
+         assertEquals(listOf(FirstKey, visit), state.backStack)
+         assertEquals(listOf(SecondKey), state.stackFor(SecondKey))
+      }
+      Espresso.pressBack()
+      compose.onNodeWithText("$FirstKey:$FirstKey").assertIsDisplayed()
+      compose.runOnIdle {
+         assertEquals(listOf(FirstKey), state.backStack)
+         assertFalse(navigator.onSystemBack())
+      }
+   }
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Der produktive MultiNavDisplay verbindet Entry-Zusammensetzung und System Back.
+ * An einer fremden Tab-Wurzel erscheint zuerst der erhaltene Start-Stack.
+ * Die getrennten Decorator-/Store-Prüfungen stehen in NavigationEntriesTest.
+ */
+```
+
+### MultiNavigationRestorationTest
+
+Quelle: [Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationRestorationTest.kt](../../Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationRestorationTest.kt). SHA-256: `90479645f2f748d1940c3f5e8e4991828ec3e788ebb2c90f1b014ef93850bbdb`. Version: AP 7b.3, Basis b04994fe.
+
+Lernziel: Reaktive Ansichten, Owner-/Visit-Guards, typisierte Serialisierung, Root-/System-Back und unabhängige Decorator-Lebensdauer mit echten Navigationskomponenten prüfen.
+
+```kotlin
+package de.rogallab.mobile.shared.ui.navigation.multiple
+
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.serialization.NavKeySerializer
+import androidx.savedstate.serialization.decodeFromSavedState
+import androidx.savedstate.serialization.encodeToSavedState
+import kotlinx.serialization.json.Json
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import androidx.test.ext.junit.runners.AndroidJUnit4
+
+@RunWith(AndroidJUnit4::class)
+class MultiNavigationRestorationTest {
+   @get:Rule val compose = createComposeRule()
+
+
+   @Test fun factoryRestoresAllThreeHistoriesTheirOwnersAndCrossFeatureVisits() {
+      val restoration = StateRestorationTester(compose)
+      lateinit var state: MultiNavigationState
+      restoration.setContent { state = rememberMultiNavigationState(topLevelKeys = topLevelKeys) }
+      val person = DetailKey(id = "person")
+      val fromPerson = DetailKey(id = "same-car")
+      val fromCars = DetailKey(id = "same-car")
+      val drive = DetailKey(id = "drive")
+      lateinit var original: MultiNavigationState
+      compose.runOnIdle {
+         val navigator = MultiNavigator(state)
+         assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = person))
+         assertTrue(navigator.navigateTo(owner = FirstKey, from = person, destination = fromPerson))
+         navigator.selectTab(SecondKey)
+         assertTrue(navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = fromCars))
+         navigator.selectTab(ThirdKey)
+         assertTrue(navigator.navigateTo(owner = ThirdKey, from = ThirdKey, destination = drive))
+         original = state
+      }
+      restoration.emulateSavedInstanceStateRestore()
+      compose.runOnIdle {
+         assertNotSame(original, state)
+         assertSame(ThirdKey, state.selectedTopLevel)
+         assertEquals(listOf(FirstKey, person, fromPerson), state.stackFor(FirstKey))
+         assertEquals(listOf(SecondKey, fromCars), state.stackFor(SecondKey))
+         assertEquals(listOf(ThirdKey, drive), state.backStack)
+         assertTrue(state.isActive(owner = ThirdKey, key = drive.copy()))
+         val navigator = MultiNavigator(state)
+         assertFalse(navigator.navigateBack(owner = FirstKey, from = fromPerson, reason = PopReason.SAVE))
+         assertEquals(PopReason.CANCEL, state.popReason)
+         navigator.selectTab(FirstKey)
+         assertTrue(navigator.navigateBack(owner = FirstKey, from = fromPerson.copy()))
+         assertTrue(state.isActive(owner = FirstKey, key = person.copy()))
+         assertEquals(listOf(SecondKey, fromCars), state.stackFor(SecondKey))
+         assertEquals(listOf(ThirdKey, drive), state.stackFor(ThirdKey))
+      }
+   }
+   @Test fun factoryRestoresSelectionAndBothHistories_withVisitIdentityAndGuards() {
+      val restoration = StateRestorationTester(compose)
+      lateinit var state: MultiNavigationState
+      restoration.setContent { state = rememberMultiNavigationState(topLevelKeys = listOf(FirstKey, SecondKey)) }
+      val newsVisit = DetailKey(id = "https://example.test/news")
+      val savedVisit = DetailKey(id = "https://example.test/saved")
+      lateinit var original: MultiNavigationState
+      compose.runOnIdle {
+         val navigator = MultiNavigator(state)
+         assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = newsVisit))
+         navigator.selectTab(SecondKey)
+         assertTrue(navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = savedVisit))
+         original = state
+      }
+      restoration.emulateSavedInstanceStateRestore()
+      compose.runOnIdle {
+         assertNotSame(original, state)
+         assertSame(SecondKey, state.selectedTopLevel)
+         assertEquals(listOf(FirstKey, newsVisit), state.stackFor(FirstKey))
+         assertEquals(listOf(SecondKey, savedVisit), state.backStack)
+         assertTrue(state.isActive(owner = SecondKey, key = savedVisit.copy()))
+         val navigator = MultiNavigator(state)
+         assertFalse(navigator.navigateBack(owner = FirstKey, from = newsVisit, reason = PopReason.SAVE))
+         assertEquals(PopReason.CANCEL, state.popReason)
+         assertTrue(navigator.navigateBack(owner = SecondKey, from = savedVisit.copy()))
+         navigator.selectTab(FirstKey)
+         assertTrue(state.isActive(owner = FirstKey, key = newsVisit.copy()))
+      }
+   }
+
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Alle drei Bereichs-Keys werden mit dem produktiven Serializer gespeichert.
+ * StateRestorationTester erzeugt neue Auswahl- und Stack-Instanzen. Fachliche IDs,
+ * Besuchsidentität und Historienbesitzer bleiben einschließlich Person -> Fahrzeug
+ * erhalten. Dies ist ein Saveable-State-Restore, kein vollständiger Prozesstod.
+ */
+```
+
+### NavigationEntriesTest
+
+Quelle: [Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntriesTest.kt](../../Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntriesTest.kt). SHA-256: `e6b1e4c9a0776ebc8be1b87735a76ce0db0fcf279c0309713506e2cd2eae4283`. Version: AP 7b.3, Basis b04994fe.
+
+Lernziel: Reaktive Ansichten, Owner-/Visit-Guards, typisierte Serialisierung, Root-/System-Back und unabhängige Decorator-Lebensdauer mit echten Navigationskomponenten prüfen.
+
+```kotlin
+package de.rogallab.mobile.shared.ui.navigation.multiple
+
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.ui.NavDisplay
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import androidx.test.ext.junit.runners.AndroidJUnit4
+
+// Production decorators and NavDisplay under Compose, without feature ViewModels or I/O.
+@RunWith(AndroidJUnit4::class)
+class NavigationEntriesTest {
+   @get:Rule val compose = createComposeRule()
+
+   private lateinit var state: MultiNavigationState
+   private lateinit var navigator: MultiNavigator
+   private var entries: List<NavEntry<NavKey>> = emptyList()
+   private val provided = mutableSetOf<Pair<TopLevelKey, NavKey>>()
+   private val probes = mutableMapOf<Pair<TopLevelKey, NavKey>, Probe>()
+   private val composed = mutableSetOf<Pair<TopLevelKey, NavKey>>()
+
+   private class EntryModel : ViewModel() {
+      var cleared = false
+      override fun onCleared() { cleared = true }
+   }
+
+   private data class Probe(
+      val model: EntryModel,
+      val store: ViewModelStore,
+      val counter: MutableIntState,
+      val scroll: LazyListState,
+      val compositionToken: Any,
+   )
+
+   private fun visit(id: String) = DetailKey(id = id)
+
+   private fun show(render: Boolean = true) {
+      compose.setContent {
+         state = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
+         navigator = remember(state) { MultiNavigator(state) }
+         val decorated = state.toDecoratedEntries { owner ->
+            { key ->
+               provided += owner to key
+               NavEntry(key, metadata = mapOf("owner" to owner, "key" to key)) {
+                  ProbeContent(owner = owner, key = it)
+               }
+            }
+         }
+         SideEffect { entries = decorated }
+         if (render) NavDisplay(entries = decorated, onBack = { navigator.onSystemBack() })
+      }
+      compose.waitForIdle()
+   }
+
+   @Composable
+   private fun ProbeContent(
+      owner: TopLevelKey,
+      key: NavKey,
+   ) {
+      val model = viewModel { EntryModel() }
+      val store = checkNotNull(LocalViewModelStoreOwner.current).viewModelStore
+      val counter = rememberSaveable { mutableIntStateOf(0) }
+      val scroll = rememberLazyListState()
+      val token = remember { Any() }
+      val slot = owner to key
+      SideEffect {
+         probes[slot] = Probe(
+            model = model,
+            store = store,
+            counter = counter,
+            scroll = scroll,
+            compositionToken = token,
+         )
+      }
+      DisposableEffect(slot) {
+         composed += slot
+         onDispose { composed -= slot }
+      }
+      Column(Modifier.fillMaxSize()) {
+         Text("Count: ${counter.intValue}")
+         LazyColumn(
+            state = scroll,
+            modifier = Modifier.weight(1f).testTag(listTag(owner = owner, key = key)),
+         ) {
+            items(100) { Text("Row $it") }
+         }
+      }
+   }
+
+   private fun listTag(
+      owner: TopLevelKey,
+      key: NavKey,
+   ) = "list:$owner:$key"
+
+   private fun change(action: () -> Unit) {
+      compose.runOnIdle(action)
+      compose.waitForIdle()
+   }
+
+   private fun assertEntries(vararg expected: Pair<TopLevelKey, NavKey>) {
+      compose.runOnIdle {
+         assertEquals(expected.toList(), entries.map {
+            it.metadata.getValue("owner") to it.metadata.getValue("key")
+         })
+      }
+   }
+
+   @Test fun startAndSelectedStackCompositionReactsToPushPopAndTabChanges_withoutMutations() {
+      show()
+      assertEntries(FirstKey to FirstKey)
+      compose.runOnIdle {
+         // The hidden stack already has its own decorated entries before its first selection.
+         assertTrue(provided.contains(SecondKey to SecondKey))
+         assertEquals(listOf(FirstKey), state.stackFor(FirstKey))
+         assertEquals(listOf(SecondKey), state.stackFor(SecondKey))
+      }
+      val news = visit("news")
+      change { assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = news)) }
+      assertEntries(FirstKey to FirstKey, FirstKey to news)
+      change { navigator.selectTab(SecondKey) }
+      assertEntries(FirstKey to FirstKey, FirstKey to news, SecondKey to SecondKey)
+      val saved = visit("saved")
+      change { assertTrue(navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = saved)) }
+      assertEntries(FirstKey to FirstKey, FirstKey to news, SecondKey to SecondKey, SecondKey to saved)
+      change { assertTrue(navigator.navigateBack(owner = SecondKey, from = saved)) }
+      assertEntries(FirstKey to FirstKey, FirstKey to news, SecondKey to SecondKey)
+      change { navigator.selectTab(FirstKey) }
+      assertEntries(FirstKey to FirstKey, FirstKey to news)
+      compose.runOnIdle {
+         assertEquals(listOf(FirstKey, news), state.stackFor(FirstKey))
+         assertEquals(listOf(SecondKey), state.stackFor(SecondKey))
+         assertEquals(PopReason.CANCEL, state.popReason)
+      }
+   }
+
+   @Test fun equalKeysInDifferentStacksKeepTheProviderOfTheirActualOwner() {
+      // Inspect decorated output directly: duplicate content keys are not presented as one UI scene.
+      show(render = false)
+      val shared = visit("same")
+      change {
+         assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = shared))
+         navigator.selectTab(SecondKey)
+         assertTrue(navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = shared.copy()))
+      }
+      assertEntries(FirstKey to FirstKey, FirstKey to shared, SecondKey to SecondKey, SecondKey to shared)
+      change { navigator.selectTab(FirstKey) }
+      assertEntries(FirstKey to FirstKey, FirstKey to shared)
+      compose.runOnIdle {
+         assertFalse(navigator.navigateBack(owner = SecondKey, from = shared))
+         assertEquals(listOf(SecondKey, shared), state.stackFor(SecondKey))
+      }
+   }
+
+   @Test fun hiddenStackRetainsItsViewModelStoreSaveableStateAndScroll_afterRepeatedTabSwitches() {
+      show()
+      lateinit var home: Probe
+      compose.runOnIdle { home = probes.getValue(FirstKey to FirstKey) }
+      val saved = visit("saved")
+      change {
+         navigator.selectTab(SecondKey)
+         assertTrue(navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = saved))
+      }
+      change { probes.getValue(SecondKey to saved).counter.intValue = 37 }
+      compose.onNodeWithTag(listTag(owner = SecondKey, key = saved)).performScrollToIndex(20)
+      lateinit var original: Probe
+      compose.runOnIdle {
+         original = probes.getValue(SecondKey to saved)
+         assertEquals(20, original.scroll.firstVisibleItemIndex)
+         assertNotSame(home.model, original.model)
+         assertNotSame(home.store, original.store)
+      }
+      repeat(3) {
+         change { navigator.selectTab(FirstKey) }
+         compose.runOnIdle {
+            assertFalse(composed.contains(SecondKey to saved))
+            assertFalse(original.model.cleared)
+            assertSame(home.model, probes.getValue(FirstKey to FirstKey).model)
+         }
+         change { navigator.selectTab(SecondKey) }
+         compose.runOnIdle {
+            val restored = probes.getValue(SecondKey to saved)
+            assertNotSame(original.compositionToken, restored.compositionToken)
+            assertSame(original.model, restored.model)
+            assertSame(original.store, restored.store)
+            assertEquals(37, restored.counter.intValue)
+            assertEquals(20, restored.scroll.firstVisibleItemIndex)
+            assertEquals(listOf(SecondKey, saved), state.stackFor(SecondKey))
+         }
+      }
+   }
+
+   @Test fun coveredEntryRestoresItsStateAfterPop_andOnlyPoppedViewModelIsCleared() {
+      show()
+      val first = visit("first")
+      val second = visit("second")
+      change { assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = first)) }
+      change { probes.getValue(FirstKey to first).counter.intValue = 13 }
+      compose.onNodeWithTag(listTag(owner = FirstKey, key = first)).performScrollToIndex(12)
+      lateinit var previous: Probe
+      compose.runOnIdle { previous = probes.getValue(FirstKey to first) }
+      change { assertTrue(navigator.navigateTo(owner = FirstKey, from = first, destination = second)) }
+      lateinit var popped: Probe
+      compose.runOnIdle {
+         popped = probes.getValue(FirstKey to second)
+         assertNotSame(previous.model, popped.model)
+         assertNotSame(previous.store, popped.store)
+         assertFalse(previous.model.cleared)
+      }
+      change { assertTrue(navigator.navigateBack(owner = FirstKey, from = second, reason = PopReason.SAVE)) }
+      compose.runOnIdle {
+         val restored = probes.getValue(FirstKey to first)
+         assertSame(previous.model, restored.model)
+         assertEquals(13, restored.counter.intValue)
+         assertEquals(12, restored.scroll.firstVisibleItemIndex)
+         assertFalse(previous.model.cleared)
+         assertTrue(popped.model.cleared)
+         assertEquals(PopReason.SAVE, state.popReason)
+      }
+      val nextVisit = first.copy(entryId = "new-visit")
+      change { assertTrue(navigator.navigateBack(owner = FirstKey, from = first)) }
+      compose.runOnIdle { assertTrue(previous.model.cleared) }
+      change { assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = nextVisit)) }
+      compose.runOnIdle {
+         val fresh = probes.getValue(FirstKey to nextVisit)
+         assertNotSame(previous.model, fresh.model)
+         assertEquals(0, fresh.counter.intValue)
+         assertEquals(0, fresh.scroll.firstVisibleItemIndex)
+      }
+   }
+   @Test fun thirdHistoryKeepsItsDecoratorsWhileOnlyPeopleAndCarsAreDisplayed() {
+      show()
+      compose.runOnIdle {
+         topLevelKeys.forEach { assertTrue(provided.contains(it to it)) }
+      }
+      val car = DetailKey(id = "car")
+      val drive = DetailKey(id = "drive")
+      change {
+         navigator.selectTab(SecondKey)
+         assertTrue(navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = car))
+      }
+      change { probes.getValue(SecondKey to car).counter.intValue = 41 }
+      compose.onNodeWithTag(listTag(owner = SecondKey, key = car)).performScrollToIndex(20)
+      lateinit var carProbe: Probe
+      compose.runOnIdle { carProbe = probes.getValue(SecondKey to car) }
+      change {
+         navigator.selectTab(ThirdKey)
+         assertTrue(navigator.navigateTo(owner = ThirdKey, from = ThirdKey, destination = drive))
+      }
+      change { probes.getValue(ThirdKey to drive).counter.intValue = 73 }
+      compose.onNodeWithTag(listTag(owner = ThirdKey, key = drive)).performScrollToIndex(30)
+      lateinit var driveProbe: Probe
+      compose.runOnIdle {
+         driveProbe = probes.getValue(ThirdKey to drive)
+         assertNotSame(carProbe.store, driveProbe.store)
+      }
+      repeat(3) {
+         change { navigator.selectTab(FirstKey) }
+         assertEntries(FirstKey to FirstKey)
+         compose.runOnIdle {
+            assertFalse(composed.contains(SecondKey to car))
+            assertFalse(composed.contains(ThirdKey to drive))
+         }
+         change { navigator.selectTab(SecondKey) }
+         assertEntries(FirstKey to FirstKey, SecondKey to SecondKey, SecondKey to car)
+         compose.runOnIdle {
+            val current = probes.getValue(SecondKey to car)
+            assertSame(carProbe.store, current.store)
+            assertSame(carProbe.model, current.model)
+            assertEquals(41, current.counter.intValue)
+            assertEquals(20, current.scroll.firstVisibleItemIndex)
+            assertFalse(driveProbe.model.cleared)
+         }
+         change { navigator.selectTab(ThirdKey) }
+         assertEntries(FirstKey to FirstKey, ThirdKey to ThirdKey, ThirdKey to drive)
+         compose.runOnIdle {
+            val current = probes.getValue(ThirdKey to drive)
+            assertSame(driveProbe.store, current.store)
+            assertSame(driveProbe.model, current.model)
+            assertEquals(73, current.counter.intValue)
+            assertEquals(30, current.scroll.firstVisibleItemIndex)
+            assertFalse(carProbe.model.cleared)
+         }
+      }
+   }
+
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Diese Compose-Tests verwenden die produktive Extension mit ihren echten
+ * Decorators und NavDisplay. Metadaten des Test-Providers machen Besitzer und
+ * Eintragsreihenfolge sichtbar, ohne Produktivschnittstellen für Tests einzuführen.
+ * Ein wirklich aus der Komposition entfernter Entry erhält beim Wiederanzeigen
+ * denselben ViewModelStore und Saveable State einschließlich LazyList-Position.
+ * Erst Pop räumt sein ViewModel auf; ein neuer Besuch startet mit frischem Zustand.
+ * Gleiche Keys in verschiedenen Stacks behalten getrennte Provider-Besitzer.
+ * Der Test dieses Falls untersucht die dekorierte Liste, nicht doppelte UI-Szenen.
+ */
+```
+
+### AppBottomNavigationTest
+
+Quelle: [Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigationTest.kt](../../Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigationTest.kt). SHA-256: `d1eea988a52b8cd079d1af23aa7b69ab06b323088e1d86ef0631d8ffc9b7682c`. Version: AP 7b.3, Basis b04994fe.
+
+Lernziel: Reaktive Ansichten, Owner-/Visit-Guards, typisierte Serialisierung, Root-/System-Back und unabhängige Decorator-Lebensdauer mit echten Navigationskomponenten prüfen.
+
+```kotlin
+package de.rogallab.mobile.shared.ui.navigation.multiple
+
+import android.app.Application
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import androidx.test.ext.junit.runners.AndroidJUnit4
+
+// App-independent: uses only topLevelKeys. Identical in every project.
+@RunWith(AndroidJUnit4::class)
+class AppBottomNavigationTest {
+
+   @get:Rule val compose = createComposeRule()
+
+   private val context = ApplicationProvider.getApplicationContext<Application>()
+   private val home = topLevelKeys.first()
+   private val other = topLevelKeys.last()
+   private fun label(key: TopLevelKey) = context.getString(key.labelRes)
+
+   @Test fun rendersOneItemPerTopLevelKey() {
+      compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = home) {} }
+
+      compose.onNodeWithTag("bottomNavigationBar").assertExists()
+      topLevelKeys.forEach { compose.onNodeWithText(label(it)).assertExists() }
+   }
+
+   @Test fun marksOnlyTheSelectedKeyAsSelected() {
+      compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = other) {} }
+
+      compose.onNodeWithText(label(other)).assertIsSelected()
+      topLevelKeys.filter { it != other }.forEach {
+         compose.onNodeWithText(label(it)).assertIsNotSelected()
+      }
+   }
+
+   @Test fun clickReportsTheClickedKey_withoutChangingSelectionItself() {
+      val clicks = mutableListOf<TopLevelKey>()
+      compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = home) { clicks += it } }
+
+      compose.onNodeWithText(label(other)).performClick()
+      // v2 rule (StandardTestDispatcher): let queued work run before plain assertions.
+      compose.waitForIdle()
+
+      assertEquals(listOf(other), clicks)
+      // Stateless: selection only changes when AppNavigation passes a new key.
+      compose.onNodeWithText(label(home)).assertIsSelected()
+   }
+   @Test fun configuredOrderIsRendered_andReselectOnlyReportsTheExistingKey() {
+      val clicks = mutableListOf<TopLevelKey>()
+      compose.setContent {
+         androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
+         ) {
+            AppBottomNavigation(
+               topLevelKeys = topLevelKeys,
+               selectedTopLevel = home,
+               onTopLevelSelected = { clicks += it },
+            )
+         }
+      }
+      val positions = topLevelKeys.map {
+         compose.onNodeWithText(label(it)).fetchSemanticsNode().boundsInRoot.left
+      }
+      assertEquals(positions.sorted(), positions)
+      compose.onNodeWithText(label(home)).performClick()
+      compose.waitForIdle()
+      assertEquals(listOf(home), clicks)
+      compose.onNodeWithText(label(home)).assertIsSelected()
+   }
+
+}
+
+/*
+ * Didaktik und Lernziele
+ *
+ * AppBottomNavigation ist zustandslos: Sie zeigt die übergebene Auswahl an
+ * und meldet Klicks nur über den Callback. Die Einträge entstehen aus topLevelKeys.
+ * Die v2-ComposeRule reiht Arbeit ein (StandardTestDispatcher). onNode-Assertions
+ * warten selbst auf Idle; vor normalen JUnit-Assertions steht waitForIdle().
  */
 ```

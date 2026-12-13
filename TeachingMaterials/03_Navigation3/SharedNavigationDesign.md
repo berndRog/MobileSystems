@@ -1,6 +1,6 @@
 # Architekturentwurf AP 7a: Navigation 3 in Shared
 
-**AP 7b.2: gemeinsame Helfer und Single-Variante implementiert; Multiple-Variante bleibt freigegebener, noch nicht implementierter AP-7a-Entwurf.**
+**AP 7b.3: gemeinsame Helfer sowie Single- und Multiple-Variante sind implementiert. Aktuelle Modulprüfungen und offene Befunde stehen in SharedNavigationValidation7b3.md.**
 
 ## Entscheidung und Ausgangszustand
 
@@ -22,13 +22,13 @@ Basis aller Vergleiche ist der Arbeitsbaum zu c458552e, einschließlich Packages
 | Single: NavigationState.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigationState.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigationState.kt) | A5_10_PeopleRetrofit | Ja, 2 Kopien | Umbenennen; PeopleKey durch startKey ersetzen; Factory umbenennen. |
 | Single: Navigator.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigator.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigator.kt) | A5_10_PeopleRetrofit | Ja, 2 Kopien | Umbenennen und Shared-Imports; Operationen unverändert. |
 | Single: comp/AppNavDisplay.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavDisplay.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavDisplay.kt) | A5_10_PeopleRetrofit | Ja, 2 Kopien | Umbenennen; explizite animationDuration; AppTiming/Koin entfernen; LocalActivity behalten. |
-| Multiple: NavigationState.kt | [A5_02_UsedCarsRoom3](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/NavigationState.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Umbenennen; geordnete TopLevel-Konfiguration als Parameter/Zustand; statische Konfiguration prüfen. |
-| Multiple: Navigator.kt | [A5_02_UsedCarsRoom3](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/Navigator.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Umbenennen und Shared-Imports; Owner-, Root- und System-Back-Regeln unverändert. |
-| Multiple: comp/AppNavDisplay.kt | [A5_02_UsedCarsRoom3](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavDisplay.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Umbenennen; animationDuration explizit; AppTiming/Koin entfernen. |
-| Multiple: NavigationEntries.kt | [A5_02_UsedCarsRoom3](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/NavigationEntries.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | MultiNavigationState und dessen topLevelKeys statt globaler App-Liste. |
-| Multiple: RememberNavKey.kt | [A5_02_UsedCarsRoom3](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/RememberNavKey.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Konfiguration als Parameter; gebundene Serializer-Instanz statt globalem object. |
-| Multiple: TopLevelKey.kt | [A5_02_UsedCarsRoom3](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/TopLevelKey.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Offene statt versiegelter Schnittstelle; icon/labelRes als technische Verträge erhalten. |
-| Multiple: comp/AppBottomNavigation.kt | [A5_02_UsedCarsRoom3](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppBottomNavigation.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | TopLevel-Liste explizit übergeben; App-Import entfernen. |
+| Multiple: NavigationState.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationState.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationState.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Umbenennen; geordnete TopLevel-Konfiguration als Parameter/Zustand; statische Konfiguration prüfen. |
+| Multiple: Navigator.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigator.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigator.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Umbenennen und Shared-Imports; Owner-, Root- und System-Back-Regeln unverändert. |
+| Multiple: comp/AppNavDisplay.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavDisplay.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavDisplay.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Umbenennen; animationDuration explizit; AppTiming/Koin entfernen. |
+| Multiple: NavigationEntries.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntries.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntries.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | MultiNavigationState und dessen topLevelKeys statt globaler App-Liste. |
+| Multiple: RememberNavKey.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKey.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKey.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Konfiguration als Parameter; gebundene Serializer-Instanz statt globalem object. |
+| Multiple: TopLevelKey.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKey.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKey.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Offene statt versiegelter Schnittstelle; icon/labelRes als technische Verträge erhalten. |
+| Multiple: comp/AppBottomNavigation.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigation.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigation.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | TopLevel-Liste explizit übergeben; App-Import entfernen. |
 
 Kein technischer Algorithmus muss für Room, Retrofit oder Paging variieren. Keine Datei kann im wörtlichen Sinn unverändert verschoben werden, weil mindestens das Package wechselt. Bei den drei gemeinsamen Dateien ist nur diese Package-Zeile erforderlich; Alog wird bereits aus Shared importiert. Die Navigatoren ändern zusätzlich Namen/Imports, aber keine Operationsregeln.
 
@@ -255,7 +255,7 @@ Die AP-7a-Bytevergleichsmatrix und Abschlussangaben beschreiben den historischen
 
 [Implementierung, Übergangsliste, Messbilanz und tatsächliche Prüfungen](SharedNavigationValidation7b1.md). Bestehende AP-7a-Inhalte wurden erhalten und nur dort aktualisiert, wo aktuelle Pfade oder Quell-Prüfsummen betroffen sind.
 
-## Umsetzungsstand AP 7b.2
+## Umsetzungsstand AP 7b.2 (historischer Schritt)
 
 SingleNavigationState, SingleNavigator und SingleNavDisplay sind in Shared implementiert. A5_01 und A5_10 enthalten lokal nur NavigationKeys.kt und comp/AppNavigation.kt. Die lokale Single-Technik und beide lokalen BackStackOperations-Kopien sind entfernt; drei Multiple-Kopien bleiben bis AP 7b.3.
 
@@ -264,3 +264,33 @@ StartKey und Animationsdauer sind explizite App-Konfiguration. Der State-Konstru
 Technische State-/Navigator-/Display-/Restoration-Tests liegen in Shared. App-Restoration mit echten PeopleKey/PersonKey bleibt in beiden Anwendungen, ebenso fachliche Effects, Save/Cancel, Snackbar, Geometrie, Gesten und REST-Aktivierung. Es waren keine zusätzlichen Gradle-Abhängigkeiten erforderlich: Die vorhandene Shared-Testinfrastruktur genügt. Shared wird über den bestehenden App-Build mit :Shared:-Tasks geprüft, da Shared kein unabhängiges settings.gradle.kts besitzt.
 
 [Implementierte vollständige Quellen und Tests](SharedNavigationCodeExamples.md), [aktuelle Prüfungen, Testzuordnung und Bilanz](SharedNavigationValidation7b2.md). Die AP-7a-Bytevergleichsmatrix beschreibt weiterhin den historischen Ausgang; aktuelle Hyperlinks führen zu den zentralisierten Nachfolgern.
+
+## Umsetzungsstand AP 7b.3
+
+Die sieben Multiple-Komponenten sind nach dem freigegebenen Entwurf implementiert. In A5_02, A5_11 und A5_12 verbleiben nur NavigationKeys.kt und comp/AppNavigation.kt. Die letzten drei lokalen BackStackOperations-Kopien sind entfernt, der zentrale Helfer bleibt internal. Es existieren jetzt 13 technische Shared-Dateien und keine lokalen technischen Kopien in den fünf migrierten Referenzanwendungen. A5_13 folgt erst in AP 6f.4.
+
+Die Anwendung liefert statische geordnete TopLevelKeys und Animationsdauer. Offener TopLevelKey und expliziter NavKeySerializer-Wrapper werden gemeinsam eingesetzt. Es war nur der vorhandene Compose-UI-JUnit4-Alias als testImplementation in Shared zu ergänzen; keine Versionen oder Convention-Plugins ändern sich. Alle acht vorgesehenen technischen Multiple-Testsuiten sind zentral vorhanden; echte App-Key-Restoration bleibt in jeder der drei Anwendungen und wird instrumentiert ausgeführt.
+
+[Implementierte vollständige Quellen und Tests](SharedNavigationCodeExamples.md), [aktuelle Prüfläufe, Befunde und Bilanz](SharedNavigationValidation7b3.md). Die AP-7a-Bytevergleichsmatrix bleibt ein historischer Ausgangsbeleg; Links auf entfernte lokale Dateien führen zu ihren aktuellen Nachfolgern. Die spätere Konsolidierung bleibt AP 7b.4/AP 9.
+
+## Didaktik und Folientexte: zentrale Technik, lokale Fachlichkeit
+
+### Folie 1 – Eine Technik, drei Persistenzvarianten
+
+Room, Retrofit und Paging verwenden denselben MultiNavigator. Die Technik kennt weder Datenquelle noch fachliche ViewModels. A5_02, A5_11 und A5_12 konfigurieren ihre konkreten Keys und EntryProvider lokal.
+
+### Folie 2 – Owner und Visit erfüllen verschiedene Aufgaben
+
+Der Owner bezeichnet die Historie, die entryId den konkreten Besuch. Eine Car-Destination kann im People-Stack liegen. Nur der aktuell ausgewählte Owner und dessen oberster wertgleicher Visit dürfen navigieren.
+
+### Folie 3 – Alle Historien behalten ihre Decorators
+
+Jeder Backstack erhält eigene SaveableStateHolder- und ViewModelStore-Decorators, auch wenn er gerade unsichtbar ist. Pop beendet einen Besuch; Tabwechsel beendet ihn nicht. Ein neuer Visit erhält einen neuen Store.
+
+### Folie 4 – Typisierte Auswahl über Modulgrenzen
+
+Shared speichert konkrete NavKeys über den bestehenden Android-NavKeySerializer. Die Keys und generierten Serializer bleiben im App-Modul. Keine numerischen Tab-Indizes und keine eigene Registry. Tests mit Shared-TestKeys ersetzen keine Tests mit echten App-Keys.
+
+### Folie 5 – Navigation aktualisiert keine Datenquelle
+
+Room invalidiert fachliche Abfragen, REST-Adapter veranlassen One-Shot Reads, Paging hält seine Generation im ViewModel. Navigation bewahrt Entries und Stores. Sie erzeugt keinen Pager und startet keinen fachlichen Read.

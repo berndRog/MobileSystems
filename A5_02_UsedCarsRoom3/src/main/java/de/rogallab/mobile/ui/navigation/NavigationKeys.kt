@@ -6,8 +6,9 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.People
 import androidx.navigation3.runtime.NavKey
 import de.rogallab.mobile.R
-import kotlinx.serialization.Serializable
+import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import java.util.UUID
+import kotlinx.serialization.Serializable
 
 // UI metadata uses getters without backing fields, so it is not serialized with the keys.
 @Serializable

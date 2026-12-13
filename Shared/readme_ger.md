@@ -120,6 +120,12 @@ Shared exportiert die benötigten Navigation-Runtime-/Compose-Typen über api mi
 
 ## Single-Backstack-Navigation – AP 7b.2
 
-SingleNavigationState, SingleNavigator und SingleNavDisplay liegen unter shared/ui/navigation/single. Anwendungen übergeben startKey und animationDuration explizit. Backstack-Mutation bleibt internal; Shared kennt weder konkrete App-Keys noch Koin-AppTiming. Technische Unit- und Android-Tests liegen zentral in Shared, Restoration mit echten App-Keys bleibt zusätzlich in A5_01 und A5_10. Die Multiple-Variante wird erst in AP 7b.3 migriert.
+SingleNavigationState, SingleNavigator und SingleNavDisplay liegen unter shared/ui/navigation/single. Anwendungen übergeben startKey und animationDuration explizit. Backstack-Mutation bleibt internal; Shared kennt weder konkrete App-Keys noch Koin-AppTiming. Technische Unit- und Android-Tests liegen zentral in Shared, Restoration mit echten App-Keys bleibt zusätzlich in A5_01 und A5_10. Die Multiple-Variante ist seit AP 7b.3 ebenfalls zentralisiert.
 
 [AP 7b.2 validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b2.md).
+
+## Multiple-Navigation – AP 7b.3
+
+Unter shared/ui/navigation/multiple liegen sieben zentrale Komponenten. Statische TopLevelKeys und Animationsdauer werden explizit übergeben; konkrete Keys bleiben im App-Modul. Interne Mutation, konfigurationsgebundener NavKeySerializer, getrennte Decorators und Start-Präfix bleiben erhalten. Acht technische Testsuiten liegen zentral; echte App-Key-Restoration und fachliche Integration bleiben in A5_02, A5_11 und A5_12. Keine lokalen technischen Kopien mehr in den fünf migrierten Referenzanwendungen.
+
+[AP 7b.3 checks](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b3.md).

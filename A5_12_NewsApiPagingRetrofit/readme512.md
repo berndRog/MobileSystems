@@ -54,54 +54,37 @@ The unfiltered response and `totalResults` determine the next page. Discarding i
 
 Search uses only the Paging stream from `searchPaged`; the previous single-page `search` method has been removed. Network-contract and live tests exercise NewsPagingSource or the webservice. Paging dependencies are declared locally, leaving Shared, build-logic and the central version catalog unchanged.
 
-## Navigation and screen layout
+## Multiple-backstack navigation in Shared – AP 7b.3
 
-The Multiple-Backstack navigation technique is identical in A5_02, A5_11 and A5_12. Paging requires no navigation-specific dependency or extension.
+Only concrete keys and feature integration remain local:
 
 ```text
 ui/navigation/
-├── NavigationState.kt
-├── Navigator.kt
 ├── NavigationKeys.kt
-├── NavigationEntries.kt
-├── RememberNavKey.kt
-├── TopLevelKey.kt
-├── BackStackOperations.kt
 └── comp/
-    ├── AppNavigation.kt
-    ├── AppNavDisplay.kt
-    └── AppBottomNavigation.kt
+    └── AppNavigation.kt
 ```
 
-NavigationKeys and AppNavigation are application-specific. Eight local files and the two Shared types form the reusable navigation technique, including their comments and formatting. NavigationAnimations and PopReason now come from Shared; the variant components remain local until AP 7b.3.
+Shared owns BackStackOperations, NavigationAnimations and PopReason plus seven multiple-backstack components: MultiNavigationState, MultiNavigator, MultiNavDisplay, NavigationEntries, RememberNavKey, TopLevelKey and AppBottomNavigation. Single remains a separate variant; persistence details never enter navigation.
 
-| Component | Responsibility |
-| --- | --- |
-| AppNavigation | Owner-bound EntryProviders, hoisted list ViewModels, entry-scoped ArticleViewModels, shared Snackbar state/controller/scope and feature callbacks |
-| NavigationState | Two independent backstacks, selected TopLevelKey, start destination, transient PopReason and reactive read-only queries |
-| Navigator | Push/pop, tab selection, system Back, owner/visit guards and logging |
-| RememberNavKey | Typed selection saved with rememberSerializable and NavKeySerializer |
-| NavigationEntries | Permanent independent decorators for every stack and composition of the displayed entries |
-| AppNavDisplay | NavDisplay, transitions, AppTiming and system-Back callback |
-| AppBottomNavigation | Stateless list-only bottom bar, using one icon per key and NavigationBarItem.selected |
+AppNavigation explicitly passes the static ordered topLevelKeys list to rememberMultiNavigationState and the AppTiming animation duration to MultiNavDisplay. The first key is the start destination. TopLevelKey is an open technical interface with one icon and labelRes; concrete Serializable keys, resource getters, ordering and visit identities stay in the application.
 
-NewsKey is the start destination, followed by ArticlesKey. This static order determines the bottom bar and composition positions of backstacks/decorators and must remain stable. Selection is saved directly as a key rather than a numeric index. Icons and labels use getters without backing fields and are not serialized.
+MultiNavigationState exposes immutable reactive stack views. Mutation and the PopReason setter remain Shared-internal. MultiNavigator checks the actual owner and complete originating visit when callbacks execute. Covered, removed, foreign or obsolete visits cannot change any history. Rejected feature pops also preserve PopReason. Tab changes and reselect retain all histories.
 
-ArticleKey carries Article, allowSave and entryId. The URL identifies the article; entryId identifies a visit. Reopening the same article creates a new entry and ViewModelStore. Restored value-equal keys retain their visit identity. Ownership comes from the actual backstack's EntryProvider, including hidden and restored entries, rather than from the destination type or currently selected tab.
+System Back first pops the selected stack. At another tab root it returns to the preserved start stack without clearing other histories. Only the start root returns false for existing Activity exit behavior. The multiple variant keeps its existing CANCEL semantics; it is not forced into Single behavior.
 
-Navigation callbacks use Navigator. It checks the current owner and complete source key when called: covered, removed, inactive and old visits cannot push/pop. Roots cannot be removed; rejected callbacks preserve stacks and PopReason. Re-selecting a tab preserves its history. System Back first pops the selected stack with CANCEL, then returns from another tab's root to the start stack without clearing it; only the start root allows the activity to finish. News save remains open, while toolbar Back cancels the visit. SAVE/CANCEL remain presentation reasons.
+Selection is saved as a typed key, never an index. rememberSerializable delegates to Android NavKeySerializer through a configuration-bound serializer. Readable but unconfigured root or detail keys fall back to the start destination; corrupt data is not swallowed. NavigationRestorationTest exercises actual application keys across the Shared module boundary using the public factory and MultiNavigator. This proves saveable-state restoration, not complete process-death coverage.
 
-NavigationEntries decorates both stacks before choosing the entries to display, with a separate SaveableStateHolder and ViewModelStore decorator per stack. With News selected, only its complete stack is displayed. Otherwise, the complete News stack prefixes the selected Articles stack. This supplies the previous scene for system/predictive Back, including retained News detail entries. Cancelling a predictive gesture does not change the stacks.
+NavigationEntries permanently decorates every history independently, with a SaveableStateHolder and ViewModelStore per stack, including inactive areas. The entire start stack prefixes another selected history. Owners, form state, scroll position and entry ViewModels survive transitions; popped stores are released and new visits receive new stores. MultiNavDisplay connects these entries to existing save/cancel/predictive transitions and the Back callback.
 
-AppNavigation creates NewsViewModel and ArticlesViewModel above the entries. ArticleViewModels belong to their decorated visits: covered/inactive visits retain their stores; popping a visit releases its store. New visits get new detail ViewModels. NewsViewModel retains its existing cachedIn stream and loaded pages across normal detail/tab changes. Navigation neither submits searches nor creates a Pager or an additional parallel Paging collection. An entry shown again may collect the existing cached stream again. NewsAdapter retains the existing collectAsLazyPagingItems call and load-state/retry handling.
+AppNavigation keeps list ViewModels above entries and resolves detail ViewModels inside their decorated entries. Shared SnackbarHostState and a long-lived SnackbarController stay locally above destinations. Adapters keep their scaffolds, top bars, FAB, IME and insets; only the active entry composes a SnackbarHost. Stateless BottomNavigation remains on lists only and receives its keys, selection and callbacks explicitly. Messages and confirmation actions retain their original feature context.
 
-The adapters own the Scaffolds; there is no outer Scaffold. The common SnackbarHostState and controller scope live above NavDisplay. Reactive navigationState.isActive(owner, key) enables at most one SnackbarHost, including overlapping transitions. BottomNavigation appears only on the two lists; ArticleAdapter retains its optional save FAB.
+Technical tests are centralized in Shared. App keys, paths, feature effects, save/cancel, Snackbar, geometry and gesture assertions remain in application tests. [Current checks, limitations and measured balance](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b3.md).
 
-Current messages, queued operations and actions survive host changes; delete actions capture their original ViewModel and article URL. Material 3 restarts the current message's full timeout when a new host enters composition. No additional queue or timer is introduced.
+News and Articles keep independent histories. ArticleKey with article, allowSave and entryId stays local. Saving an article can keep the detail destination open.
 
-Each adapter passes Scaffold innerPadding directly to its Screen and consumes it once. NewsAdapter applies imePadding to the entire Scaffold: search, list, Snackbar and bottom navigation remain above the keyboard. ArticleAdapter uses the same IME treatment and positions its Snackbar through the same Scaffold as the FAB. ArticleScreen retains the WebView's state and lifecycle handling.
+Pager, PagingSource, cachedIn, query generations, LoadState, refresh/retry and item keys remain unchanged. Real paging harnesses with request counters verify loaded pages, scroll position and both detail histories without navigation-induced restarts. Saved backstacks alone do not persist in-memory paging pages across process death.
 
-RememberNavBackStack saves both histories and their visit identities; RememberNavKey saves selection and falls back to the start key for a readable but invalid top-level selection. Tests distinguish serializer round-trips from StateRestorationTester saveable-state restore. These are not full process-death tests. Backstack restoration does not persist cachedIn pages: a new process or ViewModel may fetch pages again. Retained pages and scroll position are verified for normal destination and tab changes.
 
 ## Different storage responsibilities
 
@@ -169,11 +152,3 @@ The opt-in live test checks the Retrofit/authentication and mapping contract thr
 - Retry a failed append without losing previously loaded content.
 - Distinguish page caching, image caching, and persistent user-selected articles.
 - Reuse Shared localization and preserve technical causes without exposing diagnostic messages.
-
-## Shared navigation components – AP 7b.1
-
-NavigationAnimations and PopReason now exist only under Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/. Enter, SAVE, CANCEL and predictive transitions are unchanged; each application still supplies its existing animation duration.
-
-BackStackOperations is also present as an internal Shared helper. Its unchanged local copy and tests remain until AP 7b.2 (single) or AP 7b.3 (multiple), because local navigators cannot call Shared-internal functions. The local tree above therefore contains two fewer files. State, Navigator and Display have not yet moved; AppTiming injection and concrete keys remain local.
-
-Feature closing, navigation effects, ViewModel/decorator lifetime, Snackbar, Scaffold and persistence remain unchanged. Central helper tests use only technical serializable keys. Execution evidence and temporary copies: [AP 7b.1 validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).

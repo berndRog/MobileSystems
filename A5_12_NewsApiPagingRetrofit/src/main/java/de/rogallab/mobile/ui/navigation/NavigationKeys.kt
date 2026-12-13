@@ -6,8 +6,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.navigation3.runtime.NavKey
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Article
-import kotlinx.serialization.Serializable
+import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import java.util.UUID
+import kotlinx.serialization.Serializable
 
 // Top-level keys of this app (TopLevelKey is defined in TopLevelKey.kt).
 @Serializable

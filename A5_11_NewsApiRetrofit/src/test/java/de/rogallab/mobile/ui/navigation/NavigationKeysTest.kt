@@ -25,6 +25,14 @@ class NavigationKeysTest {
 
    private val article = Article(url = "https://example.test/article", title = "Same article")
 
+   @Test fun configuredLabelsAndIconsRemainDistinctAndUsable() {
+      org.junit.Assert.assertEquals(topLevelKeys.size, topLevelKeys.map { it.labelRes }.toSet().size)
+      topLevelKeys.forEach { key ->
+         org.junit.Assert.assertTrue(key.icon.defaultWidth.value > 0)
+         org.junit.Assert.assertTrue(key.icon.defaultHeight.value > 0)
+      }
+   }
+
    @Test fun newsIsTheStartTab_followedBySavedArticles_withTheExpectedIcons() {
       assertEquals(listOf(NewsKey, ArticlesKey), topLevelKeys)
       assertEquals(Icons.Filled.Search, NewsKey.icon)

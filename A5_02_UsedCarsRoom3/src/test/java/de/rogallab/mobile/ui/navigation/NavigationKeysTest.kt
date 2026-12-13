@@ -17,6 +17,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NavigationKeysTest {
+   @Test fun configuredLabelsAndIconsRemainDistinctAndUsable() {
+      org.junit.Assert.assertEquals(topLevelKeys.size, topLevelKeys.map { it.labelRes }.toSet().size)
+      topLevelKeys.forEach { key ->
+         org.junit.Assert.assertTrue(key.icon.defaultWidth.value > 0)
+         org.junit.Assert.assertTrue(key.icon.defaultHeight.value > 0)
+      }
+   }
+
    @Test fun peopleCarsAndTestDrivesKeepTheirOrderLabelsAndIcons() {
       assertEquals(listOf(PeopleKey, CarsKey, TDrivesKey), topLevelKeys)
       assertEquals(Icons.Filled.People, PeopleKey.icon)
@@ -32,10 +40,10 @@ class NavigationKeysTest {
       assertEquals("{}", Json.encodeToString(CarsKey.serializer(), CarsKey))
       assertEquals("{}", Json.encodeToString(TDrivesKey.serializer(), TDrivesKey))
       for (key in topLevelKeys) {
-         val json = Json.encodeToString(TopLevelKeyStateSerializer, key)
+         val json = Json.encodeToString(androidx.navigation3.runtime.serialization.NavKeySerializer<androidx.navigation3.runtime.NavKey>(), key)
          assertFalse(json.contains("icon"))
          assertFalse(json.contains("labelRes"))
-         assertSame(key, Json.decodeFromString(TopLevelKeyStateSerializer, json))
+         assertSame(key, Json.decodeFromString(androidx.navigation3.runtime.serialization.NavKeySerializer<androidx.navigation3.runtime.NavKey>(), json))
       }
    }
 

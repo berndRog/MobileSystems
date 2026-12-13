@@ -26,3 +26,5 @@ JSON und Bildoperationen bleiben unabhängige HTTP-Anfragen. NonCancellable sch�
 Weiter: [vollständige Beispiele](CodeExamples.md), [Diagramme](Diagrams.md), [Erläuterungen](Didactics.md), [Folien](Slides.md), [Quellen](SourceReferences.md).
 
 REST-Lese- und Schreiboperationen enthalten keine künstlichen Wartezeiten. AppTiming ist ausschließlich für Navigationstransitionen zuständig; die fachlichen ViewModels erhalten keinen Timing-Parameter. Tests koordinieren laufende Requests mit kontrollierten Gates.
+
+AP 7b.3: Auch die Multiple-Navigation für Room (A5_02), Retrofit (A5_11) und Paging (A5_12) liegt zentral in Shared. Fachliche Datenquellen bleiben unabhängig: keine REST- oder Paging-Verantwortlichkeit in der Navigation. [Quellen, Diagramme und aktuelle Prüfungen](../03_Navigation3/SharedNavigationValidation7b3.md).

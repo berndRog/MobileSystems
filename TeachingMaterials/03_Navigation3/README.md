@@ -1,6 +1,6 @@
 # Navigation 3: persistenzunabhängige Technik
 
-Ist-Referenz: AP 7b.2 auf Basis von c525b58c. Gemeinsame Helfer und Single-Navigation sind in Shared implementiert; die Multiple-Variante bleibt AP-7a-Entwurf. Aktuelle Prüfungen sind getrennt von historischen AP-7a-/7b.1-Nachweisen dokumentiert.
+Ist-Referenz: AP 7b.3 auf Basis b04994fe. Common, Single und Multiple sind in Shared implementiert. Aktuelle Prüfläufe und offene Befunde stehen im AP-7b.3-Bericht; AP-7a-/7b.1-/7b.2-Nachweise sind historisch.
 
 A5_01 und A5_10 verwenden einen Single Backstack. A5_02, A5_11 und A5_12 verwenden getrennte Backstacks pro TopLevelKey. NavigationKeys und AppNavigation gehören zur Anwendung. NavigationState, Navigator und Display kennen weder REST noch ReadModels.
 
@@ -30,18 +30,18 @@ AppTiming steuert in A5_10 ausschließlich die unveränderte Animationsdauer. Fa
 
 ## Shared-Architektur: AP-7a-Plan und Umsetzung
 
-**Common und Single sind implementiert und geprüft. Multiple bleibt Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**AP 7b.3: gemeinsame Helfer sowie Single- und Multiple-Variante sind implementiert. Aktuelle Modulprüfungen und offene Befunde stehen in SharedNavigationValidation7b3.md.**
 
 - [Entscheidung, Bytevergleiche, öffentliche APIs, Gradle und Serialisierungsbelege](SharedNavigationDesign.md)
-- [Implementierte Common-/Single-Quellen, App-Integration und Tests sowie Multiple-Entwürfe](SharedNavigationCodeExamples.md)
+- [Implementierte Common-/Single-Quellen, App-Integration und Tests sowie implementierte Multiple-Quellen](SharedNavigationCodeExamples.md)
 - [Editierbare Architektur- und Ablaufdiagramme mit markiertem Umsetzungsstand](SharedNavigationDiagrams.md)
 - [AP 7b.1–7b.4, vollständige Testzuordnung und erwartete Dateibilanz](SharedNavigationMigrationPlan.md)
 
 SingleNavigationState/SingleNavigator/SingleNavDisplay und MultiNavigationState/MultiNavigator/MultiNavDisplay bleiben eigenständige Varianten. Start-Key bzw. geordnete TopLevelKeys und Animationsdauer werden von der Anwendung geliefert. Die drei gemeinsamen Helfer liegen im gemeinsamen Navigation-Package.
 
-Die typisierte Top-Level-Auswahl bleibt vorgesehen. Das offene TopLevelKey-Interface wird mit dem vorhandenen Android-NavKeySerializer verwendet; eine neue Registry ist nicht erforderlich. Der Bibliotheksquellcode begründet dies, der Multiple-Restoration-Nachweis folgt in AP 7b.3; Single ist mit echten App-Keys geprüft.
+Die typisierte Top-Level-Auswahl bleibt vorgesehen. Das offene TopLevelKey-Interface wird mit dem vorhandenen Android-NavKeySerializer verwendet; eine neue Registry ist nicht erforderlich. Der Bibliotheksquellcode begründet dies, der Multiple-Restoration-Nachweis erfolgt in AP 7b.3 ebenfalls mit echten App-Keys.
 
-Common- und Single-Referenzen sowie ihre Codekopien verweisen auf tatsächlich implementierte Quellen. Nur die Multiple-Shared-Pfade sind noch Zielpfade. Die verbleibenden Entwurfsabschnitte werden mit AP 7b.3 anhand des implementierten und getesteten Stands konsolidiert.
+Common- und Single-Referenzen sowie ihre Codekopien verweisen auf tatsächlich implementierte Quellen. Auch die Multiple-Pfade sind jetzt produktive Quellen. Die Multiple-Quellen wurden mit AP 7b.3 durch tatsächliche Implementierungen ersetzt.
 
 A5_13 migriert später in AP 6f.4 direkt auf Shared; eine weitere lokale Kopie der Multiple-Backstack-Technik entfällt.
 
@@ -52,3 +52,7 @@ Die drei gemeinsamen Shared-Quellen und der zentrale BackStackOperationsTest sin
 ## Implementierte Single-Variante AP 7b.2
 
 [Prüfbericht, öffentliche Schnittstellen, modulübergreifende Restoration und Bilanz](SharedNavigationValidation7b2.md). Vollständige aktuelle Single-Quellen, beide AppNavigation-Integrationen und technische Tests stehen in [CodeExamples](SharedNavigationCodeExamples.md). A5_01 und A5_10 haben keine lokalen technischen Navigationskopien mehr. Read und CancelRead bleiben fachliche REST-Intents im A5_10-Adapter/ViewModel.
+
+## Multiple-Navigation AP 7b.3
+
+[Prüfbericht, öffentliche APIs, Restoration, Paging-Nachweise und Bilanz](SharedNavigationValidation7b3.md). [Vollständige produktive Quellen und acht technische Testsuiten](SharedNavigationCodeExamples.md), [Architektur und Folientexte](SharedNavigationDesign.md), [blaue editierbare Diagramme](SharedNavigationDiagrams.md). A5_02, A5_11 und A5_12 behalten lokal ausschließlich Keys und AppNavigation.
