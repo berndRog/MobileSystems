@@ -54,7 +54,7 @@ The unfiltered response and `totalResults` determine the next page. Discarding i
 
 Search uses only the Paging stream from `searchPaged`; the previous single-page `search` method has been removed. Network-contract and live tests exercise NewsPagingSource or the webservice. Paging dependencies are declared locally, leaving Shared, build-logic and the central version catalog unchanged.
 
-## Multiple-backstack navigation in Shared – AP 7b.3
+## Multiple-backstack navigation in Shared
 
 Only concrete keys and feature integration remain local:
 
@@ -152,3 +152,5 @@ The opt-in live test checks the Retrofit/authentication and mapping contract thr
 - Retry a failed append without losing previously loaded content.
 - Distinguish page caching, image caching, and persistent user-selected articles.
 - Reuse Shared localization and preserve technical causes without exposing diagnostic messages.
+
+Navigation acceptance AP 7b.4: 13 technical Shared files and two local integration files per reference application. Technical tests are centralized; actual app-key restoration, feature paths and layout/gesture checks stay local. Current results and remaining findings: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).

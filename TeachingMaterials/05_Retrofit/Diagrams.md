@@ -87,7 +87,7 @@ sequenceDiagram
 sequenceDiagram
    box rgb(219,234,254) UI und Navigation
       participant E as PersonViewModel
-      participant N as Host / Navigator
+      participant N as Host / SingleNavigator
       participant A as PeopleAdapter
       participant L as PeopleViewModel
    end

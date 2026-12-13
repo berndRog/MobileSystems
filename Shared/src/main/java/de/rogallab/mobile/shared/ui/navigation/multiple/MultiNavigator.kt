@@ -91,5 +91,5 @@ class MultiNavigator(
  * System-Zurück kehrt von einer anderen Tab-Wurzel zum erhaltenen Start-Stack
  * zurück; nur dessen Wurzel liefert false für Activity.finish().
  * Initialzustand und Operationen werden hier mit demselben Logger protokolliert.
- * Anders als im Android-Rezept gibt es keine neuen Reselect-Ereignisse.
+ * Die Wiederwahl eines Tabs erhält dessen Historie und den PopReason.
  */

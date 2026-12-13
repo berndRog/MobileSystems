@@ -70,7 +70,7 @@ In `di/appModules.kt` registriert Koin eine `single<AppDatabase>`, drei daraus b
 
 Die Editoren für Person, Car und TDrive verwalten eigene Formularzustände. Texteingaben bleiben während der Bearbeitung unverändert; Save normalisiert und validiert einen Snapshot vor der Persistierung. ReadModels liefern Projektionen für Listen und Auswahlfelder einschließlich zugehöriger Verkäufer-, Teilnehmer- und Fahrzeugdaten. Entity-Repositories und Use Cases übernehmen Persistenz und Bildoperationen. Die oben beschriebenen Room-Beziehungen und Integritätsregeln bleiben unverändert.
 
-## Multiple-Backstack-Navigation in Shared – AP 7b.3
+## Multiple-Backstack-Navigation in Shared
 
 Lokal verbleiben ausschließlich die konkreten Keys und die fachliche Verdrahtung:
 
@@ -117,3 +117,5 @@ Verkäuferzuordnung und Testfahrtteilnahme werden konsequent auseinandergehalten
 Als Lernnachweis eignen sich ER-Diagramm, Beispieldatenbestand und erwartete Ergebnisse der Verkäufer-/Testfahrtabfragen. Neu im Mittelpunkt stehen Beziehungen, JOINs und Integrität; Bildverwaltung und UI-Architektur unterstützen das Beispiel.
 
 Quellcodebasis: [MobileSystems, Revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A5_02_UsedCarsRoom3).
+
+Navigations-Abnahme AP 7b.4: 13 technische Shared-Dateien, je zwei lokale Integrationsdateien pro Referenzanwendung. Technische Tests liegen in Shared; echte App-Key-Restoration, fachliche Pfade und Layout-/Gestenfälle bleiben lokal. Aktuelle Laufzahlen und offene Befunde: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).

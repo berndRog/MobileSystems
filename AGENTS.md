@@ -44,7 +44,7 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
 
 Bei Quellcodeänderungen betroffene Lehrmaterialien in TeachingMaterials aktualisieren: vollständige Codebeispiele, Diagramme, didaktische Erläuterungen, Folientexte, Quellenreferenzen, Prüfsummen und Bearbeitungsstatus. Keine veralteten Beispiele als aktuelle Referenz belassen.
 
-Nach der Navigationsauslagerung in AP 7b insbesondere Pfade und Diagramme an die endgültige Shared-Struktur anpassen. Die Konsolidierung bleibt AP 9a–9d vorbehalten.
+Navigationsmaterialien referenzieren die implementierte Shared-Struktur und lokale App-Integration. Die ausführliche themenübergreifende Konsolidierung erfolgt separat im freigegebenen Umfang.
 
 Vorhandene AI-Ausschlussregeln beachten. Testergebnisse ausschließlich aus aktuellen, tatsächlich zugänglichen Laufdaten berichten; ausgeführte Tests von UP-TO-DATE- und Cache-Ergebnissen unterscheiden. Keine Assertions abschwächen oder künstliche Testverzögerungen bzw. pauschale Timeout-Erhöhungen zur Herstellung erfolgreicher Läufe einführen.
 

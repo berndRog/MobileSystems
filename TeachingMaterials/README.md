@@ -28,7 +28,7 @@ Wenn sich die Implementierung ändert:
 5. Quellenreferenzen aktualisieren.
 6. Den Bearbeitungsstatus dokumentieren.
 
-Keine veralteten Codebeispiele als aktuelle Referenz belassen. Insbesondere sind die Navigationsmaterialien nach AP 7b an die endgültige Shared-Struktur anzupassen.
+Keine veralteten Codebeispiele als aktuelle Referenz belassen. Die Navigationsmaterialien referenzieren die implementierte Shared-Struktur; bei weiteren Änderungen Quellen, Prüfsummen und Diagramme entsprechend pflegen.
 
 Die Git-Historie bewahrt frühere Versionen. Historische Zwischenstände werden nicht zusätzlich im aktuellen Lehrmaterialverzeichnis dupliziert. Verworfene Entwürfe mit separaten SnapshotStores oder Room als REST-Cache sind keine aktuelle Zielarchitektur.
 

@@ -28,3 +28,5 @@ Weiter: [vollständige Beispiele](CodeExamples.md), [Diagramme](Diagrams.md), [E
 REST-Lese- und Schreiboperationen enthalten keine künstlichen Wartezeiten. AppTiming ist ausschließlich für Navigationstransitionen zuständig; die fachlichen ViewModels erhalten keinen Timing-Parameter. Tests koordinieren laufende Requests mit kontrollierten Gates.
 
 AP 7b.3: Auch die Multiple-Navigation für Room (A5_02), Retrofit (A5_11) und Paging (A5_12) liegt zentral in Shared. Fachliche Datenquellen bleiben unabhängig: keine REST- oder Paging-Verantwortlichkeit in der Navigation. [Quellen, Diagramme und aktuelle Prüfungen](../03_Navigation3/SharedNavigationValidation7b3.md).
+
+Aktueller Navigationsstand AP 7b.4: beide Varianten liegen in Shared; [endgültige Architektur und Abnahme](../03_Navigation3/SharedNavigationValidation7b4.md). Der Vergleich von Room-Flows und Retrofit-One-Shot Reads bleibt davon unabhängig.

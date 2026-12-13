@@ -1,58 +1,29 @@
-# Navigation 3: persistenzunabhängige Technik
+# Navigation 3 – zentrale Technik, lokale Fachlichkeit
 
-Ist-Referenz: AP 7b.3 auf Basis b04994fe. Common, Single und Multiple sind in Shared implementiert. Aktuelle Prüfläufe und offene Befunde stehen im AP-7b.3-Bericht; AP-7a-/7b.1-/7b.2-Nachweise sind historisch.
+Stand AP 7b.4, Basis `61f1feb3`. Shared enthält genau 13 technische Kotlin-Dateien: drei gemeinsame Helfer, drei Single- und sieben Multiple-Komponenten. A5_01/A5_10 verwenden Single, A5_02/A5_11/A5_12 Multiple. Die Datenquelle beeinflusst die Navigationstechnik nicht.
 
-A5_01 und A5_10 verwenden einen Single Backstack. A5_02, A5_11 und A5_12 verwenden getrennte Backstacks pro TopLevelKey. NavigationKeys und AppNavigation gehören zur Anwendung. NavigationState, Navigator und Display kennen weder REST noch ReadModels.
+In jeder der fünf migrierten Anwendungen verbleiben ausschließlich NavigationKeys.kt und comp/AppNavigation.kt. Dort bleiben konkrete serialisierbare Keys, Visit-Identität, App-Resources, EntryProvider, Koin-ViewModels, fachliche Callbacks und gemeinsamer Snackbar-Zustand. A5_13 folgt später direkt auf Shared und wird hier nicht verändert.
 
-NavigationState beantwortet die reaktive Aktivitätsabfrage mit vollständiger Besuchsidentität. Navigator weist verdeckte, entfernte und veraltete Absender ab und schützt die Root-Destination. AppNavDisplay verwendet ausdrückliche Back-Callbacks und Enter-, Pop- und Predictive-Pop-Transitionen.
+## Maßgebliche Unterlagen
 
-SaveableStateHolder- und ViewModelStore-Decorators erhalten Entry-Zustände. Multiple Backstacks werden dauerhaft getrennt dekoriert. Owner bezeichnet den Ursprungsstack eines Besuchs, nicht automatisch dessen fachliche Zielklasse.
+- [Endgültige Architektur und öffentliche Verträge](SharedNavigationDesign.md)
+- [13 vollständige technische Komponenten, alle fünf AppNavigation-Implementierungen, zentrale Tests und echte App-Key-Restoration mit SHA-256](SharedNavigationCodeExamples.md)
+- [Elf kompakte blaue Mermaid-Diagramme](SharedNavigationDiagrams.md)
+- [Abgeschlossene Migration, Zuordnung aller 46 ursprünglichen Tests und Abnahmekriterien](SharedNavigationMigrationPlan.md)
+- [Aktuelle vollständige Modulprüfungen, Risiken und Endbilanz AP 7b.4](SharedNavigationValidation7b4.md)
 
-Im PeopleAdapter von A5_10 löst nur isActiveDestination den fachlichen Read aus. Das gehört nicht in den Navigator. Während einer abgebrochenen Predictive-Back-Vorschau bleibt der aktive Key erhalten. Beim Rücksprung erfolgt erst fachliches Closing, dann Navigation, dann erneutes Lesen.
+## Lernpfad
 
-```mermaid
-flowchart LR
-   S[NavigationState: aktiver Key] --> A[PeopleAdapter: Aktivierung]
-   A --> I[PeopleIntent.Read]
-   I --> V[PeopleViewModel]
-   V --> R[One-Shot ReadModel]
-   classDef ui fill:#dbeafe,stroke:#2563eb
-   classDef data fill:#dcfce7,stroke:#16a34a
-   class S,A,I,V ui
-   class R data
-```
+Keys und Visit-Identität → lesender NavigationState → bewachter Navigator → AppNavigation → Display/Decorators → Restoration. Multiple ergänzt statische TopLevel-Konfiguration, Owner, typisierte Auswahl, unabhängige Historien und Start-Präfix.
 
-[SourceIndex](../SourceIndex.md) enthält konkrete Produktions- und Testpfade. Restoration-Tests prüfen Compose-Zustandswiederherstellung, keinen vollständigen Process Death. Paging-Daten im Speicher sind nicht automatisch durch Backstack-Restoration wiederhergestellt.
+Nur der aktive Entry darf fachlich navigieren und einen SnackbarHost komponieren. Fachliches Closing läuft vor dem Navigationscallback. Navigatoren kennen keine Repositories, ReadModels, Paging, Bildsessions oder fachlichen ViewModels. A5_10-Read/CancelRead bleiben beim Adapter/ViewModel.
 
-Nach AP 7b müssen Quellenpfade, Codebeispiele und Diagramme an die endgültige Shared-Struktur angepasst werden. Bis dahin wird keine generische Single-/Multiple-Basisklasse vorausgesetzt.
+Technische Tests liegen in Shared; echte App-Key-Restoration und fachliche Integration bleiben in den Anwendungen. StateRestorationTester ist kein vollständiger Process-Death-Nachweis. ViewModels und Paging-Seiten sind nicht allein durch einen gespeicherten Backstack dauerhaft persistiert.
 
-AppTiming steuert in A5_10 ausschließlich die unveränderte Animationsdauer. Fachliche ViewModels haben keine Timing-Abhängigkeit; A5_01 und A5_10 verwenden dieselbe zentrale Single-Navigation. Projektweite Regeln: [AGENTS.md](../../AGENTS.md).
+## Historische Laufnachweise
 
-## Shared-Architektur: AP-7a-Plan und Umsetzung
+- [AP 7b.1](SharedNavigationValidation7b1.md)
+- [AP 7b.2 – von Gesprächs-/Skriptfragmenten bereinigt, historische Ergebnistabellen unverändert](SharedNavigationValidation7b2.md)
+- [AP 7b.3 – einschließlich der beobachteten Save-/IME-Instabilität](SharedNavigationValidation7b3.md)
 
-**AP 7b.3: gemeinsame Helfer sowie Single- und Multiple-Variante sind implementiert. Aktuelle Modulprüfungen und offene Befunde stehen in SharedNavigationValidation7b3.md.**
-
-- [Entscheidung, Bytevergleiche, öffentliche APIs, Gradle und Serialisierungsbelege](SharedNavigationDesign.md)
-- [Implementierte Common-/Single-Quellen, App-Integration und Tests sowie implementierte Multiple-Quellen](SharedNavigationCodeExamples.md)
-- [Editierbare Architektur- und Ablaufdiagramme mit markiertem Umsetzungsstand](SharedNavigationDiagrams.md)
-- [AP 7b.1–7b.4, vollständige Testzuordnung und erwartete Dateibilanz](SharedNavigationMigrationPlan.md)
-
-SingleNavigationState/SingleNavigator/SingleNavDisplay und MultiNavigationState/MultiNavigator/MultiNavDisplay bleiben eigenständige Varianten. Start-Key bzw. geordnete TopLevelKeys und Animationsdauer werden von der Anwendung geliefert. Die drei gemeinsamen Helfer liegen im gemeinsamen Navigation-Package.
-
-Die typisierte Top-Level-Auswahl bleibt vorgesehen. Das offene TopLevelKey-Interface wird mit dem vorhandenen Android-NavKeySerializer verwendet; eine neue Registry ist nicht erforderlich. Der Bibliotheksquellcode begründet dies, der Multiple-Restoration-Nachweis erfolgt in AP 7b.3 ebenfalls mit echten App-Keys.
-
-Common- und Single-Referenzen sowie ihre Codekopien verweisen auf tatsächlich implementierte Quellen. Auch die Multiple-Pfade sind jetzt produktive Quellen. Die Multiple-Quellen wurden mit AP 7b.3 durch tatsächliche Implementierungen ersetzt.
-
-A5_13 migriert später in AP 6f.4 direkt auf Shared; eine weitere lokale Kopie der Multiple-Backstack-Technik entfällt.
-
-## Produktiver Zwischenstand AP 7b.1 (historisch)
-
-Die drei gemeinsamen Shared-Quellen und der zentrale BackStackOperationsTest sind implementiert. Die fünf lokalen Helper-Kopien sind eine explizit befristete Ausnahme bis AP 7b.2/7b.3; Variantenklassen bleiben noch lokal. [Historischer AP-7b.1-Prüfbericht](SharedNavigationValidation7b1.md).
-
-## Implementierte Single-Variante AP 7b.2
-
-[Prüfbericht, öffentliche Schnittstellen, modulübergreifende Restoration und Bilanz](SharedNavigationValidation7b2.md). Vollständige aktuelle Single-Quellen, beide AppNavigation-Integrationen und technische Tests stehen in [CodeExamples](SharedNavigationCodeExamples.md). A5_01 und A5_10 haben keine lokalen technischen Navigationskopien mehr. Read und CancelRead bleiben fachliche REST-Intents im A5_10-Adapter/ViewModel.
-
-## Multiple-Navigation AP 7b.3
-
-[Prüfbericht, öffentliche APIs, Restoration, Paging-Nachweise und Bilanz](SharedNavigationValidation7b3.md). [Vollständige produktive Quellen und acht technische Testsuiten](SharedNavigationCodeExamples.md), [Architektur und Folientexte](SharedNavigationDesign.md), [blaue editierbare Diagramme](SharedNavigationDiagrams.md). A5_02, A5_11 und A5_12 behalten lokal ausschließlich Keys und AppNavigation.
+Historische Zahlen sind keine aktuellen AP-7b.4-Ergebnisse. Die Git-Historie bewahrt frühere Entwürfe; aktuelle Materialien enthalten keine widersprüchlichen parallelen Implementierungsstände. Die ausführliche themenübergreifende Aufbereitung folgt AP 9.

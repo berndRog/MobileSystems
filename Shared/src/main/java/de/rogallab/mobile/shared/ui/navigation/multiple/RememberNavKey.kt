@@ -62,5 +62,5 @@ internal class TopLevelKeyStateSerializer(
  * polymorphen Standardserializer gespeichert; die explizite Delegation bleibt.
  * Ein lesbarer, aber hier unzulässiger Key fällt auf die erste Wurzel zurück.
  * Beschädigte Daten oder fehlende Key-Klassen werfen weiterhin ihren Fehler.
- * Modulübergreifende Restoration muss AP 7b zusätzlich nachweisen.
+ * Anwendungstests prüfen die Restoration mit konkreten Keys über Modulgrenzen.
  */

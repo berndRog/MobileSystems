@@ -166,3 +166,5 @@ Das Listen-ViewModel lebt oberhalb der Entries, das Detail-ViewModel innerhalb s
 Die technischen Tests liegen in Shared: SingleNavigationStateTest, SingleNavigatorTest, SingleNavDisplayTest und SingleNavigationRestorationTest sowie BackStackOperationsTest. NavigationRestorationTest bleibt zusätzlich in dieser Anwendung und prüft mit echten PeopleKey/PersonKey die öffentliche Shared-Factory, vollständige Besuchshistorie und Guards über die Modulgrenze. Das ist Saveable-State-Restore, kein vollständiger Process-Death-Nachweis. AppNavigationTest und fachliche Effect-, Save-/Cancel-, Snackbar-, Geometrie- und Gestenprüfungen bleiben app-spezifisch.
 
 [Implementierung, aktuelle Modulprüfungen und Bilanz](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b2.md).
+
+Navigations-Abnahme AP 7b.4: 13 technische Shared-Dateien, je zwei lokale Integrationsdateien pro Referenzanwendung. Technische Tests liegen in Shared; echte App-Key-Restoration, fachliche Pfade und Layout-/Gestenfälle bleiben lokal. Aktuelle Laufzahlen und offene Befunde: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).

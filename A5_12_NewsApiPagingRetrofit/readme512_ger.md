@@ -54,7 +54,7 @@ Die ungefilterte Antwort und `totalResults` bestimmen die nächste Seite. Das Ve
 
 Die Nachrichtensuche verwendet ausschließlich den Paging-Datenstrom aus `searchPaged`; der bisherige Einzelabruf `search` entfällt. Netzwerk-/Live-Vertragstests prüfen NewsPagingSource beziehungsweise den Webservice. Paging-Abhängigkeiten stehen nur im neuen Projekt; Shared, build-logic und der zentrale Versionskatalog bleiben unverändert.
 
-## Multiple-Backstack-Navigation in Shared – AP 7b.3
+## Multiple-Backstack-Navigation in Shared
 
 Lokal verbleiben ausschließlich die konkreten Keys und die fachliche Verdrahtung:
 
@@ -152,3 +152,5 @@ Der ausdrücklich zu aktivierende Live-Test prüft den Retrofit-/Authentifizieru
 - Fehlgeschlagenes Nachladen wiederholen, ohne geladene Artikel zu verlieren.
 - Seiten-Cache, Bildcache und dauerhaft gespeicherte Benutzerauswahl unterscheiden.
 - Gemeinsame Lokalisierung aus Shared nutzen und technische Ursachen für Diagnose erhalten.
+
+Navigations-Abnahme AP 7b.4: 13 technische Shared-Dateien, je zwei lokale Integrationsdateien pro Referenzanwendung. Technische Tests liegen in Shared; echte App-Key-Restoration, fachliche Pfade und Layout-/Gestenfälle bleiben lokal. Aktuelle Laufzahlen und offene Befunde: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).

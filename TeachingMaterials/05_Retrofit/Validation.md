@@ -1,5 +1,7 @@
 # AP 6f.2b.1 – Implementierungs- und Prüfbericht
 
+Historischer REST-Prüfbericht. Die hier genannten Laufzahlen und damals lokalen Navigationsnamen bleiben historische Angaben. Die aktuelle Shared-Navigation und ihre neuen Testläufe stehen in [AP 7b.4](../03_Navigation3/SharedNavigationValidation7b4.md).
+
 ## Ergebnis und Ausgangszustand
 
 A5_10 ist auf zustandslose REST-Persistenz umgestellt. Der fachliche Bestand liegt auf dem Server; die angezeigte Liste liegt ausschließlich im PeopleUiState. ReadModel und Repository halten keinen Bestand. Die PeopleImagesAPI wurde nicht verändert.

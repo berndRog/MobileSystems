@@ -2,6 +2,8 @@
 
 Stand: 13.12.2026. Geprüfter Arbeitsstand auf Basis von `b04994fe`, Branch `develop/navigation3`; kein neuer Commit.
 
+Historischer Prüfbericht AP 7b.3. Tabellen, Laufzeiten, Skips und die beiden fehlgeschlagenen A5_02-Vorläufe bleiben unverändert. Die aktuelle Abschlussprüfung steht in [AP 7b.4](SharedNavigationValidation7b4.md).
+
 ## Ergebnis und Ausgangszustand
 
 Der Arbeitsbaum war zu Beginn sauber. HEAD und origin/develop/navigation3 standen auf b04994fe; AP 7b.2 war committed. AGENTS.md und die freigegebenen Entwurfs-/Implementierungsunterlagen wurden gelesen. Eine erneute Architekturanalyse wurde nicht durchgeführt.
@@ -163,7 +165,7 @@ SharedNavigationDesign, MigrationPlan, Diagrams, Navigation3-README und SourceIn
 
 AGENTS.md konsolidiert die freigegebenen allgemeinen Regeln: zentrale getrennte Single-/Multi-Varianten und eindeutige Namen, keine lokalen Kopien/Wrapper oder generische Basisklasse, interne Mutation, explizite Konfiguration, konkrete App-Keys lokal, zentrale technische Tests und lokale fachliche/App-Key-Integration. Shared-Tasks werden über bestehende App-Builds aufgerufen. Keine temporären Arbeitspaket-Ausnahmen als Dauerregel.
 
-Bereits im Ausgangsstand enthält der historische SharedNavigationValidation7b2.md Skriptreste/Dubletten und daraus resultierende defekte Links. Er bleibt unverändert als historisches Artefakt erhalten und ist kein aktueller AP-7b.3-Laufnachweis. Seine Bereinigung ist bei der Dokumentationskonsolidierung AP 7b.4 separat einzuplanen; aktuelle Quellen und dieser Bericht sind davon unabhängig geprüft.
+Historischer Befund aus AP 7b.3: SharedNavigationValidation7b2.md enthielt bereits Skriptreste/Dubletten und defekte Links und wurde damals nicht verändert. In AP 7b.4 wurde dieser Bericht unter unveränderter Erhaltung seiner fünf Ergebnistabellen bereinigt. Seine historischen Ergebnisse werden nicht als aktuelle Abschlussprüfung ausgegeben.
 
 ## Git-Abschluss und Empfehlung
 

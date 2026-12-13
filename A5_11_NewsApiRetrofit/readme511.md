@@ -111,7 +111,7 @@ This test depends on an external service, credentials, and quota, so it is separ
 
 News, Article, and Articles ViewModels use Shared's existing EffectDispatcher. News configures only the error factory; no artificial ShowMessage effect is needed. launchShowError and launchEmit start delivery from intents; showError, showMessage, and emit stay in the running search or repository operation. Result callbacks, confirmations, navigation, and state handling remain intact. The dispatcher logs failures with a cause once; cancellation produces neither a message nor an error log. Feature decisions and delete confirmation text/action labels remain local.
 
-## Multiple-backstack navigation in Shared – AP 7b.3
+## Multiple-backstack navigation in Shared
 
 Only concrete keys and feature integration remain local:
 
@@ -147,3 +147,5 @@ News and Articles keep independent histories. ArticleKey with article, allowSave
 2. Compare a nullable `ArticleRemoteDto` with the validated domain `Article` and the Room `ArticleRoomDto`.
 3. Save a result, then compare the single remote search response with the locally observed saved-article list.
 4. Identify where authentication, HTTP errors, and coroutine cancellation are handled.
+
+Navigation acceptance AP 7b.4: 13 technical Shared files and two local integration files per reference application. Technical tests are centralized; actual app-key restoration, feature paths and layout/gesture checks stay local. Current results and remaining findings: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).

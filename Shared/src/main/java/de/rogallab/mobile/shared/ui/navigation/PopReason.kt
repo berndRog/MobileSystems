@@ -5,3 +5,10 @@ enum class PopReason {
    SAVE,
    CANCEL,
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * PopReason beschreibt die Rückwärtsanimation nach fachlichem Closing.
+ * SAVE und CANCEL führen selbst keine fachlichen Operationen aus.
+ */

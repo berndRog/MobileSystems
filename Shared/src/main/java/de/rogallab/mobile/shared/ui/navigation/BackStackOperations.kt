@@ -21,7 +21,7 @@ internal fun remove(
    backStack: MutableList<NavKey>,
 ) {
    if (backStack.size > 1) {
-      // Returning to the previous key must never remove the root list destination.
+      // Returning to the previous key must never remove the root destination.
       val removedDestination = backStack.removeLastOrNull()
       logNavigationOperation("pop", removedDestination, backStack)
    } else {

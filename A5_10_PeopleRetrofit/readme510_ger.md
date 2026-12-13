@@ -175,3 +175,5 @@ ReadModel-Tests prüfen Request-Anzahl, direkte Projektion, Sortierung, leere An
 ## Keine künstlichen REST-Verzögerungen
 
 Listenabruf, Detailabruf, Save und Delete starten ohne delayRead oder delayWrite. AppTiming enthält ausschließlich die unveränderte Animationsdauer; PeopleViewModel und PersonViewModel haben keine Timing-Abhängigkeit. Tests koordinieren laufende Requests durch kontrollierte Gates. Die zentralen Architektur- und Pflegevorgaben stehen in [AGENTS.md](../AGENTS.md).
+
+Navigations-Abnahme AP 7b.4: 13 technische Shared-Dateien, je zwei lokale Integrationsdateien pro Referenzanwendung. Technische Tests liegen in Shared; echte App-Key-Restoration, fachliche Pfade und Layout-/Gestenfälle bleiben lokal. Aktuelle Laufzahlen und offene Befunde: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).

@@ -110,22 +110,16 @@ Die [Bash-Anleitung](../scripts/ReadMe_ger.md) und [PowerShell-Anleitung](../scr
 
 Nach Änderungen an gemeinsamem Verhalten sowohl die Library-Tests als auch eine App prüfen, die die betroffene Funktion verwendet. App-Builds nacheinander ausführen: Shared und build-logic teilen ihre Ausgabeverzeichnisse. Die Testübersicht beschreibt vorhandene Abdeckung, garantiert aber keinen eigenen Test für jeden Medien- oder Berechtigungsablauf.
 
-## Gemeinsame Navigationstechnik – AP 7b.1 (historischer Schritt)
+## Navigation 3 in Shared
 
-ui/navigation enthält BackStackOperations.kt (internal), NavigationAnimations.kt und PopReason.kt. Die fünf migrierten Referenzanwendungen verwenden die gemeinsamen Animationen und PopReason; deren lokale Kopien entfallen. BackStackOperations bleibt in den Anwendungen nur als befristete Übergangskopie bis zur jeweiligen Navigator-Auslagerung.
+Die zentrale Navigation enthält genau 13 technische Kotlin-Dateien: drei gemeinsame Helfer, drei Single- und sieben Multiple-Komponenten. Die Varianten sind getrennt und besitzen eindeutige Single-/Multi-Namen. Mutable Backstacks, Setter und technische Mutationshelfer bleiben internal. Konkrete Keys, EntryProvider, ViewModels und fachliche Callbacks bleiben in den Anwendungen.
 
-Shared exportiert die benötigten Navigation-Runtime-/Compose-Typen über api mit den vorhandenen Versionen. Die Technik kennt weder App-Keys noch AppTiming, Koin-Auflösung oder Persistenz. Single- und Multiple-State/Navigator/Display folgen erst in AP 7b.2 bzw. AP 7b.3.
+StartKey beziehungsweise statische geordnete TopLevelKeys und Animationsdauer werden explizit übergeben. Shared-Navigation kennt keine Koin-, Globals-, AppTiming-, Repository- oder fachlichen ViewModel-Abhängigkeiten. Technische Tests liegen zentral, App-Key-Restoration und fachliche Integration bleiben in den fünf Referenzanwendungen. A5_13 folgt erst in seinem freigegebenen Arbeitspaket.
 
-[Quellen, Tests und Laufnachweise](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).
+[Architecture](../TeachingMaterials/03_Navigation3/SharedNavigationDesign.md), [complete sources and hashes](../TeachingMaterials/03_Navigation3/SharedNavigationCodeExamples.md), [current validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).
 
-## Single-Backstack-Navigation – AP 7b.2
-
-SingleNavigationState, SingleNavigator und SingleNavDisplay liegen unter shared/ui/navigation/single. Anwendungen übergeben startKey und animationDuration explizit. Backstack-Mutation bleibt internal; Shared kennt weder konkrete App-Keys noch Koin-AppTiming. Technische Unit- und Android-Tests liegen zentral in Shared, Restoration mit echten App-Keys bleibt zusätzlich in A5_01 und A5_10. Die Multiple-Variante ist seit AP 7b.3 ebenfalls zentralisiert.
-
-[AP 7b.2 validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b2.md).
-
-## Multiple-Navigation – AP 7b.3
-
-Unter shared/ui/navigation/multiple liegen sieben zentrale Komponenten. Statische TopLevelKeys und Animationsdauer werden explizit übergeben; konkrete Keys bleiben im App-Modul. Interne Mutation, konfigurationsgebundener NavKeySerializer, getrennte Decorators und Start-Präfix bleiben erhalten. Acht technische Testsuiten liegen zentral; echte App-Key-Restoration und fachliche Integration bleiben in A5_02, A5_11 und A5_12. Keine lokalen technischen Kopien mehr in den fünf migrierten Referenzanwendungen.
-
-[AP 7b.3 checks](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b3.md).
+```bash
+./gradlew -p A5_01_PeopleRoom3 :Shared:assembleDebug
+./gradlew -p A5_01_PeopleRoom3 :Shared:testDebugUnitTest
+./gradlew -p A5_01_PeopleRoom3 :Shared:connectedDebugAndroidTest
+```

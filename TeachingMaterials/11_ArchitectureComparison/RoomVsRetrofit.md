@@ -46,9 +46,9 @@ Die folgenden Dateien stehen jeweils paarweise gegenüber. Im vollständigen Lis
 
 ## ReadModel-Port – A5_01_PeopleRoom3
 
-Projekt: A5_01_PeopleRoom3  
-Pfad: [src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt)  
-Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Projekt: A5_01_PeopleRoom3
+Pfad: [src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt)
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `82c8d43236324cfb9d9f129508fc8413c6d0ea19110b4880e646d66c6a4823fe`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -73,9 +73,9 @@ interface IPersonReadModel {
 
 ## ReadModel-Port – A5_10_PeopleRetrofit
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt)  
-Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Projekt: A5_10_PeopleRetrofit
+Pfad: [src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt)
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `416598dfd70bd2cbb39945474bf936fc862c5167c1395d49baeeb1276686e5cf`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -95,9 +95,9 @@ interface IPersonReadModel {
 
 ## ReadModel – A5_01_PeopleRoom3
 
-Projekt: A5_01_PeopleRoom3  
-Pfad: [src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt)  
-Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Projekt: A5_01_PeopleRoom3
+Pfad: [src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt)
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `20e495b476111ce7c13093dc4f81454156edaaadfcb73730994403b8767ce674`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -149,9 +149,9 @@ class PersonReadModel(
 
 ## ReadModel – A5_10_PeopleRetrofit
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt)  
-Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Projekt: A5_10_PeopleRetrofit
+Pfad: [src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt)
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `2e593dfbae5f97f621bb76373f6a7b6df4e97ac591cf53b719dc46426b62976c`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -196,9 +196,9 @@ class PersonReadModel(
 
 ## Listen-ViewModel einschließlich initialem Laden und Delete – A5_01_PeopleRoom3
 
-Projekt: A5_01_PeopleRoom3  
-Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt)  
-Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Projekt: A5_01_PeopleRoom3
+Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt)
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `a5d701d8fd48753efa08376b8e44269cfbf6a48563c8b392c5b4da8533176137`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -410,9 +410,9 @@ class PeopleViewModel(
 
 ## Listen-ViewModel einschließlich initialem Laden und Delete – A5_10_PeopleRetrofit
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt)  
-Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Projekt: A5_10_PeopleRetrofit
+Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt)
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `eadf0b72b959d70e54af5e4bd954613533ac9371773b6865c920725547f93fe0`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -590,9 +590,9 @@ class PeopleViewModel(
 
 ## Aktivierung und State-Collection – A5_01_PeopleRoom3
 
-Projekt: A5_01_PeopleRoom3  
-Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt)  
-Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Projekt: A5_01_PeopleRoom3
+Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt)
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `705a46d846c3bd50153505bc1fb8b6f7904e0bf474a6027511492070186487c1`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -766,9 +766,9 @@ fun PeopleAdapter(
 
 ## Aktivierung und State-Collection – A5_10_PeopleRetrofit
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt)  
-Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Projekt: A5_10_PeopleRetrofit
+Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt)
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `1bcb47028af1f52a77b5543c9c126b52b521325065604f5503b6f41b0d9f5aed`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -950,9 +950,9 @@ fun PeopleAdapter(
 
 ## Schreiben und Datenaktualisierung – A5_01_PeopleRoom3
 
-Projekt: A5_01_PeopleRoom3  
-Pfad: [src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)  
-Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Projekt: A5_01_PeopleRoom3
+Pfad: [src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `8fe330975794cafde579060e33ca286f391b606c27cbb26a3ae2b829a79f97c0`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -1028,9 +1028,9 @@ class PersonRepository(
 
 ## Schreiben und Datenaktualisierung – A5_10_PeopleRetrofit
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)  
-Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.  
+Projekt: A5_10_PeopleRetrofit
+Pfad: [src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)
+Beschreibung/Lernziel: Room-Reaktivität und explizite REST-Aktualisierung am tatsächlichen Quellcode vergleichen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `766714376d2a28a271921f944aec01ba02246e980141e53225b1432c70e35b7d`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -1206,3 +1206,5 @@ AP 7b.1: Quellkopien und SHA-256 auf die gemeinsamen Shared-Navigationstypen akt
 AP 7b.2: AppNavigation verwendet SingleNavigationState, SingleNavigator und SingleNavDisplay aus Shared. Die Persistenz- und One-Shot-Read-Abläufe bleiben unverändert. [Aktuelle Prüfungen](../03_Navigation3/SharedNavigationValidation7b2.md).
 
 AP 7b.3: Auch die Multiple-Navigation für Room (A5_02), Retrofit (A5_11) und Paging (A5_12) liegt zentral in Shared. Fachliche Datenquellen bleiben unabhängig: keine REST- oder Paging-Verantwortlichkeit in der Navigation. [Quellen, Diagramme und aktuelle Prüfungen](../03_Navigation3/SharedNavigationValidation7b3.md).
+
+Aktueller Navigationsstand AP 7b.4: beide Varianten liegen in Shared; [endgültige Architektur und Abnahme](../03_Navigation3/SharedNavigationValidation7b4.md). Der Vergleich von Room-Flows und Retrofit-One-Shot Reads bleibt davon unabhängig.

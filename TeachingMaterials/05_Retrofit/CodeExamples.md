@@ -1,12 +1,12 @@
 # Vollständige Codebeispiele
 
-Tatsächliche Quellen von AP 6f.2b.1. Diese Kopien sind lesbare Lehrbeispiele; produktiv bleiben die verlinkten Kotlin-Dateien maßgeblich. Jeder Auszug ist eine vollständige Datei einschließlich Imports und Didaktikblock. Laufnachweise: [Validation](Validation.md).
+REST-Referenz aus AP 6f.2b.1; die Navigation ist auf den aktuellen Shared-Stand AP 7b.4 nachgeführt. Diese Kopien sind lesbare Lehrbeispiele; produktiv bleiben die verlinkten Kotlin-Dateien maßgeblich. Jeder Auszug ist eine vollständige Datei einschließlich Imports und Didaktikblock. Laufnachweise: [Validation](Validation.md).
 
 ## HTTP-Vertrag
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/data/remote/IPersonWebservice.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/IPersonWebservice.kt)  
-Beschreibung/Lernziel: JSON, Multipart und Response-Verträge unterscheiden.  
+Projekt: A5_10_PeopleRetrofit
+Pfad: [src/main/java/de/rogallab/mobile/data/remote/IPersonWebservice.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/IPersonWebservice.kt)
+Beschreibung/Lernziel: JSON, Multipart und Response-Verträge unterscheiden.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `4e4124c2ae03ece5e750412c5aa0d6a46b6bb67e4991ed5856411e9aef961219`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -119,9 +119,9 @@ interface IPersonWebservice {
 
 ## Remote-DTO
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/data/remote/dtos/PersonDto.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/dtos/PersonDto.kt)  
-Beschreibung/Lernziel: Serverfelder einschließlich imageUrl erkennen.  
+Projekt: A5_10_PeopleRetrofit
+Pfad: [src/main/java/de/rogallab/mobile/data/remote/dtos/PersonDto.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/dtos/PersonDto.kt)
+Beschreibung/Lernziel: Serverfelder einschließlich imageUrl erkennen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `4430fc3dd9db2848770495dc0cf2cce4e076f7e796240d73b308a2678d6e3e9d`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -153,9 +153,9 @@ data class PersonDto(
 
 ## Repository-Port
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/domain/repositories/IPersonRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/repositories/IPersonRepository.kt)  
-Beschreibung/Lernziel: Einzelabruf und Schreiben von Listen-Reads trennen.  
+Projekt: A5_10_PeopleRetrofit
+Pfad: [src/main/java/de/rogallab/mobile/domain/repositories/IPersonRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/repositories/IPersonRepository.kt)
+Beschreibung/Lernziel: Einzelabruf und Schreiben von Listen-Reads trennen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `512100eb184f203477b153ae6a052386d74052499348d4b32fa3deb07f765e1c`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -1672,7 +1672,7 @@ fun PersonAdapter(
 Projekt: A5_10_PeopleRetrofit  
 Pfad: [src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)  
 Beschreibung/Lernziel: Navigation und Snackbar über Entries hinweg verbinden, keine REST-Aufgaben im Navigator.  
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `074b933a55fc5b54ea411fcb3d6da59a92aecf55db70c2eabce9e610b92e1ad6`. Kein neuer Commit behauptet.
+Version: AP 7b.4, aktueller Navigationsstand auf Basis 61f1feb3; SHA-256: `074b933a55fc5b54ea411fcb3d6da59a92aecf55db70c2eabce9e610b92e1ad6`. Kein neuer Commit behauptet.
 
 ```kotlin
 package de.rogallab.mobile.ui.navigation.comp
@@ -1841,9 +1841,9 @@ suspend inline fun <T> resultOf(
 
 ## Netzwerkfehlerklassifikation
 
-Projekt: Shared  
-Pfad: [src/main/java/de/rogallab/mobile/shared/data/network/NetworkExceptionMapper.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/data/network/NetworkExceptionMapper.kt)  
-Beschreibung/Lernziel: HTTP-Status und technische Ursache erhalten.  
+Projekt: Shared
+Pfad: [src/main/java/de/rogallab/mobile/shared/data/network/NetworkExceptionMapper.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/data/network/NetworkExceptionMapper.kt)
+Beschreibung/Lernziel: HTTP-Status und technische Ursache erhalten.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `42f42671a8b8d1b4831e84a923d54f3207740b7bdc321a997a44ead1ac54f5b4`. Kein neuer Commit behauptet.
 
 ```kotlin
@@ -1920,9 +1920,9 @@ class NetworkExceptionMapper {
 
 ## Suspendierende Effects
 
-Projekt: Shared  
-Pfad: [src/main/java/de/rogallab/mobile/shared/ui/effects/EffectDispatcher.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/effects/EffectDispatcher.kt)  
-Beschreibung/Lernziel: Operation und anschließende Meldung in nachvollziehbarer Reihenfolge ausführen.  
+Projekt: Shared
+Pfad: [src/main/java/de/rogallab/mobile/shared/ui/effects/EffectDispatcher.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/effects/EffectDispatcher.kt)
+Beschreibung/Lernziel: Operation und anschließende Meldung in nachvollziehbarer Reihenfolge ausführen.
 Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `5f52f680090137aa88b371dc54b555ca68a6cd43d7b9c69b08aa0b41c6307620`. Kein neuer Commit behauptet.
 
 ```kotlin
