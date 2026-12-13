@@ -42,7 +42,7 @@ class PersonViewModelRemoteImageTest {
    private fun createViewModel(personId: String): PersonViewModel {
       val application = org.koin.dsl.koinApplication {
          androidContext(context)
-         modules(de.rogallab.mobile.di.appModule(mainDispatcherRule.testDispatcher),
+         modules(de.rogallab.mobile.di.appModule(),
             de.rogallab.mobile.di.effectModule(), org.koin.dsl.module {
                single<de.rogallab.mobile.domain.repositories.IPersonRepository> { repository }
                single<de.rogallab.mobile.shared.domain.IStringProvider> { stringProvider }

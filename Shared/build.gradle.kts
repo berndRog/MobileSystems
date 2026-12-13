@@ -9,7 +9,11 @@ dependencies {
    implementation(libs.androidx.media3.exoplayer)
 
    // Navigation 3: https://developer.android.com/jetpack/androidx/releases/navigation3
-   implementation(libs.androidx.navigation3.runtime)
+   // Export types used by the shared navigation API without changing versions.
+   api(platform(libs.androidx.compose.bom))
+   api(libs.androidx.ui)
+   api(libs.androidx.animation)
+   api(libs.androidx.navigation3.runtime)
    implementation(libs.androidx.navigation3.ui)
    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
 
@@ -42,6 +46,9 @@ dependencies {
    implementation(libs.kotlinx.serialization.json)
    // Kotlin date and time: https://github.com/Kotlin/kotlinx-datetime
    implementation(libs.kotlinx.datetime)
+
+   // Compose restoration and bottom-navigation tests on Robolectric.
+   testImplementation(libs.androidx.ui.test.junit4)
 
    // Koin testing: https://insert-koin.io/docs/reference/koin-test/testing/
    testImplementation(libs.koin.test)

@@ -11,7 +11,7 @@ import de.rogallab.mobile.data.readmodels.NewsReadModel
 import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.domain.IArticleRepository
 import de.rogallab.mobile.domain.entities.Article
-import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.shared.data.network.ConnectionPolicy
 import de.rogallab.mobile.shared.di.networkModule
 import de.rogallab.mobile.shared.di.utilitiesModule

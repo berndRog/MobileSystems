@@ -9,19 +9,20 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import de.rogallab.mobile.ui.navigation.TopLevelKey
-import de.rogallab.mobile.R
-import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
+import de.rogallab.mobile.shared.ui.navigation.multiple.AppBottomNavigation
+import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import de.rogallab.mobile.ui.articles.ArticlesEffect
 import de.rogallab.mobile.ui.articles.ArticlesViewModel
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,7 +55,13 @@ fun ArticlesAdapter(
    Scaffold(
       modifier = Modifier.fillMaxSize(),
       topBar = { TopAppBar(title = { Text(stringResource(R.string.articles_title)) }) },
-      bottomBar = { AppBottomNavigation(selectedTopLevel, onTopLevelSelected) },
+      bottomBar = {
+         AppBottomNavigation(
+            topLevelKeys = topLevelKeys,
+            selectedTopLevel = selectedTopLevel,
+            onTopLevelSelected = onTopLevelSelected,
+         )
+      },
       snackbarHost = {
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articlesSnackbarHost"))

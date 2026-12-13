@@ -3,7 +3,6 @@ package de.rogallab.mobile.ui.navigation
 import app.cash.turbine.test
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
-import kotlinx.coroutines.flow.flowOf
 import de.rogallab.mobile.domain.usecases.PersonUcDelete
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakeImageFileStorage
@@ -33,7 +32,7 @@ class NavigationEffectTest {
 
       return PeopleViewModel(
          _readModel = object : IPersonReadModel {
-            override fun observeListItems() = flowOf(Result.success(emptyList<PersonListItem>()))
+            override suspend fun selectListItems() = Result.success(emptyList<PersonListItem>())
          },
          _personUcDelete = PersonUcDelete(
             repository,

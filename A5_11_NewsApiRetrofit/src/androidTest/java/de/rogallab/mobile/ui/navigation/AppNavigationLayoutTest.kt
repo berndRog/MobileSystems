@@ -44,7 +44,7 @@ import org.koin.core.context.loadKoinModules
 import org.koin.core.context.unloadKoinModules
 import org.koin.dsl.module
 
-/** Real navigation and adapters; isolated data ports and inline HTML need no API or web server. */
+// Exercise real navigation and adapters with isolated data ports and inline HTML.
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
    @get:Rule val compose = createComposeRule()
@@ -62,7 +62,10 @@ class AppNavigationLayoutTest {
    private val overrides = module {
       single<INewsReadModel> {
          object : INewsReadModel {
-            override suspend fun search(searchText: String, page: Int) = Result.success(listOf(first, second))
+            override suspend fun search(
+               searchText: String,
+               page: Int,
+            ) = Result.success(listOf(first, second))
          }
       }
       single<IArticleRepository> {
@@ -133,20 +136,20 @@ class AppNavigationLayoutTest {
    @Test fun snackbarUsesTheSameScaffoldAsArticleFab_andListBottomNavigation() {
       emitNews(NewsEffect.ShowError("List message"))
       awaitMessage("List message")
-      assertAbove("List message", "bottomNavigationBar")
+      assertAbove(message = "List message", tag = "bottomNavigationBar")
       dismissMessage("List message")
       search()
       openFirst()
       emitArticle(ArticleEffect.ShowError("Article message"))
       awaitMessage("Article message")
-      assertAbove("Article message", "articleSaveFab")
+      assertAbove(message = "Article message", tag = "articleSaveFab")
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       dismissMessage("Article message")
       toolbarBack()
       selectSaved()
       emitSaved(ArticlesEffect.ShowError("Saved list message"))
       awaitMessage("Saved list message")
-      assertAbove("Saved list message", "bottomNavigationBar")
+      assertAbove(message = "Saved list message", tag = "bottomNavigationBar")
    }
 
    @Test fun searchScaffoldKeepsSnackbarAndBottomNavigationAboveIme_withSingleStatusInset() {
@@ -160,7 +163,7 @@ class AppNavigationLayoutTest {
       assertTrue("The IME must be visible", ime > 0)
       val bar = compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
       assertTrue("Bottom navigation stays above IME", bar.bottom <= rootView.height - ime + 2f)
-      assertAbove("Keyboard message", "bottomNavigationBar")
+      assertAbove(message = "Keyboard message", tag = "bottomNavigationBar")
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
       val status = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
       val titleTop = compose.onNodeWithText(context.getString(R.string.news_title)).fetchSemanticsNode().boundsInRoot.top
@@ -375,7 +378,10 @@ class AppNavigationLayoutTest {
       assertTrue(titleTop >= status)
       assertTrue(titleTop < status + 64 * context.resources.displayMetrics.density)
    }
-   private fun assertAbove(message: String, tag: String) {
+   private fun assertAbove(
+      message: String,
+      tag: String,
+   ) {
       assertTrue(compose.onNodeWithText(message).getUnclippedBoundsInRoot().bottom <
          compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().top)
    }
@@ -401,25 +407,28 @@ class AppNavigationLayoutTest {
       val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
       val downTime = SystemClock.uptimeMillis()
       val y = rootView.height * 0.4f
-      fun send(action: Int, x: Float) {
+      fun send(
+         action: Int,
+         x: Float,
+      ) {
          val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
          event.source = InputDevice.SOURCE_TOUCHSCREEN
          try { check(automation.injectInputEvent(event, true)) }
          finally { event.recycle() }
       }
-      send(MotionEvent.ACTION_DOWN, 1f)
+      send(action = MotionEvent.ACTION_DOWN, x = 1f)
       for (step in 1..12) {
          SystemClock.sleep(16)
-         send(MotionEvent.ACTION_MOVE, rootView.width * 0.5f * step / 12)
+         send(action = MotionEvent.ACTION_MOVE, x = rootView.width * 0.5f * step / 12)
          assertTrue(hostCount() <= 1)
       }
       if (cancel) {
          for (step in 11 downTo 0) {
             SystemClock.sleep(16)
-            send(MotionEvent.ACTION_MOVE, 1f + rootView.width * 0.5f * step / 12)
+            send(action = MotionEvent.ACTION_MOVE, x = 1f + rootView.width * 0.5f * step / 12)
          }
       }
-      send(MotionEvent.ACTION_UP, if (cancel) 1f else rootView.width * 0.5f)
+      send(action = MotionEvent.ACTION_UP, x = if (cancel) 1f else rootView.width * 0.5f)
       automation.waitForIdle(100, 3_000)
       compose.waitForIdle()
    }

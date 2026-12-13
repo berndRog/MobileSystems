@@ -1,18 +1,14 @@
 package de.rogallab.mobile
 
-/**
- * Artificial read/write delays and transition duration for classroom demonstrations.
- * Injection allows tests to use shorter durations without changing operation logic.
- */
+// Configure navigation transitions independently of REST operations.
 data class AppTiming(
-   val delayRead: Long = Globals.delayRead,
-   val delayWrite: Long = Globals.delayWrite,
    val animationDuration: Int = Globals.animationDuration,
 )
 
 /*
  * Didaktik und Lernziele
  *
- * Künstliche Wartezeiten machen Lade- und Speicherzustände sichtbar.
- * Sie sind eine Lehrkonfiguration und keine fachliche Persistenzanforderung.
+ * AppTiming steuert ausschließlich die Dauer der Navigationstransitionen.
+ * REST-Lese- und Schreiboperationen enthalten keine künstlichen Wartezeiten.
+ * Tests koordinieren laufende Requests durch kontrollierte Gates.
  */

@@ -21,7 +21,7 @@ After studying the module, students should be able to:
 
 ## Person data and observable state
 
-In A5_10, `IPersonWebservice` uses Retrofit for GET, POST, PUT, and DELETE on `peopleapi/v1/people`. `PersonDto` maps the JSON contract to the domain `Person`. The UI uses `IPersonRepository` for individual reads and writes and `IPersonReadModel` for list projections. Unlike Room, HTTP GET returns one snapshot. `PersonReadModel` loads it into the shared in-memory `PersonSnapshotStore`; successful repository operations update that same store. It is not offline persistence.
+A5_10 uses Retrofit with the existing PeopleImagesAPI contract. PersonDto maps directly to PersonListItem for lists; details and writes still use Person and PersonForm. Repository and read model retain no feature inventory. The server remains authoritative. The immutable PeopleUiState in the ViewModel is reactive; HTTP reads are one-shot operations.
 
 Koin supplies the project-specific `IPersonWebservice` and repository while `Shared` supplies Retrofit, OkHttp, JSON conversion, and `NetworkExceptionMapper`. Network errors are mapped to domain-facing results; coroutine cancellation propagates.
 
@@ -61,40 +61,62 @@ The image download route is not declared in `IPersonWebservice`: the app display
 
 ## Collections, sessions and partial failures
 
-Each new collection of `observeListItems()` performs one initial list GET in `PersonReadModel`. The read model replaces the shared store snapshot, observes its StateFlow and maps it into `PersonListItem` values on its injected dispatcher. Successful repository operations publish their server result through the same store without another list GET. There is no polling or server push. Retry waits for the old collector before subscribing again.
+IPersonReadModel.selectListItems() is a suspending one-shot read: exactly one GET per call, direct DTO projection and network error classification through resultOf. A simple case-insensitive last-name/first-name sort of each response preserves the previous display order without retaining data. Retrofit suspend calls need no extra IO dispatcher.
 
-Koin supplies one shared `PersonSnapshotStore` to the repository and read model. Each editor receives one image session shared with its delegate and both save use cases. A5_10 wraps session storage so HTTP(S) URLs are never deleted as local files. Imported files are local transport state; after successful server operations the use case attempts cleanup and commits the session. Ordinary cleanup failures are logged; cancellation propagates.
+Koin connects stateless repositories and read models to the webservice and NetworkExceptionMapper. Each editor receives an isolated image session shared with its delegate and save use cases. HTTP(S) URLs are not deleted as local files. Temporary upload files, commit, discard and cleanup are unchanged.
 
-Create compensation is best effort: rollback uses the current coroutine, so cancellation or a failing DELETE can leave the newly created person on the server. Seed rollback has the same cancellation limit and does not explicitly inspect unsuccessful DELETE statuses. A nonempty count then prevents another automatic seed. Update has no compensating rollback: JSON fields may already be saved when upload or image deletion fails. The in-memory snapshot changes only after the full operation succeeds; it may therefore differ from partially changed server state. These requests do not form an atomic transaction.
+Create compensation remains best effort: the existing rollback runs in NonCancellable, but a failed DELETE can still leave server resources. Update has no atomic rollback across JSON and image requests. Person fields may already have changed on the server when a later request fails. Further seed, image and compensation analysis belongs to AP 6f.2c.
 
 `findById()` translates HTTP 404 into successful absence. Other network failures retain their technical cause and HTTP status through `NetworkExceptionMapper`; `userMessageOr` resolves user text through Shared resources. Persistent load errors stay in UiState and are logged there. Transient errors use EffectDispatcher. Cancellation is propagated instead of displayed.
 
 System Back requests Cancel; the toolbar arrow requests Save when the form is available. Navigation follows the closing effect after processing. Only the delete-confirmation action sends ConfirmRemove; dismissal does not delete a person. State collection and effect handling have separate lifecycles.
 
-AppNavigation remembers the shared SnackbarHostState and SnackbarController, whose coroutine scope lives above NavDisplay. AppNavEntryProvider passes the shared state to both adapters. Each adapter owns its screen Scaffold with TopAppBar, SnackbarHost and, for People, the FAB slot. The controller queues messages; the active adapter renders them. Screens remain stateless and know neither navigation nor snackbar management.
+AppNavigation remembers the shared SnackbarHostState and SnackbarController, whose coroutine scope lives above NavDisplay. The EntryProvider defined in AppNavigation passes the shared state to both adapters. Each adapter owns its screen Scaffold with TopAppBar, SnackbarHost and, for People, the FAB slot. The controller queues messages; the active adapter renders them. Screens remain stateless and know neither navigation nor snackbar management.
 
-The provider reads the current back-stack end inside each composable entry and compares the complete key value, including personId. This remains reactive even when the provider is retained and several entries coexist during a transition. Different editor keys are distinguished; restored equal keys identify the same Navigation 3 content. Only the active entry composes a SnackbarHost. Predictive Back keeps the current owner until a committed pop; cancellation leaves that owner unchanged.
+The provider reads the current back-stack end inside each composable entry and compares the complete key value, including personId and entryId, through SingleNavigationState.isActive. This remains reactive even when the provider is retained and several entries coexist during a transition. Different editor keys are distinguished; restored equal keys identify the same Navigation 3 content. Only the active entry composes a SnackbarHost. Predictive Back keeps the current owner until a committed pop; cancellation leaves that owner unchanged.
 
 Material 3's SnackbarHost restarts the full timeout of the current message when a new host enters composition. Host changes can therefore extend its display duration. This is accepted here: the shared state preserves the message, its action continuation and queued messages. No custom countdown or queue is added.
 
-PeopleAdapter delegates FAB/Snackbar clearance to Scaffold. PersonAdapter applies imePadding to its entire Scaffold; its snackbar and scrollable form remain above the keyboard. Both use standard TopAppBar insets, apply innerPadding once and consume it. AppNavigation contains no Scaffold, FAB sizes, IME arithmetic or manual snackbar padding. A Scaffold is a layout container, not an architectural boundary. This UI structure matches A5_01; Retrofit, snapshot updates and server-image handling remain independent.
+PeopleAdapter delegates FAB/Snackbar clearance to Scaffold. PersonAdapter applies imePadding to its entire Scaffold; its snackbar and scrollable form remain above the keyboard. Both use standard TopAppBar insets, apply innerPadding once and consume it. AppNavigation contains no Scaffold, FAB sizes, IME arithmetic or manual snackbar padding. A Scaffold is a layout container, not an architectural boundary. This UI structure matches A5_01; Retrofit, explicit reads and server-image handling remain independent.
 
 ```text
-AppNavigation: shared state + controller/scope + back stack
-└─ NavDisplay
+AppNavigation: SingleNavigationState + SingleNavigator + shared Snackbar state/controller
+└─ SingleNavDisplay → NavDisplay + entry decorators
    ├─ PeopleAdapter: Scaffold → TopAppBar, active SnackbarHost, FAB, content
    └─ PersonAdapter: Scaffold + IME → TopAppBar, active SnackbarHost, content/overlay
 ```
 
-## Common navigation standard
+## Shared single-backstack navigation – AP 7b.2
 
-AppNavigation() creates its back stack internally and injects AppTiming. NavigationKeys assigns a serialized entryId to every editor visit, independently of personId. Equal restored keys remain valid; a new visit cannot be closed by a stale callback from an older visit. Existing saved keys without an entryId receive one on decoding; restoring old draft state across this key-schema update is not guaranteed.
+Only these application-specific files remain:
 
-AppNavEntryProvider receives List<NavKey> as a live read-only view. It reads activity inside entry composition and sends onNavigateTo(from, destination) / onNavigateBack(from, reason). Only AppNavigation validates the originating key and calls BackStackOperations.add/remove, including root protection and logging. Entries are explicitly decorated once with SaveableState and ViewModelStore decorators, matching the multi-stack examples. No public stack/state injection or separate navigator is used.
+```text
+ui/navigation/
+├── NavigationKeys.kt
+└── comp/
+    └── AppNavigation.kt
+```
 
-PopReason uses SAVE and CANCEL. Successful editor closing requests SAVE only after persistence and image-session processing; accepted Cancel requests CANCEL. Failed or blocked operations do not pop. A cancelled predictive gesture changes neither stack nor reason. Root protection does not intercept Android's default Back at the application root; the UI test checks Activity exit separately.
+Shared owns BackStackOperations, NavigationAnimations and PopReason, plus a separate single-backstack variant:
 
-The shared SnackbarHostState and controller scope remain above NavDisplay; only the active adapter renders a host. Queued operations and original action callbacks survive navigation. Material 3 restarts the full timeout at host changes; that extension is accepted without a custom queue or timer.
+```text
+shared/ui/navigation/single/
+├── SingleNavigationState.kt
+├── SingleNavigator.kt
+└── SingleNavDisplay.kt
+```
+
+AppNavigation passes PeopleKey to rememberSingleNavigationState and explicitly passes the AppTiming animation duration to SingleNavDisplay. Technical navigation knows no concrete app keys, Koin, Room, Retrofit or feature ViewModels. There are no local technical copies or compatibility wrappers.
+
+SingleNavigationState exposes a stable, read-only, reactive backstack view. Mutation and the PopReason setter remain Shared-internal. SingleNavigator checks the complete current visit key when each callback executes. Covered, removed and obsolete visits cannot push or close entries. Rejected pops preserve PopReason. System Back at the root returns false; existing Activity exit behavior is preserved.
+
+SingleNavDisplay keeps SaveableStateHolder and ViewModelStore decorators at a permanent composition location. Covered entries retain form state, scroll state and ViewModelStores. A completed pop releases its store; another visit to the same entity has a new entryId and a fresh ViewModel. Save/Cancel transitions and Predictive Back remain unchanged.
+
+The list ViewModel stays above entries; each detail ViewModel belongs to its decorated entry. Feature closing and busy guards remain in features. AppNavigation owns the shared SnackbarHostState and long-lived controller; adapters own local scaffolds, FAB and IME handling. Only the active visit composes a SnackbarHost.
+
+Technical tests are centralized in Shared: SingleNavigationStateTest, SingleNavigatorTest, SingleNavDisplayTest, SingleNavigationRestorationTest and BackStackOperationsTest. The application additionally keeps NavigationRestorationTest with actual PeopleKey/PersonKey values, verifying the public Shared factory, complete visit history and guards across the module boundary. This is saveable-state restoration, not complete process-death coverage. AppNavigationTest and feature effect, save/cancel, Snackbar, geometry and gesture checks remain application-specific.
+
+[Implementation, current module checks and measured balance](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b2.md).
 
 ## Run and inspect
 
@@ -135,3 +157,23 @@ Both ViewModels use Shared's EffectDispatcher as in A3_02 and A4_01. launchShowE
 3. Trace create with a failed upload and explain the repository's rollback and retention of the local file.
 4. Compare update with a local path, a server URL, and no image. Predict the HTTP requests for each case.
 5. Explain which side owns each resource after a successful upload and why deleting a server URL as a local file would be wrong.
+
+## Explicit activation, retry and deletion
+
+PeopleAdapter sends Read when its destination becomes active and CancelRead when it leaves. DisposableEffect is keyed by ViewModel and isActiveDestination: ordinary recomposition does not trigger another GET. Covered entries and cancelled predictive-back previews do not activate the list. There is no competing initial read in the ViewModel. Save and Cancel return through the existing closing effects; reactivation then reads the list.
+
+Read and RetryLoad share one implementation. A replacement job cancels the previous read; ensureActive rejects late results. Only the current job resets isLoading, including cancellation before execution. Read errors stay in loadFailure and retain the previous listItems without an additional error snackbar. The existing error view and retry action are preserved.
+
+Only the confirmation snackbar action sends ConfirmRemove. A successful deletion starts a separate read; failure of this GET is a read error, not a delete failure. Retry then repeats only the GET.
+
+## Tests and teaching materials
+
+Read model tests cover request counts, direct projection, ordering, empty responses, repeated reads, network/HTTP errors and cancellation. ViewModel tests use gates for concurrency, late responses and cancellation. Adapter/navigation tests count reads across Save, Cancel, recomposition and predictive back. Image, closing, snackbar, geometry and technical navigation tests are preserved. Current execution evidence is in the [validation report](../TeachingMaterials/05_Retrofit/Validation.md).
+
+[Teaching materials](../TeachingMaterials/README.md) preserve full code examples, Mermaid diagrams, German explanations, slide text, references and the [Room comparison](../TeachingMaterials/11_ArchitectureComparison/RoomVsRetrofit.md). The persistence layer does not have to be reactive; the UI reacts to its UiState.
+
+## No artificial REST delays
+
+List reads, detail reads, Save and Delete start without delayRead or delayWrite. AppTiming contains only the unchanged animation duration; PeopleViewModel and PersonViewModel have no timing dependency. Tests coordinate in-flight requests through controlled gates. [AGENTS.md](../AGENTS.md) defines the shared architecture and maintenance rules.
+
+Navigation acceptance AP 7b.4: 13 technical Shared files and two local integration files per reference application. Technical tests are centralized; actual app-key restoration, feature paths and layout/gesture checks stay local. Current results and remaining findings: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).

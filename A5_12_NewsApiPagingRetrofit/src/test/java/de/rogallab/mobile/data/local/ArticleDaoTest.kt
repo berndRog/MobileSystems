@@ -6,7 +6,7 @@ import androidx.room3.useReaderConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.data.local.database.AppDatabase
-import de.rogallab.mobile.data.local.dtos.ArticleDto
+import de.rogallab.mobile.data.local.dtos.ArticleRoomDto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 class ArticleDaoTest {
    private lateinit var database: AppDatabase
    private lateinit var dao: IArticleDao
-   private val article = ArticleDto(
+   private val article = ArticleRoomDto(
       "https://example.test/article", "News", null, "Original", null, null,
       "2026-01-01T12:00:00Z", null,
    )

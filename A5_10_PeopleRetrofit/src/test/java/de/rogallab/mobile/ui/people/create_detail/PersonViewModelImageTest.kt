@@ -19,6 +19,7 @@ import de.rogallab.mobile.testing.FakeImageFileStorage
 import de.rogallab.mobile.testing.FakeImageEdit
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -243,9 +244,12 @@ class PersonViewModelImageTest {
 
    @Test
    fun thrownSave_emitsErrorAndReleasesSaving() = runTest(mainDispatcherRule.testDispatcher) {
+      val gate = CompletableDeferred<Unit>()
       val source = object : IPersonRepository by repository {
-         override suspend fun create(person: Person): Result<Unit> =
+         override suspend fun create(person: Person): Result<Unit> {
+            gate.await()
             throw IllegalStateException("unexpected write failure")
+         }
       }
       val viewModel = createViewModel(source = source)
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
@@ -254,6 +258,7 @@ class PersonViewModelImageTest {
       viewModel.effects.test {
          viewModel.onIntent(PersonIntent.Save)
          assertTrue(viewModel.stateFlow.value.isSaving)
+         gate.complete(Unit)
          advanceUntilIdle()
          assertFalse(viewModel.stateFlow.value.isSaving)
          assertTrue(awaitItem() is PersonEffect.ShowError)
@@ -263,9 +268,12 @@ class PersonViewModelImageTest {
 
    @Test
    fun cancelledSave_releasesSavingWithoutError() = runTest(mainDispatcherRule.testDispatcher) {
+      val gate = CompletableDeferred<Unit>()
       val source = object : IPersonRepository by repository {
-         override suspend fun create(person: Person): Result<Unit> =
+         override suspend fun create(person: Person): Result<Unit> {
+            gate.await()
             throw CancellationException("save cancelled")
+         }
       }
       val viewModel = createViewModel(source = source)
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
@@ -274,6 +282,7 @@ class PersonViewModelImageTest {
       viewModel.effects.test {
          viewModel.onIntent(PersonIntent.Save)
          assertTrue(viewModel.stateFlow.value.isSaving)
+         gate.complete(Unit)
          advanceUntilIdle()
          assertFalse(viewModel.stateFlow.value.isSaving)
          expectNoEvents()

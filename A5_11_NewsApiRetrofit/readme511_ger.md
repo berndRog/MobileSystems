@@ -20,7 +20,7 @@ ArticleRepository und IArticleRepository bleiben für die lokale Room-Sammlung m
 
 **Didaktisches Leitprinzip:** Gleiche Architekturprinzipien bedeuten nicht zwangsläufig identische Implementierungen.
 
-resultOf und NetworkExceptionMapper klassifizieren Fehler einmal an der Data-Grenze; Cancellation wird weitergegeben. ViewModels lokalisieren Meldungen über Shared. PagingSource behält LoadResult.Error und die vorhandenen Retry-/Refresh-Regeln. ConnectionPolicy, Authentifizierung, UiState, Intents, Effects und Coil-Caching bleiben bestehen.
+resultOf und NetworkExceptionMapper klassifizieren Fehler einmal an der Data-Grenze; Cancellation wird weitergegeben. ViewModels lokalisieren Meldungen über Shared. A5_11 verwendet einen einzelnen suspendierenden, nicht paginierten Suchaufruf; Paging wird in A5_12 eingeführt. ConnectionPolicy, Authentifizierung, UiState, Intents, Effects und Coil-Caching bleiben bestehen.
 
 Das Webservice-Interface setzt `language = "de"` und `sortBy = "publishedAt"` als Standardwerte. A5_12 erhält diese Parameter bei Initial Load, Append, Refresh und Retry. Shared konfiguriert die Maskierung von Authorization, Cookie, Set-Cookie und X-Api-Key unabhängig vom Logging-Level. Die tatsächlich übertragenen Header bleiben unverändert. Die bestehenden Sicherheitstests prüfen Maskierung und Übertragung getrennt.
 
@@ -111,29 +111,35 @@ Der Test hängt von externem Dienst, Zugangsdaten und Kontingent ab und gehört 
 
 News-, Article- und Articles-ViewModel verwenden den vorhandenen EffectDispatcher aus Shared. News konfiguriert ausschließlich die Error-Factory; ein künstlicher ShowMessage-Effect ist nicht erforderlich. launchShowError und launchEmit starten Versand aus Intents, showError, showMessage und emit bleiben in der laufenden Suche oder Repository-Operation. Result-Callbacks, Bestätigungen, Navigation und State-Verarbeitung bleiben erhalten. Der Dispatcher protokolliert Fehler mit Ursache einmal; Cancellation erzeugt weder Meldung noch Fehlerlog. Fachliche Entscheidungen und Text/Action-Label der Löschbestätigung bleiben im Feature.
 
-## Navigation, Scaffold-Verantwortung und Snackbars
+## Multiple-Backstack-Navigation in Shared
 
-AppNavigation besitzt Tab-Auswahl, zwei unabhängig dekorierte speicherbare Backstacks und einen gemeinsamen SnackbarHostState/Controller. Dessen CoroutineScope lebt oberhalb von NavDisplay. Aktuelle und wartende Meldungen sowie ausstehende Actions überleben dadurch Ziel- und Tabwechsel. Ein äußeres Scaffold oder zentrale Layoutberechnungen gibt es nicht.
+Lokal verbleiben ausschließlich die konkreten Keys und die fachliche Verdrahtung:
 
 ```text
-AppNavigation: Tabs + Backstacks + Decorators + gemeinsamer Snackbar-State/Controller
-└─ NavDisplay
-   ├─ NewsAdapter: Scaffold → TopAppBar, aktiver Host, BottomNavigation, Suche/Liste
-   ├─ ArticlesAdapter: Scaffold → TopAppBar, aktiver Host, BottomNavigation, gespeicherte Liste
-   └─ ArticleAdapter: Scaffold → TopAppBar, aktiver Host, optionaler Save-FAB, WebView
+ui/navigation/
+├── NavigationKeys.kt
+└── comp/
+    └── AppNavigation.kt
 ```
 
-Beide Listen verwenden dieselbe zustandslose AppBottomNavigation. Sie erhält Auswahl und Callback; nur die Navigation verändert Tabs und Backstacks. Die Artikeldetails besitzen keine BottomNavigation und kehren über Zurück zum Herkunfts-Tab zurück. Jeder Backstack behält auch im unsichtbaren Tab eigene SaveableState- und ViewModelStore-Decorators. Screens rendern Inhalt und melden Benutzeraktionen; die Adapter besitzen die Layout-Slots.
+Shared besitzt die gemeinsamen BackStackOperations, NavigationAnimations und PopReason sowie sieben Multiple-Komponenten: MultiNavigationState, MultiNavigator, MultiNavDisplay, NavigationEntries, RememberNavKey, TopLevelKey und AppBottomNavigation. Die getrennte Single-Variante bleibt eigenständig; Persistenzdetails gehören nicht in die Navigation.
 
-Jeder ArticleKey enthält Herkunfts-Tab und speicherbare Besuchs-ID. Die URL bleibt fachliche Artikel-/Room-Identität; zwei Besuche desselben Artikels besitzen unterschiedliche Navigationsidentitäten. Der EntryProvider liest ausgewählten Tab und obersten Key des Herkunfts-Stacks erst innerhalb der Komposition. Nur der konkrete aktive Besuch komponiert einen SnackbarHost, auch während Push/Pop und überlappender Tabtransitionen. Ein wiederhergestellter wertgleicher Key behält dieselbe Besuchsidentität. Predictive Back wechselt den Besitzer erst beim tatsächlichen Pop; Abbruch behält den bisherigen Besitzer.
+AppNavigation übergibt die statische geordnete topLevelKeys-Liste an rememberMultiNavigationState und die AppTiming-Animationsdauer ausdrücklich an MultiNavDisplay. Der erste Key ist die Startdestination. TopLevelKey ist ein offener technischer Vertrag mit einem Icon und labelRes; konkrete Serializable-Keys, Resource-Getter, Reihenfolge und Visit-IDs bleiben in der Anwendung.
 
-AppNavigation() erzeugt beide Backstacks und den ausgewählten TopLevel intern und injiziert AppTiming für Animationen. Jeder Stack besitzt dauerhaft komponierte Decorators und einen an seinen Besitzer gebundenen AppNavEntryProvider. Der Provider erhält nur eine lebende List<NavKey> und State<TopLevel>; er mutiert keinen Stack. onNavigateTo(owner, from, destination) und onNavigateBack(owner, from, reason) übertragen Werte statt veränderbarer Listen. AppNavigation prüft ausgewählten Besitzer und vollständigen auslösenden Besuchs-Key, bevor BackStackOperations.add/remove mit Root-Schutz und Alog-Logging aufgerufen wird. Die serialisierten ArticleKey-Felder sourceTab und entryId bleiben erhalten; der gebundene Besitzer identifiziert die Historie unabhängig von Artikeltyp und allowSave. AppNavigator, öffentliche State-Testparameter und globale Navigationsobjekte sind nicht erforderlich. Verspätete Effects eines ausgehenden Tabs werden ignoriert. SAVE/CANCEL und Predictive Back folgen A5_10; News-Save bleibt bei Erfolg und Fehler offen und führt keinen Pop aus.
+MultiNavigationState stellt unveränderbare reaktive Stack-Ansichten bereit. Mutation und PopReason-Setter bleiben Shared-intern. MultiNavigator prüft den tatsächlichen Owner und den vollständigen auslösenden Visit beim Callback-Aufruf. Verdeckte, entfernte, fremde oder veraltete Visits dürfen keine Historie verändern. Abgewiesene fachliche Pops verändern auch PopReason nicht. Tabwechsel und erneute Tab-Auswahl erhalten alle Historien.
 
-Scaffolds verwenden die Standard-System-Inset-Verarbeitung von Material 3, wenden innerPadding einmal an und konsumieren es. Artikel-Host und FAB liegen im selben Scaffold; Material 3 positioniert die Snackbar oberhalb des tatsächlichen FAB. Listen-Hosts teilen ihr Scaffold mit der BottomNavigation. NewsAdapter verwendet imePadding am gesamten Scaffold: Suche/Ergebnisse, Snackbar und BottomNavigation nutzen den verbleibenden Bereich; die Navigation bleibt oberhalb der Tastatur erreichbar. ArticleAdapter passt seinen Scaffold-Bereich ebenfalls an IME-Eingaben innerhalb der WebView an. Manuelle FAB-/IME-/Snackbar-Abstände entfallen. Erstellung, Einstellungen und URL-Update der WebView bleiben erhalten.
+System Back poppt zuerst im ausgewählten Stack. An einer anderen Tab-Wurzel wechselt es zum erhaltenen Start-Stack, ohne andere Historien zu löschen. Erst dessen Root liefert false für das vorhandene Activity-Exit-Verhalten. Dabei bleibt die bisherige CANCEL-Regel der Multiple-Variante erhalten; sie wird nicht künstlich an Single angeglichen.
 
-Ein neu komponierter Material-3-SnackbarHost startet den vollständigen Timeout der aktuellen Meldung erneut. Hostwechsel können ihre Anzeigedauer daher verlängern; das wird wie in den People-Beispielen akzeptiert. Der gemeinsame State erhält Queue und Action-Continuation. Lösch-Actions halten das ursprüngliche Listen-ViewModel und die konkrete URL fest; Navigation ändert das Bestätigungsziel nicht. Eine eigene Queue oder Restzeitberechnung ist nicht erforderlich.
+Die Auswahl wird als typisierter Key gespeichert, niemals als Index. rememberSerializable delegiert über einen konfigurationsgebundenen Serializer an den Android-NavKeySerializer. Lesbare, aber unzulässige Top-Level- oder Detail-Keys fallen auf die Startdestination zurück. Beschädigte Daten werden nicht pauschal verschluckt. Die konkrete App-Key-Serialisierung über die Shared-Modulgrenze wird in NavigationRestorationTest mit der öffentlichen Factory und MultiNavigator geprüft. Das ist Saveable-State-Restore, kein vollständiger Process-Death-Nachweis.
 
-AppNavigationLayoutTest komponiert produktive Navigation, Adapter und ViewModels mit isolierten Datenports und eingebettetem HTML, ohne NewsAPI-Anfragen oder externe Webseiten. Geprüft werden Listen-/Detail-/Tablayout, erhaltener Suchzustand, FAB-/BottomNavigation-/IME-Geometrie, wartende Meldungen, Actions nach Navigation, wiederholte Artikelbesuche in beiden Stacks, wiederhergestellte Key-Gleichheit, schnelle Transitionen, Predictive-Back-Abbruch/-Abschluss und Timeout-Neustart. NavigationKeysTest prüft unterschiedliche Besuchs-IDs und Serialisierung. Die Live-API-Tests bleiben getrennt und benötigen ausdrückliches Opt-in.
+NavigationEntries dekoriert dauerhaft sämtliche Backstacks unabhängig: eigener SaveableStateHolder und ViewModelStore je Stack, auch bei inaktiven Bereichen. Der gesamte Start-Stack bildet das Präfix vor einem ausgewählten anderen Stack. Damit bleiben Owner, Formulare, Scrollpositionen und Entry-ViewModels erhalten; gepoppte Stores werden freigegeben und neue Visits erhalten neue Stores. MultiNavDisplay verbindet diese Entries mit den bestehenden Save-/Cancel-/Predictive-Transitionen und dem Back-Callback.
+
+AppNavigation hält die Listen-ViewModels oberhalb der Entries und löst Detail-ViewModels innerhalb ihrer dekorierten Entries auf. Gemeinsamer SnackbarHostState und langlebiger SnackbarController bleiben lokal oberhalb der Ziele. Adapter behalten eigene Scaffolds, TopAppBars, FABs, IME und Insets; nur der aktive Entry komponiert einen SnackbarHost. BottomNavigation bleibt zustandslos und ausschließlich auf Listen; ihre Liste, Auswahl und Callbacks werden explizit übergeben. Nachrichten und Bestätigungs-Actions behalten ihren ursprünglichen fachlichen Kontext.
+
+Zentrale technische Tests liegen in Shared. App-spezifische Keys, Pfade, fachliche Effects, Save/Cancel, Snackbar, Geometrie und Gesten bleiben in den Anwendungstests. [Aktuelle Prüfungen, Einschränkungen und Bilanz](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b3.md).
+
+News und Articles behalten unabhängige Historien. ArticleKey mit article, allowSave und entryId bleibt lokal. Save kann einen Artikel speichern, ohne einen Pop zu erzwingen.
+
 
 ## Vorgeschlagener Lernpfad
 
@@ -141,3 +147,5 @@ AppNavigationLayoutTest komponiert produktive Navigation, Adapter und ViewModels
 2. Ein nullable `ArticleRemoteDto` mit der validierten Domain-Entity `Article` und dem Room-`ArticleRoomDto` vergleichen.
 3. Ein Suchergebnis speichern und die einmalige entfernte Antwort mit der lokal beobachteten Artikelliste vergleichen.
 4. Die Stellen für Authentifizierung, HTTP-Fehler und Coroutine-Cancellation finden.
+
+Navigations-Abnahme AP 7b.4: 13 technische Shared-Dateien, je zwei lokale Integrationsdateien pro Referenzanwendung. Technische Tests liegen in Shared; echte App-Key-Restoration, fachliche Pfade und Layout-/Gestenfälle bleiben lokal. Aktuelle Laufzahlen und offene Befunde: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).

@@ -2,7 +2,7 @@ package de.rogallab.mobile.data.repositories
 
 import de.rogallab.mobile.data.local.IArticleDao
 import kotlinx.coroutines.flow.flow
-import de.rogallab.mobile.data.local.dtos.ArticleDto
+import de.rogallab.mobile.data.local.dtos.ArticleRoomDto
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.testing.FakeArticleDao
 import kotlinx.coroutines.flow.first
@@ -28,7 +28,7 @@ class ArticleRepositoryTest {
    fun observeAll_mapsDtosToDomainArticles() = runTest {
       val dao = FakeArticleDao(
          listOf(
-            ArticleDto(
+            ArticleRoomDto(
                url = article.url,
                sourceName = article.sourceName,
                author = article.author,
@@ -127,7 +127,7 @@ class ArticleRepositoryTest {
    @Test
    fun save_invalidRowId_returnsFailure() = runTest {
       val dao = object : IArticleDao by FakeArticleDao() {
-         override suspend fun save(articleDto: ArticleDto): Long = -1L
+         override suspend fun save(articleDto: ArticleRoomDto): Long = -1L
       }
       assertTrue(ArticleRepository(dao).save(article).exceptionOrNull() is IllegalStateException)
    }
@@ -155,7 +155,7 @@ class ArticleRepositoryTest {
    fun observeAll_rethrowsCancellation() = runTest {
       val cancellation = CancellationException("observe cancelled")
       val dao = object : IArticleDao by FakeArticleDao() {
-         override fun observeAll() = flow<List<ArticleDto>> { throw cancellation }
+         override fun observeAll() = flow<List<ArticleRoomDto>> { throw cancellation }
       }
       try {
          ArticleRepository(dao).observeAll().first()

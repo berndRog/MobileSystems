@@ -2,8 +2,9 @@ package de.rogallab.mobile.data.mapping
 
 import de.rogallab.mobile.data.remote.dtos.PersonDto
 import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.readmodels.PersonListItem
 
-/** Map the server's imageUrl into the domain's shared image reference property. */
+// Map the server image reference into the editable domain model.
 fun PersonDto.toPerson(): Person =
    Person(
       firstName = firstName,
@@ -14,7 +15,7 @@ fun PersonDto.toPerson(): Person =
       id = id,
    )
 
-/** Copy values to JSON; repository writes clear imagePath for server-managed images. */
+// Copy values to JSON; image writes use separate server endpoints.
 fun Person.toPersonDto(): PersonDto =
    PersonDto(
       id = id,
@@ -25,12 +26,20 @@ fun Person.toPersonDto(): PersonDto =
       imageUrl = imagePath,
    )
 
-/** Project the current domain snapshot for display without another request. */
-fun Person.toPersonListItem(): de.rogallab.mobile.domain.readmodels.PersonListItem =
-   de.rogallab.mobile.domain.readmodels.PersonListItem(
+// Project the response directly; list reads do not need a domain entity.
+fun PersonDto.toPersonListItem(): PersonListItem =
+   PersonListItem(
       id = id,
-      fullName = "$firstName $lastName",
+      fullName = "$firstName $lastName".trim(),
       email = email,
       phone = phone,
-      imagePath = imagePath,
+      imagePath = imageUrl,
    )
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Listen: Remote-DTO -> ListItem -> UiState.
+ * Detail und Schreiben: Remote-DTO <-> Person <-> PersonForm.
+ * Die DTO-Namen und der HTTP-Vertrag bleiben unverändert.
+ */

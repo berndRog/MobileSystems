@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
@@ -17,9 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 
@@ -40,7 +38,10 @@ class NewsViewModel(
    val stateFlow: StateFlow<NewsUiState> = _stateFlow.asStateFlow()
 
    // A revision permits an explicit repeat of the same submitted query.
-   private data class SearchQuery(val text: String, val revision: Long)
+   private data class SearchQuery(
+      val text: String,
+      val revision: Long,
+   )
    private val _stateFlowQuery = MutableStateFlow<SearchQuery?>(null)
    val articles: Flow<PagingData<Article>> = _stateFlowQuery
       .flatMapLatest { search ->

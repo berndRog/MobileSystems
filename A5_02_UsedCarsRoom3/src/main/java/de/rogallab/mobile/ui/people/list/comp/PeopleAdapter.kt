@@ -1,9 +1,11 @@
 package de.rogallab.mobile.ui.people.list.comp
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,15 +18,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -33,14 +32,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import de.rogallab.mobile.ui.navigation.TopLevel
-import de.rogallab.mobile.ui.navigation.comp.AppBottomNavigation
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
+import de.rogallab.mobile.shared.ui.navigation.multiple.AppBottomNavigation
+import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import de.rogallab.mobile.ui.people.list.PeopleEffect
 import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
@@ -52,8 +53,8 @@ fun PeopleAdapter(
    viewModel: PeopleViewModel,
    snackbarHostState: SnackbarHostState,
    isActiveDestination: Boolean,
-   selectedTopLevel: TopLevel,
-   onTopLevelSelected: (TopLevel) -> Unit,
+   selectedTopLevel: TopLevelKey,
+   onTopLevelSelected: (TopLevelKey) -> Unit,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -107,7 +108,12 @@ fun PeopleAdapter(
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("snackbarHost"))
          }
       },
-      bottomBar = { AppBottomNavigation(selectedTopLevel, onTopLevelSelected)
+      bottomBar = {
+         AppBottomNavigation(
+            topLevelKeys = topLevelKeys,
+            selectedTopLevel = selectedTopLevel,
+            onTopLevelSelected = onTopLevelSelected,
+         )
       },
       floatingActionButton = {
          ExtendedFloatingActionButton(

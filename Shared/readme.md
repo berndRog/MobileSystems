@@ -109,3 +109,17 @@ pwsh -NoProfile -File .\scripts_powershell\runDebugChecks.ps1
 See the [Bash script guide](../scripts/Readme.md) and [PowerShell script guide](../scripts_powershell/README.md) for prerequisites, failure behavior, and timing logs. Shared reports normally appear under `Shared/build/reports/tests/testDebugUnitTest/` and `Shared/build/reports/androidTests/connected/debug/`.
 
 After changing shared behavior, check both the library tests and an app that consumes the affected feature. Run app builds sequentially: they share output directories in Shared and build-logic. The test descriptions above describe existing coverage, not a guarantee that every media or permission flow has a dedicated test.
+
+## Navigation 3 in Shared
+
+Central navigation contains exactly 13 technical Kotlin files: three common helpers, three single-backstack and seven multiple-backstack components. The variants remain separate with explicit Single/Multi names. Mutable stacks, setters and mutation helpers remain internal. Concrete keys, entry providers, ViewModels and feature callbacks stay in applications.
+
+Apps explicitly pass a start key or static ordered top-level keys, plus animation duration. Shared navigation has no Koin, Globals, AppTiming, repository or feature ViewModel dependencies. Technical tests are centralized; actual app-key restoration and feature integration stay in the five reference apps. A5_13 follows only in its authorized migration task.
+
+[Architecture](../TeachingMaterials/03_Navigation3/SharedNavigationDesign.md), [complete sources and hashes](../TeachingMaterials/03_Navigation3/SharedNavigationCodeExamples.md), [current validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).
+
+```bash
+./gradlew -p A5_01_PeopleRoom3 :Shared:assembleDebug
+./gradlew -p A5_01_PeopleRoom3 :Shared:testDebugUnitTest
+./gradlew -p A5_01_PeopleRoom3 :Shared:connectedDebugAndroidTest
+```

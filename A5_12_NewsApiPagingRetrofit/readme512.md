@@ -24,7 +24,21 @@ ArticleRepository and IArticleRepository remain responsible for the local Room c
 
 NewsPagingSource and NetworkExceptionMapper classify failures once at the data boundary and propagate cancellation. ViewModels resolve localized messages through Shared. PagingSource retains LoadResult.Error and existing retry/refresh behavior. ConnectionPolicy, authentication, UiState, intents, effects and Coil caching are preserved.
 
-The webservice defaults to `language = "de"` and `sortBy = "publishedAt"`. A5_12 preserves both parameters for initial load, append, refresh, and retry. Shared configures Authorization, Cookie, Set-Cookie, and X-Api-Key redaction independently of the logging level. Actual HTTP headers remain unchanged. The existing security tests verify logging and transmission separately.
+The webservice defaults to `language = Globals.language` (currently `"de"`) and `sortBy = "publishedAt"`. A5_12 preserves both parameters for initial load, append, refresh, and retry. Shared configures Authorization, Cookie, Set-Cookie, and X-Api-Key redaction independently of the logging level. Actual HTTP headers remain unchanged. The existing security tests verify logging and transmission separately.
+
+The read port is `domain/INewsReadModel.kt`; its contract remains `searchPaged(searchText): Flow<PagingData<Article>>`. Transport models are separated by responsibility:
+
+```text
+data/local/dtos/ArticleRoomDto.kt
+data/remote/dtos/ArticleRemoteDto.kt
+data/remote/dtos/NewsResponseDto.kt
+data/remote/dtos/SourceDto.kt
+data/mapping/ArticleMapping.kt
+```
+
+Mappings use `toArticle()`, `toArticleRoomDto()` and `toArticleOrNull()`. Remote mapping trims URLs, rejects unusable URLs and normalizes blank optional strings to null. The response retains `status`, `code`, `message` and `totalResults`, and sources retain `id` and `name`; active API-contract tests cover these transport details. Renaming the Room DTO changes neither the Article table/columns nor database version or name.
+
+Article save delegates directly to Room without an extra demonstration delay and leaves the detail screen open. Removal retains its existing demonstration delay. No new saving guard is introduced: rapidly repeated Save/Back actions still share the existing ViewModel/coroutine lifetime.
 
 ## Paging data flow
 
@@ -32,7 +46,7 @@ The webservice defaults to `language = "de"` and `sortBy = "publishedAt"`. A5_12
 
 Only the Search button or IME action submits a query. Editing the input alone makes no request. A new submission cancels the previous search stream using `flatMapLatest`; resubmitting the same query starts a new generation. `cachedIn(viewModelScope)` retains loaded pages while the ViewModel survives, including navigation to article details and back.
 
-The Retrofit endpoint remains `GET https://newsapi.org/v2/everything` with `q`, `page`, `pageSize=20`, and `sortBy=publishedAt`. Paging starts at page 1 and loads subsequent pages as the list approaches its end. Both initialLoadSize and HTTP pageSize use `Globals.pageSize` (20): a larger Paging load hint must not change the page-number API's offsets. Placeholders are disabled. `Globals.maxResults` limits each search to 100 results.
+The Retrofit endpoint remains `GET https://newsapi.org/v2/everything` with `q`, `page`, `pageSize=20`, and `sortBy=publishedAt`. Paging starts at page 1 and loads subsequent pages as the list approaches its end. Both initialLoadSize and HTTP pageSize use `Globals.pageSize` (20): a larger Paging load hint must not change the page-number API's offsets. `prefetchDistance` is 5. Placeholders are disabled. `Globals.maxResults` limits each search to 100 results.
 
 The unfiltered response and `totalResults` determine the next page. Discarding invalid DTOs without a URL must not end pagination prematurely. An empty server page ends loading even when totalResults is stale. API quotas and plan limits still apply. New articles may shift page-number based results; the list uses index identity to tolerate repeated URLs.
 
@@ -40,31 +54,39 @@ The unfiltered response and `totalResults` determine the next page. Discarding i
 
 Search uses only the Paging stream from `searchPaged`; the previous single-page `search` method has been removed. Network-contract and live tests exercise NewsPagingSource or the webservice. Paging dependencies are declared locally, leaving Shared, build-logic and the central version catalog unchanged.
 
-## Navigation and screen layout
+## Multiple-backstack navigation in Shared
 
-The adapters own the Scaffolds, as in A5_11. AppNavigation keeps two independently decorated back stacks, tab selection and the shared SnackbarHostState/controller. Both tabs retain their ViewModelStore and saveable state even when invisible.
+Only concrete keys and feature integration remain local:
 
 ```text
-AppNavigation: tab stacks + decorators + shared Snackbar state/controller/scope
-└─ NavDisplay
-   ├─ NewsAdapter: Scaffold → toolbar, active SnackbarHost, bottom navigation, Paging content
-   ├─ ArticlesAdapter: Scaffold → toolbar, active SnackbarHost, bottom navigation, saved articles
-   └─ ArticleAdapter: Scaffold → toolbar, active SnackbarHost, optional save FAB, WebView
+ui/navigation/
+├── NavigationKeys.kt
+└── comp/
+    └── AppNavigation.kt
 ```
 
-The stateless AppBottomNavigation appears only on the two lists. TopLevelKey describes each tab's root, label and icons; topLevelKeys defines their order. Icons and labels use getters without backing fields and are not serialized. ArticleKey retains article, allowSave and the serialized entryId identifying one visit. As in A5_11, sourceTab is removed; the owning back stack identifies the history. New visits receive distinct IDs; restored equal keys keep their entry identity.
+Shared owns BackStackOperations, NavigationAnimations and PopReason plus seven multiple-backstack components: MultiNavigationState, MultiNavigator, MultiNavDisplay, NavigationEntries, RememberNavKey, TopLevelKey and AppBottomNavigation. Single remains a separate variant; persistence details never enter navigation.
 
-AppNavigation() internally creates AppNavigationState through rememberAppNavigationState. State, naming, tab selection, root behavior and owner guards follow the corrected A5_11 reference. navigateTo/navigateBack check the selected owner and stack end when invoked, then call BackStackOperations with root protection and logging. The entry provider is inline as in A5_11 and bound to each owner stack in A5_12. List ViewModels live above NavDisplay, retaining Paging state and the original ViewModel captured by delete actions. SAVE/CANCEL remain presentation reasons; News save leaves the article open.
+AppNavigation explicitly passes the static ordered topLevelKeys list to rememberMultiNavigationState and the AppTiming animation duration to MultiNavDisplay. The first key is the start destination. TopLevelKey is an open technical interface with one icon and labelRes; concrete Serializable keys, resource getters, ordering and visit identities stay in the application.
 
-A5_12 explicitly retains permanent rememberDecoratedNavEntries with saveable-state and ViewModelStore decorators for both stacks. Passing only the currently visible backStack as A5_11 does would release entry state on tab changes. Preserving loaded pages and scroll position therefore requires this limited difference, without another state manager. Article ViewModels and scroll state still belong to their entries. Only navState.isActive(owner, key) activates a SnackbarHost; push/pop and completed/cancelled predictive Back retain at most one active host.
+MultiNavigationState exposes immutable reactive stack views. Mutation and the PopReason setter remain Shared-internal. MultiNavigator checks the actual owner and complete originating visit when callbacks execute. Covered, removed, foreign or obsolete visits cannot change any history. Rejected feature pops also preserve PopReason. Tab changes and reselect retain all histories.
 
-The controller scope stays above NavDisplay. Current messages, queued operations and actions survive host changes; delete actions capture their original ViewModel and article URL. Material 3 restarts the current message's full timeout when a new host enters composition. This accepted extension needs no custom timer or queue.
+System Back first pops the selected stack. At another tab root it returns to the preserved start stack without clearing other histories. Only the start root returns false for existing Activity exit behavior. The multiple variant keeps its existing CANCEL semantics; it is not forced into Single behavior.
 
-Each adapter passes Scaffold innerPadding directly to its Screen and consumes it once. Standard toolbar and bottom-bar insets replace zero-inset exceptions. NewsAdapter applies imePadding to the entire Scaffold: search, list, Snackbar and bottom navigation remain above the keyboard. ArticleAdapter uses the same IME treatment and positions its Snackbar through the same Scaffold as the FAB. ArticleScreen retains the WebView's state and lifecycle handling.
+Selection is saved as a typed key, never an index. rememberSerializable delegates to Android NavKeySerializer through a configuration-bound serializer. Readable but unconfigured root or detail keys fall back to the start destination; corrupt data is not swallowed. NavigationRestorationTest exercises actual application keys across the Shared module boundary using the public factory and MultiNavigator. This proves saveable-state restoration, not complete process-death coverage.
 
-Production-navigation tests use the real read model/Pager/PagingSource with a fake webservice. They verify that loaded pages and the list's scroll position survive article and tab changes without additional Pager creation or HTTP calls. These guarantees concern the retained ViewModel and saveable entry state; cachedIn provides neither persistent offline results nor restoration after process death.
+NavigationEntries permanently decorates every history independently, with a SaveableStateHolder and ViewModelStore per stack, including inactive areas. The entire start stack prefixes another selected history. Owners, form state, scroll position and entry ViewModels survive transitions; popped stores are released and new visits receive new stores. MultiNavDisplay connects these entries to existing save/cancel/predictive transitions and the Back callback.
 
-## Three different kinds of storage
+AppNavigation keeps list ViewModels above entries and resolves detail ViewModels inside their decorated entries. Shared SnackbarHostState and a long-lived SnackbarController stay locally above destinations. Adapters keep their scaffolds, top bars, FAB, IME and insets; only the active entry composes a SnackbarHost. Stateless BottomNavigation remains on lists only and receives its keys, selection and callbacks explicitly. Messages and confirmation actions retain their original feature context.
+
+Technical tests are centralized in Shared. App keys, paths, feature effects, save/cancel, Snackbar, geometry and gesture assertions remain in application tests. [Current checks, limitations and measured balance](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b3.md).
+
+News and Articles keep independent histories. ArticleKey with article, allowSave and entryId stays local. Saving an article can keep the detail destination open.
+
+Pager, PagingSource, cachedIn, query generations, LoadState, refresh/retry and item keys remain unchanged. Real paging harnesses with request counters verify loaded pages, scroll position and both detail histories without navigation-induced restarts. Saved backstacks alone do not persist in-memory paging pages across process death.
+
+
+## Different storage responsibilities
 
 | Mechanism | Stored data | Lifetime |
 | --- | --- | --- |
@@ -73,7 +95,7 @@ Production-navigation tests use the real read model/Pager/PagingSource with a fa
 | Coil DiskCache | Downloaded image files | Up to 100 MiB in app cacheDir/news_images |
 | Room | Articles explicitly saved by the user | Persistent local database |
 
-`MainApplication` implements `SingletonImageLoader.Factory`. Every existing AsyncImage shares one loader and both image caches; cards need no per-item loader. Coil uses its own image client, so the NewsAPI key is never forwarded to unrelated image hosts. Coil's standard cache policies remain active. This does not add a JSON/HTTP cache or an offline news feed. Android may clear cache files, and cache eviction is independent of deleting saved Room articles. See [Coil caching](https://coil-kt.github.io/coil/image_loaders/).
+`MainApplication` implements `SingletonImageLoader.Factory`. Every existing AsyncImage shares one loader and both image caches; cards need no per-item loader. This explicit cache configuration is an additional technical feature, not a Paging requirement. The unused Koin ImageLoader binding is removed; AsyncImage continues to use the unchanged Coil singleton factory, including DebugLogger in debug builds. Coil uses its own image client, so the NewsAPI key is never forwarded to unrelated image hosts. Coil's standard cache policies remain active. This does not add a JSON/HTTP cache or an offline news feed. Android may clear cache files, and cache eviction is independent of deleting saved Room articles. See [Coil caching](https://coil-kt.github.io/coil/image_loaders/).
 
 Coil uses its standard URL-based image keys and size-dependent decoded-image reuse. No custom per-card cache keys or policies are introduced. A compatible request can reuse a cached image while its entry remains available; eviction, a different URL or a different requested size can require another load. Saved Room article URLs do not guarantee offline images. WebView resources use the WebView's own loading infrastructure, not Coil.
 
@@ -97,13 +119,19 @@ Run from the repository directory:
 ./gradlew -p A5_12_NewsApiPagingRetrofit connectedDebugAndroidTest
 ```
 
-Unit tests cover fixed page sizes, the configured result limit, next/refresh keys, filtered/empty pages, cancellation and original causes, repeated searches, caching across collection, localized errors, serialized visit identity and local persistence. Existing Paging fixtures use Globals.pageSize/maxResults rather than the previous 50/105 assumptions. The extended NewsImageCacheTest covers memory/disk/network/offline behavior and verifies that image requests contain no API-key header. No real NewsAPI request is needed.
+Unit tests cover fixed page sizes, the configured result limit, next/refresh keys, filtered/empty pages, cancellation and original causes, repeated searches, caching across collection, localized errors, serialized visit identity and local persistence. The extended NewsImageCacheTest covers memory/disk/network/offline behavior and verifies that image requests contain no API-key header. No real NewsAPI request is needed.
 
-`src/test/.../AppNavigationTest` runs six Compose integration tests with Robolectric (API 35): real AppNavigation/adapters/ViewModels and Pager/PagingSource, isolated data ports, retained pages/scroll position without extra requests, origin tabs, independent visits, late effects, Snackbar queue and delete action identity. Compose effects use an explicit UnconfinedTestDispatcher; transitions use virtual time. Run locally without an emulator:
+`src/test/.../AppNavigationTest` runs seven Compose integration tests with Robolectric (API 35): real AppNavigation/adapters/ViewModels and Pager/PagingSource, isolated data ports, retained pages/scroll position without extra requests, origin tabs, independent visits, late effects, Snackbar queue and delete action identity. Compose effects and Main use an explicit shared UnconfinedTestDispatcher; transitions use virtual time. The Paging UI test classes instrument androidx.paging.compose in their Robolectric sandbox to isolate its static Android UI dispatcher from other test lifecycles. The bottom-navigation test uses the same scheduler setup. No production code, assertions or timeouts are changed for this isolation. Run locally without an emulator:
 
 ```bash
 ./gradlew -p A5_12_NewsApiPagingRetrofit :testDebugUnitTest --tests 'de.rogallab.mobile.ui.navigation.AppNavigationTest'
 ```
+
+`NewsPagingScreenTest` additionally runs the production ViewModel, Pager/PagingSource and NewsScreen on Robolectric. A controlled append failure retains the first page; the UI Retry repeats only page 2 without a new search, verified by request/search counters. Duplicate URLs, appending, a reordered refresh, retained positional scroll state and current click targets are checked together. Positional keys preserve position rather than article identity across reordered results; ArticleCard has no item-local editable state. URL-only keys would collide for duplicates and are not introduced.
+
+The additional private stack harness uses NavigationState, Navigator and AppNavDisplay with the same production adapters and Paging components. It switches between two open article visits, checks their independent ViewModels/stores, pops them, reopens the same article and verifies retained pages/scroll position without extra requests. AppNavigation exposes no test parameters.
+
+NavigationStateTest, NavigatorTest, RememberNavKeyTest and NavigationEntriesTest cover read-only reactive views, navigation guards, logging, key/stack restore, owner-bound entries and decorator/ViewModel lifetime. Key and bottom-navigation tests cover the single-icon contract. The previous combined state tests are replaced by state and operation tests.
 
 These JVM tests complement the device tests; they do not prove native IME/insets, WebView rendering or predictive-back gestures.
 
@@ -124,3 +152,5 @@ The opt-in live test checks the Retrofit/authentication and mapping contract thr
 - Retry a failed append without losing previously loaded content.
 - Distinguish page caching, image caching, and persistent user-selected articles.
 - Reuse Shared localization and preserve technical causes without exposing diagnostic messages.
+
+Navigation acceptance AP 7b.4: 13 technical Shared files and two local integration files per reference application. Technical tests are centralized; actual app-key restoration, feature paths and layout/gesture checks stay local. Current results and remaining findings: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).

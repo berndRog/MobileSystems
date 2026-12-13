@@ -34,7 +34,7 @@ Students can:
 | `PersonViewModel` | Coordinates the form, Save/Cancel and image actions |
 | `PeopleViewModel` | Observes list items, retries loads and requests confirmed deletion |
 | Adapters and screens | Connect feature state/actions to rendering and host callbacks |
-| `AppNavigation` | Owns the saveable back stack, shared SnackbarHostState and controller/scope |
+| `AppNavigation` | Connects navigation state, operations, ViewModels and shared Snackbar state/controller |
 
 These models are explicit boundaries, not interchangeable copies. `PersonInputMapping.kt` maps form/domain values; `data/mapping/mappings.kt` maps DTO, domain and projection values. Mapping itself does not establish validity.
 
@@ -99,15 +99,15 @@ EffectDispatcher resolves strings through `IStringProvider` and logs supplied ca
 
 Error Snackbars are timed and may be dismissed early; they do not require acknowledgement. AppNavigation remembers one SnackbarHostState and one SnackbarController above NavDisplay. The controller's coroutine scope survives navigation, so both the current message and queued showSnackbar calls survive a destination change.
 
-Each adapter owns its screen Scaffold: TopAppBar, SnackbarHost, and the People FAB slot. AppNavEntryProvider passes the shared state and computes activity inside each entry's composable content by comparing the complete key value, including personId and the serialized entryId, with the current back-stack end. This is a reactive read of the Navigation 3 SnapshotStateList, not a Boolean frozen when constructing the provider. Different PersonKey values are distinguished; restored equal keys continue to identify the same Navigation 3 content. Only the active entry composes a SnackbarHost, including while outgoing and incoming entries coexist during animation. Predictive Back retains the current owner until a committed pop; cancellation leaves that owner unchanged.
+Each adapter owns its screen Scaffold: TopAppBar, SnackbarHost, and the People FAB slot. AppNavigation's EntryProvider passes the shared state and queries SingleNavigationState.isActive inside each entry's composable content by comparing the complete key value, including personId and the serialized entryId, with the current back-stack end. This is a reactive read of the Navigation 3 SnapshotStateList, not a Boolean frozen when constructing the provider. Different PersonKey values are distinguished; restored equal keys continue to identify the same Navigation 3 content. Only the active entry composes a SnackbarHost, including while outgoing and incoming entries coexist during animation. Predictive Back retains the current owner until a committed pop; cancellation leaves that owner unchanged.
 
 Material 3's SnackbarHost starts its timeout in a LaunchedEffect when it enters composition. Moving the current message to a different host restarts its full display duration; repeated navigation can therefore extend it. This is accepted for this example. SnackbarHostState retains the message, its action continuation and its queue; no custom countdown, global screen layout manager or queue is added.
 
 Scaffolds handle the components they actually lay out. PeopleAdapter delegates FAB/Snackbar clearance to Scaffold. PersonAdapter applies imePadding to the entire Scaffold, so its snackbar and scrollable form remain above the keyboard. Both apply and consume innerPadding once and use TopAppBar's standard system insets. AppNavigation contains no Scaffold, FAB sizes, IME arithmetic or manual snackbar padding. A Scaffold is a layout container, not an architectural boundary.
 
 ```text
-AppNavigation: shared state + controller/scope + back stack
-└─ NavDisplay
+AppNavigation: SingleNavigationState + SingleNavigator + shared Snackbar state/controller
+└─ SingleNavDisplay → NavDisplay + entry decorators
    ├─ PeopleAdapter: Scaffold → TopAppBar, active SnackbarHost, FAB, content
    └─ PersonAdapter: Scaffold + IME → TopAppBar, active SnackbarHost, content/overlay
 ```
@@ -135,14 +135,36 @@ Existing tests cover form mapping, repository/DAO result contracts, read-model p
 
 Historical source reference, not a specification of the current implementation: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A5_01_PeopleRoom3).
 
-## Common single-back-stack standard
+## Shared single-backstack navigation – AP 7b.2
 
-Navigation follows A5_10 without importing its Retrofit or server-image logic. AppNavigation() creates its stack internally and injects AppTiming. NavigationKeys.kt defines PeopleKey and PersonKey; each navigation request creates a serialized entryId for a distinct editor visit. Restored equal keys retain that visit identity, while separate visits to the same person remain independent.
+Only these application-specific files remain:
 
-AppNavEntryProvider reactively reads List<NavKey> inside entry content and reports (originating key, destination) or (originating key, PopReason). Only AppNavigation checks freshness and calls add/remove in BackStackOperations. Operations protect the root and log the resulting stack. rememberDecoratedNavEntries preserves entry saveable state and ViewModelStores; NavDisplay receives the decorated entries. There is no public stack injection for tests.
+```text
+ui/navigation/
+├── NavigationKeys.kt
+└── comp/
+    └── AppNavigation.kt
+```
 
-Accepted Save with closing uses SAVE; accepted Cancel uses CANCEL. Toolbar Back still requests feature Save; editor system Back requests Cancel including image-session discard. Failures and busy guards still prevent closing. Cancelling predictive Back changes neither the stack nor the pop reason. Root protection never removes PeopleKey; Android system Back at the sole root still finishes the Activity.
+Shared owns BackStackOperations, NavigationAnimations and PopReason, plus a separate single-backstack variant:
 
-PeopleAdapter passes Scaffold padding directly to PeopleScreen; its loading Box aligns progress. The editor Box remains necessary for the saving overlay and interaction blocker. Shared Snackbar state and controller scope live above destinations. Only the current entry composes a host. Host changes restart the current timeout while preserving messages, queued operations and actions. Room, the read model and local image sessions remain unchanged.
+```text
+shared/ui/navigation/single/
+├── SingleNavigationState.kt
+├── SingleNavigator.kt
+└── SingleNavDisplay.kt
+```
 
-BackStackOperationsTest covers independent visits, serialization, root protection and logging. AppNavigationTest additionally covers root Back, restored equal keys and late closing effects during overlapping visits to the same person. Key serialization does not replace a full process-death restoration test; that requires separate device verification.
+AppNavigation passes PeopleKey to rememberSingleNavigationState and explicitly passes the AppTiming animation duration to SingleNavDisplay. Technical navigation knows no concrete app keys, Koin, Room, Retrofit or feature ViewModels. There are no local technical copies or compatibility wrappers.
+
+SingleNavigationState exposes a stable, read-only, reactive backstack view. Mutation and the PopReason setter remain Shared-internal. SingleNavigator checks the complete current visit key when each callback executes. Covered, removed and obsolete visits cannot push or close entries. Rejected pops preserve PopReason. System Back at the root returns false; existing Activity exit behavior is preserved.
+
+SingleNavDisplay keeps SaveableStateHolder and ViewModelStore decorators at a permanent composition location. Covered entries retain form state, scroll state and ViewModelStores. A completed pop releases its store; another visit to the same entity has a new entryId and a fresh ViewModel. Save/Cancel transitions and Predictive Back remain unchanged.
+
+The list ViewModel stays above entries; each detail ViewModel belongs to its decorated entry. Feature closing and busy guards remain in features. AppNavigation owns the shared SnackbarHostState and long-lived controller; adapters own local scaffolds, FAB and IME handling. Only the active visit composes a SnackbarHost.
+
+Technical tests are centralized in Shared: SingleNavigationStateTest, SingleNavigatorTest, SingleNavDisplayTest, SingleNavigationRestorationTest and BackStackOperationsTest. The application additionally keeps NavigationRestorationTest with actual PeopleKey/PersonKey values, verifying the public Shared factory, complete visit history and guards across the module boundary. This is saveable-state restoration, not complete process-death coverage. AppNavigationTest and feature effect, save/cancel, Snackbar, geometry and gesture checks remain application-specific.
+
+[Implementation, current module checks and measured balance](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b2.md).
+
+Navigation acceptance AP 7b.4: 13 technical Shared files and two local integration files per reference application. Technical tests are centralized; actual app-key restoration, feature paths and layout/gesture checks stay local. Current results and remaining findings: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).

@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.usecases.PersonUcCreate
@@ -82,7 +81,6 @@ class PersonViewModelCoordinationTest {
       id: String? = "p1",
       delegate: IImageEditDelegate = images,
       edit: IImageEdit = session,
-      delayWrite: Long = 0,
    ): PersonViewModel = PersonViewModel(
       personId = id, _repository = repository,
       _stringProvider = FakeStringProvider(),
@@ -91,7 +89,7 @@ class PersonViewModelCoordinationTest {
       _personUcCreate = PersonUcCreate(repository, edit, _imageFileStorage = de.rogallab.mobile.testing.FakeImageFileStorage()),
       _personUcUpdate = PersonUcUpdate(repository, edit, _imageFileStorage = de.rogallab.mobile.testing.FakeImageFileStorage()),
       _effectDelegate = EffectDelegate(),
-      _timing = AppTiming(delayRead = 0, delayWrite = delayWrite),
+
    ).also { store.put("person", it) }
 
    @After fun tearDown() { store.clear() }
@@ -151,8 +149,9 @@ class PersonViewModelCoordinationTest {
 
    @Test fun lateLoadOutcomes_afterCancellation_doNotChangeState() = runTest(dispatcherRule.testDispatcher) {
       for (outcome in listOf("success", "failure", "throw")) {
+         val gate = CompletableDeferred<Unit>()
          find = {
-            withContext(NonCancellable) { delay(100) }
+            withContext(NonCancellable) { gate.await() }
             when (outcome) {
                "success" -> Result.success(person)
                "failure" -> Result.failure(IllegalStateException("late"))
@@ -163,6 +162,7 @@ class PersonViewModelCoordinationTest {
          runCurrent()
          val state = vm.stateFlow.value
          store.clear()
+         gate.complete(Unit)
          advanceUntilIdle()
          assertEquals(state, vm.stateFlow.value)
       }
@@ -236,14 +236,19 @@ class PersonViewModelCoordinationTest {
    }
 
    @Test fun immediateCancellation_releasesSaveAndImageGuards() = runTest(dispatcherRule.testDispatcher) {
-      val saving = create(delayWrite = 50)
+      // Suspend the actual write; no demonstration delay is needed.
+      write = { awaitCancellation() }
+      val saving = create()
       runCurrent()
       saving.onIntent(PersonIntent.Save)
       assertTrue(saving.stateFlow.value.isSaving)
       store.clear()
       runCurrent()
       assertFalse(saving.stateFlow.value.isSaving)
-      assertTrue(writes.isEmpty())
+      assertEquals(1, writes.size)
+      assertTrue(events.isEmpty())
+      assertEquals(0, session.commitCount)
+      saving.effects.test { expectNoEvents() }
 
       images.change = { awaitCancellation() }
       val importing = create()

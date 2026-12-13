@@ -86,7 +86,7 @@ class NewsViewModelTest {
 
    @Test fun aNewSearch_cancelsThePreviousQuery() = runTest {
       var cancelled = false
-      val readModel = object : de.rogallab.mobile.domain.readmodels.INewsReadModel by FakeNewsReadModel() {
+      val readModel = object : de.rogallab.mobile.domain.INewsReadModel by FakeNewsReadModel() {
          override fun searchPaged(searchText: String): kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Article>> =
             kotlinx.coroutines.flow.flow {
                if (searchText == "old") {

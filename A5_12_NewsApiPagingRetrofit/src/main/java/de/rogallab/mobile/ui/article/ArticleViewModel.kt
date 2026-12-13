@@ -1,8 +1,6 @@
 package de.rogallab.mobile.ui.article
 
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.delay
-import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IArticleRepository
@@ -19,7 +17,6 @@ class ArticleViewModel(
    private val _articleRepository: IArticleRepository,
    private val _stringProvider: IStringProvider,
    private val _effectDelegate: EffectDelegate<ArticleEffect>,
-   private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<ArticleEffect> by _effectDelegate {
 
    // Reuse the existing scope and transport; suspend calls preserve effect order.
@@ -41,9 +38,6 @@ class ArticleViewModel(
 
    private fun save() {
       viewModelScope.launch {
-         // Saving is one direct local repository operation.
-         delay(_timing.delayWrite)
-
          _articleRepository.save(article)
             .onSuccess {
                _effects.showMessage(R.string.message_article_saved)

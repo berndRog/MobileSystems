@@ -3,6 +3,15 @@ package de.rogallab.mobile.ui.navigation
 import android.content.Context
 import android.graphics.Bitmap
 import android.view.View
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationSource
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -22,7 +31,17 @@ import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.cars.list.CarsEffect
 import de.rogallab.mobile.ui.cars.input_detail.CarEffect
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -30,7 +49,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -75,6 +94,8 @@ import de.rogallab.mobile.ui.people.create_detail.PersonIntent
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.theme.AppTheme
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.abs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -101,11 +122,20 @@ import kotlin.time.Instant
  */
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
-   @get:Rule val compose = createComposeRule()
+   @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
    @get:Rule val testName = org.junit.rules.TestName()
    private val context = ApplicationProvider.getApplicationContext<Context>()
    private val data = LayoutData()
    private lateinit var rootView: View
+   private lateinit var imeSnapshot: () -> ImeLayout
+
+   private data class ImeLayout(
+      val visible: Boolean,
+      val current: Int,
+      val source: Int,
+      val target: Int,
+      val viewportBottom: Int,
+   )
    private val peopleEffects = EffectDelegate<PeopleEffect>()
    private val carsEffects = EffectDelegate<CarsEffect>()
    private val personEffects = mutableListOf<EffectDelegate<PersonEffect>>()
@@ -133,26 +163,47 @@ class AppNavigationLayoutTest {
    private data class Section(
       val navigation: Int, val listTitle: Int, val createTitle: Int,
       val editTitle: Int, val row: String, val field: Int,
-      val loadError: Int, val fabTag: String,
+      val loadError: Int, val fabTag: String, val entityId: String,
    )
 
    private val sections get() = listOf(
       Section(R.string.navigation_people, R.string.people_list, R.string.person_create,
          R.string.person_detail, "Test Person", R.string.firstname,
-         R.string.error_person_load, "peopleCreateFab"),
+         R.string.error_person_load, "peopleCreateFab", "person"),
       Section(R.string.navigation_cars, R.string.cars_title, R.string.car_create_title,
          R.string.car_edit_title, "Test Car", R.string.car_field_manufacturer,
-         R.string.error_car_load, "carsCreateFab"),
+         R.string.error_car_load, "carsCreateFab", "car"),
       Section(R.string.navigation_test_drives, R.string.test_drives_title, R.string.test_drive_create_title,
          R.string.test_drive_edit_title,
          context.getString(R.string.test_drive_card_title, "Test Person", "Test Car"),
-         R.string.test_drive_field_start, R.string.error_test_drive_load, "tDrivesCreateFab"),
+         R.string.test_drive_field_start, R.string.error_test_drive_load, "tDrivesCreateFab", "drive"),
    )
 
    @Before fun setUp() {
       loadKoinModules(overrides)
+      compose.runOnUiThread {
+         // Match MainActivity's window while keeping this test's isolated content.
+         compose.activity.enableEdgeToEdge()
+         compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+      }
       compose.setContent {
          rootView = LocalView.current
+         val density = LocalDensity.current
+         val ime = WindowInsets.ime
+         val source = WindowInsets.imeAnimationSource
+         val target = WindowInsets.imeAnimationTarget
+         imeSnapshot = {
+            val windowInsets = ViewCompat.getRootWindowInsets(rootView)
+            val systemBottom = windowInsets?.getInsets(WindowInsetsCompat.Type.systemBars())?.bottom ?: 0
+            val current = ime.getBottom(density)
+            ImeLayout(
+               visible = windowInsets?.isVisible(WindowInsetsCompat.Type.ime()) == true,
+               current = current,
+               source = source.getBottom(density),
+               target = target.getBottom(density),
+               viewportBottom = rootView.height - maxOf(systemBottom, current),
+            )
+         }
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme { AppNavigation() }
          }
@@ -271,23 +322,44 @@ class AppNavigationLayoutTest {
       }
    }
 
-   @Test fun personToCarAndBackKeepsThePersonDraftInItsOriginalHistory() {
+   @Test fun personToCarAndBackKeepsThePersonDraftInItsOriginalHistory() = withLayoutDiagnostics {
       val people = sections.first()
       openDetail(people)
-      field(people).performTextReplacement("Preserved draft")
-      compose.onNodeWithText(text(R.string.person_offered_cars)).performScrollTo().performClick()
-      awaitText("Test Car")
-      compose.onNodeWithText("Test Car").performClick()
+      val firstName = field(people)
+      firstName.performTextReplacement("Preserved draft")
+      firstName.assertIsFocused()
+      Espresso.closeSoftKeyboard()
+
+      val offeredCarsLabel = text(R.string.person_offered_cars)
+      val offeredCars = compose.onNode(hasText(offeredCarsLabel) and hasClickAction())
+      scrollAndTouch(offeredCars, imeVisible = false)
+      compose.waitUntil(timeoutMillis = 15_000, conditionDescription = "seller query for person") {
+         data.sellerLookups.isNotEmpty()
+      }
+      assertEquals(listOf("person"), data.sellerLookups.toList())
+
+      val inSheet = hasAnyAncestor(isDialog())
+      val sheetTitle = compose.onNode(hasText(offeredCarsLabel) and inSheet)
+      val offeredCar = compose.onNode(hasText("Test Car") and hasClickAction() and inSheet)
+      compose.waitUntil(timeoutMillis = 15_000, conditionDescription = "visible seller sheet and car action") {
+         sheetTitle.isDisplayed() && offeredCar.isDisplayed()
+      }
+      offeredCar.assertIsDisplayed().assertIsEnabled().performTouchInput { click() }
+
       awaitText(text(R.string.car_edit_title))
       awaitText(text(R.string.car_field_manufacturer))
+      assertEquals(listOf("car"), data.carLookups.toList())
+      field(sections[1]).assertIsDisplayed().assert(hasText("Test"))
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       Espresso.pressBack()
       awaitText(text(R.string.person_detail))
       compose.onNodeWithText("Preserved draft", useUnmergedTree = true).assertIsDisplayed()
+      assertEquals(1, personEffects.size)
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       cancel()
       assertListGeometry(people)
       compose.runOnIdle { assertEquals(0, data.writeCount) }
+      assertTrue("Navigation must not start a write", data.startedWrites.isEmpty())
       select(sections[1])
       assertListGeometry(sections[1])
    }
@@ -418,34 +490,56 @@ class AppNavigationLayoutTest {
       }
    }
 
-   @Test fun allDetailsSaveWithKeyboardOpen_andSnackbarSurvivesNavigationAboveFabAndBar() {
+   @Test
+   fun allDetailsSaveWithKeyboardOpen_andSnackbarSurvivesNavigationAboveFabAndBar() = withLayoutDiagnostics {
+      val expectedWrites = mutableListOf<LayoutData.Write>()
       sections.forEachIndexed { index, section ->
          select(section)
          openDetail(section)
-         field(section).performTextReplacement(if (index == 2) "07.12.2026 10:30" else "Test")
-         // Do not hide the IME: Save must be reachable in the resized scroll viewport.
-         clickSave()
-         val message = when (index) {
-            0 -> context.getString(R.string.message_person_saved, "Test Person")
-            1 -> context.getString(R.string.message_car_saved, "Test Car")
-            else -> text(R.string.message_test_drive_saved)
+         val input = field(section)
+         input.performTextReplacement(if (index == 2) "07.12.2026 10:30" else "Test")
+
+         val gate = CompletableDeferred<Result<Unit>>()
+         compose.runOnIdle { data.saveGate = gate }
+         expectedWrites += LayoutData.Write(section.navigation, section.entityId)
+         val message = savedMessage(section)
+         val snackbar = compose.onNode(hasText(message) and hasAnyAncestor(hasTestTag("snackbarHost")))
+         val fab = compose.onNodeWithTag(section.fabTag)
+         clickSave(imeVisible = true, focusedField = input)
+         compose.waitUntil(
+            conditionDescription = "write started for ${section.entityId}",
+            timeoutMillis = 15_000,
+         ) { data.startedWrites.size >= expectedWrites.size }
+         assertEquals(expectedWrites, data.startedWrites.toList())
+         assertEquals(expectedWrites.dropLast(1), data.completedWrites.toList())
+         gate.complete(Result.success(Unit))
+
+         // Observe the completed write and returned list while the same snackbar is visible.
+         compose.waitUntil(timeoutMillis = 15_000, conditionDescription = "write, list return and snackbar for ${section.entityId}") {
+            data.completedWrites.size >= expectedWrites.size && fab.isDisplayed() && snackbar.isDisplayed()
          }
-         awaitText(message)
+         assertEquals(expectedWrites, data.completedWrites.toList())
          awaitText(section.row)
+         compose.onNodeWithText(text(section.editTitle)).assertDoesNotExist()
+         assertEquals(1, hostCount())
          assertSnackbarGeometry(message, section)
          awaitSnackbarGone(message)
       }
-      compose.runOnIdle { assertEquals(3, data.writeCount) }
+      compose.runOnIdle {
+         assertEquals(3, data.writeCount)
+         assertEquals(expectedWrites, data.startedWrites.toList())
+         assertEquals(expectedWrites, data.completedWrites.toList())
+      }
    }
 
-   @Test fun savingKeepsToolbarsVisible_withoutBottomBar_andBlocksBackInAllDetails() {
-      sections.forEach { section ->
+   @Test fun savingKeepsToolbarsVisible_withoutBottomBar_andBlocksBackInAllDetails() = withLayoutDiagnostics {
+      sections.forEachIndexed { index, section ->
          select(section)
          openDetail(section)
          val gate = CompletableDeferred<Result<Unit>>()
-         compose.runOnIdle { data.saveGate = gate; data.saveStarted = false }
-         clickSave()
-         compose.waitUntil(15_000) { data.saveStarted }
+         compose.runOnIdle { data.saveGate = gate }
+         clickSave(imeVisible = false)
+         compose.waitUntil(15_000) { data.startedWrites.size == index + 1 }
          compose.onNodeWithContentDescription(text(R.string.action_save)).assertIsNotEnabled()
          compose.onNodeWithText(text(R.string.action_cancel)).assertDoesNotExist()
          assertProgressBelowToolbar(section.editTitle)
@@ -488,14 +582,14 @@ class AppNavigationLayoutTest {
          }
    }
 
-   @Test fun validationSnackbarRemainsAboveKeyboardOnPersonForm() {
+   @Test fun validationSnackbarRemainsAboveKeyboardOnPersonForm() = withLayoutDiagnostics {
       val section = sections.first()
       compose.onNodeWithTag(section.fabTag).performClick()
       awaitText(text(section.createTitle))
       field(section).performTextReplacement("A")
-      compose.onNodeWithText(text(R.string.lastname)).performTextReplacement("Person")
-      compose.onNode(hasText(text(R.string.action_save)) and hasClickAction())
-         .performScrollTo().performClick()
+      val lastName = compose.onNodeWithText(text(R.string.lastname))
+      lastName.performTextReplacement("Person")
+      clickSave(imeVisible = true, focusedField = lastName)
       val message = text(R.string.error_firstname_too_short)
       awaitText(message)
       val imeBottom = ViewCompat.getRootWindowInsets(rootView)
@@ -573,9 +667,74 @@ class AppNavigationLayoutTest {
       compose.waitForIdle()
    }
 
-   private fun clickSave() {
-      compose.onNode(hasText(text(R.string.action_save)) and hasClickAction())
-         .performScrollTo().assertIsDisplayed().performClick()
+   private fun clickSave(
+      imeVisible: Boolean,
+      focusedField: SemanticsNodeInteraction? = null,
+   ) {
+      val button = compose.onNode(hasText(text(R.string.action_save)) and hasClickAction())
+      scrollAndTouch(button, imeVisible, focusedField)
+   }
+
+   private fun scrollAndTouch(
+      button: SemanticsNodeInteraction,
+      imeVisible: Boolean,
+      focusedField: SemanticsNodeInteraction? = null,
+   ) {
+      // The IME updates Android insets independently of the Compose test clock.
+      fun settledViewport(): Rect? {
+         val ime = compose.runOnUiThread { imeSnapshot() }
+         if (ime.visible != imeVisible || (ime.current > 0) != imeVisible ||
+            ime.source != ime.target || ime.current != ime.target
+         ) return null
+         if (focusedField != null && !isFocused().matches(focusedField.fetchSemanticsNode())) return null
+
+         val viewport = generateSequence(button.fetchSemanticsNode().parent) { it.parent }
+            .first { it.config.contains(SemanticsActions.ScrollBy) }
+            .boundsInRoot
+         return viewport.takeIf { abs(it.bottom - ime.viewportBottom) <= 2f && it.height > 0f }
+      }
+
+      compose.waitUntil(timeoutMillis = 15_000, conditionDescription = "settled IME and laid-out form viewport") {
+         settledViewport() != null
+      }
+      button.performScrollTo()
+      val viewport = checkNotNull(settledViewport()) { "Form viewport changed after scrolling" }
+      button.assertIsDisplayed().assertIsEnabled()
+      val full = button.getUnclippedBoundsInRoot()
+      val visible = button.getBoundsInRoot()
+      val touchBounds = button.fetchSemanticsNode().boundsInRoot
+      assertTrue(
+         "The full button must be visible inside the viewport: full=$full, clipped=$visible, viewport=$viewport",
+         abs(full.left.value - visible.left.value) <= 0.5f &&
+            abs(full.top.value - visible.top.value) <= 0.5f &&
+            abs(full.right.value - visible.right.value) <= 0.5f &&
+            abs(full.bottom.value - visible.bottom.value) <= 0.5f &&
+            touchBounds.width > 0f && touchBounds.height > 0f &&
+            touchBounds.left >= viewport.left - 1f && touchBounds.right <= viewport.right + 1f &&
+            touchBounds.top >= viewport.top - 1f && touchBounds.bottom <= viewport.bottom + 1f,
+      )
+      button.performTouchInput { click() }
+   }
+
+   private inline fun withLayoutDiagnostics(block: () -> Unit) {
+      try {
+         block()
+      } catch (failure: Throwable) {
+         // Capture live state before ActivityScenario closes the test window.
+         runCatching {
+            val ime = compose.runOnUiThread { imeSnapshot() }
+            android.util.Log.e(
+               "ScaffoldLayoutTest",
+               "IME=$ime, started=${data.startedWrites}, completed=${data.completedWrites}, " +
+                  "sellerReads=${data.sellerLookups}, carReads=${data.carLookups}",
+            )
+            val roots = compose.onAllNodes(isRoot(), useUnmergedTree = true)
+            repeat(roots.fetchSemanticsNodes().size) { index ->
+               roots[index].printToString().lineSequence().forEach { android.util.Log.e("ScaffoldLayoutTest", it) }
+            }
+         }
+         throw failure
+      }
    }
 
    private fun text(id: Int) = context.getString(id)
@@ -648,8 +807,13 @@ class AppNavigationLayoutTest {
       var findGate: CompletableDeferred<Unit>? = null
       var findFailure = false
       var saveGate: CompletableDeferred<Result<Unit>>? = null
-      @Volatile var saveStarted = false
-      @Volatile var writeCount = 0
+      data class Write(val section: Int, val id: String)
+
+      val startedWrites = CopyOnWriteArrayList<Write>()
+      val completedWrites = CopyOnWriteArrayList<Write>()
+      val sellerLookups = CopyOnWriteArrayList<String>()
+      val carLookups = CopyOnWriteArrayList<String>()
+      val writeCount get() = completedWrites.size
       @Volatile var removeCount = 0
 
       private suspend fun <T> find(value: T?): Result<T?> {
@@ -657,27 +821,40 @@ class AppNavigationLayoutTest {
          return if (findFailure) Result.failure(IllegalStateException("Controlled load failure"))
          else Result.success(value)
       }
-      private suspend fun save(): Result<Unit> {
-         saveStarted = true
-         return (saveGate?.await() ?: Result.success(Unit)).onSuccess { writeCount++ }
+      private suspend fun save(
+         write: Write,
+         persist: () -> Unit,
+      ): Result<Unit> {
+         startedWrites += write
+         return (saveGate?.await() ?: Result.success(Unit)).onSuccess {
+            persist()
+            completedWrites += write
+         }
       }
       val personRepository = object : IPersonRepository {
          override suspend fun findById(id: String) = find(people.value.find { it.id == id })
-         override suspend fun create(person: Person) = save().onSuccess { people.value += person }
-         override suspend fun update(person: Person) = save().onSuccess {
-            people.value = people.value.map { if (it.id == person.id) person else it }
-         }
+         override suspend fun create(person: Person) =
+            save(Write(R.string.navigation_people, person.id)) { people.value += person }
+         override suspend fun update(person: Person) =
+            save(Write(R.string.navigation_people, person.id)) {
+               people.value = people.value.map { if (it.id == person.id) person else it }
+            }
          override suspend fun remove(person: Person): Result<Unit> {
             removeCount++; people.value = people.value.filterNot { it.id == person.id }
             return Result.success(Unit)
          }
       }
       val carRepository = object : ICarRepository {
-         override suspend fun findById(id: String) = find(cars.value.find { it.id == id })
-         override suspend fun create(car: Car) = save().onSuccess { cars.value += car }
-         override suspend fun update(car: Car) = save().onSuccess {
-            cars.value = cars.value.map { if (it.id == car.id) car else it }
+         override suspend fun findById(id: String): Result<Car?> {
+            carLookups += id
+            return find(cars.value.find { it.id == id })
          }
+         override suspend fun create(car: Car) =
+            save(Write(R.string.navigation_cars, car.id)) { cars.value += car }
+         override suspend fun update(car: Car) =
+            save(Write(R.string.navigation_cars, car.id)) {
+               cars.value = cars.value.map { if (it.id == car.id) car else it }
+            }
          override suspend fun remove(car: Car): Result<Unit> {
             removeCount++; cars.value = cars.value.filterNot { it.id == car.id }
             return Result.success(Unit)
@@ -685,10 +862,12 @@ class AppNavigationLayoutTest {
       }
       val tDriveRepository = object : ITDriveRepository {
          override suspend fun findById(id: String) = find(drives.value.find { it.id == id })
-         override suspend fun create(tDrive: TDrive) = save().onSuccess { drives.value += tDrive }
-         override suspend fun update(tDrive: TDrive) = save().onSuccess {
-            drives.value = drives.value.map { if (it.id == tDrive.id) tDrive else it }
-         }
+         override suspend fun create(tDrive: TDrive) =
+            save(Write(R.string.navigation_test_drives, tDrive.id)) { drives.value += tDrive }
+         override suspend fun update(tDrive: TDrive) =
+            save(Write(R.string.navigation_test_drives, tDrive.id)) {
+               drives.value = drives.value.map { if (it.id == tDrive.id) tDrive else it }
+            }
          override suspend fun remove(tDrive: TDrive): Result<Unit> {
             removeCount++; drives.value = drives.value.filterNot { it.id == tDrive.id }
             return Result.success(Unit)
@@ -709,10 +888,12 @@ class AppNavigationLayoutTest {
          override fun observeSelectItems() = cars.map { list ->
             Result.success(list.map { CarSelectItem(it.id, it.displayName) })
          }
-         override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> =
-            Result.success(cars.value.filter { it.personId == sellerId }.map {
+         override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> {
+            sellerLookups += sellerId
+            return Result.success(cars.value.filter { it.personId == sellerId }.map {
                SellerCarItem(it.id, it.displayName, it.primaryImagePath, it.price)
             })
+         }
       }
       val tDriveReadModel = object : ITDriveReadModel {
          override fun observeListItems() = drives.map { list ->

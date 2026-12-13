@@ -1,9 +1,12 @@
 package de.rogallab.mobile.domain.readmodels
 
-import kotlinx.coroutines.flow.Flow
-
-/** Read-only display projections; failures remain observable Result values. */
 interface IPersonReadModel {
-   // A collection subscribes to the repository snapshot through the read model.
-   fun observeListItems(): Flow<Result<List<PersonListItem>>>
+   suspend fun selectListItems(): Result<List<PersonListItem>>
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Retrofit liest einmal pro Aufruf. Der reaktive UiState gehört dem ViewModel.
+ * Room verwendet dagegen weiterhin beobachtbare Abfragen.
+ */
