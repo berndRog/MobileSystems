@@ -1,8 +1,8 @@
 # Shared Navigation: Architektur- und Ablaufdiagramme
 
-**AP-7a-Zielbilder plus produktiver Zwischenstand AP 7b.1. Die Variantenentwürfe sind noch nicht implementiert.**
+**AP 7b.2: gemeinsame Helfer und Single-Variante implementiert; Multiple-Variante bleibt freigegebener, noch nicht implementierter AP-7a-Entwurf.**
 
-Basis: `c458552e`. Die Diagramme beschreiben den vorgesehenen Shared-Zustand. Gemeinsame Helfer liegen seit AP 7b.1 in Shared; die Variantenkomponenten der Zielbilder bleiben noch lokal. Alle UI- und Navigationskomponenten sind blau dargestellt. [Vollständige Entwürfe](SharedNavigationCodeExamples.md), [Verträge und Belege](SharedNavigationDesign.md).
+Basis: `c458552e`. Die Diagramme beschreiben den vorgesehenen Shared-Zustand. Gemeinsame Helfer liegen seit AP 7b.1 und Single-Komponenten seit AP 7b.2 in Shared; Multiple-Zielbilder sind bis AP 7b.3 Entwurf. Alle UI- und Navigationskomponenten sind blau dargestellt. [Vollständige Entwürfe](SharedNavigationCodeExamples.md), [Verträge und Belege](SharedNavigationDesign.md).
 
 ## 1 – Gesamtarchitektur Shared und Anwendungen
 
@@ -48,7 +48,7 @@ flowchart LR
 
 Keine gemeinsame State-/Navigator-Basisklasse.
 
-## 3 – Single Backstack
+## 3 – Single Backstack: implementiert AP 7b.2
 
 ```mermaid
 flowchart LR
@@ -64,7 +64,7 @@ flowchart LR
    class A,F,S,N,D,P,R,V1,V2 nav
 ```
 
-## 4 – Multiple Backstacks
+## 4 – Multiple Backstacks: Entwurf AP 7a
 
 ```mermaid
 flowchart LR
@@ -237,7 +237,7 @@ flowchart LR
 
 Shared erhält keine fachlichen ViewModels, ReadModels, Repositories, REST-Reads oder Snackbar-Actions. Scaffolds und BottomNavigation-Slots bleiben lokal.
 
-## Produktiver Zwischenstand AP 7b.1
+## Zwischenstand AP 7b.1 (historisch)
 
 ```mermaid
 flowchart LR
@@ -266,3 +266,40 @@ flowchart LR
 ```
 
 Der lokale Navigator kann den Shared-internal-Helfer noch nicht aufrufen. Deshalb bleibt seine identische lokale Kopie bis AP 7b.2 bzw. AP 7b.3 bestehen. Die elf Diagramme oben bleiben Zielbilder des vollständigen Entwurfs; dieses zusätzliche Diagramm zeigt den tatsächlich implementierten Zwischenstand. [Prüfnachweise](SharedNavigationValidation7b1.md).
+
+## Implementierter Stand AP 7b.2
+
+```mermaid
+flowchart LR
+   subgraph APP[A5_01 und A5_10]
+      K[NavigationKeys: PeopleKey / PersonKey]
+      A[AppNavigation: EntryProvider / Koin / Snackbar]
+      T[AppTiming: animationDuration]
+      F[Adapter / ViewModels / fachliches Closing]
+      K --> A
+      T --> A
+      A <--> F
+   end
+   subgraph SHARED[Shared: produktiv]
+      R[rememberSingleNavigationState: startKey]
+      S[SingleNavigationState: lesbare Live-Ansicht]
+      N[SingleNavigator: interne Mutation / Guards]
+      D[SingleNavDisplay: Decorators / Back / Transitionen]
+      H[BackStackOperations / NavigationAnimations / PopReason]
+      R --> S
+      N --> S
+      S --> D
+      N --> H
+      D --> H
+   end
+   A --> R
+   A --> N
+   A -->|Dauer und EntryProvider| D
+   D -->|aktiver Entry| F
+   classDef nav fill:#dbeafe,stroke:#2563eb,color:#111827
+   class K,A,T,F,R,S,N,D,H nav
+   style APP fill:#eff6ff,stroke:#2563eb
+   style SHARED fill:#eff6ff,stroke:#2563eb
+```
+
+Es gibt keine lokalen technischen Single-Kopien. Die drei Multiple-Anwendungen behalten bis AP 7b.3 ihre Variantenimplementierungen und internen Helper. Diagramme zu Ownern, Top-Level-Auswahl und Tabwechseln sind weiterhin Multiple-Zielbilder. Single-Restoration und Decorator-Lebensdauer sind mit Shared-TestKeys und zusätzlich echten App-Keys geprüft; kein vollständiger Process-Death-Nachweis. [Prüfungen](SharedNavigationValidation7b2.md).

@@ -15,12 +15,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class NavigationKeysTest {
 
-   @Test fun peopleIsTheSingleRoot_andTheFactoryNeedsNoTabSelection() {
-      val state = NavigationState(mutableBackStack = mutableListOf(PeopleKey))
-      assertEquals(listOf(PeopleKey), state.backStack)
-      assertSame(PeopleKey, state.backStack.single())
-   }
-
    @Test fun rootKeySerializesWithoutUiData_andRestoresToTheSameObject() {
       // The root has no UI metadata or selection index.
       assertEquals("{}", Json.encodeToString(PeopleKey.serializer(), PeopleKey))

@@ -1,6 +1,6 @@
 # Architekturentwurf AP 7a: Navigation 3 in Shared
 
-**AP-7a-Zielentwurf; gemeinsame Helfer in AP 7b.1 umgesetzt, übrige Variantenmigration noch ausstehend.**
+**AP 7b.2: gemeinsame Helfer und Single-Variante implementiert; Multiple-Variante bleibt freigegebener, noch nicht implementierter AP-7a-Entwurf.**
 
 ## Entscheidung und Ausgangszustand
 
@@ -16,12 +16,12 @@ Basis aller Vergleiche ist der Arbeitsbaum zu c458552e, einschließlich Packages
 
 | Datei | Referenzprojekt | Weitere Projekte | Byteidentisch | Erforderliche Anpassung |
 |---|---|---|---|---|
-| Gemeinsam: BackStackOperations.kt | [A5_01_PeopleRoom3](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/BackStackOperations.kt) | A5_10_PeopleRetrofit, A5_02_UsedCarsRoom3, A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 5 Kopien | Nur Package; add/remove/log bleiben internal. Übergangsregel AP 7b.1 beachten. |
+| Gemeinsam: BackStackOperations.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/BackStackOperations.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/BackStackOperations.kt) | A5_10_PeopleRetrofit, A5_02_UsedCarsRoom3, A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 5 Kopien | Nur Package; add/remove/log bleiben internal. Übergangsregel AP 7b.1 beachten. |
 | Gemeinsam: NavigationAnimations.kt | [Shared (Referenz zuvor A5_01_PeopleRoom3)](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/NavigationAnimations.kt) | A5_10_PeopleRetrofit, A5_02_UsedCarsRoom3, A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 5 Kopien | Nur Package; bestehender Dauerparameter und sämtliche SAVE/CANCEL-/Predictive-Transitionen bleiben. |
 | Gemeinsam: PopReason.kt | [Shared (Referenz zuvor A5_01_PeopleRoom3)](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/PopReason.kt) | A5_10_PeopleRetrofit, A5_02_UsedCarsRoom3, A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 5 Kopien | Nur Package; öffentliche enum-Werte unverändert. |
-| Single: NavigationState.kt | [A5_01_PeopleRoom3](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/NavigationState.kt) | A5_10_PeopleRetrofit | Ja, 2 Kopien | Umbenennen; PeopleKey durch startKey ersetzen; Factory umbenennen. |
-| Single: Navigator.kt | [A5_01_PeopleRoom3](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/Navigator.kt) | A5_10_PeopleRetrofit | Ja, 2 Kopien | Umbenennen und Shared-Imports; Operationen unverändert. |
-| Single: comp/AppNavDisplay.kt | [A5_01_PeopleRoom3](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavDisplay.kt) | A5_10_PeopleRetrofit | Ja, 2 Kopien | Umbenennen; explizite animationDuration; AppTiming/Koin entfernen; LocalActivity behalten. |
+| Single: NavigationState.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigationState.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigationState.kt) | A5_10_PeopleRetrofit | Ja, 2 Kopien | Umbenennen; PeopleKey durch startKey ersetzen; Factory umbenennen. |
+| Single: Navigator.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigator.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigator.kt) | A5_10_PeopleRetrofit | Ja, 2 Kopien | Umbenennen und Shared-Imports; Operationen unverändert. |
+| Single: comp/AppNavDisplay.kt | [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavDisplay.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavDisplay.kt) | A5_10_PeopleRetrofit | Ja, 2 Kopien | Umbenennen; explizite animationDuration; AppTiming/Koin entfernen; LocalActivity behalten. |
 | Multiple: NavigationState.kt | [A5_02_UsedCarsRoom3](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/NavigationState.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Umbenennen; geordnete TopLevel-Konfiguration als Parameter/Zustand; statische Konfiguration prüfen. |
 | Multiple: Navigator.kt | [A5_02_UsedCarsRoom3](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/Navigator.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Umbenennen und Shared-Imports; Owner-, Root- und System-Back-Regeln unverändert. |
 | Multiple: comp/AppNavDisplay.kt | [A5_02_UsedCarsRoom3](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavDisplay.kt) | A5_11_NewsApiRetrofit, A5_12_NewsApiPagingRetrofit | Ja, 3 Kopien | Umbenennen; animationDuration explizit; AppTiming/Koin entfernen. |
@@ -247,10 +247,20 @@ Neu sind ausschließlich die vier vereinbarten SharedNavigation-Markdown-Dateien
 
 Die Abschlussprüfung umfasst git status, git diff --stat, git diff --check, git log -1 --oneline und die unversionierten Dokumentationsdateien. Relative Quellenlinks, Codeblock-Paare, 13 vollständige Shared-Quellcodeentwürfe, fünf vollständige AppNavigation-Entwürfe und elf Mermaid-Blöcke wurden statisch geprüft. Dies ist eine Dokumentations-/Scope-Prüfung, kein Kotlin-Compile-, Build-, Instrumentierungs- oder Unit-Testlauf.
 
-## Umsetzungsstand AP 7b.1
+## Umsetzungsstand AP 7b.1 (historischer Schritt)
 
 NavigationAnimations, PopReason und der internal-BackStackOperations-Helfer sind jetzt in Shared implementiert. Die fünf Anwendungen verwenden die Shared-Animationen und PopReason. Ihre identischen lokalen BackStackOperations-Helfer bleiben samt Tests nur bis AP 7b.2 bzw. AP 7b.3 bestehen. Die Single-/Multiple-State-, Navigator-, Display- und Serializer-Entwürfe sind weiterhin nicht implementiert.
 
 Die AP-7a-Bytevergleichsmatrix und Abschlussangaben beschreiben den historischen Ausgang c458552e, nicht eine weiterhin vorhandene lokale Animations-/PopReason-Kopie. Aktuelle Source-Links dieser beiden Typen zeigen auf Shared. Gemeinsame Quellen werden nun produktiv in CodeExamples dokumentiert; übrige Quellcodeblöcke bleiben ausdrücklich Entwürfe.
 
 [Implementierung, Übergangsliste, Messbilanz und tatsächliche Prüfungen](SharedNavigationValidation7b1.md). Bestehende AP-7a-Inhalte wurden erhalten und nur dort aktualisiert, wo aktuelle Pfade oder Quell-Prüfsummen betroffen sind.
+
+## Umsetzungsstand AP 7b.2
+
+SingleNavigationState, SingleNavigator und SingleNavDisplay sind in Shared implementiert. A5_01 und A5_10 enthalten lokal nur NavigationKeys.kt und comp/AppNavigation.kt. Die lokale Single-Technik und beide lokalen BackStackOperations-Kopien sind entfernt; drei Multiple-Kopien bleiben bis AP 7b.3.
+
+StartKey und Animationsdauer sind explizite App-Konfiguration. Der State-Konstruktor, der mutable Backstack und der PopReason-Setter bleiben internal. App-Harnesses verwenden die öffentliche remember-Factory und SingleNavigator; für wertgleiche restaurierte Keys sind keine internen Mutationen erforderlich.
+
+Technische State-/Navigator-/Display-/Restoration-Tests liegen in Shared. App-Restoration mit echten PeopleKey/PersonKey bleibt in beiden Anwendungen, ebenso fachliche Effects, Save/Cancel, Snackbar, Geometrie, Gesten und REST-Aktivierung. Es waren keine zusätzlichen Gradle-Abhängigkeiten erforderlich: Die vorhandene Shared-Testinfrastruktur genügt. Shared wird über den bestehenden App-Build mit :Shared:-Tasks geprüft, da Shared kein unabhängiges settings.gradle.kts besitzt.
+
+[Implementierte vollständige Quellen und Tests](SharedNavigationCodeExamples.md), [aktuelle Prüfungen, Testzuordnung und Bilanz](SharedNavigationValidation7b2.md). Die AP-7a-Bytevergleichsmatrix beschreibt weiterhin den historischen Ausgang; aktuelle Hyperlinks führen zu den zentralisierten Nachfolgern.

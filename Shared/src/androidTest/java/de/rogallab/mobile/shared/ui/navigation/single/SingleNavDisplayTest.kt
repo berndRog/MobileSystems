@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.shared.ui.navigation.single
 
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import androidx.compose.foundation.layout.Column
@@ -26,28 +26,18 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.ui.navigation.comp.AppNavDisplay
-import org.junit.After
 import org.junit.Assert.*
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.core.context.loadKoinModules
-import org.koin.core.context.unloadKoinModules
-import org.koin.dsl.module
 
 // Exercise the real display and decorators, without feature persistence or image operations.
 @RunWith(AndroidJUnit4::class)
-class AppNavDisplayTest {
+class SingleNavDisplayTest {
    @get:Rule val compose = createComposeRule()
 
-   private val timingModule = module {
-      single { AppTiming(animationDuration = 10) }
-   }
-   private lateinit var state: NavigationState
-   private lateinit var navigator: Navigator
+   private lateinit var state: SingleNavigationState
+   private lateinit var navigator: SingleNavigator
    private val probes = mutableMapOf<NavKey, Probe>()
    private val composed = mutableSetOf<NavKey>()
 
@@ -64,16 +54,15 @@ class AppNavDisplayTest {
       val compositionToken: Any,
    )
 
-   @Before fun setUp() = loadKoinModules(timingModule)
-   @After fun tearDown() = unloadKoinModules(timingModule)
 
    private fun show() {
       compose.setContent {
-         state = rememberNavigationState()
-         navigator = remember(state) { Navigator(state) }
-         AppNavDisplay(
+         state = rememberSingleNavigationState(startKey = RootKey)
+         navigator = remember(state) { SingleNavigator(state) }
+         SingleNavDisplay(
             navState = state,
             onSystemBack = navigator::onSystemBack,
+            animationDuration = 10,
             entryProvider = { key -> NavEntry(key) { ProbeContent(it) } },
          )
       }
@@ -120,28 +109,28 @@ class AppNavDisplayTest {
 
    @Test fun listKeepsItsViewModelStoreSaveableStateAndScrollAcrossDetailVisits() {
       show()
-      change { probes.getValue(PeopleKey).counter.intValue = 37 }
-      compose.onNodeWithTag(listTag(PeopleKey)).performScrollToIndex(20)
+      change { probes.getValue(RootKey).counter.intValue = 37 }
+      compose.onNodeWithTag(listTag(RootKey)).performScrollToIndex(20)
       lateinit var original: Probe
       compose.runOnIdle {
-         original = probes.getValue(PeopleKey)
+         original = probes.getValue(RootKey)
          assertEquals(20, original.scroll.firstVisibleItemIndex)
       }
       repeat(3) {
-         val visit = PersonKey(personId = "same")
+         val visit = DetailKey(entityId = "same")
          change {
-            assertTrue(navigator.navigateTo(from = PeopleKey, destination = visit))
+            assertTrue(navigator.navigateTo(from = RootKey, destination = visit))
          }
          lateinit var detail: Probe
          compose.runOnIdle {
             detail = probes.getValue(visit)
-            assertFalse(composed.contains(PeopleKey))
+            assertFalse(composed.contains(RootKey))
             assertFalse(original.model.cleared)
             assertNotSame(original.store, detail.store)
          }
          change { assertTrue(navigator.navigateBack(from = visit)) }
          compose.runOnIdle {
-            val restored = probes.getValue(PeopleKey)
+            val restored = probes.getValue(RootKey)
             assertNotSame(original.compositionToken, restored.compositionToken)
             assertSame(original.model, restored.model)
             assertSame(original.store, restored.store)
@@ -149,16 +138,16 @@ class AppNavDisplayTest {
             assertEquals(20, restored.scroll.firstVisibleItemIndex)
             assertFalse(original.model.cleared)
             assertTrue(detail.model.cleared)
-            assertEquals(listOf(PeopleKey), state.backStack)
+            assertEquals(listOf(RootKey), state.backStack)
          }
       }
    }
 
    @Test fun coveredPersonRestoresItsState_andOnlyPoppedVisitsReleaseTheirViewModelStores() {
       show()
-      val first = PersonKey(personId = "same")
-      val second = PersonKey(personId = "same")
-      change { assertTrue(navigator.navigateTo(from = PeopleKey, destination = first)) }
+      val first = DetailKey(entityId = "same")
+      val second = DetailKey(entityId = "same")
+      change { assertTrue(navigator.navigateTo(from = RootKey, destination = first)) }
       change { probes.getValue(first).counter.intValue = 13 }
       compose.onNodeWithTag(listTag(first)).performScrollToIndex(12)
       lateinit var covered: Probe
@@ -185,12 +174,12 @@ class AppNavDisplayTest {
          assertFalse(covered.model.cleared)
          assertTrue(popped.model.cleared)
          assertEquals(PopReason.SAVE, state.popReason)
-         assertEquals(listOf(PeopleKey, first), state.backStack)
+         assertEquals(listOf(RootKey, first), state.backStack)
       }
       change { assertTrue(navigator.navigateBack(from = first)) }
       compose.runOnIdle { assertTrue(covered.model.cleared) }
-      val next = PersonKey(personId = "same")
-      change { assertTrue(navigator.navigateTo(from = PeopleKey, destination = next)) }
+      val next = DetailKey(entityId = "same")
+      change { assertTrue(navigator.navigateTo(from = RootKey, destination = next)) }
       compose.runOnIdle {
          val fresh = probes.getValue(next)
          assertNotEquals(first.entryId, next.entryId)
@@ -205,7 +194,7 @@ class AppNavDisplayTest {
 /*
  * Didaktik und Lernziele
  *
- * Die Tests verwenden AppNavDisplay samt produktiver Decorators.
+ * Die Tests verwenden SingleNavDisplay samt produktiver Decorators.
  * Ein wirklich verdeckter Entry verliert seine Komposition, behält aber
  * ViewModelStore, Saveable State und Scrollposition. Erst Pop räumt den Store
  * auf; ein neuer Besuch derselben Person beginnt mit einem frischen ViewModel.

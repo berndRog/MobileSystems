@@ -1,6 +1,9 @@
 package de.rogallab.mobile.ui.navigation
 
 import de.rogallab.mobile.shared.ui.navigation.PopReason
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigationState
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigator
+import de.rogallab.mobile.shared.ui.navigation.single.rememberSingleNavigationState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -17,12 +20,12 @@ class NavigationRestorationTest {
 
    @Test fun productionFactoryRestoresThePeopleRoot() {
       val restoration = StateRestorationTester(compose)
-      lateinit var state: NavigationState
+      lateinit var state: SingleNavigationState
       restoration.setContent {
-         state = rememberNavigationState()
+         state = rememberSingleNavigationState(startKey = PeopleKey)
          Text(state.backStack.last().toString())
       }
-      lateinit var before: NavigationState
+      lateinit var before: SingleNavigationState
       compose.runOnIdle {
          before = state
          assertEquals(listOf(PeopleKey), state.backStack)
@@ -38,17 +41,17 @@ class NavigationRestorationTest {
 
    @Test fun productionFactoryRestoresEveryVisitIdentity_andRejectsOldOrCoveredCallbacks() {
       val restoration = StateRestorationTester(compose)
-      lateinit var state: NavigationState
-      lateinit var navigator: Navigator
+      lateinit var state: SingleNavigationState
+      lateinit var navigator: SingleNavigator
       restoration.setContent {
-         state = rememberNavigationState()
-         navigator = remember(state) { Navigator(state) }
+         state = rememberSingleNavigationState(startKey = PeopleKey)
+         navigator = remember(state) { SingleNavigator(state) }
          Text(state.backStack.last().toString())
       }
       val old = PersonKey(personId = "same")
       val covered = PersonKey(personId = "same")
       val current = PersonKey(personId = "same")
-      lateinit var before: NavigationState
+      lateinit var before: SingleNavigationState
       compose.runOnIdle {
          assertTrue(navigator.navigateTo(from = PeopleKey, destination = old))
          assertTrue(navigator.navigateBack(from = old, reason = PopReason.SAVE))

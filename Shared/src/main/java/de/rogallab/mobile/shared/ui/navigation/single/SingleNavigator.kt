@@ -1,11 +1,14 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.shared.ui.navigation.single
 
-import de.rogallab.mobile.shared.ui.navigation.PopReason
 import androidx.navigation3.runtime.NavKey
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import de.rogallab.mobile.shared.ui.navigation.add
+import de.rogallab.mobile.shared.ui.navigation.remove
+import de.rogallab.mobile.shared.ui.navigation.logNavigationOperation
 
 // Apply navigation rules without performing feature actions.
-class Navigator(
-   private val navigationState: NavigationState,
+class SingleNavigator(
+   private val navigationState: SingleNavigationState,
 ) {
    fun navigateTo(
       from: NavKey,

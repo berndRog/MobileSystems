@@ -110,10 +110,16 @@ See the [Bash script guide](../scripts/Readme.md) and [PowerShell script guide](
 
 After changing shared behavior, check both the library tests and an app that consumes the affected feature. Run app builds sequentially: they share output directories in Shared and build-logic. The test descriptions above describe existing coverage, not a guarantee that every media or permission flow has a dedicated test.
 
-## Common navigation technique – AP 7b.1
+## Common navigation technique – AP 7b.1 (historical step)
 
 ui/navigation contains BackStackOperations.kt (internal), NavigationAnimations.kt and PopReason.kt. The five migrated reference applications use the shared animations and PopReason; their local copies are removed. Each application's BackStackOperations remains only as a temporary copy until its navigator moves.
 
 Shared exports the required Navigation Runtime/Compose API types at the existing versions. The technique knows no app keys, AppTiming, Koin resolution or persistence. Single and multiple state/navigator/display extraction follows in AP 7b.2 and AP 7b.3.
 
 [Sources, tests and execution evidence](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b1.md).
+
+## Single-Backstack-Navigation – AP 7b.2
+
+SingleNavigationState, SingleNavigator and SingleNavDisplay live under shared/ui/navigation/single. Applications explicitly pass startKey and animationDuration. Backstack mutation stays internal; Shared knows no concrete app keys or Koin AppTiming. Technical unit and Android tests are centralized here; actual app-key restoration additionally stays in A5_01 and A5_10. Multiple-backstack migration follows in AP 7b.3.
+
+[AP 7b.2 validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b2.md).

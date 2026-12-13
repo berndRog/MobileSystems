@@ -6,26 +6,30 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
-import de.rogallab.mobile.ui.navigation.Navigator
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigator
+import de.rogallab.mobile.shared.ui.navigation.single.rememberSingleNavigationState
 import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
-import de.rogallab.mobile.shared.ui.navigation.PopReason
-import de.rogallab.mobile.ui.navigation.rememberNavigationState
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
 fun AppNavigation() {
-   val navigationState = rememberNavigationState()
+   val timing = koinInject<AppTiming>()
+   val navigationState = rememberSingleNavigationState(startKey = PeopleKey)
    val navigator = remember(navigationState) {
-      Navigator(navigationState)
+      SingleNavigator(navigationState)
    }
 
    // Retain the list UI state across editor visits; activation starts a new read.
@@ -92,9 +96,10 @@ fun AppNavigation() {
       }
    }
 
-   AppNavDisplay(
+   SingleNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
+      animationDuration = timing.animationDuration,
       entryProvider = provider,
    )
 }
@@ -108,7 +113,7 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
  * Didaktik und Lernziele
  *
  * AppNavigation verbindet Keys, ViewModels, Adapter und Host-Callbacks.
- * NavigationState besitzt Zustand, Navigator Operationen und Guards.
+ * SingleNavigationState besitzt Zustand, SingleNavigator Operationen und Guards.
  * Das Listen-ViewModel lebt oberhalb der Ziele; der Editor gehört seinem Entry.
  * Snackbar-State und Controller-Scope überleben Zielwechsel. Nur der aktive
  * Besuch komponiert einen Host; dessen Timeout startet beim Hostwechsel neu.

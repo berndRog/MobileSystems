@@ -1,6 +1,6 @@
 # Navigation 3: persistenzunabhängige Technik
 
-Ist-Referenz: Commit c458552e einschließlich AP 6f.2b.1. Status: Vorläufig dokumentiert. AP 7b.1 hat die gemeinsamen Animationen und PopReason nach Shared verschoben; Varianten-State, Navigator und Display bleiben lokal. AP 7a war ausschließlich Entwurf; aktuelle AP-7b.1-Prüfungen werden getrennt dokumentiert.
+Ist-Referenz: AP 7b.2 auf Basis von c525b58c. Gemeinsame Helfer und Single-Navigation sind in Shared implementiert; die Multiple-Variante bleibt AP-7a-Entwurf. Aktuelle Prüfungen sind getrennt von historischen AP-7a-/7b.1-Nachweisen dokumentiert.
 
 A5_01 und A5_10 verwenden einen Single Backstack. A5_02, A5_11 und A5_12 verwenden getrennte Backstacks pro TopLevelKey. NavigationKeys und AppNavigation gehören zur Anwendung. NavigationState, Navigator und Display kennen weder REST noch ReadModels.
 
@@ -26,25 +26,29 @@ flowchart LR
 
 Nach AP 7b müssen Quellenpfade, Codebeispiele und Diagramme an die endgültige Shared-Struktur angepasst werden. Bis dahin wird keine generische Single-/Multiple-Basisklasse vorausgesetzt.
 
-AppTiming steuert in A5_10 ausschließlich die unveränderte Animationsdauer. Fachliche ViewModels haben keine Timing-Abhängigkeit; die technische Navigation bleibt byteidentisch mit A5_01. Projektweite Regeln: [AGENTS.md](../../AGENTS.md).
+AppTiming steuert in A5_10 ausschließlich die unveränderte Animationsdauer. Fachliche ViewModels haben keine Timing-Abhängigkeit; A5_01 und A5_10 verwenden dieselbe zentrale Single-Navigation. Projektweite Regeln: [AGENTS.md](../../AGENTS.md).
 
-## Shared-Architekturentwurf AP 7a
+## Shared-Architektur: AP-7a-Plan und Umsetzung
 
-**Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
+**Common und Single sind implementiert und geprüft. Multiple bleibt Architekturentwurf AP 7a – noch nicht implementiert und getestet.**
 
 - [Entscheidung, Bytevergleiche, öffentliche APIs, Gradle und Serialisierungsbelege](SharedNavigationDesign.md)
-- [Vollständige zukünftige Shared- und App-Quellen sowie TestKeys und Modulgrenzen-Test](SharedNavigationCodeExamples.md)
-- [Elf editierbare Architektur- und Ablaufdiagramme](SharedNavigationDiagrams.md)
+- [Implementierte Common-/Single-Quellen, App-Integration und Tests sowie Multiple-Entwürfe](SharedNavigationCodeExamples.md)
+- [Editierbare Architektur- und Ablaufdiagramme mit markiertem Umsetzungsstand](SharedNavigationDiagrams.md)
 - [AP 7b.1–7b.4, vollständige Testzuordnung und erwartete Dateibilanz](SharedNavigationMigrationPlan.md)
 
 SingleNavigationState/SingleNavigator/SingleNavDisplay und MultiNavigationState/MultiNavigator/MultiNavDisplay bleiben eigenständige Varianten. Start-Key bzw. geordnete TopLevelKeys und Animationsdauer werden von der Anwendung geliefert. Die drei gemeinsamen Helfer liegen im gemeinsamen Navigation-Package.
 
-Die typisierte Top-Level-Auswahl bleibt vorgesehen. Das offene TopLevelKey-Interface wird mit dem vorhandenen Android-NavKeySerializer verwendet; eine neue Registry ist nicht erforderlich. Der Bibliotheksquellcode begründet dies, der modulübergreifende Restoration-Nachweis steht in AP 7b noch aus.
+Die typisierte Top-Level-Auswahl bleibt vorgesehen. Das offene TopLevelKey-Interface wird mit dem vorhandenen Android-NavKeySerializer verwendet; eine neue Registry ist nicht erforderlich. Der Bibliotheksquellcode begründet dies, der Multiple-Restoration-Nachweis folgt in AP 7b.3; Single ist mit echten App-Keys geprüft.
 
-Die bisherigen app-lokalen Referenzen und AP-6-Codebeispiele bleiben bis zur Implementierung gültig. Neue Shared-Pfade in den Entwürfen sind Zielpfade, keine bereits vorhandenen Dateien. Nach AP 7b werden diese Abschnitte mit dem implementierten, getesteten Stand und dessen Quellen/Prüfsummen konsolidiert.
+Common- und Single-Referenzen sowie ihre Codekopien verweisen auf tatsächlich implementierte Quellen. Nur die Multiple-Shared-Pfade sind noch Zielpfade. Die verbleibenden Entwurfsabschnitte werden mit AP 7b.3 anhand des implementierten und getesteten Stands konsolidiert.
 
 A5_13 migriert später in AP 6f.4 direkt auf Shared; eine weitere lokale Kopie der Multiple-Backstack-Technik entfällt.
 
-## Produktiver Zwischenstand AP 7b.1
+## Produktiver Zwischenstand AP 7b.1 (historisch)
 
-Die drei gemeinsamen Shared-Quellen und der zentrale BackStackOperationsTest sind implementiert. Die fünf lokalen Helper-Kopien sind eine explizit befristete Ausnahme bis AP 7b.2/7b.3; Variantenklassen bleiben noch lokal. [Aktueller Prüfbericht und Quellen](SharedNavigationValidation7b1.md).
+Die drei gemeinsamen Shared-Quellen und der zentrale BackStackOperationsTest sind implementiert. Die fünf lokalen Helper-Kopien sind eine explizit befristete Ausnahme bis AP 7b.2/7b.3; Variantenklassen bleiben noch lokal. [Historischer AP-7b.1-Prüfbericht](SharedNavigationValidation7b1.md).
+
+## Implementierte Single-Variante AP 7b.2
+
+[Prüfbericht, öffentliche Schnittstellen, modulübergreifende Restoration und Bilanz](SharedNavigationValidation7b2.md). Vollständige aktuelle Single-Quellen, beide AppNavigation-Integrationen und technische Tests stehen in [CodeExamples](SharedNavigationCodeExamples.md). A5_01 und A5_10 haben keine lokalen technischen Navigationskopien mehr. Read und CancelRead bleiben fachliche REST-Intents im A5_10-Adapter/ViewModel.

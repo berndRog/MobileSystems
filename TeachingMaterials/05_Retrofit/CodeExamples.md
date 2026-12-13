@@ -175,8 +175,7 @@ interface IPersonRepository {
    suspend fun create(person: Person): Result<Unit>
    suspend fun update(person: Person): Result<Unit>
    suspend fun remove(person: Person): Result<Unit>
-}
-```
+}```
 
 ## Repository
 
@@ -1673,7 +1672,7 @@ fun PersonAdapter(
 Projekt: A5_10_PeopleRetrofit  
 Pfad: [src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)  
 Beschreibung/Lernziel: Navigation und Snackbar über Entries hinweg verbinden, keine REST-Aufgaben im Navigator.  
-Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `e5d2c34096910b57d74f5f9d42d35fa55b3f830d17f5a32239349053b1c6d9c7`. Kein neuer Commit behauptet.
+Version: AP 6f.2b.1, Arbeitsstand auf Basis 0215d168; SHA-256: `074b933a55fc5b54ea411fcb3d6da59a92aecf55db70c2eabce9e610b92e1ad6`. Kein neuer Commit behauptet.
 
 ```kotlin
 package de.rogallab.mobile.ui.navigation.comp
@@ -1684,26 +1683,30 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
-import de.rogallab.mobile.ui.navigation.Navigator
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigator
+import de.rogallab.mobile.shared.ui.navigation.single.rememberSingleNavigationState
 import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
-import de.rogallab.mobile.shared.ui.navigation.PopReason
-import de.rogallab.mobile.ui.navigation.rememberNavigationState
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
 fun AppNavigation() {
-   val navigationState = rememberNavigationState()
+   val timing = koinInject<AppTiming>()
+   val navigationState = rememberSingleNavigationState(startKey = PeopleKey)
    val navigator = remember(navigationState) {
-      Navigator(navigationState)
+      SingleNavigator(navigationState)
    }
 
    // Retain the list UI state across editor visits; activation starts a new read.
@@ -1770,9 +1773,10 @@ fun AppNavigation() {
       }
    }
 
-   AppNavDisplay(
+   SingleNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
+      animationDuration = timing.animationDuration,
       entryProvider = provider,
    )
 }
@@ -1786,7 +1790,7 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
  * Didaktik und Lernziele
  *
  * AppNavigation verbindet Keys, ViewModels, Adapter und Host-Callbacks.
- * NavigationState besitzt Zustand, Navigator Operationen und Guards.
+ * SingleNavigationState besitzt Zustand, SingleNavigator Operationen und Guards.
  * Das Listen-ViewModel lebt oberhalb der Ziele; der Editor gehört seinem Entry.
  * Snackbar-State und Controller-Scope überleben Zielwechsel. Nur der aktive
  * Besuch komponiert einen Host; dessen Timeout startet beim Hostwechsel neu.
@@ -1833,8 +1837,7 @@ suspend inline fun <T> resultOf(
    // Always executed, including return and exception.
    finally {
       onFinally()
-   }
-```
+   }```
 
 ## Netzwerkfehlerklassifikation
 
@@ -2079,3 +2082,5 @@ data class AppTiming(
 ```
 
 AP 7b.1: Quellkopien und SHA-256 auf die gemeinsamen Shared-Navigationstypen aktualisiert. Die REST-/Room-Verarbeitung bleibt unverändert. Gemeinsame Navigationsquellen und aktueller Prüfstand: [Shared-Navigation](../03_Navigation3/SharedNavigationValidation7b1.md).
+
+AP 7b.2: AppNavigation verwendet SingleNavigationState, SingleNavigator und SingleNavDisplay aus Shared. Die Persistenz- und One-Shot-Read-Abläufe bleiben unverändert. [Aktuelle Prüfungen](../03_Navigation3/SharedNavigationValidation7b2.md).

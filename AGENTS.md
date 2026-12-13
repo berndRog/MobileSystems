@@ -27,6 +27,8 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
 - Single- und Multiple-Backstack-Navigation bleiben getrennte Varianten. Keine gemeinsame generische Basisklasse erzwingen.
 - Gemeinsame Navigationstechnik wird in Shared zentral gepflegt. Weitere Auslagerungen erfolgen ausschließlich im dafür freigegebenen Arbeitspaket.
 - Anwendungsspezifische NavigationKeys und AppNavigation verbleiben in den Anwendungen.
+- Zentralisierte Single-Navigation ausschließlich aus Shared verwenden: SingleNavigationState, SingleNavigator und SingleNavDisplay; keine lokalen Kopien oder Wrapper. StartKey und Animationsdauer werden von der Anwendung explizit übergeben.
+- Backstacks sind öffentlich nur lesbar; Mutation und PopReason-Setter bleiben modulintern. Fachliche Navigation wird über App-Callbacks mit der technischen Navigation verbunden.
 
 ## Kotlin-Konventionen
 

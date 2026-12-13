@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.shared.ui.navigation.single
 
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import androidx.compose.runtime.derivedStateOf
@@ -8,15 +8,15 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
 
-class NavigationStateTest {
-   private fun newState() = NavigationState(
-      mutableBackStack = mutableStateListOf<NavKey>(PeopleKey),
+class SingleNavigationStateTest {
+   private fun newState() = SingleNavigationState(
+      mutableBackStack = mutableStateListOf<NavKey>(RootKey),
    )
 
    @Test fun startsWithPeopleRootAndCancelReason() {
       val state = newState()
-      assertEquals(listOf(PeopleKey), state.backStack)
-      assertTrue(state.isActive(PeopleKey))
+      assertEquals(listOf(RootKey), state.backStack)
+      assertTrue(state.isActive(RootKey))
       assertEquals(PopReason.CANCEL, state.popReason)
    }
 
@@ -27,40 +27,40 @@ class NavigationStateTest {
       assertThrows(UnsupportedOperationException::class.java) {
          (view as MutableList<NavKey>).clear()
       }
-      assertEquals(listOf(PeopleKey), state.backStack)
+      assertEquals(listOf(RootKey), state.backStack)
    }
 
    @Test fun publicViewRemainsLiveAndPreservesSnapshotReads() {
       val state = newState()
       val view = state.backStack
       val top = derivedStateOf { view.last() }
-      assertEquals(PeopleKey, top.value)
-      val person = PersonKey(personId = "person")
+      assertEquals(RootKey, top.value)
+      val person = DetailKey(entityId = "person")
       state.mutableBackStack.add(person)
       assertSame(view, state.backStack)
-      assertEquals(listOf(PeopleKey, person), view)
+      assertEquals(listOf(RootKey, person), view)
       assertEquals(person, top.value)
-      assertFalse(state.isActive(PeopleKey))
+      assertFalse(state.isActive(RootKey))
       state.mutableBackStack.removeAt(1)
-      assertEquals(PeopleKey, top.value)
-      assertTrue(state.isActive(PeopleKey))
+      assertEquals(RootKey, top.value)
+      assertTrue(state.isActive(RootKey))
    }
 
    @Test fun activeVisitUsesRestoredValueEqualityIncludingEntryIdentity() {
       val state = newState()
-      val person = PersonKey(personId = "person")
+      val person = DetailKey(entityId = "person")
       state.mutableBackStack.add(person)
-      val restored = Json.decodeFromString<PersonKey>(Json.encodeToString(person))
+      val restored = Json.decodeFromString<DetailKey>(Json.encodeToString(person))
       assertNotSame(person, restored)
       assertTrue(state.isActive(restored))
-      assertFalse(state.isActive(PersonKey(personId = "person")))
-      assertFalse(state.isActive(PeopleKey))
+      assertFalse(state.isActive(DetailKey(entityId = "person")))
+      assertFalse(state.isActive(RootKey))
    }
 
    @Test fun coveredAndRemovedVisitsAreInactive() {
       val state = newState()
-      val first = PersonKey(personId = "same")
-      val second = PersonKey(personId = "same")
+      val first = DetailKey(entityId = "same")
+      val second = DetailKey(entityId = "same")
       state.mutableBackStack.addAll(listOf(first, second))
       assertFalse(state.isActive(first))
       assertTrue(state.isActive(second))

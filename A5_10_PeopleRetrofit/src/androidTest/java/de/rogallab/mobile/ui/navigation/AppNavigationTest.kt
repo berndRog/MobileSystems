@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -60,7 +59,11 @@ import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 import kotlinx.coroutines.flow.map
 import de.rogallab.mobile.ui.navigation.comp.AppNavigation
-import de.rogallab.mobile.ui.navigation.comp.AppNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigationState
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigator
+import de.rogallab.mobile.shared.ui.navigation.single.rememberSingleNavigationState
+import org.koin.compose.koinInject
 import androidx.navigation3.runtime.entryProvider
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
 import de.rogallab.mobile.ui.people.list.PeopleIntent
@@ -92,9 +95,8 @@ class AppNavigationTest {
    private val peopleEffects = EffectDelegate<PeopleEffect>()
    private val personEffects = mutableListOf<EffectDelegate<PersonEffect>>()
    // The technical harness uses production state, guards, display and feature adapters.
-   private val harnessBackStack = mutableStateListOf<NavKey>(PeopleKey)
-   private val harnessNavState = NavigationState(mutableBackStack = harnessBackStack)
-   private val harnessNavigator = Navigator(harnessNavState)
+   private lateinit var harnessNavState: SingleNavigationState
+   private lateinit var harnessNavigator: SingleNavigator
    private val harnessSnackbarState = SnackbarHostState()
 
    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -461,7 +463,7 @@ class AppNavigationTest {
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
       compose.runOnIdle {
          assertTrue(harnessNavigator.navigateTo(
-            from = harnessBackStack.last(),
+            from = harnessNavState.backStack.last(),
             destination = PersonKey(personId = "second-person"),
          ))
       }
@@ -469,12 +471,15 @@ class AppNavigationTest {
       compose.onNodeWithTag("personSnackbarHost:second-person").assertExists()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertDoesNotExist()
       compose.runOnIdle {
-         assertTrue(harnessNavigator.navigateBack(from = harnessBackStack.last()))
+         assertTrue(harnessNavigator.navigateBack(from = harnessNavState.backStack.last()))
       }
       checkTransition()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
-      // Restoration may supply a new but equal key instance for the same entry content.
-      compose.runOnIdle { harnessBackStack[harnessBackStack.lastIndex] = (harnessBackStack.last() as PersonKey).copy() }
+      // The provider below supplies equal copied keys without mutating Shared internals.
+      compose.runOnIdle {
+         val restoredKey = (harnessNavState.backStack.last() as PersonKey).copy()
+         assertTrue(harnessNavState.isActive(restoredKey))
+      }
       checkTransition()
       assertEquals(1, hostCount())
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
@@ -486,6 +491,9 @@ class AppNavigationTest {
 
    @Composable
    private fun ProviderHarness() {
+      harnessNavState = rememberSingleNavigationState(startKey = PeopleKey)
+      harnessNavigator = remember(harnessNavState) { SingleNavigator(harnessNavState) }
+      val timing = koinInject<AppTiming>()
       val controller = rememberSnackbarController(harnessSnackbarState)
       val peopleViewModel = koinViewModel<PeopleViewModel>()
       // Keep this provider: entry activity must be read when its content is composed.
@@ -515,7 +523,9 @@ class AppNavigationTest {
                   },
                )
             }
-            entry<PersonKey> { key ->
+            entry<PersonKey> { storedKey ->
+               // Restoration may supply an equal key instance for the same visit.
+               val key = storedKey.copy()
                val viewModel = koinViewModel<PersonViewModel> {
                   parametersOf(key.personId)
                }
@@ -538,9 +548,10 @@ class AppNavigationTest {
             }
          }
       }
-      AppNavDisplay(
+      SingleNavDisplay(
          navState = harnessNavState,
          onSystemBack = harnessNavigator::onSystemBack,
+         animationDuration = timing.animationDuration,
          entryProvider = provider,
       )
    }

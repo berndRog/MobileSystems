@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.navigation.comp
+package de.rogallab.mobile.shared.ui.navigation.single
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,21 +10,18 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.shared.ui.navigation.NavigationAnimations
-import de.rogallab.mobile.ui.navigation.NavigationState
-import org.koin.compose.koinInject
 
 @Composable
-fun AppNavDisplay(
-   navState: NavigationState,
+fun SingleNavDisplay(
+   navState: SingleNavigationState,
    onSystemBack: () -> Boolean,
+   animationDuration: Int,
    modifier: Modifier = Modifier.fillMaxSize(),
    entryProvider: (NavKey) -> NavEntry<NavKey>,
 ) {
-   val timing = koinInject<AppTiming>()
-   val animations = remember(timing.animationDuration) {
-      NavigationAnimations(timing.animationDuration)
+   val animations = remember(animationDuration) {
+      NavigationAnimations(animationDuration)
    }
    val activity = LocalActivity.current
 
@@ -49,9 +46,9 @@ fun AppNavDisplay(
 /*
  * Didaktik und Lernziele
  *
- * AppNavDisplay dekoriert und zeigt genau einen Backstack.
+ * SingleNavDisplay dekoriert und zeigt genau einen Backstack.
  * SaveableState und ViewModelStores gehören zu den Navigationseinträgen.
- * Der Navigator verarbeitet Back; Transitionen verändern keine Fachzustände.
+ * Der SingleNavigator verarbeitet Back; Transitionen verändern keine Fachzustände.
  * Die unveränderbare Stack-Ansicht benötigt einen ausdrücklichen Back-Callback.
  * An der Root-Szene kann Androids reguläre Activity-Back-Verarbeitung greifen;
  * der interne NavDisplay-Back-Handler benötigt eine Vorgängerszene.

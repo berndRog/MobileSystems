@@ -1,6 +1,5 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.shared.ui.navigation.single
 
-import de.rogallab.mobile.shared.ui.navigation.PopReason
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -9,11 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
+import de.rogallab.mobile.shared.ui.navigation.PopReason
 import java.util.Collections
 
-// Hold navigation data; Navigator applies navigation operations.
+// Hold navigation data; SingleNavigator applies navigation operations.
 @Stable
-class NavigationState internal constructor(
+class SingleNavigationState internal constructor(
    internal val mutableBackStack: MutableList<NavKey>,
 ) {
    // Keep Snapshot reads live while preventing mutation through the UI API.
@@ -29,19 +29,21 @@ class NavigationState internal constructor(
 }
 
 @Composable
-fun rememberNavigationState(): NavigationState {
-   val backStack = rememberNavBackStack(PeopleKey)
+fun rememberSingleNavigationState(
+   startKey: NavKey,
+): SingleNavigationState {
+   val backStack = rememberNavBackStack(startKey)
 
    return remember(backStack) {
-      NavigationState(mutableBackStack = backStack)
+      SingleNavigationState(mutableBackStack = backStack)
    }
 }
 
 /*
  * Didaktik und Lernziele
  *
- * NavigationState besitzt einen gespeicherten Backstack und den PopReason.
+ * SingleNavigationState besitzt einen gespeicherten Backstack und den PopReason.
  * Die öffentliche Ansicht ist unveränderbar und bleibt reaktiv.
- * Navigator prüft Navigationswünsche und verändert den Zustand.
+ * SingleNavigator prüft Navigationswünsche und verändert den Zustand.
  * Eine Bereichsauswahl und Besitzer-Zuordnung werden hier nicht benötigt.
  */
