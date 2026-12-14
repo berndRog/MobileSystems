@@ -38,7 +38,8 @@ import de.rogallab.mobile.shared.R
 /**
  * Startet die Wiedergabe für [uri]. Der Player pausiert bei ON_STOP und wird
  * beim Wechsel der URI oder beim Verlassen der Composition freigegeben.
- * Schließen und erneute Auswahl meldet das Composable über die übergebenen Callbacks.
+ * Schließen und erneute Auswahl meldet das Composable
+ * über die übergebenen Callbacks.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -79,7 +80,8 @@ fun VideoPlayer(
          modifier = Modifier.resizeWithContentScale(
             ContentScale.Fit, presentationState.videoSizeDp),
       )
-      // Eine schwarze Fläche verdeckt das Player-Bild, bis es angezeigt werden kann.
+      // Eine schwarze Fläche verdeckt das Player-Bild,
+      // bis es angezeigt werden kann.
       if (presentationState.coverSurface) {
          Box(Modifier
             .matchParentSize()
@@ -99,7 +101,8 @@ fun VideoPlayer(
                else Icons.Filled.Pause,
                contentDescription = stringResource(
                   if (playPauseState.showPlay) R.string.action_play else R.string.action_pause),
-               tint = Color.White,        // Weißes Symbol auf schwarzem Player-Hintergrund.
+               // Weißes Symbol auf schwarzem Player-Hintergrund.
+               tint = Color.White,
             )
          }
 

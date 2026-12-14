@@ -9,7 +9,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// topLevelKeys liefert die Beschreibungen der Tabs und die Zuordnung zu den Backstacks.
+// topLevelKeys liefert die Beschreibungen der Tabs
+// und die Zuordnung zu den Backstacks.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class TopLevelKeyTest {
@@ -41,7 +42,8 @@ class TopLevelKeyTest {
 /*
  * Didaktik und Lernziele
  *
- * TopLevelKeys sind Navigationsziele und Beschreibung der BottomNavigation zugleich.
- * Der Test sichert eindeutige Tabs, Texte und Icons sowie Startdestination und Stack-Zuordnung.
+ * TopLevelKeys sind Navigationsziele und Beschreibung
+ * der BottomNavigation zugleich. Der Test sichert eindeutige Tabs,
+ * Texte und Icons sowie Startdestination und Stack-Zuordnung.
  * Reihenfolge und Serialisierung der konkreten Keys prüft NavigationKeysTest.
  */

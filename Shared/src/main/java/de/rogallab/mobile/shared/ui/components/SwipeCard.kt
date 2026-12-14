@@ -27,8 +27,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Ergänzt den Karteninhalt um zwei Wischaktionen. Nach einer abgeschlossenen
- * Geste setzt die Karte ihren Zustand zurück und ruft die Detail- oder Löschaktion des Aufrufers auf.
- * @param content Karteninhalt als Slot. Der Aufrufer verarbeitet seine Fachlogik.
+ * Geste setzt die Karte ihren Zustand zurück und ruft
+ * die Detail- oder Löschaktion des Aufrufers auf.
+ * @param content Karteninhalt als Slot. Der Aufrufer
+ *    verarbeitet seine Fachlogik.
  */
 @Composable
 fun SwipeCard(
@@ -39,7 +41,8 @@ fun SwipeCard(
    modifier: Modifier = Modifier,
    content: @Composable () -> Unit,
 ) {
-   // Der Swipe-State gehört zur Karte und bleibt bei einer Recomposition erhalten.
+   // Der Swipe-State gehört zur Karte und bleibt
+   // bei einer Recomposition erhalten.
    val swipeState = rememberSwipeToDismissBoxState()
 
    // In diesem Scope wird der Swipe-State vor dem Callback zurückgesetzt.
@@ -58,28 +61,35 @@ fun SwipeCard(
       { direction: SwipeToDismissBoxValue ->
 
          coroutineScope.launch {
-            // Vor der fachlichen Aktion kehrt die Karte in den Ruhezustand zurück.
-            // Navigation oder Listenänderung können danach die Composition ändern.
+            // Vor der fachlichen Aktion kehrt die Karte
+            // in den Ruhezustand zurück.
+            // Navigation oder Listenänderung können danach
+            // die Composition ändern.
             swipeState.snapTo(SwipeToDismissBoxValue.Settled)
 
-            // Die abgeschlossene Wischrichtung bestimmt, welchen Callback die Karte ausführt.
+            // Die abgeschlossene Wischrichtung bestimmt,
+            // welchen Callback die Karte ausführt.
             when (direction) {
-               SwipeToDismissBoxValue.StartToEnd -> onDetailState.value() // Detailaktion
-               SwipeToDismissBoxValue.EndToStart -> onDeleteState.value() // Löschaktion
+               // Detailaktion
+               SwipeToDismissBoxValue.StartToEnd -> onDetailState.value()
+               // Löschaktion
+               SwipeToDismissBoxValue.EndToStart -> onDeleteState.value()
                SwipeToDismissBoxValue.Settled -> Unit
             }
          }
       }
    }
 
-   // SwipeToDismissBox ergänzt den übergebenen Inhalt um horizontale Wischgesten.
+   // SwipeToDismissBox ergänzt den übergebenen Inhalt um
+   // horizontale Wischgesten.
    SwipeToDismissBox(
       state = swipeState,
       modifier = modifier,
       enableDismissFromStartToEnd = true,
       enableDismissFromEndToStart = true,
 
-      // Hinter der verschobenen Karte erscheint der Hintergrund der möglichen Aktion.
+      // Hinter der verschobenen Karte erscheint der Hintergrund
+      // der möglichen Aktion.
       backgroundContent = {
 
          // Die Farbe folgt der aktuellen Wischrichtung schon während der Geste.

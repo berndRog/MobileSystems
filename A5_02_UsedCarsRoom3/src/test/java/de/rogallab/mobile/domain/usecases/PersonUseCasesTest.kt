@@ -30,7 +30,8 @@ class PersonUseCasesTest {
 
    @Before
    fun setUp() {
-      // Use the JVM logger backend when a cleanup failure is tested.
+      // Für protokollierte Bereinigungsfehler verwendet der JVM-Test
+      // die Standardausgabe.
       Alog.set(useAndroidLog = false)
    }
 
@@ -378,8 +379,9 @@ class PersonUseCasesTest {
       try {
          block()
          fail("Expected cancellation")
-      } catch (actual: CancellationException) {
-         assertSame(expected, actual)
+      }
+      catch (cancelled: CancellationException) {
+         assertSame(expected, cancelled)
       }
    }
 }
@@ -390,8 +392,8 @@ class PersonUseCasesTest {
  * - Die Tests prüfen die Personen-Use-Cases unabhängig von den zusätzlichen
  *   Car- und TestDrive-Features des UsedCars-Moduls.
  *
- * - Der simulierte Foreign-Key-Fehler zeigt, dass die Bilddatei bestehen bleibt,
- *   wenn relationale Verknüpfungen das Löschen der Person verhindern.
+ * - Der simulierte Foreign-Key-Fehler zeigt, dass die Bilddatei bestehen
+ *   bleibt, wenn relationale Verknüpfungen das Löschen der Person verhindern.
  *
  * Lernziele:
  *

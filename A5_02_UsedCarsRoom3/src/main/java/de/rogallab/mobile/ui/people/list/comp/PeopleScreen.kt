@@ -70,9 +70,10 @@ fun PeopleScreen(
  * - Ein Tap auf PersonCard und Swipe StartToEnd verwenden denselben onDetail-
  *   Callback. Create bleibt davon getrennt und wird über den FAB ausgelöst.
  *
- * - Die LazyColumn verwendet stabile Person-IDs als Keys. Modifier.animateItem()
- *   animiert die Listenänderung, nachdem das Repository eine bestätigte Löschung
- *   ausgeführt und observeAll() die neue Liste geliefert hat.
+ * - Die LazyColumn verwendet stabile Person-IDs als Keys.
+ *   Modifier.animateItem() animiert die Listenänderung,
+ *   nachdem das Repository eine bestätigte Löschung ausgeführt und observeAll()
+ *   die neue Liste geliefert hat.
  *
  * - Da A4_01 kein Undo enthält, benötigt der Screen weder restoredPersonId noch
  *   einen eigenen LazyListState für das gezielte Wiederanzeigen eines Elements.

@@ -2,7 +2,8 @@ package de.rogallab.mobile.domain.entities
 
 import kotlinx.serialization.Serializable
 
-@Serializable  // needed for Navigation
+// ArticleKey speichert den Artikel als Teil des serialisierbaren NavKey.
+@Serializable
 data class Article(
    val url: String,
    val sourceName: String = "",

@@ -7,8 +7,8 @@ import de.rogallab.mobile.shared.ui.navigation.remove
 import de.rogallab.mobile.shared.ui.navigation.logNavigationOperation
 
 /**
- * Ändert den Backstack der Single-Backstack-Navigation.
- * Die Anwendung verarbeitet fachliche Aktionen selbst und übergibt den auslösenden NavKey.
+ * Ändert den Backstack der Single-Backstack-Navigation. Die Anwendung
+ * verarbeitet fachliche Aktionen selbst und übergibt den auslösenden NavKey.
  */
 class SingleNavigator(
    private val navigationState: SingleNavigationState,
@@ -21,7 +21,8 @@ class SingleNavigator(
       from: NavKey,
       destination: NavKey,
    ): Boolean {
-      // Callbacks verdeckter, entfernter oder abgelöster Visits werden abgelehnt.
+      // Callbacks verdeckter, entfernter oder abgelöster
+      // Visits werden abgelehnt.
       if (!navigationState.isActive(from)) return false
 
       add(
@@ -34,7 +35,8 @@ class SingleNavigator(
    /**
     * Entfernt den obersten Entry und setzt [reason], wenn [from] aktiv ist und
     * ein Vorgänger im Backstack liegt.
-    * @return `true` bei einem Pop. Bei `false` bleiben Backstack und PopReason erhalten.
+    * @return `true` bei einem Pop. Bei `false` bleiben Backstack
+    *    und PopReason erhalten.
     */
    fun navigateBack(
       from: NavKey,
@@ -42,7 +44,8 @@ class SingleNavigator(
    ): Boolean {
       val stack = navigationState.mutableBackStack
 
-      // Nur der aktive Visit darf sich schließen. Der Root Entry bleibt erhalten.
+      // Nur der aktive Visit darf sich schließen.
+      // Der Root Entry bleibt erhalten.
       if (!navigationState.isActive(from) || stack.size <= 1) {
          return false
       }
@@ -60,7 +63,8 @@ class SingleNavigator(
    fun onSystemBack(): Boolean {
       val from = navigationState.backStack.lastOrNull() ?: return false
 
-      // Am Root Entry liefert navigateBack false und lässt den Zustand unverändert.
+      // Am Root Entry liefert navigateBack false und lässt
+      // den Zustand unverändert.
       return navigateBack(
          from = from,
          reason = PopReason.CANCEL,
@@ -79,7 +83,7 @@ class SingleNavigator(
 /*
  * Didaktik und Lernziele
  *
- * Der Navigator vergleicht den NavKey des Callbacks mit dem obersten Key.
- * Damit bleibt ein verspäteter Callback eines früheren Visits auch dann wirkungslos,
+ * Der Navigator vergleicht den NavKey des Callbacks mit dem obersten Key. Damit
+ * bleibt ein verspäteter Callback eines früheren Visits auch dann wirkungslos,
  * wenn inzwischen dieselbe fachliche Entität erneut geöffnet wurde.
  */

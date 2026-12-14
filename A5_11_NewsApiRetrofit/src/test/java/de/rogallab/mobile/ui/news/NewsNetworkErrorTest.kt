@@ -83,7 +83,7 @@ class NewsNetworkErrorTest {
                assertEquals(1, logs.size)
                assertSame(failure, logs.single().throwable)
 
-               // A repeated Search is the existing recovery path; no new Retry intent is added.
+               // Nach einem Fehler kann der Benutzer Search erneut auslösen.
                thrown = null
                val article = Article(url = "https://example.test/a", title = "News")
                fake.searchResult = Result.success(listOf(article))
@@ -93,7 +93,10 @@ class NewsNetworkErrorTest {
                assertFalse(vm.stateFlow.value.isLoading)
                expectNoEvents()
             }
-         } finally { store.clear() }
+         }
+         finally {
+            store.clear()
+         }
       }
    }
 
@@ -121,7 +124,10 @@ class NewsNetworkErrorTest {
                   expectNoEvents()
                }
                assertTrue(ShadowLog.getLogsForTag("<-NewsViewModel").none { it.type == Log.ERROR })
-            } finally { store.clear() }
+            }
+            finally {
+               store.clear()
+            }
          }
       }
 }

@@ -235,7 +235,7 @@ private fun CarsBottomSheet(
                      }
                   },
                ) {
-                  // Headline: formerly headlineContent, now the trailing content lambda.
+                  // Der nachgestellte Content-Slot zeigt den Fahrzeugnamen.
                   Text(text = car.displayName)
                }
             }
@@ -251,8 +251,9 @@ private fun CarsBottomSheet(
  *   Darstellung der bereits geladenen Relationsdaten.
  * - Die Fahrzeuge werden nicht beim Öffnen des PersonScreen geladen. Erst der
  *   Klick auf "Angebotene Fahrzeuge" löst onCarsRequested aus.
- * - Das ModalBottomSheet wird erst nach erfolgreichem Laden über showCars
- *   eingeblendet. Seine LazyColumn ist vom scrollbaren Personenformular getrennt.
+ * - Das ModalBottomSheet wird erst nach erfolgreichem Laden
+ *   über showCars eingeblendet. Seine LazyColumn ist vom scrollbaren
+ *   Personenformular getrennt.
  * - Ein Klick auf ein Fahrzeug wird über onCarClick nach außen delegiert und
  *   kann dadurch in AppNavigation zu CarKey(carId) navigieren.
  * - TopAppBar und Ladeanzeige liegen im PersonAdapter; der SnackbarHost

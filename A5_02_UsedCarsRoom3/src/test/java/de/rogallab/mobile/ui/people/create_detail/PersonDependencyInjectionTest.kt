@@ -68,7 +68,8 @@ class PersonDependencyInjectionTest {
             advanceUntilIdle()
             assertEquals(0, sessions[0].discardCount)
             assertEquals(1, sessions[1].discardCount)
-         } finally {
+         }
+         finally {
             store.clear()
             application.close()
          }

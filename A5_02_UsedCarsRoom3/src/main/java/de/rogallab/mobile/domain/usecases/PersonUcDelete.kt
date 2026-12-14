@@ -11,8 +11,10 @@ class PersonUcDelete(
    private val _imageFileStorage: IImageFileStorage,
 ) {
 
-   // Deletes the database entry before removing its image file.
-   // This order prevents a failed repository call from leaving a broken image reference.
+   // Zuerst wird der Datensatz gelöscht, danach kann die Bilddatei
+   // bereinigt werden.
+   // Bei einem Repository-Fehler bleibt damit auch die vom Datensatz
+   // referenzierte Datei erhalten.
    suspend operator fun invoke(personId: String): Result<Unit> =
       resultOf(
          block = {
@@ -21,17 +23,18 @@ class PersonUcDelete(
 
             _repository.remove(person).getOrThrow()
 
-            // Cleanup must not turn a successful repository deletion into a failure.
+            // Die Zeile ist bereits gelöscht. Gewöhnliche Fehler
+            // bei der Bildbereinigung werden protokolliert.
             try {
                _imageFileStorage.deleteImageFromAppStorage(person.imagePath)
                   .onFailure { throwable ->
                      if (throwable is CancellationException) throw throwable
                      Alog.e(TAG, "delete person image failed: ${throwable.message}")
                   }
-            } catch (e: CancellationException) {
-               throw e
-            } catch (e: Exception) {
-               Alog.e(TAG, "delete person image failed: ${e.message}")
+            }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (exception: Exception) {
+               Alog.e(TAG, "delete person image failed: ${exception.message}")
             }
             Unit
          },
@@ -54,8 +57,8 @@ class PersonUcDelete(
  *   referenzierte Personenbild nicht entfernt.
  *
  * - Erst nach erfolgreicher Datenbanklöschung räumt der Use Case die Bilddatei
- *   auf. Ein reiner Cleanup-Fehler ändert nicht nachträglich das Ergebnis der
- *   bereits abgeschlossenen Personenlöschung.
+ *   auf. Ein gewöhnlicher Fehler bei der Bereinigung ändert nicht nachträglich
+ *   das Ergebnis der bereits abgeschlossenen Personenlöschung.
  *
  * Lernziele:
  *

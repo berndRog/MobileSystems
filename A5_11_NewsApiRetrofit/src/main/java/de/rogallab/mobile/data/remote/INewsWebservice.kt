@@ -6,7 +6,8 @@ import retrofit2.http.GET
 import retrofit2.http.Query
 
 interface INewsWebservice {
-   // Describes the NewsAPI endpoint without exposing Retrofit to the read-model port.
+   // Der Webservice beschreibt den HTTP-Vertrag und liefert ein
+   // Remote-DTO an das ReadModel.
    @GET("v2/everything")
    suspend fun getEverything(
       @Query("q") searchText: String,
@@ -22,8 +23,9 @@ interface INewsWebservice {
  *
  * - Retrofit erzeugt zur Laufzeit eine Implementierung dieses deklarativen
  *   HTTP-Vertrags. Annotationen beschreiben Pfad und Query-Parameter.
- * - language = "de" filtert deutschsprachige Artikel; sortBy = "publishedAt"
- *   sortiert nach Veröffentlichungszeit. Dieselben Defaults gelten für jede Seite.
+ * - language = "de" filtert deutschsprachige Artikel;
+ *   sortBy = "publishedAt" sortiert nach Veröffentlichungszeit.
+ *   Dieselben Defaults gelten für jede Seite.
  *
  * - Das Interface gehört zur Data-Schicht und liefert deshalb ein Remote-DTO,
  *   das im ReadModel in Domain-Entitäten umgewandelt wird.

@@ -20,10 +20,12 @@ class ArticleRepository(
    override fun observeAll(): Flow<Result<List<Article>>> =
       _articleDao.observeAll()
          .map { articleDtos ->
-            // Map Room DTOs before exposing them to the domain and UI layers.
+            // Überträgt Werte aus der Room-Zeile in die Domain-Entität.
             Result.success(articleDtos.map { articleDto -> articleDto.toArticle() })
          }
          .catch { throwable ->
+            // Eine fachliche Auswertung erhält Flow-Fehler als Result.
+            // Coroutine-Abbruch behält seine eigene Bedeutung.
             if (throwable is CancellationException) throw throwable
             emit(Result.failure(throwable))
          }
@@ -31,7 +33,8 @@ class ArticleRepository(
    override suspend fun save(article: Article): Result<Unit> =
       resultOf(
          block = {
-            // Room receives only its own persistence DTO.
+            // Vor dem Speichern bildet das Repository
+            // Article auf ArticleRoomDto ab.
             val rowId = _articleDao.save(article.toArticleRoomDto())
             checkInserted(rowId)
          }
@@ -40,8 +43,10 @@ class ArticleRepository(
    override suspend fun remove(url: String): Result<Unit> =
       resultOf(
          block = {
-            // The article URL is the primary key used by the DAO.
+            // Das DAO löscht den Datensatz anhand seiner URL.
             val rowsAffected = _articleDao.remove(url)
+            // Null betroffene Zeilen sind kein erfolgreicher Löschvorgang,
+            // etwa wenn der Artikel bereits aus Room entfernt wurde.
             checkDeleted(rowsAffected)
          }
       )
@@ -62,5 +67,6 @@ class ArticleRepository(
  * Lernziele:
  *
  * - DTOs und Domain-Entitäten über ein Repository entkoppeln.
- * - Flow-basierte Beobachtung mit suspendierenden Schreibzugriffen kombinieren.
+ * - Beobachtete Listenwerte von den Rückgaben einzelner
+ *    Schreibzugriffe unterscheiden.
  */

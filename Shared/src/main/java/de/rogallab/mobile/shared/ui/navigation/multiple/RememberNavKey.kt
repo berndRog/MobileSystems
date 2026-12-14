@@ -13,10 +13,13 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * Speichert die Top-Level-Auswahl als konkreten serialisierbaren NavKey.
- * Die Wiederherstellung fällt bei einem lesbaren, unzulässigen Key auf den ersten konfigurierten Key zurück. Fehler beim Deserialisieren werden weitergegeben.
- * @param initialKey Konfigurierter Key für den ersten Zustand ohne gespeicherte Auswahl.
- * @param topLevelKeys Nicht leere Liste verschiedener Keys. Der Aufrufer schreibt nur konfigurierte Keys in den zurückgegebenen Zustand.
+ * Speichert die Top-Level-Auswahl als konkreten serialisierbaren NavKey. Die
+ * Wiederherstellung fällt bei einem lesbaren, unzulässigen Key auf den ersten
+ * konfigurierten Key zurück. Fehler beim Deserialisieren werden weitergegeben.
+ * @param initialKey Konfigurierter Key für den ersten Zustand
+ *    ohne gespeicherte Auswahl.
+ * @param topLevelKeys Nicht leere Liste verschiedener Keys. Der Aufrufer
+ *    schreibt nur konfigurierte Keys in den zurückgegebenen Zustand.
  */
 @Composable
 fun rememberNavKey(
@@ -34,7 +37,8 @@ fun rememberNavKey(
    }
 }
 
-// Für das Speicherformat ist der vorhandene Android-Serializer von Navigation 3 zuständig.
+// Für das Speicherformat ist der vorhandene Android-Serializer
+// von Navigation 3 zuständig.
 internal class TopLevelKeyStateSerializer(
    private val topLevelKeys: List<TopLevelKey>,
 ) : KSerializer<TopLevelKey> {
@@ -50,7 +54,8 @@ internal class TopLevelKeyStateSerializer(
 
    override fun deserialize(decoder: Decoder): TopLevelKey {
       val restored = navKeySerializer.deserialize(decoder)
-      // Der gespeicherte Wert kann z. B. aus einer früheren Tab-Konfiguration stammen.
+      // Der gespeicherte Wert kann z. B. aus einer früheren
+      // Tab-Konfiguration stammen.
       return if (restored is TopLevelKey && restored in topLevelKeys) restored
       else topLevelKeys.first()
    }

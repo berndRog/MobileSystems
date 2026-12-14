@@ -7,16 +7,16 @@ enum class BackReason {
 
 sealed interface PersonEffect {
 
-   // Shows a short informational message in the UI.
+   // Fordert eine kurze Informationsmeldung an.
    data class ShowMessage(val message: String) : PersonEffect
 
-   // Shows an error message that must be acknowledged by the user.
+   // Fordert eine Fehlermeldung als Snackbar an.
    data class ShowError(val message: String) : PersonEffect
 
-   // Opens the offered-cars bottom sheet after the cars were loaded.
+   // Fordert nach dem Laden der Fahrzeuge das Bottom Sheet an.
    data object ShowCars : PersonEffect
 
-   // Navigates back to the previous screen. Handled by the Navigation 3 layer.
+   // Fordert die Rücknavigation zum vorherigen Entry an.
    data class NavigateBack(
       val reason: BackReason,
    ) : PersonEffect

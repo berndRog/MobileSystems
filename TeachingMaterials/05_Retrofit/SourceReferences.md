@@ -74,4 +74,11 @@ Die Single-/Multiple-Navigation ist abschließend in Shared konsolidiert. Aktuel
 
 ## Kommentarstand der Shared-Beispiele
 
-Die Shared-Quellkopien in [CodeExamples](CodeExamples.md) entsprechen dem deutschen Kommentarstand aus AP 8b.2. Die SHA-256-Werte stehen bei den jeweiligen Kopien. [Sprachliche und technische Prüfung](../10_Testing/LanguageConsolidationReview8b2_ger.md)
+Die vollständigen Shared-Beispiele enthalten die fachsprachlich geprüften Kommentare aus AP 8b.2. Betroffene Beispiele tragen die Kommentarbreite und Kotlin-Formatierung aus AP 8b.4d/e. Die SHA-256-Werte stehen bei den jeweiligen Kopien. [Retrofit-Beispiele](CodeExamples.md) · [Sprachliche Prüfung in Shared](../10_Testing/LanguageConsolidationReview8b2_ger.md) · [Prüfung AP 8b.4d/e](../10_Testing/DidacticCommentReview8b4de_ger.md)
+
+## Kommentarstand der PL-Referenzprojekte
+
+Die vollständigen Kopien für A5_10 und A5_11 entsprechen den verlinkten Quelldateien. AP 8b.4c dokumentiert die Kommentarbreite von A5_10. AP 8b.4d/e dokumentiert die didaktischen Ergänzungen in A5_11 und die aktualisierte Kotlin-Formatierung. [Retrofit-Beispiele](CodeExamples.md) · [Navigation 3](../03_Navigation3/SharedNavigationCodeExamples.md) · [Room und Retrofit](../11_ArchitectureComparison/RoomVsRetrofit.md) · [Prüfung der Kommentarbreite](../10_Testing/CommentWidthValidation8b4c_ger.md) · [Prüfung AP 8b.4d/e](../10_Testing/DidacticCommentReview8b4de_ger.md)
+
+
+[System Notification] Background shell session 'shell-33' (`python3 -u /tmp/ap84c-build.py`) finished with exit status 0. Full output was saved to `/Users/rogallab/.android/studio/agent/conversations/MobileSystems-7f3f6121519b54dd19e71976efbdfb/215c7300-21b2-4f38-bb5c-07827563b779/session/agent/shell-logs/shell-33.log`. Call `interact_shell` with `sessionId="shell-33"` and `action="status"` if you need to inspect its final output.

@@ -24,7 +24,7 @@
   <string name="person_offered_cars">Angebotene Fahrzeuge</string>
   <string name="person_offered_cars_empty">Keine Fahrzeuge angeboten.</string>
 
-  <!-- Names used by the current People/Person feature from A5_01. -->
+  <!-- Ressourcennamen für die aus A5_01 übernommene Personenverwaltung. -->
   <string name="people_list">Personen</string>
   <string name="person_create">Person hinzufügen</string>
   <string name="person_detail">Person bearbeiten</string>

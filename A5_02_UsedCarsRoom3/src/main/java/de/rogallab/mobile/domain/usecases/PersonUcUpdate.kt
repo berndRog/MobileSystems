@@ -15,7 +15,8 @@ class PersonUcUpdate(
          block = {
             _repository.update(person).getOrThrow()
 
-            // Commit the image edit session only after successful persistence.
+            // Erst nach erfolgreichem Speichern wird die aktuelle Bildauswahl
+            // zum neuen Ausgangszustand der Session.
             _imageEdit.commit()
          },
          onFinally = {}

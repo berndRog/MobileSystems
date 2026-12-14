@@ -104,8 +104,9 @@ class CarRepositoryTest {
          try {
             operation()
             fail("CancellationException must propagate")
-         } catch (actual: CancellationException) {
-            assertSame(cancellation, actual)
+         }
+         catch (cancelled: CancellationException) {
+            assertSame(cancellation, cancelled)
          }
       }
    }
@@ -136,8 +137,9 @@ class CarRepositoryTest {
             try {
                repository.findById("id")
                fail("CancellationException must propagate")
-            } catch (actual: CancellationException) {
-               assertSame(cancellation, actual)
+            }
+            catch (cancelled: CancellationException) {
+               assertSame(cancellation, cancelled)
             }
          } else {
             assertSame(failure, repository.findById("id").exceptionOrNull())

@@ -4,8 +4,9 @@ import android.net.Uri
 import java.io.File
 
 /**
- * Erzeugt ein Coil-Modell für Content-URIs, Datei-URIs, HTTP(S)-URLs oder lokale Pfade.
- * Web-URLs bleiben Strings. URIs und Pfade werden in Uri beziehungsweise File umgewandelt.
+ * Erzeugt ein Coil-Modell für Content-URIs, Datei-URIs,
+ * HTTP(S)-URLs oder lokale Pfade. Web-URLs bleiben Strings.
+ * URIs und Pfade werden in Uri beziehungsweise File umgewandelt.
  */
 fun String.toImageModel(): Any =
    when {

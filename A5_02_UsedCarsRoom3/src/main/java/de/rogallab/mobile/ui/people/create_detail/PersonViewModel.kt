@@ -41,7 +41,8 @@ class PersonViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<PersonEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Der Dispatcher verwendet den ViewModel-Scope. Suspendierende Aufrufe
+   // lassen sich in fester Reihenfolge senden.
    private val _effects = EffectDispatcher<PersonEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -53,10 +54,12 @@ class PersonViewModel(
 
    private val _personId = personId?.toNullableInput()
    private val _isNew = _personId == null
-   // Block further actions until navigation handles the closing effect.
+   // Der Closing-Guard sperrt weitere Aktionen nach einem
+   // akzeptierten Abschluss.
    private var _isClosing = false
 
-   // A new person starts with an empty form; an existing person is loaded first.
+   // Ein neuer Editor beginnt mit einem leeren Formular.
+   // Beim Bearbeiten wird die Person zuerst geladen.
    private val _initialState =
       if (_isNew) PersonUiState(form = PersonForm(), isNew = true)
       else PersonUiState(isNew = false, isLoading = true)
@@ -70,7 +73,7 @@ class PersonViewModel(
    }
 
    fun onIntent(intent: PersonIntent) {
-      // Text and selection edits stay available while images are processed.
+      // Die Bildbearbeitung allein sperrt Text- und Auswahländerungen nicht.
       if ((_stateFlow.value.isSaving || _isClosing) &&
          (intent is PersonIntent.FirstNameChange ||
             intent is PersonIntent.LastNameChange ||
@@ -101,7 +104,8 @@ class PersonViewModel(
       }
    }
 
-   // Retry is gated by isLoading; the ViewModel always edits the original id.
+   // isLoading sperrt überlappende Abrufe. Retry verwendet
+   // dieselbe Personen-ID.
    private fun loadPerson(id: String) {
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
       viewModelScope.launch {
@@ -121,9 +125,9 @@ class PersonViewModel(
                      isLoading = false, loadFailure = null)
                }
             }
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             _stateFlow.update {
                it.copy(isLoading = false, loadFailure = PersonLoadFailure.Failed(
@@ -133,7 +137,7 @@ class PersonViewModel(
       }
    }
 
-   // Offered cars are a snapshot requested by the user, not a continuous selection flow.
+   // Das Bottom Sheet lädt die angebotenen Fahrzeuge auf Anforderung einmalig.
    private fun loadCars() {
       val id = _personId ?: return
       val state = _stateFlow.value
@@ -147,18 +151,18 @@ class PersonViewModel(
             currentCoroutineContext().ensureActive()
             _stateFlow.update { it.copy(cars = cars, isCarsLoading = false) }
             if (!_isClosing) _effects.emit(PersonEffect.ShowCars)
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             val error = _stringProvider.getString(R.string.error_cars_load)
             _stateFlow.update { it.copy(isCarsLoading = false, carsLoadFailure = error) }
-            _effects.showError(error, e)
+            _effects.showError(error, exception)
          }
       }
    }
 
-   // Raw input is stored unchanged; normalization happens on Save.
+   // Das Formular hält bis zu Save die Rohwerte.
    private fun changeFirstName(firstName: String) =
       _stateFlow.update { state ->
          state.copy(form = state.form.copy(firstName = firstName))
@@ -186,7 +190,8 @@ class PersonViewModel(
       }
    }
 
-   // All image entry points run on Main, like the other UI intents.
+   // Die Bildaktionen und ihre Guards laufen wie die übrigen
+   // Intents auf dem Main Thread.
    private fun beginImageChange(): Boolean {
       val state = _stateFlow.value
       if (state.isEditingImages || state.isSaving || state.isLoading ||
@@ -213,7 +218,8 @@ class PersonViewModel(
                   if (error is CancellationException) throw error
                   _effects.showError(SharedR.string.error_image_save, error)
                }
-         } finally {
+         }
+         finally {
             _stateFlow.update { it.copy(isEditingImages = false) }
          }
       }
@@ -244,7 +250,8 @@ class PersonViewModel(
       val state = _stateFlow.value
       if (state.isSaving || state.isEditingImages || _isClosing || state.isLoading || state.loadFailure != null) return
 
-      // This immutable snapshot is the only input to the write operation.
+      // Der Schreibvorgang verwendet genau den normalisierten
+      // und geprüften Formularwert.
       val form = state.form.normalized()
       _stateFlow.update { it.copy(form = form) }
       val error = _validator.validatePerson(form)
@@ -254,9 +261,11 @@ class PersonViewModel(
       }
       val person: Person = form.toPerson()
 
-      // Mark the attempt synchronously, before the coroutine can be scheduled.
+      // Das Busy-Flag wird synchron vor dem Start
+      // der Schreib-Coroutine gesetzt.
       _stateFlow.update { it.copy(isSaving = true) }
-      // Enter try/finally immediately, even if the scope is cancelled before dispatch.
+      // UNDISPATCHED betritt den try-Block sofort, damit finally das Busy-Flag
+      // auch bei Abbruch zurücksetzt.
       viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
          try {
             delay(_timing.delayWrite)
@@ -269,12 +278,13 @@ class PersonViewModel(
             _isClosing = true
             _effects.showMessage(R.string.message_person_saved, person.fullName)
             _effects.emit(PersonEffect.NavigateBack(BackReason.Save))
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
-            _effects.showError(R.string.error_person_save, e)
-         } finally {
+            _effects.showError(R.string.error_person_save, exception)
+         }
+         finally {
             _stateFlow.update { it.copy(isSaving = false) }
          }
       }
@@ -282,17 +292,17 @@ class PersonViewModel(
 
    private fun cancel() {
       if (_stateFlow.value.isSaving || _stateFlow.value.isEditingImages || _isClosing) return
-      // Once Cancel is accepted, Save must not race the pending navigation.
+      // Der Closing-Guard sperrt Save sofort, sobald Cancel angenommen wurde.
       _isClosing = true
       viewModelScope.launch {
          try {
             _images.discard().getOrThrow()
             _effects.emit(PersonEffect.NavigateBack(BackReason.Cancel))
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             _isClosing = false
-            _effects.showError(SharedR.string.error_image_save, e)
+            _effects.showError(SharedR.string.error_image_save, exception)
          }
       }
    }
@@ -308,10 +318,12 @@ class PersonViewModel(
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
  *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
+ * - Result-Callbacks, try/catch/finally, Guards und technische
+ *   Cleanup-Abläufe bleiben erhalten. Ein Fehler wird am Aufrufer nicht
+ *   zusätzlich protokolliert.
  *
  * Lernziele:
  * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
+ * - Coroutine-Lebensdauer und sequenziellen Versand
+ *    typisierter Effects erhalten.
  */

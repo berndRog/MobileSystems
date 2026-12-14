@@ -21,7 +21,7 @@ class ArticleViewModel(
    private val _effectDelegate: EffectDelegate<ArticleEffect>
 ) : ViewModel(), IEffectSource<ArticleEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Der Dispatcher erzeugt Meldungs-Effects im Scope des ViewModels.
    private val _effects = EffectDispatcher<ArticleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -31,13 +31,16 @@ class ArticleViewModel(
       _tag = "<-ArticleViewModel",
    )
 
-   // Dispatches events from the article screen.
+   // Der zentrale Einstieg ordnet den Save-Intent dem lokalen
+   // Schreibzugriff zu.
    fun onIntent(intent: ArticleIntent) {
       when (intent) {
          ArticleIntent.Save -> save()
       }
    }
 
+   // Für den Visit bleibt der Artikel fest. Der Save-Intent schreibt lokal
+   // und meldet das Ergebnis, während die Ansicht geöffnet bleibt.
    private fun save() {
       viewModelScope.launch {
          _articleRepository.save(article)
@@ -56,33 +59,14 @@ class ArticleViewModel(
 /*
  * Didaktik und Lernziele
  *
- * - userMessageOr(...) löst klassifizierte Netzwerkfehler zentral in Shared/UI auf.
- *   Andere Fehler behalten den fachlichen Fallback. Der Dispatcher erhält das
- *   ursprüngliche Throwable für Logging; technische Texte gelangen nicht in die UI.
+ * ArticleKey liefert den Artikel als Parameter. Der Inhalt bleibt für diesen
+ * Visit gleich. Der Save-Intent schreibt den Artikel in die lokale Sammlung.
+ * Der Adapter gibt die Rückmeldung an den gemeinsamen Snackbar-Host weiter.
  *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
- *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
- *
- * - ArticleViewModel besitzt keinen eigenen veränderlichen UI-State, weil der
- *   ausgewählte Artikel vollständig als Navigationseintrag übergeben wird.
- *
- * - Save delegiert genau einen lokalen Schreibzugriff an IArticleRepository.
- *   Ein eigener Use Case würde derzeit keine zusätzliche fachliche Regel kapseln.
- *
- * - Erfolgs- und Fehlermeldungen sind einmalige Effects und werden nicht als
- *   dauerhafter Zustand im ViewModel gespeichert.
- *
- * Lernziele:
- *
- * - Auch bei Schreibzugriffen zwischen einfacher Delegation und Orchestrierung
- *   mehrerer Schritte unterscheiden.
- * - Rückmeldungen einer Operation über Effects ausgeben.
+ * Lernziele
+ * - Einen fachlichen Artikel für einen Navigation-Visit bereitstellen.
+ * - Den lokalen Schreibzugriff an den viewModelScope binden und sein Result
+ *   als einmaligen Effect an den Adapter übergeben.
+ * - Das Speichern eines Artikels und das Schließen seiner
+ *    Ansicht getrennt auslösen.
  */

@@ -9,9 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 
 /**
- * Stellt die Aktion zum Öffnen des Photo Pickers für ein Bild bereit. Liefert eine
- * ausgewählte Content-URI an den aktuellen Callback. Die Übernahme in den privaten Speicher
- * ist Aufgabe des Aufrufers.
+ * Stellt die Aktion zum Öffnen des Photo Pickers für ein Bild bereit.
+ * Liefert eine ausgewählte Content-URI an den aktuellen Callback.
+ * Die Übernahme in den privaten Speicher ist Aufgabe des Aufrufers.
  */
 @Composable
 fun GalleryPickerHandlerSingle(

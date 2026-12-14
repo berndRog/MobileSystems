@@ -9,8 +9,10 @@ import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Awaits person creation and any upload before cleaning up the local transport file.
- * Ordinary cleanup errors are logged; cancellation propagates. Commit closes the session.
+ * Wartet auf das Anlegen der Person und einen möglichen Upload.
+ * Danach versucht der Use Case, die lokale Datei zu löschen.
+ * Fehler beim Löschen werden protokolliert. Cancellation wird weitergegeben.
+ * commit übernimmt die Bildauswahl.
  */
 class PersonUcCreate(
    private val _repository: IPersonRepository,
@@ -23,7 +25,8 @@ class PersonUcCreate(
          block = {
             _repository.create(person).getOrThrow()
 
-            // Remove local transport state only after all server requests succeed.
+            // Die lokale Datei erst nach Erfolg aller benötigten
+            // Server-Requests bereinigen.
             deleteLocalImageQuietly(person.imagePath)
             _imageEdit.commit()
          },
@@ -39,10 +42,10 @@ class PersonUcCreate(
                if (throwable is CancellationException) throw throwable
                Alog.e(TAG, "delete temporary image failed: ${throwable.message}")
             }
-      } catch (e: CancellationException) {
-         throw e
-      } catch (e: Exception) {
-         Alog.e(TAG, "delete temporary image failed: ${e.message}")
+      }
+      catch (cancelled: CancellationException) { throw cancelled }
+      catch (exception: Exception) {
+         Alog.e(TAG, "delete temporary image failed: ${exception.message}")
       }
    }
 
@@ -57,8 +60,9 @@ class PersonUcCreate(
  * - Der Use Case umfasst das Anlegen der Person, einen möglichen Multipart-
  *   Upload im Repository und das anschließende Aufräumen der lokalen Datei.
  *
- * - Erst nach dem vollständigen Erfolg besitzt PeopleImagesApi eine dauerhafte
- *   Bildkopie. Bei einem Fehler bleibt die lokale Datei für einen Retry erhalten.
+ * - Gibt das Repository einen Fehler zurück, überspringt der Use Case
+ *   die lokale Bereinigung. So kann der Editor die Auswahl
+ *   für einen Retry behalten.
  *
  * Lernziele:
  *

@@ -35,7 +35,8 @@ import retrofit2.Retrofit
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NewsNetworkIntegrationTest {
-   // Only synthetic credentials are used; no BuildConfig key or live API is accessed.
+   // Der Test verwendet synthetische Zugangsdaten
+   // und eine kontrollierte HTTP-Response.
    private val credential = "fixture-not-a-real-api-key"
    private val app = koinApplication {
       androidContext(ApplicationProvider.getApplicationContext<Application>())
@@ -59,7 +60,8 @@ class NewsNetworkIntegrationTest {
    }
 
    @Before fun capturePlatformLogs() {
-      // Observe the configured interceptor itself, including its redaction rules.
+      // Die Prüfung verwendet den konfigurierten Logging-Interceptor mit dessen
+      // Maskierungsregeln.
       platformLogger.addHandler(logCapture)
       ShadowLog.clear()
    }
@@ -75,8 +77,9 @@ class NewsNetworkIntegrationTest {
       app.close()
    }
 
-   // Add a terminal test interceptor AFTER the real logging interceptor.
-   // This test-only client copy exercises Retrofit and logging without opening a socket.
+   // Der Test-Interceptor wird hinter dem produktiven
+   // Logging-Interceptor eingefügt.
+   // Die Client-Kopie prüft Retrofit und Logging ohne Netzwerkverbindung.
    private fun service(code: Int = 200, body: String = """{"status":"ok","articles":[]}"""): INewsWebservice {
       val testClient = client.newBuilder().addInterceptor { chain ->
          captured = chain.request()
@@ -149,19 +152,22 @@ class NewsNetworkIntegrationTest {
       val configuredLevel = logger.level
       try {
          for (level in HttpLoggingInterceptor.Level.entries) {
-            // Conversion and authentication must work independently of logging.
+            // Die Prüfung deckt Deserialisierung und Authentifizierung
+            // bei verschiedenen Logging-Stufen ab.
             logger.level = level
             val readModel = NewsReadModel(service(body = """{
                "status":"ok","articles":[{"url":"https://example.test/story","title":"News"}]
             }"""), app.koin.get())
             assertEquals("News", readModel.search("kotlin").getOrThrow().single().title)
+            // Der kontrollierte Request prüft den Header getrennt von der URL.
             assertEquals(credential, captured!!.header("X-Api-Key"))
             assertEquals("kotlin", captured!!.url.queryParameter("q"))
             assertEquals("de", captured!!.url.queryParameter("language"))
             assertNull(captured!!.url.queryParameter("apiKey"))
             assertFalse(captured!!.url.toString().contains(credential))
          }
-      } finally {
+      }
+      finally {
          logger.level = configuredLevel
       }
    }
@@ -170,13 +176,15 @@ class NewsNetworkIntegrationTest {
       val configuredLevel = logger.level
       try {
          for (level in listOf(HttpLoggingInterceptor.Level.HEADERS, HttpLoggingInterceptor.Level.BODY)) {
-            // Set the condition under test explicitly; never rely on the app default.
+            // Die für den Test benötigte Logging-Stufe wird
+            // ausdrücklich gesetzt.
             logger.level = level
             logs.clear()
             ShadowLog.clear()
             assertSensitiveHeadersAreMasked()
          }
-      } finally {
+      }
+      finally {
          logger.level = configuredLevel
       }
    }
@@ -186,7 +194,7 @@ class NewsNetworkIntegrationTest {
       val cookie = "session=fixture-cookie"
       val responseCookie = "session=fixture-response-cookie"
       val testClient = client.newBuilder().apply {
-         // Add fixture headers before the actual configured logging interceptor.
+         // Die Test-Header liegen vor dem Aufruf des Logging-Interceptors vor.
          interceptors().add(interceptors().indexOf(logger), okhttp3.Interceptor { chain ->
             chain.proceed(chain.request().newBuilder()
                .header("Authorization", authorization)
@@ -260,10 +268,12 @@ class NewsNetworkIntegrationTest {
                assertEquals(401, (failure as HttpRequestException).code)
                assertNull(captured!!.header("X-Api-Key"))
             }
-         } finally {
+         }
+         finally {
             releaseLogger.level = configuredLevel
          }
-      } finally {
+      }
+      finally {
          releaseClient.dispatcher.executorService.shutdownNow()
          releaseClient.connectionPool.evictAll()
          release.close()
@@ -274,13 +284,15 @@ class NewsNetworkIntegrationTest {
 /*
  * Didaktik und Lernziele
  *
- * - Tests verwenden dieselbe Json-Instanz und Retrofit-Konfiguration wie Shared.
- * - Ein terminaler Test-Interceptor ersetzt die HTTP-Gegenstelle; echte Schlüssel
- *   und ein erreichbarer NewsAPI-Dienst werden nicht benötigt.
+ * - Tests verwenden dieselbe Json-Instanz
+ *    und Retrofit-Konfiguration wie Shared.
+ * - Ein terminaler Test-Interceptor ersetzt die HTTP-Gegenstelle; echte
+ *     Schlüssel und ein erreichbarer NewsAPI-Dienst werden nicht benötigt.
  * - Fachliche Tests prüfen Konvertierung und Authentifizierung bei allen
- *   Logging-Stufen, ohne eine bestimmte Anwendungseinstellung vorauszusetzen.
- * - Der getrennte Redaktionstest setzt HEADERS und BODY ausdrücklich selbst.
- *   Die Maskierung des konfigurierten Loggers muss bei beiden Stufen wirken;
- *   die tatsächliche Anfrage behält den richtigen API-Key. Jede Teständerung
- *   der Logging-Stufe wird anschließend zurückgesetzt.
+ *     Logging-Stufen, ohne eine bestimmte Anwendungseinstellung vorauszusetzen.
+ * - Der getrennte Test zur Header-Maskierung setzt HEADERS und BODY
+ *     ausdrücklich selbst. Die Maskierung des konfigurierten Loggers
+ *     muss bei beiden Stufen wirken; die tatsächliche Anfrage behält
+ *     den richtigen API-Key. Jede Teständerung der Logging-Stufe wird
+ *     anschließend zurückgesetzt.
  */

@@ -4,13 +4,14 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 import de.rogallab.mobile.shared.domain.utilities.sanitizePhoneInput
 
-// Trim optional text and return null when takeUnless receives a true predicate.
-// String::isEmpty tests the value; takeUnless performs the nullable conversion.
+// Entfernt Leerzeichen an den Rändern optionaler Texte.
+// takeUnless liefert null, wenn der bereinigte String leer ist.
 fun String.toNullableInput(): String? =
-   trim().takeUnless(String::isEmpty) // Blank optional input has no domain value.
+   // So bleibt eine fehlende optionale Angabe in der Domain nullable.
+   trim().takeUnless(String::isEmpty)
 
-// Produce a new form for Save validation; input handlers do not call this function.
-// Name trimming preserves inner spaces, including double names.
+// Erzeugt für Save eine normalisierte Kopie des Formulars.
+// Leerzeichen innerhalb eines Namens bleiben erhalten.
 fun PersonForm.normalized(): PersonForm = copy(
       firstName = firstName.trim(),
       lastName = lastName.trim(),
@@ -18,7 +19,7 @@ fun PersonForm.normalized(): PersonForm = copy(
       phone = sanitizePhoneInput(phone.trim()),
    )
 
-// Domain to form: represent absent optional values as empty TextField strings.
+// Fehlende optionale Domain-Werte erscheinen im Textfeld als leerer String.
 fun Person.toPersonForm(): PersonForm = PersonForm(
    id = id,
    firstName = firstName,
@@ -28,8 +29,8 @@ fun Person.toPersonForm(): PersonForm = PersonForm(
    imagePath = imagePath,
 )
 
-// Form to domain: the caller must normalize and validate before invoking this mapper.
-// Optional contact values become null; mapping itself does not establish validity.
+// Der Aufrufer normalisiert und validiert das Formular vor diesem Mapping.
+// Optionale Kontaktwerte werden zu null, wenn die Eingabe leer bleibt.
 fun PersonForm.toPerson(): Person = Person(
    id = id,
    firstName = firstName,

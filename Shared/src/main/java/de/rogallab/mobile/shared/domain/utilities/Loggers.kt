@@ -3,8 +3,9 @@ package de.rogallab.mobile.shared.domain.utilities
 import android.util.Log
 
 /**
- * Gemeinsamer Logger mit umschaltbarer Ausgabe über Android Log oder Standardausgabe.
- * Die Einstellungen gelten pro Prozess. Lokale JVM-Tests können die Standardausgabe wählen.
+ * Gemeinsamer Logger mit umschaltbarer Ausgabe über Android Log
+ * oder Standardausgabe. Die Einstellungen gelten pro Prozess.
+ * Lokale JVM-Tests können die Standardausgabe wählen.
  */
 object Alog {
    private const val TAG = "Alog"
@@ -22,7 +23,8 @@ object Alog {
    private var _isComp = DEFAULT_IS_COMP
 
    /**
-    * Ändert die übergebenen Einstellungen. Ein `null`-Wert behält die bisherige Einstellung bei.
+    * Ändert die übergebenen Einstellungen. Ein `null`-Wert behält
+    * die bisherige Einstellung bei.
     */
    fun set(
       useAndroidLog: Boolean? = null,

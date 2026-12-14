@@ -3,9 +3,10 @@ package de.rogallab.mobile.shared.ui.removal
 import de.rogallab.mobile.shared.domain.IVisualRemoval
 
 /**
- * Hält vorgemerkte Entfernungen und blendet ihre IDs aus der aktuellen Quellliste aus.
- * Repository-Aufrufe und UI-Effects führt der Aufrufer aus.
- * @param idOf Liefert die stabile ID, mit der Einträge aus aufeinanderfolgenden Listen abgeglichen werden.
+ * Hält vorgemerkte Entfernungen und blendet ihre IDs aus der aktuellen
+ * Quellliste aus. Repository-Aufrufe und UI-Effects führt der Aufrufer aus.
+ * @param idOf Liefert die stabile ID, mit der Einträge aus aufeinanderfolgenden
+ *    Listen abgeglichen werden.
  */
 class VisualRemovalDelegate<T>(
    private val idOf: (T) -> String,
@@ -71,7 +72,8 @@ class VisualRemovalDelegate<T>(
       _hiddenIds.remove(id)
    }
 
-   // Die sichtbare Liste enthält nur Einträge aus der Quellliste ohne ausgeblendete ID.
+   // Die sichtbare Liste enthält nur Einträge aus der Quellliste
+   // ohne ausgeblendete ID.
    override fun visibleItems(): List<T> =
       _items.filterNot { item ->
          idOf(item) in _hiddenIds
@@ -100,12 +102,13 @@ class VisualRemovalDelegate<T>(
  *   sofort aus der Menge der ausgeblendeten Einträge entfernen.
  *
  * - Damit spielt es keine Rolle, ob die neue Repository-Liste kurz vor oder
- *   kurz nach der erfolgreichen Rückgabe des Löschaufrufs im Repository eintrifft. Der
- *   Delegate hält beide möglichen Reihenfolgen konsistent.
+ *   kurz nach der erfolgreichen Rückgabe des Löschaufrufs im Repository
+ *   eintrifft. Der Delegate hält beide möglichen Reihenfolgen konsistent.
  *
- * - Nach einem Persistenzfehler hebt restore(...) Vormerkung und Ausblendung auf.
- *   Ist der Eintrag noch in der Quellliste, kann das ViewModel die sichtbare Liste anschließend
- *   neu veröffentlichen und zusätzlich einen ShowError-Effect erzeugen.
+ * - Nach einem Persistenzfehler hebt restore(...)
+ *   Vormerkung und Ausblendung auf. Ist der Eintrag noch in der Quellliste,
+ *   kann das ViewModel die sichtbare Liste anschließend neu veröffentlichen
+ *   und zusätzlich einen ShowError-Effect erzeugen.
  *
  * - Der Delegate besitzt bewusst keinen StateFlow und keine Coroutines. Der
  *   beobachtbare Screen-State bleibt vollständig im jeweiligen ViewModel.
@@ -115,6 +118,7 @@ class VisualRemovalDelegate<T>(
  * - Temporären UI-Zustand in einer wiederverwendbaren Komponente kapseln.
  * - Delegation durch Komposition statt ViewModel-Vererbung einsetzen.
  * - Persistenzverantwortung weiterhin im ViewModel bzw. Repository belassen.
- * - Unterschiedliche Reihenfolgen asynchroner Zustandsänderungen berücksichtigen.
+ * - Unterschiedliche Reihenfolgen asynchroner Zustandsänderungen
+ *    berücksichtigen.
  * - Undo implementieren, bevor eine destruktive Persistenzoperation erfolgt.
  */

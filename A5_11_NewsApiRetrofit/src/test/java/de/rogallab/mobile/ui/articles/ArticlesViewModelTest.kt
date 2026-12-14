@@ -152,8 +152,9 @@ class ArticlesViewModelTest {
 /*
  * Didaktik und Lernziele
  *
- * - Die Tests decken Room-Beobachtung, Löschbestätigung, Erfolgs-/Fehler-Effects
- *   und Navigation ab, ohne eine Datenbank oder Compose zu starten.
+ * - Die Tests decken Room-Beobachtung, Löschbestätigung,
+ *   Erfolgs-/Fehler-Effects und Navigation ab, ohne eine Datenbank
+ *   oder Compose zu starten.
  *
  * Lernziele:
  *

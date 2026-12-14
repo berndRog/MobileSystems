@@ -5,11 +5,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 
 /**
- * Scrollt zu einem vorhandenen Zielelement, wenn sein Key in den aktuellen Layoutinformationen fehlt.
- * @param targetKey Einmaliger Auftrag, dessen Änderung die Prüfung startet. Null löst keinen Auftrag aus.
- * @param keyOf Liefert denselben stabilen Key, den die LazyList für das Element verwendet.
- * @param onHandled Bestätigt die Prüfung, auch wenn das Zielelement fehlt. Erfolgt ein Scrollen,
- *   wartet der Callback auf dessen Abschluss. Ein vorheriger Coroutine-Abbruch kann ihn verhindern.
+ * Scrollt zu einem vorhandenen Zielelement, wenn sein Key in den aktuellen
+ * Layoutinformationen fehlt.
+ * @param targetKey Einmaliger Auftrag, dessen Änderung die Prüfung startet.
+ *    Null löst keinen Auftrag aus.
+ * @param keyOf Liefert denselben stabilen Key, den die LazyList
+ *    für das Element verwendet.
+ * @param onHandled Bestätigt die Prüfung, auch wenn das Zielelement fehlt.
+ *   Erfolgt ein Scrollen, wartet der Callback auf dessen Abschluss.
+ *   Ein vorheriger Coroutine-Abbruch kann ihn verhindern.
  */
 @Composable
 fun <T, K> ScrollToItemIfNotVisible(
@@ -27,8 +31,10 @@ fun <T, K> ScrollToItemIfNotVisible(
       }
 
       if (index >= 0) {
-         // Stabile Schlüssel stellen die Zuordnung zum richtigen Element sicher.
-         // Nach Entfernen oder Wiederherstellen kann derselbe Index bereits ein anderes Element bezeichnen.
+         // Stabile Schlüssel stellen die Zuordnung
+         // zum richtigen Element sicher.
+         // Nach Entfernen oder Wiederherstellen kann derselbe Index
+         // bereits ein anderes Element bezeichnen.
          val isVisible = listState.layoutInfo.visibleItemsInfo.any { itemInfo ->
             itemInfo.key == key
          }

@@ -8,12 +8,14 @@ import de.rogallab.mobile.shared.data.local.database.InstantEpochConverters
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 
-// Room commits the schema, seed data and database version in one creation transaction.
+// Room übernimmt Schema, Beispieldaten und Datenbankversion in derselben
+// Erstellungstransaktion.
 class SeedDatabase(
    private val _seed: Seed
 ) : RoomDatabase.Callback() {
    override suspend fun onCreate(connection: SQLiteConnection) {
-      // DAOs would recursively open this database. Use Room's callback connection instead.
+      // Der Callback verwendet die bereits geöffnete Verbindung. Ein DAO-Aufruf
+      // würde die Datenbank erneut öffnen.
       connection.prepare(
          "INSERT INTO Person (id, firstName, lastName, email, phone, imagePath) VALUES (?, ?, ?, ?, ?, ?)"
       ).use { statement ->
@@ -60,7 +62,8 @@ class SeedDatabase(
          }
       }
 
-      // Room enables foreign keys in onOpen, after the creation transaction.
+      // Room aktiviert Fremdschlüssel erst in onOpen.
+      // Hier prüft foreign_key_check bereits die Seed-Daten.
       connection.prepare("PRAGMA foreign_key_check").use { statement ->
          check(!statement.step()) { "Seed data contains invalid foreign key references" }
       }

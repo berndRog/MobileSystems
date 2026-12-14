@@ -38,6 +38,8 @@ fun NewsScreen(
    Column(
       modifier = modifier.fillMaxSize(),
    ) {
+      // Die Eingabe aktualisiert den UiState. Nur Suchsymbol
+      // und IME-Suchaktion lösen Search aus.
       OutlinedTextField(
          value = state.searchText,
          onValueChange = { value ->

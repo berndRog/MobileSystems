@@ -3,10 +3,11 @@ package de.rogallab.mobile.domain.repositories
 import de.rogallab.mobile.domain.entities.Person
 
 /**
- * Domain port for loading one person and writing validated snapshots.
- * Success with null from findById means absence; other failures use Result.
- * Implementations propagate cancellation. Reactive list reads use IPersonReadModel.
- * remove deletes the server record; the use case coordinates local file cleanup.
+ * Definiert das Laden einer Person und fachliche Schreiboperationen.
+ * Result.success(null) aus findById bedeutet, dass es zur ID keinen Datensatz
+ * gibt. Fehler werden als Result gemeldet. Cancellation wird weitergegeben.
+ * IPersonReadModel führt Listenabrufe aus. remove löscht die Person auf dem
+ * Server. Der Use Case koordiniert eine mögliche lokale Bildbereinigung.
  */
 interface IPersonRepository {
    suspend fun findById(id: String): Result<Person?>

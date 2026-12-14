@@ -30,7 +30,8 @@ class PersonUseCasesReferenceTest {
 
    @Before
    fun setUp() {
-      // Use the JVM logger backend when a cleanup failure is tested.
+      // Für protokollierte Bereinigungsfehler verwendet der JVM-Test
+      // die Standardausgabe.
       Alog.set(useAndroidLog = false)
    }
 
@@ -378,8 +379,9 @@ class PersonUseCasesReferenceTest {
       try {
          block()
          fail("Expected cancellation")
-      } catch (actual: CancellationException) {
-         assertSame(expected, actual)
+      }
+      catch (cancelled: CancellationException) {
+         assertSame(expected, cancelled)
       }
    }
 }

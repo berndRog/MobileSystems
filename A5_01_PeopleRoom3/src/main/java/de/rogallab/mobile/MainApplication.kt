@@ -20,19 +20,22 @@ import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
 /**
- * Application composition root: starts Koin and schedules the initial Room open.
- * Screen ViewModels receive dependencies from Koin rather than constructing storage.
+ * Startet Koin und stößt das erste Öffnen der Room-Datenbank an.
+ * Die ViewModels erhalten ihre Abhängigkeiten über Koin.
  */
 class MainApplication : Application() {
-   // Application-wide IO work is independent of a screen's viewModelScope.
-   // SupervisorJob isolates sibling jobs; it does not suppress exceptions by itself.
+   // Der Scope für das Öffnen der Datenbank überdauert einzelne Screens.
+   // SupervisorJob verhindert, dass der Fehler eines Jobs andere Jobs
+   // im selben Scope abbricht.
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
       super.onCreate()
       Alog.set(true, true, true, true, false)
-      // Registrations supply database services, feature effects and Shared utilities/images.
-      // Definitions are resolved when needed, including the editor's parameterized factories.
+      // Die Module stellen Datenzugriffe, Effects
+      // und Hilfsdienste aus Shared bereit.
+      // Koin erzeugt auch den Editor mit seinen beim Aufruf übergebenen
+      // Parametern erst bei Bedarf.
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(this@MainApplication)
@@ -42,13 +45,15 @@ class MainApplication : Application() {
          modules(imageStorageModule(Globals.imageDirectoryName))
       }
       appScope.launch {
-         // Open Room off the main thread; every DAO access also waits for creation.
+         // Room wird im IO-Scope geöffnet. Ein früher DAO-Zugriff wartet
+         // gegebenenfalls auf die Initialisierung.
          resultOf(
             block = {
                get<AppDatabase>().useReaderConnection { }
             }
          ).onFailure { throwable ->
-            // resultOf creates the Result; this callback performs the error logging.
+            // Hier wird der von resultOf zurückgegebene
+            // Initialisierungsfehler protokolliert.
             Alog.e("<-MainApplication", "Database initialization failed; opening can be retried", throwable)
          }
       }
@@ -58,8 +63,8 @@ class MainApplication : Application() {
 /*
  * Didaktik und Lernziele
  *
- * MainApplication verbindet die technischen Module am Anwendungseinstieg.
- * Das asynchrone Öffnen stößt bei einer neuen Datenbank auch das Seeding an.
- * Ein Fehler wird hier protokolliert; spätere DAO-Zugriffe können erneut öffnen.
+ * MainApplication verbindet die technischen Module am Anwendungseinstieg. Das
+ * asynchrone Öffnen stößt bei einer neuen Datenbank auch das Seeding an. Ein
+ * Fehler wird hier protokolliert; spätere DAO-Zugriffe können erneut öffnen.
  * Application-Scope und ViewModel-Scope haben unterschiedliche Lebensdauern.
  */

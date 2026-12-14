@@ -15,9 +15,10 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
 /**
- * Registriert Dateispeicher und MediaStore-Dienste als Singletons. Jede Auflösung
- * von IImageEdit erzeugt einen neuen Zustand für eine Editor-Session.
- * @param ioDispatcher Dispatcher für privaten Bildspeicher und Bildexport. Der Videodienst nutzt seinen eigenen Standard-Dispatcher.
+ * Registriert Dateispeicher und MediaStore-Dienste als Singletons. Jede
+ * Auflösung von IImageEdit erzeugt einen neuen Zustand für eine Editor-Session.
+ * @param ioDispatcher Dispatcher für privaten Bildspeicher und Bildexport.
+ *    Der Videodienst nutzt seinen eigenen Standard-Dispatcher.
  */
 fun imageStorageModule(
    directoryName: String,

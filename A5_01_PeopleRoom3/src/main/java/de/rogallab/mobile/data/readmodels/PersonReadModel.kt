@@ -13,20 +13,23 @@ import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Projects the DAO's ordered rows for display, without a separate stored inventory.
- * Successful writes become visible through Room invalidation of the observed query.
+ * Bildet die sortierten Room-Abfrageergebnisse auf Listenprojektionen ab.
+ * Nach Schreiboperationen veröffentlicht die beobachtete Abfrage
+ * die aktualisierten Daten.
  */
 class PersonReadModel(
    private val _personDao: IPersonDao,
    private val _dispatcherIo: CoroutineDispatcher,
 ) : IPersonReadModel {
 
-   // Mapping runs upstream of flowOn on the injected dispatcher.
+   // flowOn legt den Dispatcher für die vorgelagerte Verarbeitung
+   // und das Mapping fest.
    override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
       _personDao.observeAll()
          .map { dtos -> Result.success(dtos.map(PersonDto::toPersonListItem)) }
          .flowOn(_dispatcherIo)
-         // A failed collection emits a Result failure; Retry starts a new collection.
+         // Scheitert die Collection, liefert sie ein Fehler-Result.
+         // Retry startet eine neue Collection.
          .catch { throwable ->
             if (throwable is CancellationException) throw throwable
             emit(Result.failure(throwable))
@@ -38,7 +41,8 @@ class PersonReadModel(
  * Didaktik und Lernziele
  *
  * Die Leseseite erzeugt PersonListItem direkt aus den Room-Daten.
- * Flow transportiert Datenänderungen zur Liste, ohne dass Compose SQL kennen muss.
- * map erzeugt die Projektionen, flowOn verschiebt die vorgelagerte Verarbeitung,
- * catch macht Ladefehler sichtbar. Cancellation beendet die Collection unverändert.
+ * Flow transportiert Datenänderungen zur Liste, ohne dass Compose
+ * SQL kennen muss. map erzeugt die Projektionen, flowOn verschiebt
+ * die vorgelagerte Verarbeitung, catch macht Ladefehler sichtbar.
+ * Cancellation beendet die Collection unverändert.
  */

@@ -4,15 +4,17 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
-// The people list is the sole root; this app has no top-level selection.
+// PeopleKey ist der einzige Root Entry des Backstacks.
 @Serializable
 data object PeopleKey : NavKey
 
-// Pass only the lookup ID; REST responses and image state stay in the feature.
+// Der NavKey enthält die ID für den Einzelabruf. Bildauswahl und Formular
+// liegen im ViewModel.
 @Serializable
 data class PersonKey(
    val personId: String? = null,
-   // A visit is distinct from the person; serialization preserves restored identity.
+   // entryId unterscheidet Visits derselben Person und bleibt
+   // bei State Restoration erhalten.
    val entryId: String = UUID.randomUUID().toString(),
 ) : NavKey
 
@@ -20,7 +22,8 @@ data class PersonKey(
  * Didaktik und Lernziele
  *
  * PeopleKey ist die Wurzel eines einzigen Backstacks, kein künstlicher Tab.
- * personId bestimmt die Person für den REST-Einzelabruf; entryId identifiziert
- * den restaurierbaren Formularbesuch. Jeder neue Besuch erhält eine eigene ID.
- * REST-Antworten, fachliche Bestände, Formular und Bildsession gehören nicht in Keys.
+ * personId bestimmt die Person für den REST-Einzelabruf;
+ * entryId identifiziert den restaurierbaren Formularbesuch.
+ * Jeder neue Besuch erhält eine eigene ID. REST-Antworten, fachliche Bestände,
+ * Formular und Bildsession gehören nicht in Keys.
  */

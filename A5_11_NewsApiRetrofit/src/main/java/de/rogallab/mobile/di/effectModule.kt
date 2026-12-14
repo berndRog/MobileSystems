@@ -12,7 +12,8 @@ val articlesEffectQualifier = named("articlesEffect")
 val articleEffectQualifier = named("articleEffect")
 
 fun effectModule() = module {
-   // Every ViewModel receives its own buffered effect channel.
+   // Die Factory erzeugt je ViewModel-Instanz einen eigenen
+   // EffectDelegate mit gepuffertem Channel.
    factory<EffectDelegate<NewsEffect>>(newsEffectQualifier) { EffectDelegate() }
    factory<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier) { EffectDelegate() }
    factory<EffectDelegate<ArticleEffect>>(articleEffectQualifier) { EffectDelegate() }

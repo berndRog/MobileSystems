@@ -26,9 +26,11 @@ import androidx.core.content.ContextCompat
 import de.rogallab.mobile.shared.R
 
 /**
- * Stellt dem UI-Slot eine Aktion zur Prüfung oder Anfrage der Kameraberechtigung bereit.
- * Ist die Berechtigung verfügbar, ruft die Aktion [onGranted] auf. Nach einer Ablehnung
- * zeigt die UI je nach Android-Rückmeldung eine Begründung oder den Hinweis auf die App-Einstellungen.
+ * Stellt dem UI-Slot eine Aktion zur Prüfung oder Anfrage
+ * der Kameraberechtigung bereit. Ist die Berechtigung verfügbar,
+ * ruft die Aktion [onGranted] auf. Nach einer Ablehnung zeigt die UI
+ * je nach Android-Rückmeldung eine Begründung oder den Hinweis auf
+ * die App-Einstellungen.
  */
 @Composable
 fun CameraPermissionHandler(
@@ -46,7 +48,8 @@ fun CameraPermissionHandler(
       if (granted) {
          currentOnGranted()
       } else {
-         // Nach einer Ablehnung zeigt die UI entweder die Begründung oder den Hinweis auf die Einstellungen.
+         // Nach einer Ablehnung zeigt die UI entweder die Begründung
+         // oder den Hinweis auf die Einstellungen.
          val canAskAgain = context.findActivity()?.let {
             ActivityCompat.shouldShowRequestPermissionRationale(
                it, Manifest.permission.CAMERA)

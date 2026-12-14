@@ -7,8 +7,9 @@ import de.rogallab.mobile.shared.domain.utilities.resultOf
 
 /**
  * Hält die ursprüngliche und aktuelle Bildauswahl einer Editor-Session.
- * Pfade, die erst in der laufenden Session ausgewählt wurden, können beim Abwählen
- * sofort bereinigt werden. Originale dürfen erst nach einem erfolgreichen Save entfernt werden.
+ * Pfade, die erst in der laufenden Session ausgewählt wurden,
+ * können beim Abwählen sofort bereinigt werden.
+ * Originale dürfen erst nach einem erfolgreichen Save entfernt werden.
  * Fehler beim Löschen werden protokolliert. Cancellation wird weitergegeben.
  */
 class ImageEdit(
@@ -47,8 +48,9 @@ class ImageEdit(
    override suspend fun remove(imagePath: String): List<String> =
       replace(_images.filterNot { it == imagePath })
 
-   // Schließt eine erfolgreiche Speicherung ab. Jetzt dürfen die Originaldateien
-   // gelöscht werden, auf die die neue Auswahl nicht mehr verweist.
+   // Schließt eine erfolgreiche Speicherung ab.
+   // Jetzt dürfen die Originaldateien gelöscht werden, auf die die neue
+   // Auswahl nicht mehr verweist.
    override suspend fun commit() {
       val obsoleteOriginals = _originalImages.filter { it !in _images }
       deleteImages(obsoleteOriginals, "delete original image failed")
@@ -68,7 +70,8 @@ class ImageEdit(
 
    private suspend fun deleteImages(imagePaths: List<String>, message: String) {
       imagePaths.forEach { imagePath ->
-         // Fehlgeschlagene Löschversuche werden protokolliert. Ein Coroutine-Abbruch läuft weiter zum Aufrufer.
+         // Fehlgeschlagene Löschversuche werden protokolliert.
+         // Ein Coroutine-Abbruch läuft weiter zum Aufrufer.
          resultOf(block = { _imageFileStorage.deleteImageFromAppStorage(imagePath).getOrThrow() })
             .onFailure { throwable ->
                Alog.e(TAG, "$message: ${throwable.message}")
@@ -88,11 +91,12 @@ class ImageEdit(
  *   kennt keine fachliche Entität wie Person oder Car.
  *
  * - start(...) übernimmt den persistenten Ausgangszustand einer Bearbeitung.
- *   replace(...), add(...) und remove(...) können dabei neue Dateien bereinigen.
+ *   replace(...), add(...) und remove(...) können dabei
+ *   neue Dateien bereinigen.
  *
- * - commit() versucht erst nach erfolgreichem Speichern, abgewählte Originale zu löschen.
- *   discard() versucht, die während der Bearbeitung hinzugekommenen Dateien
- *   zu löschen, und stellt die ursprüngliche Auswahl wieder her.
+ * - commit() versucht erst nach erfolgreichem Speichern, abgewählte Originale
+ *   zu löschen. discard() versucht, die während der Bearbeitung hinzugekommenen
+ *   Dateien zu löschen, und stellt die ursprüngliche Auswahl wieder her.
  *
  * - Der Delegate besitzt bewusst keinen eigenen StateFlow. Der Feature-State
  *   bleibt weiterhin der einzige StateFlow, den der Screen beobachtet.

@@ -33,7 +33,8 @@ class PeopleViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Der Dispatcher verwendet den ViewModel-Scope. Suspendierende Aufrufe
+   // lassen sich in fester Reihenfolge senden.
    private val _effects = EffectDispatcher<PeopleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -65,7 +66,8 @@ class PeopleViewModel(
       }
    }
 
-   // Publish failures before cleanup; Retry waits for the previous collector.
+   // Der Ladefehler wird vor der Bereinigung angezeigt.
+   // Retry wartet auf die bisherige Collection.
    private fun observePeople() {
       val previousJob = _observeJob
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
@@ -91,9 +93,9 @@ class PeopleViewModel(
                      currentCoroutineContext().ensureActive()
                   }
             }
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             _stateFlow.update {
                it.copy(isLoading = false,
@@ -104,7 +106,7 @@ class PeopleViewModel(
    }
 
 
-   // A swipe asks for confirmation before anything is deleted.
+   // Eine Wischgeste fordert zunächst die Löschbestätigung an.
    private fun requestRemove(personId: String) {
       val item = findItem(personId) ?: return
       viewModelScope.launch {
@@ -117,7 +119,8 @@ class PeopleViewModel(
       }
    }
 
-   // The confirmed action passes only the id; the use case loads the aggregate.
+   // Die bestätigte Aktion übergibt die ID. Der Use Case lädt
+   // die aktuelle Domain-Entität.
    private fun confirmRemove(personId: String) {
       val item = findItem(personId) ?: return
       viewModelScope.launch {
@@ -130,7 +133,8 @@ class PeopleViewModel(
             .onFailure { throwable ->
                _effects.showError(R.string.error_person_remove, throwable)
             }
-         // On success the read model flow emits the list without this person.
+         // Nach erfolgreicher Löschung liefert der ReadModel-Flow
+         // die aktualisierte Liste.
       }
    }
 
@@ -152,10 +156,12 @@ class PeopleViewModel(
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
  *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
+ * - Result-Callbacks, try/catch/finally, Guards und technische
+ *   Cleanup-Abläufe bleiben erhalten. Ein Fehler wird am Aufrufer nicht
+ *   zusätzlich protokolliert.
  *
  * Lernziele:
  * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
+ * - Coroutine-Lebensdauer und sequenziellen Versand
+ *    typisierter Effects erhalten.
  */

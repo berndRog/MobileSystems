@@ -12,14 +12,15 @@ import de.rogallab.mobile.shared.domain.utilities.resultOf
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Implements the domain write port and single-person lookup using Room.
- * DTO mapping and DAO result checks stay here; image sessions belong to use cases.
- * resultOf converts exceptions to failed results and rethrows coroutine cancellation.
+ * Lädt einzelne Personen und führt Schreiboperationen mit Room aus.
+ * Das Repository konvertiert DTOs und prüft das Schreibergebnis.
+ * Use Cases koordinieren die Bildbearbeitung. resultOf meldet Fehler als Result
+ * und gibt Coroutine-Abbrüche weiter.
  */
 class PersonRepository(
    private val _personDao: IPersonDao,
 ) : IPersonRepository {
-   // Preserve a missing row as Result.success(null).
+   // Fehlt die Zeile, bleibt das Ergebnis erfolgreich und enthält null.
    override suspend fun findById(id: String): Result<Person?> =
       resultOf(
          block = { _personDao.findById(id)?.toPerson() }
@@ -29,7 +30,7 @@ class PersonRepository(
       resultOf(
          block = {
             val rowId = _personDao.insert(person.toPersonDto())
-            // Treat an unsuccessful insert result as an operation failure.
+            // Der Rückgabewert des DAO zeigt, ob eine Zeile eingefügt wurde.
             checkInserted(rowId)
             Alog.d(TAG, "create: $person")
          }
@@ -39,7 +40,7 @@ class PersonRepository(
       resultOf(
          block = {
             val rowsAffected = _personDao.update(person.toPersonDto())
-            // No affected row means the intended update was not performed.
+            // Die Prüfung meldet eine fehlende Aktualisierung als Fehler.
             checkUpdated(rowsAffected)
             Alog.d(TAG, "update: $person")
          }
@@ -49,7 +50,8 @@ class PersonRepository(
       resultOf(
          block = {
             val rowsAffected = _personDao.delete(person.toPersonDto())
-            // The use case starts image cleanup only after this check succeeds.
+            // Der Use Case veranlasst die Bildbereinigung
+            // erst nach erfolgreicher Löschung der Zeile.
             checkDeleted(rowsAffected)
             Alog.d(TAG, "remove: $person")
          }
@@ -62,7 +64,8 @@ class PersonRepository(
  * Didaktik und Lernziele
  *
  * Das Repository verbindet den Domain-Vertrag mit Room-DTOs und DAO-Aufrufen.
- * Result vereinheitlicht Fehlerergebnisse, während Cancellation weitergegeben wird.
- * Die Listenbeobachtung liegt im ReadModel; Bild-Commit und Dateicleanup liegen
- * in Use Cases beziehungsweise Bildsession. Dadurch bleiben die Zuständigkeiten sichtbar.
+ * Result vereinheitlicht Fehlerergebnisse, während Cancellation
+ * weitergegeben wird. Die Listenbeobachtung liegt im ReadModel;
+ * Bild-Commit und Dateicleanup liegen in Use Cases beziehungsweise Bildsession.
+ * Dadurch bleiben die Zuständigkeiten sichtbar.
  */

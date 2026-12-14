@@ -39,6 +39,8 @@ fun ArticlesAdapter(
 ) {
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
+   // Der Host zeigt die Löschbestätigung an. Erst die bestätigte Aktion
+   // löst den Lösch-Intent aus.
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is ArticlesEffect.ShowMessage -> onMessage(effect.message)
@@ -81,7 +83,7 @@ fun ArticlesAdapter(
  *
  * AppNavigation besitzt Snackbar-Zustand, Controller-Scope und Tab-Auswahl.
  * Der Adapter besitzt Scaffold, TopAppBar, aktiven Host und BottomNavigation.
- * innerPadding wird einmal angewendet und konsumiert. Der Screen rendert Inhalt.
- * Das Scaffold positioniert die Snackbar automatisch oberhalb der BottomNavigation.
- * Effects und fachliche ViewModel-Verarbeitung bleiben unverändert.
+ * innerPadding wird einmal angewendet und konsumiert.
+ * Der Screen rendert Inhalt. Das Scaffold positioniert die Snackbar automatisch
+ * oberhalb der BottomNavigation.
  */

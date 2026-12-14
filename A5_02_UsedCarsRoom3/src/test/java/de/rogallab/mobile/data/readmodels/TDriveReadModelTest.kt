@@ -59,8 +59,9 @@ class TDriveReadModelTest {
             try {
                readModel.observeListItems().first()
                fail("CancellationException must propagate")
-            } catch (actual: CancellationException) {
-               assertSame(cancellation, actual)
+            }
+            catch (cancelled: CancellationException) {
+               assertSame(cancellation, cancelled)
             }
          } else {
             assertSame(failure, readModel.observeListItems().first().exceptionOrNull())
@@ -110,7 +111,8 @@ class TDriveReadModelTest {
          try {
             emit(listOf(row))
             awaitCancellation()
-         } finally {
+         }
+         finally {
             upstreamCancelled = true
          }
       })
@@ -150,7 +152,8 @@ class TDriveReadModelTest {
             val readModel = application.koin.get<ITDriveReadModel>()
             assertEquals(listOf(item), readModel.observeListItems().first().getOrThrow())
             assertSame(dispatcherIo, upstreamDispatcher)
-         } finally {
+         }
+         finally {
             application.close()
          }
       }

@@ -32,5 +32,6 @@ data class PeopleUiState(
  *
  * - Gesten als Events verstehen, ohne dafür unnötigen State einzuführen.
  * - Bestätigungs-Snackbar und dauerhaften UI-State voneinander unterscheiden.
- * - Persistierten Repository-State weiterhin als Quelle der Listenanzeige nutzen.
+ * - Persistierten Repository-State weiterhin als Quelle
+ *    der Listenanzeige nutzen.
  */

@@ -24,7 +24,7 @@ class ArticlesViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<ArticlesEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Der Dispatcher erzeugt Meldungs-Effects im Scope des ViewModels.
    private val _effects = EffectDispatcher<ArticlesEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -34,9 +34,12 @@ class ArticlesViewModel(
       _tag = "<-ArticlesViewModel",
    )
 
+   // Zustandskopien aus der Collection bleiben über den StateFlow lesbar.
    private val _stateFlow = MutableStateFlow(ArticlesUiState())
    val stateFlow: StateFlow<ArticlesUiState> = _stateFlow.asStateFlow()
 
+   // Die Beobachtung beginnt mit dem ViewModel und gehört
+   // nicht zu einem Tab-Callback.
    init {
       observeArticles()
    }
@@ -55,7 +58,8 @@ class ArticlesViewModel(
       viewModelScope.launch {
          delay(_timing.delayRead)
 
-         // Room emits a new list after every successful save or remove operation.
+         // Room führt die beobachtete Abfrage nach Änderungen an der
+         // Artikeltabelle erneut aus.
          _articleRepository.observeAll().collect { result ->
             result.onSuccess { articles ->
                _stateFlow.update { state ->
@@ -71,6 +75,8 @@ class ArticlesViewModel(
       }
    }
 
+   // Die Anfrage speichert die URL im Effect.
+   // Erst die bestätigte Aktion löscht.
    private fun requestRemove(url: String) {
       viewModelScope.launch {
          _effects.emit(ArticlesEffect.ConfirmRemove(
@@ -83,11 +89,13 @@ class ArticlesViewModel(
 
    private fun remove(url: String) {
       viewModelScope.launch {
-         // A confirmed delete is one direct repository operation.
+         // Die bestätigte Aktion übergibt die URL an das lokale Repository.
          delay(_timing.delayWrite)
 
          _articleRepository.remove(url)
             .onSuccess {
+               // Neue Listenwerte kommen aus dem Room-Flow.
+               // Der Effect meldet Erfolg.
                _effects.showMessage(R.string.message_article_deleted)
             }
             .onFailure { throwable ->
@@ -102,35 +110,14 @@ class ArticlesViewModel(
 /*
  * Didaktik und Lernziele
  *
- * - userMessageOr(...) löst klassifizierte Netzwerkfehler zentral in Shared/UI auf.
- *   Andere Fehler behalten den fachlichen Fallback. Der Dispatcher erhält das
- *   ursprüngliche Throwable für Logging; technische Texte gelangen nicht in die UI.
+ * Der Room-Flow liefert beim Sammeln die gespeicherte Artikelliste.
+ * Das ViewModel übernimmt Ergebnisse als neue UiState-Werte. Die Liste folgt so
+ * den Änderungen der Datenbank über die Collection im viewModelScope.
  *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
- *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
- *
- * - ArticlesViewModel beobachtet die lokal gespeicherten Artikel reaktiv. Nach
- *   Änderungen liefert Room über das Repository automatisch einen neuen Zustand.
- *
- * - Die Löschbestätigung ist ein UI-Effect; erst ConfirmRemove führt den
- *   Repository-Zugriff aus. Erfolg und Fehler werden ebenfalls als Effects gemeldet.
- *
- * - Ein ArticleUcRemove würde aktuell nur IArticleRepository.remove(...) ohne
- *   zusätzliche Regel weiterreichen. Deshalb bleibt der direkte Zugriff bewusst
- *   bestehen. Bei Undo, Synchronisation oder zusätzlicher Dateibereinigung wäre
- *   ein Use Case dagegen fachlich begründet.
- *
- * Lernziele:
- *
- * - Einen Room-Flow in beobachtbaren UI-State überführen.
- * - Bestätigung, Zustandsänderung und einmalige Rückmeldung trennen.
- * - Den Einsatz eines Use Cases an zusätzlicher Anwendungslogik festmachen.
+ * Lernziele
+ * - Eine reaktive Room-Abfrage von einem einmaligen REST-Request unterscheiden.
+ * - Die Artikel-URL vom Löschwunsch über die Snackbar-Bestätigung
+ *    bis zum DAO verfolgen.
+ * - Ladezustand, Listeninhalt und einmalige Rückmeldung als getrennte Teile
+ *    des MVI-Ablaufs erklären.
  */

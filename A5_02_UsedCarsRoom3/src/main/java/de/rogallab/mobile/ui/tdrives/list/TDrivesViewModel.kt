@@ -24,8 +24,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-// Reads through ITDriveReadModel and deletes through TDriveUcDelete.
-// The list ViewModel needs no repository.
+// Das ReadModel liefert die Liste. TDriveUcDelete verarbeitet Löschungen.
+// Das Listen-ViewModel benötigt dafür kein Repository.
 class TDrivesViewModel(
    private val _readModel: ITDriveReadModel,
    private val _tDriveUcDelete: TDriveUcDelete,
@@ -34,7 +34,8 @@ class TDrivesViewModel(
    private val _effectDelegate: EffectDelegate<TDrivesEffect>,
 ) : ViewModel(), IEffectSource<TDrivesEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Der Dispatcher verwendet den ViewModel-Scope. Suspendierende Aufrufe
+   // lassen sich in fester Reihenfolge senden.
    private val _effects = EffectDispatcher<TDrivesEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -66,8 +67,9 @@ class TDrivesViewModel(
       }
    }
 
-   // The read model flow emits again whenever TDrive, Person or Car changes,
-   // so driver and car names stay current.
+   // Room beobachtet TDrive, Person und Car über dieselbe Abfrage.
+   // So erscheinen auch geänderte Fahrer- und Fahrzeugnamen
+   // in den Projektionen.
    private fun observeTDrives() {
       val previousJob = _observeJob
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
@@ -93,9 +95,9 @@ class TDrivesViewModel(
                      currentCoroutineContext().ensureActive()
                   }
             }
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             _stateFlow.update {
                it.copy(isLoading = false,
@@ -106,7 +108,7 @@ class TDrivesViewModel(
    }
 
 
-   // A swipe asks for confirmation before anything is deleted.
+   // Eine Wischgeste fordert zunächst die Löschbestätigung an.
    private fun requestRemove(tDriveId: String) {
       val item = findItem(tDriveId) ?: return
       viewModelScope.launch {
@@ -118,7 +120,8 @@ class TDrivesViewModel(
       }
    }
 
-   // The confirmed action passes only the id; the use case loads the aggregate.
+   // Die bestätigte Aktion übergibt die ID. Der Use Case lädt
+   // die aktuelle Domain-Entität.
    private fun confirmRemove(tDriveId: String) {
       val item = findItem(tDriveId) ?: return
       viewModelScope.launch {
@@ -127,7 +130,8 @@ class TDrivesViewModel(
             .onFailure { throwable ->
                _effects.showError(R.string.error_test_drive_delete, throwable)
             }
-         // The read model flow updates the list after successful deletion.
+         // Nach erfolgreicher Löschung liefert der ReadModel-Flow
+         // die aktualisierte Liste.
       }
    }
 
@@ -148,10 +152,12 @@ class TDrivesViewModel(
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
  *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
+ * - Result-Callbacks, try/catch/finally, Guards und technische
+ *   Cleanup-Abläufe bleiben erhalten. Ein Fehler wird am Aufrufer nicht
+ *   zusätzlich protokolliert.
  *
  * Lernziele:
  * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
+ * - Coroutine-Lebensdauer und sequenziellen Versand
+ *    typisierter Effects erhalten.
  */

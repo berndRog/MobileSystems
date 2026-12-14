@@ -32,7 +32,7 @@ import retrofit2.Retrofit
 fun appModule(): Module = module {
 
    single { AppTiming() }
-   // Local persistence -------------------------------------------------------
+   // Datenbank, DAO und Repository werden modulweit geteilt.
    single<AppDatabase> {
       Room.databaseBuilder<AppDatabase>(
          context = androidContext(),
@@ -49,8 +49,10 @@ fun appModule(): Module = module {
       ArticleRepository(get<IArticleDao>())
    }
 
-   // Remote news access ------------------------------------------------------
-   // Retrofit and the technical error mapper are provided by Shared.networkModule.
+   // Für die REST-Suche verwenden Webservice und ReadModel
+   // dieselbe Infrastruktur.
+   // Shared.networkModule stellt Retrofit und die technische
+   // Fehlerklassifikation bereit.
    single<INewsWebservice> {
       get<Retrofit>().create(INewsWebservice::class.java)
    }
@@ -60,7 +62,7 @@ fun appModule(): Module = module {
          _networkExceptionMapper = get<NetworkExceptionMapper>())
    }
 
-   // Presentation layer ------------------------------------------------------
+   // Der ViewModelStore des jeweiligen Aufruforts bestimmt die Lebensdauer.
    viewModel {
       NewsViewModel(
          _newsReadModel = get<INewsReadModel>(),
@@ -76,6 +78,7 @@ fun appModule(): Module = module {
          _effectDelegate = get<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier),
       )
    }
+   // AppNavigation übergibt den Artikel des Visits aus dessen Key.
    viewModel { parameters ->
       ArticleViewModel(
          article = parameters.get(),
@@ -93,9 +96,9 @@ fun appModule(): Module = module {
  *   gespeicherte Artikel mit Webservice und ReadModel für die REST-Suche.
  *   Retrofit, OkHttp, Json und NetworkExceptionMapper kommen aus Shared.
  *
- * - ViewModels erhalten ReadModel- und lokale Repository-Ports, StringProvider und
- *   EffectDelegate. Konkrete DAO-, Retrofit- und OkHttp-Typen bleiben in der
- *   Data-/DI-Schicht.
+ * - ViewModels erhalten ReadModel- und lokale Repository-Ports, StringProvider
+ *   und EffectDelegate. Konkrete DAO-, Retrofit- und OkHttp-Typen bleiben
+ *   in der Data-/DI-Schicht.
  *
  * - Use Cases werden bewusst nicht registriert: Jede Aktion delegiert derzeit
  *   an genau einen Lese- oder Schreibport, ohne zusätzliche Anwendungslogik.
@@ -105,5 +108,6 @@ fun appModule(): Module = module {
  *
  * - Lokale und entfernte Infrastruktur mit Dependency Injection zusammensetzen.
  * - Abhängigkeiten an Ports statt an konkrete Implementierungen übergeben.
- * - Architekturbausteine nur bei einem erkennbaren Verantwortungsgewinn einsetzen.
+ * - Architekturbausteine nur bei einem erkennbaren
+ *    Verantwortungsgewinn einsetzen.
  */

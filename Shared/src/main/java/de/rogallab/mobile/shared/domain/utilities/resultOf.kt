@@ -3,9 +3,13 @@ package de.rogallab.mobile.shared.domain.utilities
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Führt [block] suspendierend aus und verpackt den Rückgabewert in Result.success.
- * @param mapException Ordnet Fehler aus [block] vor Result.failure zu. Wirft der Mapper selbst, wird diese Exception weitergegeben.
- * @param onFinally Läuft beim Verlassen des Aufrufs auch bei Fehler oder Abbruch. Eine hier geworfene Exception kann das ursprüngliche Ergebnis ersetzen.
+ * Führt [block] suspendierend aus und verpackt den Rückgabewert
+ * in Result.success.
+ * @param mapException Ordnet Fehler aus [block] vor Result.failure zu.
+ *    Wirft der Mapper selbst, wird diese Exception weitergegeben.
+ * @param onFinally Läuft beim Verlassen des Aufrufs auch bei Fehler
+ *    oder Abbruch. Eine hier geworfene Exception kann das ursprüngliche
+ *    Ergebnis ersetzen.
  * @throws CancellationException Wenn [block] einen Coroutine-Abbruch meldet.
  */
 suspend inline fun <T> resultOf(
@@ -19,11 +23,10 @@ suspend inline fun <T> resultOf(
    }
 
    // Eine CancellationException wird als Abbruch weitergegeben.
-   catch (e: CancellationException) {
-      throw e
-   }
+   catch (cancelled: CancellationException) { throw cancelled }
 
-   // Nur Exceptions aus block gelangen in diesen catch-Zweig. Der Mapper läuft außerhalb des try-Blocks.
+   // Nur Exceptions aus block gelangen in diesen catch-Zweig.
+   // Der Mapper läuft außerhalb des try-Blocks.
    catch (throwable: Throwable) {
       Result.failure(mapException(throwable))
    }

@@ -10,8 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * Fordert Snackbars im übergebenen CoroutineScope an. SnackbarHostState koordiniert
- * wartende Meldungen. Sichtbar werden sie in einem SnackbarHost, der diesen Zustand verwendet.
+ * Fordert Snackbars im übergebenen CoroutineScope an. SnackbarHostState
+ * koordiniert wartende Meldungen. Sichtbar werden sie in einem SnackbarHost,
+ * der diesen Zustand verwendet.
  */
 class SnackbarController(
    private val snackbarHostState: SnackbarHostState,
@@ -44,8 +45,9 @@ class SnackbarController(
    }
 
    /**
-    * Fordert eine Meldung mit Aktion an. Der Callback richtet sich nach dem Ergebnis,
-    * das SnackbarHostState meldet. Bei Cancellation der Anzeige können beide Callbacks ausbleiben.
+    * Fordert eine Meldung mit Aktion an. Der Callback richtet
+    * sich nach dem Ergebnis, das SnackbarHostState meldet.
+    * Bei Cancellation der Anzeige können beide Callbacks ausbleiben.
     * @param onAction Wird bei ausgeführter Aktion aufgerufen.
     * @param onDismiss Wird bei SnackbarResult.Dismissed aufgerufen.
     */
@@ -91,8 +93,9 @@ fun rememberSnackbarController(
 /*
  * Didaktik und Lernziele
  *
- * - SnackbarHostState.showSnackbar() ist suspendierend. Der Controller kapselt
- *   den benötigten CoroutineScope, sodass Aufrufer normale Funktionen verwenden.
+ * - SnackbarHostState.showSnackbar() ist suspendierend.
+ *   Der Controller kapselt den benötigten CoroutineScope, sodass Aufrufer
+ *   normale Funktionen verwenden.
  *
  * - Die drei öffentlichen Methoden beschreiben bereits die Art der Snackbar:
  *
@@ -127,6 +130,7 @@ fun rememberSnackbarController(
  * - Suspendierende UI-Aufrufe hinter normalen Funktionen kapseln.
  * - SnackbarHostState als vorhandene Material-3-Infrastruktur wiederverwenden.
  * - Screenübergreifende Meldungen ohne Coordinator-ViewModel anzeigen.
- * - Unterschiedliche Snackbar-Varianten durch klar benannte Funktionen abbilden.
+ * - Unterschiedliche Snackbar-Varianten durch klar benannte
+ *    Funktionen abbilden.
  * - Bestätigung und Undo über dieselbe Action-Snackbar-Infrastruktur abbilden.
  */

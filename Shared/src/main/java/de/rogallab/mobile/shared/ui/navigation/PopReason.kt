@@ -1,8 +1,9 @@
 package de.rogallab.mobile.shared.ui.navigation
 
 /**
- * Wählt die Übergangsvariante für einen Pop. [SAVE] steht für die von der Anwendung
- * gemeldete Rückkehr nach dem Speichern. [CANCEL] wird auch für System Back verwendet.
+ * Wählt die Übergangsvariante für einen Pop.
+ * [SAVE] steht für die von der Anwendung gemeldete Rückkehr nach dem Speichern.
+ * [CANCEL] wird auch für System Back verwendet.
  */
 enum class PopReason {
    SAVE,

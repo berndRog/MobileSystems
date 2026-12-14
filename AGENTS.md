@@ -35,6 +35,7 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
 ## Kotlin-Konventionen
 
 - Drei Leerzeichen Einrückung.
+- `try`, `catch` und `finally` auf eigenen Zeilen beginnen. Bei `return try` die Bindung des Rückgabewerts erhalten. Catch-Parameter `cancelled` für `CancellationException`, `exception` für `Exception` und `throwable` für `Throwable` nennen. Einen Catch-Block, der ausschließlich die `CancellationException` unverändert weiterwirft, einzeilig schreiben. Andere Catch-Blöcke mehrzeilig schreiben.
 - Funktionsdeklarationen ab zwei Parametern mehrzeilig: ein Parameter pro Zeile, mit Trailing Comma. Mehrzeilige Argumentlisten ebenfalls mit Trailing Comma.
 - Sinnvolle Named Arguments verwenden, besonders bei gleichartigen Parametertypen oder unklarer Bedeutung.
 - Keine unnötigen generischen Abstraktionen, Basisklassen, Frameworks oder DSLs.
@@ -50,6 +51,7 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
 - Öffentliche Interfaces und Klassen in Shared mit eigener Verantwortung sowie öffentliche Funktionen mit nicht trivialem Verhalten dokumentieren ihren Vertrag in einem KDoc. Einfache Properties, triviale Funktionen und private Implementierungsdetails erhalten KDoc nur bei erklärungsbedürftiger Semantik.
 - Inline-Kommentare erläutern konkrete Implementierungsentscheidungen unmittelbar vor der betreffenden Stelle. Didaktik- und Lernzielblöcke am Dateiende vermitteln die übergeordneten Zusammenhänge. Wiederholungen zwischen den drei Ebenen vermeiden.
 - In Tests KDoc auf erklärungsbedürftige Fixtures, Testhosts und Prüfkonzepte beschränken. Kommentare an den tatsächlichen Assertions und kontrollierten Abläufen orientieren.
+- Menschlich formulierte Quellcodekommentare auf höchstens 80 Zeichen pro Zeile einschließlich Einrückung und Kommentarzeichen begrenzen. An sprachlich sinnvollen Grenzen umbrechen, damit Kommentare bei großer Schrift in Android Studio für die Live-Lehre lesbar bleiben. Die Regel gilt auch für neue Kommentare und Übersetzungen in andere Sprachen. Nicht sinnvoll trennbare technische Inhalte sind als begründete Ausnahmen zulässig.
 
 ## Lehrmaterialien und Abschluss
 

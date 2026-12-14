@@ -11,14 +11,15 @@ import java.util.Locale
 import kotlin.random.Random
 
 /**
- * Builds initial example rows and their separate app-storage image files.
- * Called by SeedDatabase during first creation; it does not decide when seeding runs.
+ * Erzeugt Beispieldatensätze und legt ihre Bilder separat im App-Speicher ab.
+ * SeedDatabase ruft diese Funktion bei der Datenbankerstellung auf.
  */
 class Seed(
    private val _imageFileStorage: IImageFileStorage
 ) : KoinComponent {
 
-   // Fixed ids and a seeded random generator make the example data reproducible.
+   // Feste IDs und ein fest initialisierter Zufallsgenerator machen
+   // die Beispieldaten reproduzierbar.
    suspend fun createPersonDtos(): List<PersonDto> {
 
       var personDtos: MutableList<PersonDto> = mutableListOf<PersonDto>()
@@ -52,7 +53,8 @@ class Seed(
          val firstName = firstNames[index]
          val lastName = lastNames[index]
 
-         val provider = emailProvider[index % emailProvider.size]   // Cycle through the available providers.
+         // Die verfügbaren E-Mail-Anbieter wechseln in fester Reihenfolge.
+         val provider = emailProvider[index % emailProvider.size]
          val email = sanitizeEmailInput(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
                "${lastName.lowercase(locale = Locale.ROOT)}@$provider")
@@ -65,8 +67,10 @@ class Seed(
          val uuidString = String.format(
             Locale.ROOT, "%02d000000-0000-0000-0000-000000000000", index + 1)
 
-         // Persist the drawable separately; only its resulting path enters the row.
-         // A storage failure aborts seed generation instead of inserting a broken reference.
+         // Die Bilddatei wird separat gespeichert.
+         // Die Zeile enthält nur den Pfad.
+         // Scheitert das Speichern, bricht die Erzeugung vor dem Einfügen
+         // einer ungültigen Referenz ab.
          val imagePath = _imageFileStorage.saveDrawableToAppStorage(
             drawableResId = drawableId,
             fileName = uuidString,

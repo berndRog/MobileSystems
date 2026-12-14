@@ -7,8 +7,9 @@ import de.rogallab.mobile.data.IPersonDao
 import de.rogallab.mobile.data.local.dtos.PersonDto
 
 /**
- * Module-owned Room schema and DAO entry point.
- * Room generates the implementation; Koin configures driver, context and creation callback.
+ * Definiert das Room-Schema der Anwendung und stellt den Person-DAO bereit.
+ * Room erzeugt die Implementierung. Koin konfiguriert Treiber,
+ * Abfragekontext und Erstellungs-Callback.
  */
 @Database(
    entities = [PersonDto::class],

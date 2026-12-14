@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// App-specific keys of the News apps (A5_11, A5_12).
+// Prüft die App-Keys von A5_11 und die Wiederherstellung ihrer Visit-Identität.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NavigationKeysTest {
@@ -41,7 +41,8 @@ class NavigationKeysTest {
 
    @Test fun topLevelKeysSerializeWithoutUiData_andRestoreToTheSameObject() {
       val json = Json.encodeToString(NewsKey.serializer(), NewsKey)
-      // Icons and labels are getters without backing fields: nothing is serialized.
+      // Icons und Labels werden über Getter bereitgestellt
+      // und nicht mit den Keys serialisiert.
       assertEquals("{}", json)
       assertEquals("{}", Json.encodeToString(ArticlesKey.serializer(), ArticlesKey))
       assertSame(NewsKey, Json.decodeFromString(NewsKey.serializer(), json))
@@ -56,7 +57,7 @@ class NavigationKeysTest {
       assertNotEquals(first, second)
       assertNotEquals(first.entryId, second.entryId)
       assertNotEquals(first, saved)
-      // Domain identity (the article) stays the same.
+      // Wiederholte Visits können denselben Artikel enthalten.
       assertEquals(first.article, second.article)
    }
 
@@ -107,10 +108,10 @@ class NavigationKeysTest {
 /*
  * Didaktik und Lernziele
  *
- * News ist die Startseite. Top-Level-Keys werden leer serialisiert und zum selben Objekt.
- * Die URL identifiziert den Artikel, entryId einen konkreten Besuch.
- * Wiederholte Besuche desselben Artikels sind verschiedene Entries.
+ * News ist die Startseite. Top-Level-Keys werden leer serialisiert und zum
+ * selben Objekt. Die URL identifiziert den Artikel, entryId einen konkreten
+ * Besuch. Wiederholte Besuche desselben Artikels sind verschiedene Entries.
  * Ein serialisierter Key wird wertgleich wiederhergestellt (gleiche entryId);
- * ältere Keys ohne entryId erhalten beim Wiederherstellen eine neue ID, ältere
- * SavedState-Keys mit sourceTab werden weiterhin gelesen.
+ * ältere Keys ohne entryId erhalten beim Wiederherstellen eine neue ID,
+ * ältere SavedState-Keys mit sourceTab werden weiterhin gelesen.
  */

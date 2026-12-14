@@ -32,10 +32,12 @@ fun AppNavigation() {
       SingleNavigator(navigationState)
    }
 
-   // Retain the list UI state across editor visits; activation starts a new read.
+   // Das Listen-ViewModel liegt oberhalb der Entries. Beim Aktivieren der Liste
+   // startet der Adapter einen neuen Read.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Keep messages, queued requests and action callbacks above destinations.
+   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
+   // und Editor erhalten.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -45,6 +47,8 @@ fun AppNavigation() {
       navigator.logStack("initial")
    }
 
+   // Der Provider übersetzt fachliche Keys in UI.
+   // Shared verwaltet den Backstack.
    val provider = entryProvider<NavKey> {
       entry<PeopleKey> { key ->
          PeopleAdapter(
@@ -58,6 +62,8 @@ fun AppNavigation() {
                   message = message,
                   actionLabel = actionLabel,
                   onAction = {
+                     // Die Aktion verwendet die bestätigte ID
+                     // auch nach einem Zielwechsel.
                      peopleViewModel.onIntent(
                         PeopleIntent.ConfirmRemove(personId),
                      )
@@ -74,7 +80,8 @@ fun AppNavigation() {
       }
 
       entry<PersonKey> { key ->
-         // Resolve the editor inside its entry-specific ViewModelStore.
+         // Jeder Editor-Visit erhält sein ViewModel aus dem
+         // ViewModelStore seines Entry.
          val personViewModel = koinViewModel<PersonViewModel> {
             parametersOf(key.personId)
          }
@@ -86,7 +93,8 @@ fun AppNavigation() {
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
             onNavigateBack = { reason ->
-               // Validation, persistence and session closing happened in the feature.
+               // Der Effect meldet abgeschlossenes Speichern
+               // oder akzeptiertes Abbrechen.
                navigator.navigateBack(
                   from = key,
                   reason = reason.toPopReason(),
@@ -113,13 +121,14 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
  * Didaktik und Lernziele
  *
  * AppNavigation verbindet Keys, ViewModels, Adapter und Host-Callbacks.
- * SingleNavigationState besitzt Zustand, SingleNavigator Operationen und Guards.
- * Das Listen-ViewModel lebt oberhalb der Ziele; der Editor gehört seinem Entry.
- * Snackbar-State und Controller-Scope überleben Zielwechsel. Nur der aktive
- * Besuch komponiert einen Host; dessen Timeout startet beim Hostwechsel neu.
- * Eine Löschbestätigung behält Listen-ViewModel und Person-ID. Erst ihre Action
- * sendet ConfirmRemove; Ablauf und Dismiss verändern keine Daten.
- * REST, One-Shot Reads und Serverbilder bleiben in ihren bestehenden Datenports
- * und Use Cases. Der Navigator kennt weder Netzwerk noch Bildsession-Regeln.
- * Toolbar-Save, System-Back-Cancel und Closing-Guards bleiben beim Feature.
+ * SingleNavigationState besitzt Zustand, SingleNavigator Operationen
+ * und Guards. Das Listen-ViewModel lebt oberhalb der Ziele;
+ * der Editor gehört seinem Entry. Snackbar-State und Controller-Scope
+ * überleben Zielwechsel. Nur der aktive Besuch komponiert einen Host;
+ * dessen Timeout startet beim Hostwechsel neu. Eine Löschbestätigung behält
+ * Listen-ViewModel und Person-ID. Erst ihre Action sendet ConfirmRemove;
+ * Ablauf und Dismiss verändern keine Daten. REST, One-Shot Reads
+ * und Serverbilder bleiben in ihren bestehenden Datenports und Use Cases.
+ * Der Navigator kennt weder Netzwerk noch Bildsession-Regeln. Toolbar-Save,
+ * System-Back-Cancel und Closing-Guards bleiben beim Feature.
  */

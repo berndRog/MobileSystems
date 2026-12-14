@@ -5,14 +5,16 @@ import androidx.activity.ComponentActivity
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * ComponentActivity, die Lifecycle-Callbacks und Änderungen des Fensterfokus
- * für Lehrbeispiele protokolliert. Die Android-Basisimplementierung bleibt beteiligt.
+ * ComponentActivity, die Lifecycle-Callbacks und Änderungen
+ * des Fensterfokus für Lehrbeispiele protokolliert.
+ * Die Android-Basisimplementierung bleibt beteiligt.
  */
 open class BaseActivity(
    private val _tag: String
 ) : ComponentActivity() {
 
-   // Android erstellt die Activity. Das Bundle kann gesicherten Zustand enthalten.
+   // Android erstellt die Activity. Das Bundle kann gesicherten
+   // Zustand enthalten.
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
       if (savedInstanceState == null)
@@ -33,7 +35,8 @@ open class BaseActivity(
       Alog.i(_tag, "onStart()")
    }
 
-   // onResume meldet den Eintritt in den interaktiven Lifecycle-Zustand der Activity.
+   // onResume meldet den Eintritt in den interaktiven
+   // Lifecycle-Zustand der Activity.
    override fun onResume() {
       super.onResume()
       Alog.i(_tag, "onResume()")
@@ -57,7 +60,8 @@ open class BaseActivity(
       super.onDestroy()
    }
 
-   // Android gibt der Activity Gelegenheit, Zustand für eine spätere Wiederherstellung zu sichern.
+   // Android gibt der Activity Gelegenheit, Zustand für eine spätere
+   // Wiederherstellung zu sichern.
    override fun onSaveInstanceState(outState: Bundle) {
       super.onSaveInstanceState(outState)
       Alog.i(_tag, "onSaveInstanceState()")

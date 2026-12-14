@@ -19,9 +19,10 @@ import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
 /**
- * Application composition root: registers shared infrastructure and feature services.
- * API seeding runs in an application IO scope, independently of screen ViewModels.
- * SupervisorJob isolates sibling jobs; SeedApi handles seeding failures.
+ * Registriert die Infrastruktur aus Shared und die Abhängigkeiten
+ * der Anwendung. Das Seeding läuft im IO-Scope der Anwendung und ist
+ * von den ViewModels unabhängig. SupervisorJob isoliert Fehler einzelner Jobs.
+ * SeedApi behandelt Fehler beim Seeding.
  */
 class MainApplication : Application() {
 
@@ -38,13 +39,13 @@ class MainApplication : Application() {
          isComp = false,
       )
 
-      // Initialize Koin dependency injection.
+      // Koin stellt die Abhängigkeiten der Anwendung bereit.
       Alog.i(TAG, "onCreate(): startKoin{...}")
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(androidContext = this@MainApplication)
 
-         // Shared provides the generic Retrofit and OkHttp infrastructure.
+         // Shared stellt Retrofit und OkHttp bereit.
          modules(
             networkModule(
                baseUrl = Globals.baseUrl,
@@ -52,16 +53,17 @@ class MainApplication : Application() {
             )
          )
 
-         // A5_10 provides the PeopleImages-specific webservice client and repository.
+         // A5_10 ergänzt den Effect-Transport für seine ViewModels.
          modules(effectModule())
 
-         // Shared utilities and local image storage.
+         // Shared stellt Hilfsdienste und den lokalen Bildspeicher bereit.
          modules(utilitiesModule())
          modules(imageStorageModule(Globals.imageDirectoryName))
          modules(appModule())
       }
 
-      // Seed PeopleImagesApi only when its People table is empty.
+      // SeedApi prüft vor dem Seeding, ob die Personentabelle
+      // auf dem Server leer ist.
       val seedApi: SeedApi = get()
       appScope.launch {
          seedApi.seedPerson()
@@ -77,18 +79,21 @@ class MainApplication : Application() {
  * Didaktik und Lernziele
  *
  * - A5_10_PeopleRetrofit übernimmt UI, Navigation und UDF aus A5_01 und
- *   ergänzt PeopleImagesApi sowie die getrennte Übertragung von Bilddateien.
+ *     ergänzt PeopleImagesApi sowie die getrennte Übertragung von Bilddateien.
  *
- * - networkModule() aus Shared stellt HttpLoggingInterceptor, OkHttpClient, Json
- *   und Retrofit bereit. Base-URL und Debug-Status kommen aus der konkreten App.
+ * - networkModule() aus Shared stellt HttpLoggingInterceptor,
+ *     OkHttpClient, Json und Retrofit bereit. Base-URL und Debug-Status
+ *     kommen aus der konkreten App.
  *
  * - appModule() ergänzt darauf die projektspezifische Schnittstelle
- *   IPersonWebservice. Retrofit erzeugt daraus den Client für den Webservice.
+ *     IPersonWebservice. Retrofit erzeugt daraus den Client für den Webservice.
  *
- * - Die Beispieldaten werden vom Android-Client initialisiert: SeedApi prüft
- *   zunächst GET /people/count und sendet die Personen nur an einen leeren Server.
+ * - Die Beispieldaten werden vom Android-Client initialisiert:
+ *     SeedApi prüft zunächst GET /people/count und sendet die Personen
+ *     nur an einen leeren Server.
  *
- * - imageStorageModule() bleibt erhalten, weil Galerie, Kamera und Seed zunächst
- *   private lokale Dateien liefern. Nach dem getrennten Upload werden diese
- *   temporären Dateien gelöscht; dauerhaft bleibt die Server-URL erhalten.
+ * - imageStorageModule() bleibt erhalten, weil Galerie, Kamera und Seed
+ *     zunächst private lokale Dateien liefern. Nach erfolgreichen
+ *     Uploads versucht der Client, die temporären Dateien zu löschen.
+ *     Die API verwaltet die Serverbilder.
  */

@@ -5,16 +5,18 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import de.rogallab.mobile.R
 
-// Inactive teaching alternatives below: font-provider and custom typography examples.
-// They are commented out and are not applied by AppTheme.
-// A downloadable Google Fonts provider requires certificate configuration.
+// Die Beispiele darunter zeigen alternative Schriftfamilien und Textstile.
+// Sie sind auskommentiert. AppTheme verwendet
+// die Material-3-Standardtypografie.
+// Für herunterladbare Schriftarten benötigt der Google Fonts Provider
+// eine Zertifikatskonfiguration.
 //val provider = GoogleFont.Provider(
 //   providerAuthority = "com.google.android.gms.fonts",
 //   providerPackage = "com.google.android.gms",
 //   certificates = R.array.com_google_android_gms_fonts_certs
 //)
 
-// GoogleFont Roboto
+// Schriftfamilie Roboto aus Google Fonts
 //val bodyFontFamily = FontFamily(
 //   Font(
 //      googleFont = GoogleFont("Roboto"),
@@ -29,8 +31,8 @@ import de.rogallab.mobile.R
 //   )
 //)
 
-// The active baseline value illustrates default Material 3 typography.
-// AppTheme currently does not pass a custom typography instance.
+// baseline verwendet die Standardtypografie von Material 3.
+// AppTheme übergibt derzeit keine eigene Typography-Instanz.
 val baseline = Typography()
 
 //val AppTypography = Typography(
@@ -180,8 +182,8 @@ val Typography = Typography(
 /*
  * Didaktik und Lernziele
  *
- * Die Datei enthält eine aktive Material-3-Baseline und auskommentierte Varianten
- * für Schriftfamilien und Textstile. AppTheme verwendet keine dieser angepassten
- * Varianten. Beispiele für Erweiterungen sind vom tatsächlich ausgeführten
- * Theme-Verhalten zu unterscheiden.
+ * Die Datei enthält eine aktive Material-3-Baseline und auskommentierte
+ * Varianten für Schriftfamilien und Textstile. AppTheme verwendet keine dieser
+ * angepassten Varianten. Beispiele für Erweiterungen sind vom tatsächlich
+ * ausgeführten Theme-Verhalten zu unterscheiden.
  */

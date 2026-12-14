@@ -70,7 +70,8 @@ fun CarsAdapter(
       }
    }
 
-   // This adapter owns its Scaffold, system insets and active SnackbarHost.
+   // Das lokale Scaffold berücksichtigt Insets und zeigt im aktiven
+   // Entry die Snackbar an.
    Scaffold(
       modifier = Modifier.fillMaxSize(),
       containerColor = MaterialTheme.colorScheme.surface,
@@ -136,11 +137,12 @@ fun CarsAdapter(
 /*
  * Didaktik und Lernziele
  *
- * AppNavigation hält Navigation, gemeinsamen Snackbar-State und Controller-Scope.
- * Dieser Adapter besitzt Scaffold, Standard-Insets, Toolbar und aktiven Host.
- * BottomNavigation und FAB liegen in den Scaffold-Slots; Details haben keine BottomBar.
- * innerPadding wird einmal angewendet und konsumiert und direkt an den Screen gegeben.
- * Boxen bleiben nur für zentrierte Fortschrittsanzeigen erhalten.
- * Fachliche Effects, Closing-Guards, Picker und Bildsessions behalten ihre Aufgaben.
- * Ein Hostwechsel startet den Snackbar-Timeout erneut; Queue und Actions bleiben zentral.
+ * AppNavigation hält Navigation, gemeinsamen Snackbar-State und
+ * Controller-Scope. Dieser Adapter besitzt Scaffold, Standard-Insets, Toolbar
+ * und aktiven Host. BottomNavigation und FAB liegen in den Scaffold-Slots;
+ * Details haben keine BottomBar. innerPadding wird einmal angewendet
+ * und konsumiert und direkt an den Screen gegeben. Boxen bleiben nur für
+ * zentrierte Fortschrittsanzeigen erhalten. Fachliche Effects, Closing-Guards,
+ * Picker und Bildsessions behalten ihre Aufgaben. Ein Hostwechsel startet
+ * den Snackbar-Timeout erneut; Queue und Actions bleiben zentral.
  */

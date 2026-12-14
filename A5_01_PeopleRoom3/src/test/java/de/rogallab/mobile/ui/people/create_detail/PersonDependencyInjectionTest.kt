@@ -61,13 +61,15 @@ class PersonDependencyInjectionTest {
             assertTrue(create(person).isSuccess)
             assertTrue(update(person).isSuccess)
             assertEquals(2, session.commitCount)
-            // Save factories must use the supplied session, not resolve another one.
+            // Die Factories zum Speichern verwenden genau
+            // die übergebene Editor-Session.
             assertEquals(0, sessionsCreated)
             assertNotSame(
                application.koin.get<PersonUcDelete>(),
                application.koin.get<PersonUcDelete>(),
             )
-         } finally {
+         }
+         finally {
             application.close()
          }
       }
@@ -125,7 +127,8 @@ class PersonDependencyInjectionTest {
             assertEquals(1, sessions[2].commitCount)
             assertEquals(1, sessions[0].commitCount)
             assertEquals(0, sessions[1].commitCount)
-         } finally {
+         }
+         finally {
             store.clear()
             application.close()
          }

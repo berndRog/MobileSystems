@@ -10,20 +10,21 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// App-specific roots and editor visits, independent of REST transport state.
+// Prüft die Wurzel des Backstacks und die Identität einzelner Editor-Visits.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NavigationKeysTest {
 
    @Test fun rootKeySerializesWithoutUiData_andRestoresToTheSameObject() {
-      // The root has no UI metadata or selection index.
+      // Der Root-Key enthält weder UI-Metadaten noch einen Auswahlindex.
       assertEquals("{}", Json.encodeToString(PeopleKey.serializer(), PeopleKey))
       assertSame(PeopleKey, Json.decodeFromString(PeopleKey.serializer(), "{}"))
    }
 
    @Test fun repeatedVisitsOfTheSamePersonHaveDifferentEntryIdentity() {
       assertNotEquals(PersonKey("p"), PersonKey("p"))
-      // Create forms (id = null) are distinct visits as well.
+      // Auch Anlegeformulare ohne Personen-ID erhalten verschiedene
+      // Visit-Identitäten.
       assertNotEquals(PersonKey(), PersonKey())
    }
 

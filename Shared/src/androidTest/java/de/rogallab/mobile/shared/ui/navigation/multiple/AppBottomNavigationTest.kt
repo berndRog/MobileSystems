@@ -46,11 +46,13 @@ class AppBottomNavigationTest {
       compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = home) { clicks += it } }
 
       compose.onNodeWithText(label(other)).performClick()
-      // waitForIdle wartet auf die eingeplante Arbeit, bevor die JUnit-Assertion die Klickliste liest.
+      // waitForIdle wartet auf die eingeplante Arbeit,
+      // bevor die JUnit-Assertion die Klickliste liest.
       compose.waitForIdle()
 
       assertEquals(listOf(other), clicks)
-      // Die Auswahl wechselt erst, wenn der Aufrufer einen anderen Key übergibt.
+      // Die Auswahl wechselt erst, wenn der Aufrufer
+      // einen anderen Key übergibt.
       compose.onNodeWithText(label(home)).assertIsSelected()
    }
    @Test fun configuredOrderIsRendered_andReselectOnlyReportsTheExistingKey() {
@@ -81,8 +83,9 @@ class AppBottomNavigationTest {
 /*
  * Didaktik und Lernziele
  *
- * AppBottomNavigation ist zustandslos: Sie zeigt die übergebene Auswahl an
- * und meldet Klicks nur über den Callback. Die Einträge entstehen aus topLevelKeys.
+ * AppBottomNavigation ist zustandslos: Sie zeigt die übergebene Auswahl an und
+ * meldet Klicks nur über den Callback. Die Einträge entstehen aus topLevelKeys.
  * Die v2-ComposeRule plant Arbeit über den StandardTestDispatcher ein.
- * onNode-Assertions warten auf Idle. Vor JUnit-Assertions synchronisiert waitForIdle() die ausstehende Compose-Arbeit.
+ * onNode-Assertions warten auf Idle. Vor JUnit-Assertions synchronisiert
+ * waitForIdle() die ausstehende Compose-Arbeit.
  */

@@ -16,7 +16,7 @@ class MainDispatcherRule(
 ) : TestWatcher() {
 
    override fun starting(description: Description) {
-      // Replace Android Main with a deterministic test dispatcher.
+      // Ein deterministischer Testdispatcher ersetzt Dispatchers.Main.
       Alog.set(useAndroidLog = false)
       Dispatchers.setMain(testDispatcher)
    }
@@ -30,8 +30,9 @@ class MainDispatcherRule(
 /*
  * Didaktik und Lernziele
  *
- * - Die Regel ersetzt Dispatchers.Main für jeden Test und stellt ihn danach
- *   zuverlässig wieder her. Coroutines lassen sich dadurch deterministisch steuern.
+ * - Die Regel ersetzt Dispatchers.Main für jeden Test und stellt ihn
+ *   danach zuverlässig wieder her. Coroutines lassen sich dadurch
+ *   deterministisch steuern.
  *
  * Lernziele:
  *

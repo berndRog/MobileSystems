@@ -74,7 +74,8 @@ fun appModule(
    Alog.i(tag, "single    -> CoroutineContext mit Dispatcher.IO")
    single<CoroutineContext>(named("dispatcherIo")) { dispatcherIo }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
-      // Keep the full context for Room and reuse its dispatcher for flowOn.
+      // Room erhält den vollständigen Coroutine-Kontext.
+      // Für flowOn wird dessen Dispatcher verwendet.
       requireNotNull(
          get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor] as? CoroutineDispatcher
       ) { "dispatcherIo must contain a CoroutineDispatcher" }
@@ -149,7 +150,7 @@ fun appModule(
    Alog.i(tag, "single    -> TDriveValidator")
    single { TDriveValidator(context = androidContext()) }
 
-   // Stateless use cases: Koin creates them.
+   // Koin erzeugt die zustandslosen Use Cases bei Bedarf.
    Alog.i(tag, "factory   -> PersonUcDelete")
    factory {
       PersonUcDelete(
@@ -169,7 +170,8 @@ fun appModule(
 
 
    viewModel { parameters ->
-      // Both person save use cases must share the ViewModel's image edit session.
+      // Die beiden Use Cases zum Speichern verwenden dieselbe
+      // Editor-Session wie das ViewModel.
       val imageEdit = get<IImageEdit>()
 
       PersonViewModel(
@@ -206,8 +208,9 @@ fun appModule(
    }
 
    viewModel { parameters ->
-      // IImageEdit is a factory: fetch it once so that the ViewModel and both
-      // save use cases share the same image edit session.
+      // IImageEdit ist als Factory gebunden. Der Editor löst die Session
+      // einmal auf, damit ViewModel und beide Use Cases zum Speichern
+      // dieselbe Instanz verwenden.
       val imageEdit = get<IImageEdit>()
 
       CarViewModel(
@@ -266,8 +269,9 @@ fun appModule(
 /*
  * Didaktik und Lernziele
  *
- * - AppDatabase, die drei DAOs und die drei Repository-Implementierungen gehören
- *   vollständig zum A5_02-Modul. Shared liefert allgemeine Infrastruktur.
+ * - AppDatabase, die drei DAOs und die drei Repository-Implementierungen
+ *   gehören vollständig zum A5_02-Modul. Shared liefert
+ *   allgemeine Infrastruktur.
  *
  * - Dazu zählen ausdrücklich auch IImageFileStorage und IImageEdit. Personen
  *   und Fahrzeuge verwenden dieselben Shared-Dienste; A5_02 implementiert keine

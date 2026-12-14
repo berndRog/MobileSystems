@@ -8,11 +8,11 @@ sealed interface CarIntent {
    data class PriceChanged(val value: String) : CarIntent
    data class SellerChanged(val personId: String?) : CarIntent
 
-   // GalleryPickerHandlerMultiple returns content Uris. The ViewModel copies them
-   // into private app storage through the shared IImageFileStorage service.
+   // GalleryPickerHandlerMultiple liefert Content-URIs. Das ViewModel kopiert
+   // die Bilder über IImageFileStorage in den privaten App-Speicher.
    data class GalleryImagesSelected(val sourceUris: List<Uri>) : CarIntent
 
-   // CameraPickerHandler already returns a confirmed private image path.
+   // CameraPickerHandler liefert den bereits bestätigten internen Bildpfad.
    data class CameraImageTaken(val imagePath: String) : CarIntent
 
    data class ImageRemoved(val imagePath: String) : CarIntent

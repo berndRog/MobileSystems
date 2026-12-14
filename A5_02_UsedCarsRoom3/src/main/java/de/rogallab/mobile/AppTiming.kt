@@ -1,6 +1,9 @@
 package de.rogallab.mobile
 
-/** Artificial delays for demonstrations; tests can supply shorter durations. */
+/**
+ * Konfiguriert didaktische Wartezeiten und die Animationsdauer.
+ * Tests können eigene Werte einsetzen.
+ */
 data class AppTiming(
    val delayRead: Long = Globals.delayRead,
    val delayWrite: Long = Globals.delayWrite,

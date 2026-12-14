@@ -12,8 +12,10 @@ import de.rogallab.mobile.shared.ui.navigation.NavigationAnimations
 
 /**
  * Zeigt die dekorierten Entries der Multiple-Backstack-Navigation an.
- * @param entryProviderFor Liefert pro Owner den EntryProvider, auch für inaktive Backstacks.
- * @param onSystemBack Verarbeitet System Back. Bei `false` versucht das Display, die aktuelle Activity zu beenden.
+ * @param entryProviderFor Liefert pro Owner den EntryProvider,
+ *    auch für inaktive Backstacks.
+ * @param onSystemBack Verarbeitet System Back. Bei `false` versucht
+ *    das Display, die aktuelle Activity zu beenden.
  */
 @Composable
 fun MultiNavDisplay(
@@ -42,7 +44,8 @@ fun MultiNavDisplay(
 /*
  * Didaktik und Lernziele
  *
- * MultiNavDisplay verbindet die dekorierten Entries mit den Übergängen von Navigation 3.
- * Die Auswahl und die Backstacks bleiben auch während der Vorschau einer Predictive-Back-Geste
- * im Navigationszustand. Erst der Back-Callback verarbeitet die abgeschlossene Geste.
+ * MultiNavDisplay verbindet die dekorierten Entries mit den Übergängen
+ * von Navigation 3. Die Auswahl und die Backstacks bleiben auch während
+ * der Vorschau einer Predictive-Back-Geste im Navigationszustand.
+ * Erst der Back-Callback verarbeitet die abgeschlossene Geste.
  */

@@ -49,8 +49,9 @@ class PersonRepositoryNetworkContractTest {
       try {
          repository(failure).findById("p1")
          throw AssertionError("Cancellation must propagate")
-      } catch (actual: CancellationException) {
-         assertSame(failure, actual)
+      }
+      catch (cancelled: CancellationException) {
+         assertSame(failure, cancelled)
       }
    }
 }

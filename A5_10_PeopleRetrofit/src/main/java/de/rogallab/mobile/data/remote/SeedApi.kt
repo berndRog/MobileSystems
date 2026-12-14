@@ -14,6 +14,8 @@ class SeedApi(
       val createdIds = mutableListOf<String>()
 
       try {
+         // 1. Den Bestand prüfen, bevor lokale Dateien
+         //    für den Upload entstehen.
          if (_personWeb.countAll() > 0) {
             Alog.d(TAG, "seed: api already seeded")
             return false
@@ -21,6 +23,8 @@ class SeedApi(
 
          _seed.createPeopleList()
 
+         // 2. Zuerst die Person anlegen. Ihre Server-ID
+         //    ordnet den Bild-Upload zu.
          for (person: Person in _seed.people) {
             val created = _personWeb.create(
                person.copy(imagePath = null).toPersonDto()
@@ -37,15 +41,16 @@ class SeedApi(
                }
          }
 
-         // The server now owns the uploaded images.
+         // 3. Nach allen erfolgreichen Requests versuchen,
+         //    die lokalen Kopien zu löschen.
          _seed.deleteLocalImages()
 
          Alog.i(TAG, "seed: ${_seed.people.size} people created")
          return true
       }
-      catch (exception: CancellationException) {
+      catch (cancelled: CancellationException) {
          rollback(createdIds)
-         throw exception
+         throw cancelled
       }
       catch (throwable: Throwable) {
          rollback(createdIds)
@@ -77,11 +82,12 @@ class SeedApi(
  *   Personenliste muss für die Leerprüfung nicht übertragen werden.
  * - Ist die API leer, sendet SeedApi jede Person zuerst über den normalen JSON-
  *   Endpunkt. Das zugehörige Bild folgt danach über POST /people/{id}/image.
- * - Erst wenn alle Personen und Bilder erfolgreich gespeichert sind, werden die
- *   temporären Seed-Dateien auf Android gelöscht.
- * - Schlägt ein Request fehl, entfernt rollback() die in diesem Lauf bereits
- *   angelegten Personen bestmöglich. Ein fehlgeschlagener Rollback kann Restdaten
- *   hinterlassen; countAll ist keine atomare Sperre gegen paralleles Seeding.
+ * - Nach erfolgreicher Übertragung aller Personen und Bilder versucht
+ *   der Client, die temporären Dateien zu löschen.
+ * - Schlägt ein Request fehl, entfernt rollback() die in diesem Lauf
+ *   bereits angelegten Personen bestmöglich. Ein fehlgeschlagener Rollback
+ *   kann Restdaten hinterlassen; countAll ist keine atomare Sperre
+ *   gegen paralleles Seeding.
  * - Rollback läuft im aktuellen Coroutine-Kontext; bei Cancellation ist sein
  *   Abschluss nicht garantiert. Nicht erfolgreiche DELETE-Statuscodes werden
  *   hier nicht gesondert geprüft.

@@ -17,5 +17,6 @@ fun sanitizeDigit(input: String): String {
    val normalized = Normalizer.normalize(replaced, Normalizer.Form.NFD)
    val pattern = Pattern.compile("\\p{InCombiningDiacriticalMarks}+")
    return pattern.matcher(normalized).replaceAll("")
-      .replace(Regex("[^A-Za-z0-9@._-]"), "") // optional: entferne alle nicht erlaubten Zeichen
+      // optional: entferne alle nicht erlaubten Zeichen
+      .replace(Regex("[^A-Za-z0-9@._-]"), "")
 }

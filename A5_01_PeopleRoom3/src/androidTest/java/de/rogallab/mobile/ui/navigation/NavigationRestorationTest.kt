@@ -71,7 +71,7 @@ class NavigationRestorationTest {
          assertFalse(state.isActive(PeopleKey))
          assertFalse(state.isActive(covered))
          assertTrue(state.isActive(current))
-         // PopReason is transient presentation state, not persisted navigation history.
+         // Nach State Restoration beginnt PopReason wieder mit CANCEL.
          assertEquals(PopReason.CANCEL, state.popReason)
          assertFalse(navigator.navigateBack(from = old, reason = PopReason.SAVE))
          assertFalse(navigator.navigateBack(from = covered, reason = PopReason.SAVE))
@@ -89,8 +89,9 @@ class NavigationRestorationTest {
 /*
  * Didaktik und Lernziele
  *
- * StateRestorationTester speichert und restauriert den Zustand der tatsächlichen
- * Factory mit rememberNavBackStack. Der Test übergibt keine vorrestaurierte Liste
- * an einen Konstruktor. Er prüft Besuchsidentität und Guards nach Wiederherstellung.
- * Dies ist Saveable-State-Restore, kein vollständiger Android-Process-Death-Test.
+ * StateRestorationTester speichert und rekonstruiert den Zustand
+ * der tatsächlichen Factory mit rememberNavBackStack.
+ * Der Test übergibt keine vorrestaurierte Liste an einen Konstruktor.
+ * Er prüft Besuchsidentität und Guards nach Wiederherstellung. Dies ist
+ * Saveable-State-Restore, kein vollständiger Android-Process-Death-Test.
  */

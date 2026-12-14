@@ -85,6 +85,7 @@ class ArticleViewModelTest {
  *
  * Lernziele:
  *
- * - Einen schreibenden ViewModel-Ablauf ohne zusätzliche Use-Case-Schicht testen.
+ * - Einen schreibenden ViewModel-Ablauf ohne zusätzliche
+ *    Use-Case-Schicht testen.
  * - Repository-Seiteneffekt und UI-Rückmeldung gemeinsam verifizieren.
  */

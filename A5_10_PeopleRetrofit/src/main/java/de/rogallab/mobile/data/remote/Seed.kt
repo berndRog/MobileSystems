@@ -128,13 +128,14 @@ class Seed(
 /*
  * Didaktik und Lernziele
  *
- * - Seed erzeugt dieselben deterministischen 26 Personen wie die lokalen Beispiele,
- *   damit Room- und Retrofit-Variante direkt vergleichbar bleiben.
- * - Die Seed-Daten entstehen jetzt im Android-Client. PeopleImagesApi muss keine
- *   fachlichen Beispieldaten mehr kennen oder beim Start automatisch anlegen.
- * - Optional werden die vorhandenen Drawable-Portraits in temporäre lokale JPEG-
- *   Dateien umgewandelt. SeedApi lädt sie anschließend getrennt von den JSON-
- *   Personendaten hoch.
- * - Erst wenn alle Requests erfolgreich waren, entfernt deleteLocalImages() die
- *   temporären Android-Dateien. Die persistenten Bilder gehören danach dem Server.
+ * - Seed erzeugt dieselben deterministischen 26 Personen wie die lokalen
+ *   Beispiele, damit Room- und Retrofit-Variante direkt vergleichbar bleiben.
+ * - Die Seed-Daten entstehen jetzt im Android-Client.
+ *   PeopleImagesApi muss keine fachlichen Beispieldaten mehr kennen oder beim
+ *   Start automatisch anlegen.
+ * - Optional werden die vorhandenen Drawable-Portraits in temporäre lokale
+ *   JPEG- Dateien umgewandelt. SeedApi lädt sie anschließend getrennt
+ *   von den JSON- Personendaten hoch.
+ * - Nach dem vollständigen Upload versucht SeedApi, die temporären Dateien
+ *   zu löschen. Die API verwaltet anschließend die übertragenen Bilder.
  */

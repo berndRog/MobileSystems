@@ -121,8 +121,10 @@ class NetworkExceptionMapperTest {
    }
 
    @Test fun actualOkHttpCallTimeout_matchesTheVersionSpecificSignature() {
-      // Die installierte OkHttp-Version lässt sich mit einem Interceptor ohne realen Server oder Socket prüfen.
-      // Der Call-Timeout bricht den Aufruf ab. Das Abbruchsignal gibt den wartenden Interceptor frei.
+      // Die installierte OkHttp-Version lässt sich mit einem Interceptor
+      // ohne realen Server oder Socket prüfen.
+      // Der Call-Timeout bricht den Aufruf ab. Das Abbruchsignal gibt
+      // den wartenden Interceptor frei.
       val cancelled = CountDownLatch(1)
       val client = OkHttpClient.Builder()
          .callTimeout(100, TimeUnit.MILLISECONDS)
@@ -141,7 +143,8 @@ class NetworkExceptionMapperTest {
          assertEquals(InterruptedIOException::class.java, failure.javaClass)
          assertEquals("timeout", failure.message)
          assertTrue(mapper.map(failure) is NetworkTimeoutException)
-      } finally {
+      }
+      finally {
          client.dispatcher.executorService.shutdownNow()
          client.connectionPool.evictAll()
       }

@@ -105,8 +105,9 @@ class TDriveRepositoryTest {
          try {
             operation()
             fail("CancellationException must propagate")
-         } catch (actual: CancellationException) {
-            assertSame(cancellation, actual)
+         }
+         catch (cancelled: CancellationException) {
+            assertSame(cancellation, cancelled)
          }
       }
    }
@@ -137,8 +138,9 @@ class TDriveRepositoryTest {
             try {
                repository.findById("id")
                fail("CancellationException must propagate")
-            } catch (actual: CancellationException) {
-               assertSame(cancellation, actual)
+            }
+            catch (cancelled: CancellationException) {
+               assertSame(cancellation, cancelled)
             }
          } else {
             assertSame(failure, repository.findById("id").exceptionOrNull())

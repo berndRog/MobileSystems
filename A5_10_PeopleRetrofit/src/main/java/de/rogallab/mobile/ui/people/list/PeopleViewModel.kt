@@ -23,7 +23,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-// Own the reactive list UI state; REST reads themselves are one-shot operations.
+// Hält die Listenprojektionen im StateFlow und lädt sie
+// über einzelne REST-Requests.
 class PeopleViewModel(
    private val _readModel: IPersonReadModel,
    private val _personUcDelete: PersonUcDelete,
@@ -31,7 +32,7 @@ class PeopleViewModel(
    private val _effectDelegate: EffectDelegate<PeopleEffect>,
 ) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
 
-   // Prepare messages without changing the operation's coroutine or effect transport.
+   // Der Dispatcher erzeugt Meldungs-Effects im Scope des ViewModels.
    private val _effects = EffectDispatcher<PeopleEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -59,33 +60,40 @@ class PeopleViewModel(
    }
 
    private fun readPeople() {
-      // Main-thread intents replace an obsolete request, even while it is loading.
+      // Ein neuer Read-Intent auf dem Main Thread bricht
+      // den bisherigen Abruf ab.
       _readJob?.cancel()
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
 
-      // Assign ownership before execution, including an immediately completed read.
+      // Der Job wird vor dem Start hinterlegt,
+      // auch wenn der Abruf sofort endet.
       val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
          try {
             currentCoroutineContext().ensureActive()
 
             val result = _readModel.selectListItems()
             currentCoroutineContext().ensureActive()
+            // getOrThrow leitet auch eine in Result enthaltene
+            // CancellationException weiter.
             val items = result.getOrThrow()
             _stateFlow.update { it.copy(listItems = items, loadFailure = null) }
-         } catch (exception: CancellationException) {
-            throw exception
-         } catch (exception: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             val fallback = _stringProvider.getString(R.string.error_people_observe)
             val message = exception.userMessageOr(fallback, _stringProvider)
             Alog.e(TAG, message, exception)
-            // Keep the last successful list; persistent read failures are not effects.
+            // Die letzte erfolgreiche Liste bleibt erhalten.
+            // Der Ladefehler steht im UiState.
             _stateFlow.update { it.copy(loadFailure = message) }
          }
       }
       _readJob = job
       job.invokeOnCompletion {
-         // Also runs when cancellation happens before the coroutine starts.
+         // Der Callback läuft auch bei Abbruch vor dem Start.
+         // Die Identität verhindert, dass ein alter Job die Ladeanzeige
+         // eines neueren Abrufs beendet.
          if (_readJob === job) {
             _stateFlow.update { it.copy(isLoading = false) }
          }
@@ -99,7 +107,7 @@ class PeopleViewModel(
       _stateFlow.update { it.copy(isLoading = false) }
    }
 
-   // A swipe asks for confirmation before anything is deleted.
+   // Eine Wischgeste fordert zunächst die Löschbestätigung an.
    private fun requestRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -112,7 +120,8 @@ class PeopleViewModel(
       }
    }
 
-   // The confirmed action passes only the id; the use case reloads the person.
+   // Die bestätigte Aktion übergibt die ID. Der Use Case lädt
+   // die aktuelle Domain-Entität.
    private fun confirmRemove(personId: String) {
       val item = findPerson(personId) ?: return
       viewModelScope.launch {
@@ -122,27 +131,30 @@ class PeopleViewModel(
 
             _personUcDelete(item.id).getOrThrow()
 
-            // Ensure that the coroutine is still active.
+            // Die Erfolgsrückmeldung setzt einen weiterhin aktiven
+            // Löschvorgang voraus.
             currentCoroutineContext().ensureActive()
 
-            // A GET failure is handled independently and must not become a delete failure.
+            // Nach erfolgreichem DELETE startet ein eigener GET. Ein Fehler
+            // dabei ist ein Ladefehler.
             readPeople()
 
-            // Emit a success message.
+            // Der Effect bestätigt die erfolgreiche Löschung.
             _effects.showMessage(R.string.message_person_removed, item.fullName)
          }
 
-         // Preserve cooperative coroutine cancellation.
-         catch(e: CancellationException) { throw e }
+         // Coroutine-Abbrüche werden weitergegeben.
+         catch(cancelled: CancellationException) { throw cancelled }
 
-         // Handle Result failures and directly thrown exceptions.
-         catch(e: Exception) {
-            if (e is CancellationException) throw e
+         // Der Fehlerpfad behandelt geworfene Exceptions
+         // und fehlgeschlagene Results.
+         catch(exception: Exception) {
+            if (exception is CancellationException) throw exception
             currentCoroutineContext().ensureActive()
 
             val fallback = _stringProvider.getString(R.string.error_person_remove)
-            val error = e.userMessageOr(fallback, _stringProvider)
-            _effects.showError(error, e)
+            val error = exception.userMessageOr(fallback, _stringProvider)
+            _effects.showError(error, exception)
          }
       }
    }
@@ -159,12 +171,15 @@ class PeopleViewModel(
 /*
  * Didaktik und Lernziele
  *
- * Der einzige fachliche Listenbestand liegt im immutable UiState.
- * Aktivierung und Retry verwenden denselben One-Shot Read, nicht einen Collector.
- * Job-Cancellation und ensureActive weisen verspätete Ergebnisse ab.
- * Nur der aktuelle Job darf isLoading zurücksetzen; auch Abbruch vor dem Start
- * gibt den Loading-Zustand zuverlässig frei. Es gibt keinen Ladeversuchszähler.
- * Delete-Erfolg startet einen eigenständigen Read. Dessen Fehler erhält ListItems
- * und wird nicht als fehlgeschlagene Löschung oder zusätzliche Snackbar behandelt.
- * EffectDispatcher, ursprüngliche Bestätigungs-ID und Schreibfehler bleiben erhalten.
+ * Das ReadModel liefert pro HTTP-Abruf ein Ergebnis.
+ * Das ViewModel veröffentlicht daraus einen neuen UiState.
+ * Die UI beobachtet den StateFlow und kann den zuletzt geladenen Snapshot auch
+ * beim Ersetzen oder Abbrechen eines Requests behalten.
+ *
+ * Lernziele
+ * - Einen One-Shot Read durch einen Intent auslösen und sein Result
+ *    in UiState übersetzen.
+ * - Abbruch und Job-Identität für überlappende Leseanforderungen kombinieren.
+ * - Eine bestätigte Löschung, den folgenden Listenabruf und eine einmalige
+ *    Meldung unterscheiden.
  */

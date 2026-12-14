@@ -11,8 +11,8 @@ import androidx.compose.ui.res.stringResource
 
 /**
  * Zeigt die konfigurierten Tabs in der übergebenen Reihenfolge an.
- * Die Auswahl stammt aus [selectedTopLevel]. Jeder Klick meldet den zugehörigen Key
- * an [onTopLevelSelected], auch bei erneuter Auswahl des aktiven Tabs.
+ * Die Auswahl stammt aus [selectedTopLevel]. Jeder Klick meldet den zugehörigen
+ * Key an [onTopLevelSelected], auch bei erneuter Auswahl des aktiven Tabs.
  */
 @Composable
 fun AppBottomNavigation(
@@ -42,6 +42,7 @@ fun AppBottomNavigation(
 /*
  * Didaktik und Lernziele
  *
- * Die Anwendung hält die Auswahl und reagiert auf Klicks. Damit lässt sich das
- * Composable mit vorgegebenen Keys und einem Callback getrennt von der Navigation testen.
+ * Die Anwendung hält die Auswahl und reagiert auf Klicks.
+ * Damit lässt sich das Composable mit vorgegebenen Keys und einem Callback
+ * getrennt von der Navigation testen.
  */

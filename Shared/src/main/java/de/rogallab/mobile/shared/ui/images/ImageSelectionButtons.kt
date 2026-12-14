@@ -20,8 +20,9 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 private const val TAG = "<-ImageSelectionBtns"
 
 /**
- * Bietet Galerie- und Kameraaktionen an. Die Aktion zum Entfernen erscheint
- * nur, wenn [imagePath] einen nicht leeren Wert enthält. [enabled] gilt für alle Buttons.
+ * Bietet Galerie- und Kameraaktionen an. Die Aktion zum Entfernen
+ * erscheint nur, wenn [imagePath] einen nicht leeren Wert enthält.
+ * [enabled] gilt für alle Buttons.
  */
 @Composable
 fun ImageSelectionButtons(

@@ -1,25 +1,27 @@
 package de.rogallab.mobile.ui.people.list
 
 /**
- * Transient UI requests, collected by the adapter and forwarded to host callbacks.
- * Emission requests handling; it does not acknowledge that the UI has completed it.
+ * Einmalige UI-Anforderungen, die der Adapter sammelt und an den Host
+ * weitergibt. Der Versand bestätigt noch keine Verarbeitung
+ * oder sichtbare Anzeige.
  */
 sealed interface PeopleEffect {
 
-   // Shows a short informational message in the UI.
+   // Fordert eine kurze Informationsmeldung an.
    data class ShowMessage(val message: String) : PeopleEffect
 
-   // Requests a timed error Snackbar that the user may dismiss early.
+   // Fordert eine Fehlermeldung an, die der Benutzer vorzeitig schließen kann.
    data class ShowError(val message: String) : PeopleEffect
 
-   // Requests a confirmation Snackbar before deleting an existing person.
+   // Fordert eine Löschbestätigung über eine Snackbar mit Aktion an.
    data class ConfirmRemove(
       val message: String,
       val actionLabel: String,
       val personId: String,
    ) : PeopleEffect
 
-   // Opens the person destination. A null id represents create mode.
+   // Fordert die Navigation zum Personenformular an.
+   // Ohne ID öffnet es sich zum Anlegen.
    data class NavigateTo(
       val personId: String? = null,
    ) : PeopleEffect

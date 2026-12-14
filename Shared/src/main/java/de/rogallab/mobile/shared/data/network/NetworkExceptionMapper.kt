@@ -15,8 +15,10 @@ import retrofit2.HttpException
 class NetworkExceptionMapper {
 
    /**
-    * Klassifiziert [throwable]. Gibt bereits klassifizierte und unbekannte Fehler unverändert zurück.
-    * @throws CancellationException Wenn die übergebene Exception einen Coroutine-Abbruch meldet.
+    * Klassifiziert [throwable]. Gibt bereits klassifizierte und unbekannte
+    * Fehler unverändert zurück.
+    * @throws CancellationException Wenn die übergebene Exception
+    *    einen Coroutine-Abbruch meldet.
     */
    fun map(throwable: Throwable): Throwable =
       when {
@@ -52,10 +54,12 @@ class NetworkExceptionMapper {
          else -> throwable
       }
 
-   // In OkHttp 5.5.1 erzeugt RealCall.timeoutExit die Exception InterruptedIOException("timeout").
+   // In OkHttp 5.5.1 erzeugt RealCall.timeoutExit die Exception
+   // InterruptedIOException("timeout").
    // OkHttp stellt dafür keinen eigenen öffentlichen Exception-Typ bereit.
    // Darum prüft der Mapper für diese Version die exakte Klasse und Meldung.
-   // Bei einem OkHttp-Update den Erzeugungspfad und den zugehörigen Test erneut prüfen.
+   // Bei einem OkHttp-Update den Erzeugungspfad und den zugehörigen
+   // Test erneut prüfen.
    // https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/commonJvmAndroid/kotlin/okhttp3/internal/connection/RealCall.kt
    private fun Throwable.isOkHttpCallTimeout(): Boolean =
       javaClass == InterruptedIOException::class.java && message == "timeout"
@@ -64,14 +68,15 @@ class NetworkExceptionMapper {
 /*
  * Didaktik und Lernziele
  *
- * - Der Mapper klassifiziert technische Fehler ohne Android-Context und
- *   ohne String-Ressourcen. Benutzermeldungen werden erst in Shared/UI aufgelöst.
+ * - Der Mapper klassifiziert technische Fehler ohne Android-Context und ohne
+ *   String-Ressourcen. Benutzermeldungen werden erst in Shared/UI aufgelöst.
  * - Cancellation ist Kontrollfluss und wird unverändert weitergeworfen.
  * - Bereits klassifizierte NetworkExceptions bleiben dieselben Instanzen;
  *   dieser Zweig steht insbesondere vor der allgemeinen IOException-Behandlung.
  * - cause bewahrt die ursprüngliche technische Exception einschließlich ihrer
  *   Meldung. Der HTTP-Status wird zusätzlich als unabhängiger Wert übernommen.
- * - Socket-Timeout und der versionsabhängige OkHttp-Call-Timeout werden erkannt.
- *   Eine beliebige InterruptedIOException bedeutet dagegen nicht automatisch Timeout.
+ * - Socket-Timeout und der versionsabhängige OkHttp-Call-Timeout werden
+ *   erkannt. Eine beliebige InterruptedIOException bedeutet dagegen
+ *   nicht automatisch Timeout.
  * - Unbekannte Fehler, insbesondere Serialisierungsfehler, bleiben unverändert.
  */

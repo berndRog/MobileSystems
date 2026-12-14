@@ -13,8 +13,9 @@ data class PermissionEntry(
 )
 
 /**
- * Liest die im Manifest der aktuellen App angeforderten Berechtigungen. Der Bericht
- * enthält für jede Berechtigung die Schutzkategorie und den derzeitigen Erteilungsstatus.
+ * Liest die im Manifest der aktuellen App angeforderten Berechtigungen.
+ * Der Bericht enthält für jede Berechtigung die Schutzkategorie
+ * und den derzeitigen Erteilungsstatus.
  */
 fun Context.createPermissionsReport(): List<PermissionEntry> {
    val info = if (Build.VERSION.SDK_INT >= 33)
@@ -26,13 +27,17 @@ fun Context.createPermissionsReport(): List<PermissionEntry> {
       packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
 
    return info.requestedPermissions.orEmpty().map { name ->
-      val type = try {
-         when (packageManager.getPermissionInfo(name, 0).protection) {
-            PermissionInfo.PROTECTION_NORMAL    -> "normal"
-            PermissionInfo.PROTECTION_DANGEROUS -> "dangerous"
-            else                                -> "signature/special"
+      val type =
+         try {
+            when (packageManager.getPermissionInfo(name, 0).protection) {
+               PermissionInfo.PROTECTION_NORMAL    -> "normal"
+               PermissionInfo.PROTECTION_DANGEROUS -> "dangerous"
+               else                                -> "signature/special"
+            }
          }
-      } catch (e: PackageManager.NameNotFoundException) { "unknown" }
+         catch (e: PackageManager.NameNotFoundException) {
+            "unknown"
+         }
       PermissionEntry(
          name = name,
          type = type,

@@ -3,8 +3,9 @@ package de.rogallab.mobile.shared.domain.utilities
 import java.text.Normalizer
 
 /**
- * Bereitet eine E-Mail-Eingabe für die weitere Validierung auf. Schreibt deutsche
- * Umlaute und ß um und behält ASCII-Buchstaben, Ziffern sowie `@ . _ - +`.
+ * Bereitet eine E-Mail-Eingabe für die weitere Validierung auf.
+ * Schreibt deutsche Umlaute und ß um und behält ASCII-Buchstaben,
+ * Ziffern sowie `@ . _ - +`.
  */
 fun sanitizeEmailInput(
    input: String
@@ -69,9 +70,9 @@ fun sanitizeEmailInput(
  * - Unicode-Zeichen können aus einem Grundzeichen und zusätzlichen
  *   diakritischen Zeichen bestehen.
  * - Normalizer.Form.NFD zerlegt z. B. é in e + Akzent.
- * - Sprachspezifische Regeln wie ä -> ae werden nach der ersten
- *   NFD-Zerlegung auf Grundzeichen und kombinierende Zeichen angewendet.
- *   Die abschließende Normalisierung und Zeichenfilterung entfernen übrige Akzente.
+ * - Sprachspezifische Regeln wie ä -> ae werden nach der ersten NFD-Zerlegung
+ *   auf Grundzeichen und kombinierende Zeichen angewendet. Die abschließende
+ *   Normalisierung und Zeichenfilterung entfernen übrige Akzente.
  * - filter behält nur die ausdrücklich zugelassenen Zeichen.
  *
  * Die Funktion prüft nicht, ob eine syntaktisch gültige E-Mail-Adresse

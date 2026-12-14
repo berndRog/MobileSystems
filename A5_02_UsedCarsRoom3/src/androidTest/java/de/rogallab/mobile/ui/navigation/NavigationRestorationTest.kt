@@ -95,7 +95,8 @@ class NavigationRestorationTest {
  * Didaktik und Lernziele
  *
  * Alle drei Bereichs-Keys werden mit dem produktiven Serializer gespeichert.
- * StateRestorationTester erzeugt neue Auswahl- und Stack-Instanzen. Fachliche IDs,
- * Besuchsidentität und Historienbesitzer bleiben einschließlich Person -> Fahrzeug
- * erhalten. Dies ist ein Saveable-State-Restore, kein vollständiger Prozesstod.
+ * StateRestorationTester erzeugt neue Auswahl- und Stack-Instanzen.
+ * Fachliche IDs, Visit-Identität und Owner-Zuordnung bleiben einschließlich
+ * Person -> Fahrzeug erhalten. Dies ist ein Saveable-State-Restore,
+ * kein vollständiger Prozesstod.
  */

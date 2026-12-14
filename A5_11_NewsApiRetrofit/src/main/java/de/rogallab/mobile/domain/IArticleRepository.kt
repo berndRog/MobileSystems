@@ -4,13 +4,13 @@ import de.rogallab.mobile.domain.entities.Article
 import kotlinx.coroutines.flow.Flow
 
 interface IArticleRepository {
-   // Observes all articles stored in the local Room database.
+   // Liefert die lokal in Room gespeicherten Artikel als Flow.
    fun observeAll(): Flow<Result<List<Article>>>
 
-   // Inserts or replaces one locally stored article.
+   // Fügt einen Artikel lokal ein oder ersetzt den Datensatz mit derselben URL.
    suspend fun save(article: Article): Result<Unit>
 
-   // Removes the locally stored article identified by its URL.
+   // Löscht den lokal gespeicherten Artikel anhand seiner URL.
    suspend fun remove(url: String): Result<Unit>
 }
 
@@ -20,11 +20,13 @@ interface IArticleRepository {
  * - Gespeicherte Artikel liegen lokal in Room und sind deshalb als Flow
  *   beobachtbar. Änderungen werden automatisch an die UI weitergegeben.
  *
- * - Die URL ist zugleich fachliche Identität und Primärschlüssel eines Artikels.
- *   Die Domain-Schnittstelle bleibt dabei unabhängig von DAO und ArticleDto.
+ * - Die URL ist zugleich fachliche Identität und Primärschlüssel
+ *   eines Artikels. Die Domain-Schnittstelle bleibt dabei unabhängig
+ *   von DAO und ArticleRoomDto.
  *
  * Lernziele:
  *
- * - Einen lokalen Repository-Port mit lesenden und schreibenden Operationen nutzen.
+ * - Einen lokalen Repository-Port mit lesenden und schreibenden
+ *    Operationen nutzen.
  * - Room-spezifische Typen von Domain und UI fernhalten.
  */

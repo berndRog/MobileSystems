@@ -14,7 +14,8 @@ import de.rogallab.mobile.shared.ui.navigation.NavigationAnimations
 
 /**
  * Zeigt einen Backstack mit Decorators für Saveable State und ViewModelStore.
- * @param onSystemBack Verarbeitet System Back. Bei `false` versucht das Display, die aktuelle Activity zu beenden.
+ * @param onSystemBack Verarbeitet System Back. Bei `false` versucht
+ *    das Display, die aktuelle Activity zu beenden.
  */
 @Composable
 fun SingleNavDisplay(
@@ -29,7 +30,8 @@ fun SingleNavDisplay(
    }
    val activity = LocalActivity.current
 
-   // Beide Decorators bleiben bei jedem Entry-Wechsel an derselben Stelle der Composition.
+   // Beide Decorators bleiben bei jedem Entry-Wechsel an derselben
+   // Stelle der Composition.
    NavDisplay(
       backStack = navState.backStack,
       modifier = modifier,
@@ -50,7 +52,8 @@ fun SingleNavDisplay(
 /*
  * Didaktik und Lernziele
  *
- * Ein Decorator ergänzt den Entry um die für seine Lebensdauer benötigte Infrastruktur.
- * Der SingleNavigator verarbeitet die Back-Operation. An der Root-Szene kann Androids
- * reguläre Activity-Back-Verarbeitung greifen, da NavDisplay eine Vorgängerszene benötigt.
+ * Ein Decorator ergänzt den Entry um die für seine Lebensdauer benötigte
+ * Infrastruktur. Der SingleNavigator verarbeitet die Back-Operation.
+ * An der Root-Szene kann Androids reguläre Activity-Back-Verarbeitung greifen,
+ * da NavDisplay eine Vorgängerszene benötigt.
  */

@@ -47,7 +47,8 @@ class CarViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<CarEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Der Dispatcher verwendet den ViewModel-Scope. Suspendierende Aufrufe
+   // lassen sich in fester Reihenfolge senden.
    private val _effects = EffectDispatcher<CarEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -59,11 +60,13 @@ class CarViewModel(
 
    private val _carId = carId?.takeUnless(String::isBlank)
    private val _isNew = _carId == null
-   // Block further actions until navigation handles the closing effect.
+   // Der Closing-Guard sperrt weitere Aktionen nach einem
+   // akzeptierten Abschluss.
    private var _isClosing = false
    private var _peopleJob: Job? = null
 
-   // A new car starts with an empty form; an existing car is loaded first.
+   // Ein neuer Editor beginnt mit einem leeren Formular.
+   // Beim Bearbeiten wird das Fahrzeug zuerst geladen.
    private val _initialState =
       if (_isNew) CarUiState(form = CarForm(), isNew = true)
       else CarUiState(isNew = false, isLoading = true)
@@ -78,7 +81,7 @@ class CarViewModel(
    }
 
    fun onIntent(intent: CarIntent) {
-      // Text and selection edits stay available while images are processed.
+      // Die Bildbearbeitung allein sperrt Text- und Auswahländerungen nicht.
       if ((_stateFlow.value.isSaving || _isClosing) &&
          (intent is CarIntent.ManufacturerChanged ||
             intent is CarIntent.ModelChanged ||
@@ -120,7 +123,8 @@ class CarViewModel(
       }
    }
 
-   // Retry is gated by isLoading; the ViewModel always edits the original id.
+   // isLoading sperrt überlappende Abrufe. Retry verwendet
+   // dieselbe Fahrzeug-ID.
    private fun loadCar(id: String) {
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
       viewModelScope.launch {
@@ -140,9 +144,9 @@ class CarViewModel(
                      isLoading = false, loadFailure = null)
                }
             }
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             _stateFlow.update {
                it.copy(isLoading = false, loadFailure = CarLoadFailure.Failed(
@@ -152,10 +156,11 @@ class CarViewModel(
       }
    }
 
-   // Selection updates must not reload the edited form.
+   // Neue Werte der Verkäuferauswahl verändern das bearbeitete Formular nicht.
    private fun observePeople() {
       val previousJob = _peopleJob
-      // Set loading before launch: repeated Retry intents cannot start another attempt.
+      // Das Ladeflag wird vor dem Start der Coroutine gesetzt und sperrt
+      // weitere Retry-Intents.
       _stateFlow.update { it.copy(isPeopleLoading = true, peopleLoadFailure = null) }
       _peopleJob = viewModelScope.launch {
          previousJob?.cancelAndJoin()
@@ -175,16 +180,18 @@ class CarViewModel(
                         it.copy(isPeopleLoading = false,
                            peopleLoadFailure = _stringProvider.getString(R.string.error_people_load))
                      }
-                     // Stop this collector, not a possibly newer job stored in the field.
+                     // Die fehlgeschlagene Collection beendet sich selbst.
+                     // Das Job-Feld kann bereits auf einen neuen Job zeigen.
                      currentCoroutineContext().cancel()
                      currentCoroutineContext().ensureActive()
                   }
             }
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
-            // Also handle a Flow that throws instead of emitting Result.failure.
+            // Der Fehlerpfad behandelt auch Exceptions,
+            // die der Flow direkt wirft.
             _stateFlow.update {
                it.copy(isPeopleLoading = false,
                   peopleLoadFailure = _stringProvider.getString(R.string.error_people_load))
@@ -193,7 +200,7 @@ class CarViewModel(
       }
    }
 
-   // Raw input is stored unchanged; normalization happens on Save.
+   // Das Formular hält bis zu Save die Rohwerte.
    private fun changeManufacturer(manufacturer: String) =
       _stateFlow.update { state ->
          state.copy(form = state.form.copy(manufacturer = manufacturer))
@@ -221,7 +228,8 @@ class CarViewModel(
       }
    }
 
-   // All image entry points run on Main, like the other UI intents.
+   // Die Bildaktionen und ihre Guards laufen wie die übrigen
+   // Intents auf dem Main Thread.
    private fun beginImageChange(): Boolean {
       val state = _stateFlow.value
       if (state.isEditingImages || state.isSaving || state.isLoading ||
@@ -248,7 +256,8 @@ class CarViewModel(
                   if (error is CancellationException) throw error
                   _effects.showError(SharedR.string.error_image_save, error)
                }
-         } finally {
+         }
+         finally {
             _stateFlow.update { it.copy(isEditingImages = false) }
          }
       }
@@ -277,7 +286,8 @@ class CarViewModel(
       val state = _stateFlow.value
       if (state.isSaving || state.isEditingImages || _isClosing || state.isLoading || state.loadFailure != null) return
 
-      // This immutable snapshot is the only input to the write operation.
+      // Der Schreibvorgang verwendet eine normalisierte Kopie einschließlich
+      // der aktuellen Bildpfade.
       val form = state.form.normalized().copy(imagePaths = state.form.imagePaths.toList())
       _stateFlow.update { it.copy(form = form) }
       val error = _validator.validateCar(form)
@@ -287,9 +297,11 @@ class CarViewModel(
       }
       val car: Car = form.toCar()
 
-      // Mark the attempt synchronously, before the coroutine can be scheduled.
+      // Das Busy-Flag wird synchron vor dem Start
+      // der Schreib-Coroutine gesetzt.
       _stateFlow.update { it.copy(isSaving = true) }
-      // Enter try/finally immediately, even if the scope is cancelled before dispatch.
+      // UNDISPATCHED betritt den try-Block sofort, damit finally das Busy-Flag
+      // auch bei Abbruch zurücksetzt.
       viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
          try {
             delay(_timing.delayWrite)
@@ -302,12 +314,13 @@ class CarViewModel(
             _isClosing = true
             _effects.showMessage(R.string.message_car_saved, car.displayName)
             _effects.emit(CarEffect.NavigateBack(BackReason.Save))
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
-            _effects.showError(R.string.error_car_save, e)
-         } finally {
+            _effects.showError(R.string.error_car_save, exception)
+         }
+         finally {
             _stateFlow.update { it.copy(isSaving = false) }
          }
       }
@@ -315,17 +328,17 @@ class CarViewModel(
 
    private fun cancel() {
       if (_stateFlow.value.isSaving || _stateFlow.value.isEditingImages || _isClosing) return
-      // Once Cancel is accepted, Save must not race the pending navigation.
+      // Der Closing-Guard sperrt Save sofort, sobald Cancel angenommen wurde.
       _isClosing = true
       viewModelScope.launch {
          try {
             _images.discard().getOrThrow()
             _effects.emit(CarEffect.NavigateBack(BackReason.Cancel))
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             _isClosing = false
-            _effects.showError(SharedR.string.error_image_save, e)
+            _effects.showError(SharedR.string.error_image_save, exception)
          }
       }
    }
@@ -341,10 +354,12 @@ class CarViewModel(
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
  *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
+ * - Result-Callbacks, try/catch/finally, Guards und technische
+ *   Cleanup-Abläufe bleiben erhalten. Ein Fehler wird am Aufrufer nicht
+ *   zusätzlich protokolliert.
  *
  * Lernziele:
  * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
+ * - Coroutine-Lebensdauer und sequenziellen Versand
+ *    typisierter Effects erhalten.
  */

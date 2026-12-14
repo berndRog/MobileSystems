@@ -43,8 +43,10 @@ import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
-// Connect list state and typed effects to the screen and host callbacks.
-// AppNavigation owns Snackbar coordination; this Scaffold owns its layout.
+// Verbindet den Listen-UiState und die typisierten Effects mit Screen
+// und Host-Callbacks.
+// AppNavigation hält den gemeinsamen Snackbar-Zustand.
+// Der Adapter stellt das Scaffold bereit.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleAdapter(
@@ -61,12 +63,14 @@ fun PeopleAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // UI collection follows the lifecycle; requests belong to the ViewModel.
+   // Der Lifecycle steuert die Collection des UiState.
+   // Der Request gehört zum ViewModel.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
-   // Only committed destination activation starts a request, never recomposition.
+   // Die aktive Liste sendet Read. Beim Verlassen oder Entfernen aus der
+   // Composition sendet sie CancelRead.
    DisposableEffect(viewModel, isActiveDestination) {
       if (isActiveDestination) viewModel.onIntent(PeopleIntent.Read)
       onDispose {
@@ -74,13 +78,15 @@ fun PeopleAdapter(
       }
    }
 
-   // Collect transient effects through LaunchedEffect while composed. Forward them
-   // to the host instead of storing navigation or Snackbar requests in UiState.
+   // EffectHandler sammelt Effects während der Composition.
+   // Der Adapter gibt Meldungs- und Navigationsanforderungen
+   // an den Host weiter.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
          is PeopleEffect.ShowError -> onError(peopleEffect.message)
-         // The controller queues the action Snackbar; its action sends ConfirmRemove back.
+         // Der Host zeigt die Bestätigung an. Nur die Snackbar-Aktion
+         // sendet ConfirmRemove zurück.
          is PeopleEffect.ConfirmRemove -> onConfirmRemove(
             peopleEffect.message,
             peopleEffect.actionLabel,
@@ -159,16 +165,16 @@ fun PeopleAdapter(
 /*
  * Didaktik und Lernziele
  *
- * AppNavigation besitzt SnackbarHostState, Controller und dessen CoroutineScope.
- * Der Adapter besitzt das Screen-Scaffold mit TopAppBar und SnackbarHost sowie FAB.
- * Nur der aktive Navigationseintrag komponiert einen Host für den gemeinsamen Zustand.
- * Material 3 koordiniert FAB-Position und Snackbar-Abstand.
- * innerPadding wird einmal angewendet und konsumiert; manuelle Abstandsformeln entfallen.
- * Loading und LoadFailure bleiben dauerhafte UiState-Darstellungen; Retry ist ein Intent.
- * Aktivierung liest einmal; Recomposition und abgebrochenes Predictive Back lesen nicht.
- * Ein erneuter Fehler erhält die letzte Liste im UiState; die bestehende Fehleransicht bleibt.
-
- * Effects übergeben Meldungen und Navigation an Host-Callbacks. Der Screen rendert
- * Zustand und meldet Aktionen zurück, ohne Snackbar- oder Navigationsverwaltung.
- * Ein Scaffold ist ein Layout-Container und keine Architekturgrenze.
+ * Der Adapter sammelt Zustand passend zum Lifecycle und bindet
+ * ihn an das Layout. Er übergibt dem Screen Werte und Callbacks.
+ * So kann der Screen ohne ViewModel dargestellt werden.
+ * AppNavigation koordiniert Snackbar und Navigation über Zielwechsel.
+ *
+ * Lernziele
+ * - State Hoisting an der Schnittstelle zwischen ViewModel,
+ *    Adapter und Screen erklären.
+ * - Listenaktivierung von Recomposition und abgebrochenem
+ *    Predictive Back unterscheiden.
+ * - Snackbar-Anforderung und bestätigten Lösch-Intent als getrennte
+ *    Ereignisse verfolgen.
  */

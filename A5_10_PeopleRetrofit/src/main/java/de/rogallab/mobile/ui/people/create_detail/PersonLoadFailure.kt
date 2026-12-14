@@ -1,8 +1,9 @@
 package de.rogallab.mobile.ui.people.create_detail
 
 /**
- * Persistent detail-load outcomes with already localized presentation text.
- * NotFound offers leaving the editor; Failed offers retrying the same person id.
+ * Hält den Ladefehler samt lokalisiertem Text für die Darstellung im Editor.
+ * Bei NotFound kann der Benutzer den Editor verlassen.
+ * Failed erlaubt Retry mit derselben ID.
  */
 sealed interface PersonLoadFailure {
    val message: String

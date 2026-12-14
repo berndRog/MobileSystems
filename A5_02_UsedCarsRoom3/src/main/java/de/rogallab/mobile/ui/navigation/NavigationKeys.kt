@@ -10,7 +10,8 @@ import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
-// UI metadata uses getters without backing fields, so it is not serialized with the keys.
+// Icons und Labels werden über Getter bereitgestellt
+// und nicht mit den Keys serialisiert.
 @Serializable
 data object PeopleKey : TopLevelKey {
    override val icon get() = Icons.Filled.People
@@ -29,8 +30,10 @@ data object TDrivesKey : TopLevelKey {
    override val labelRes get() = R.string.navigation_test_drives
 }
 
-// This order defines the bottom bar; the first key is the start destination.
-// Keep it stable: back stacks and decorators are restored by composition position.
+// Die Reihenfolge bestimmt die BottomNavigation. Der erste Key
+// ist die Startdestination.
+// Die Konfiguration bleibt für die Zuordnung der gespeicherten Backstacks
+// und Decorators stabil.
 val topLevelKeys: List<TopLevelKey> = listOf(PeopleKey, CarsKey, TDrivesKey)
 
 @Serializable
@@ -54,11 +57,12 @@ data class TDriveKey(
 /*
  * Didaktik und Lernziele
  *
- * People, Cars und TDrives sind Wurzeln unabhängiger Historien. People bleibt
- * Startseite. Die Reihenfolge muss für die positionsgebundene Wiederherstellung
- * von Backstacks und Decorators stabil bleiben. Getter halten UI-Metadaten aus
- * der Serialisierung heraus; selected hebt die Auswahl in der BottomNavigation hervor.
- * Fachliche IDs bestimmen die Entität, entryId den konkreten restaurierbaren Besuch.
- * Ein Fahrzeug kann im People-Stack liegen: Der Provider bindet seinen Besitzer;
+ * People, Cars und TDrives sind Wurzeln unabhängiger Historien.
+ * People bleibt Startseite. Die Reihenfolge muss für die positionsgebundene
+ * Wiederherstellung von Backstacks und Decorators stabil bleiben.
+ * Getter halten UI-Metadaten aus der Serialisierung heraus; selected hebt
+ * die Auswahl in der BottomNavigation hervor. Fachliche IDs bestimmen
+ * die Entität, entryId den konkreten restaurierbaren Besuch. Ein Fahrzeug
+ * kann im People-Stack liegen: Der Provider bindet seinen Besitzer;
  * der Fachtyp des Keys bestimmt weder Herkunft noch Navigationshistorie.
  */

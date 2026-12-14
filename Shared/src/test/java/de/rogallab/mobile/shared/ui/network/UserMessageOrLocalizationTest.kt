@@ -95,11 +95,13 @@ class UserMessageOrLocalizationTest {
 /*
  * Didaktik und Lernziele
  *
- * Die Tests ergänzen die reine Prüfung der Ressourcen-IDs um echte Android-Texte.
- * StringProvider verwendet einen sprachabhängigen Context, ohne die globale Locale
- * zu verändern. Auch de-DE erbt die gemeinsamen deutschen Werte aus values-de.
+ * Die Tests ergänzen die reine Prüfung der Ressourcen-IDs um echte
+ * Android-Texte. StringProvider verwendet einen sprachabhängigen Context,
+ * ohne die globale Locale zu verändern. Auch de-DE erbt die gemeinsamen
+ * deutschen Werte aus values-de.
  *
- * Die Data-Schicht behält englische Diagnosemeldungen, Ursachen und HTTP-Status.
- * Erst userMessageOr an der Präsentationsgrenze löst englische oder deutsche
- * Benutzertexte auf. Fachliche Fallbacks und Coroutine-Cancellation bleiben erhalten.
+ * Die Data-Schicht behält englische Diagnosemeldungen,
+ * Ursachen und HTTP-Status. Erst userMessageOr an der Präsentationsgrenze
+ * löst englische oder deutsche Benutzertexte auf. Fachliche Fallbacks
+ * und Coroutine-Cancellation bleiben erhalten.
  */

@@ -7,8 +7,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 
 /**
  * Transportiert UI-Effects des Typs [E] über einen gepufferten Channel.
- * Jeder empfangene Effect geht an einen Collector. Gleichzeitige Collector teilen
- * sich die Effects, weshalb ein Feature normalerweise nur einen UI-Collector verwendet.
+ * Jeder empfangene Effect geht an einen Collector.
+ * Gleichzeitige Collector teilen sich die Effects, weshalb ein Feature
+ * normalerweise nur einen UI-Collector verwendet.
  */
 class EffectDelegate<E> : IEffectSource<E> {
 
@@ -20,8 +21,9 @@ class EffectDelegate<E> : IEffectSource<E> {
       _effects.receiveAsFlow()
 
    /**
-    * Sendet [effect] an den Channel. Ist kein Platz im Puffer, wartet der Aufruf
-    * suspendierend. Der Abschluss bestätigt die Übergabe, keine Verarbeitung in der UI.
+    * Sendet [effect] an den Channel. Ist kein Platz im Puffer,
+    * wartet der Aufruf suspendierend. Der Abschluss bestätigt die Übergabe,
+    * keine Verarbeitung in der UI.
     */
    suspend fun emit(effect: E) {
       _effects.send(effect)

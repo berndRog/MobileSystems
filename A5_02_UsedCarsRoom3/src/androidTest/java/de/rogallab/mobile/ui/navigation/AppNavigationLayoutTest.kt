@@ -117,8 +117,9 @@ import org.koin.dsl.module
 import kotlin.time.Instant
 
 /**
- * Exercises the real navigation, adapters, ViewModels and use cases with isolated data ports.
- * No test changes the application's Room data or launches an external camera/gallery app.
+ * Prüft Navigation, Adapter, ViewModels und Use Cases mit isolierten
+ * Datenzugriffen. Kontrollierte Fakes ersetzen Anwendungsdatenbank und externe
+ * Kamera- oder Galerie-Apps.
  */
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
@@ -182,7 +183,8 @@ class AppNavigationLayoutTest {
    @Before fun setUp() {
       loadKoinModules(overrides)
       compose.runOnUiThread {
-         // Match MainActivity's window while keeping this test's isolated content.
+         // Der Testhost übernimmt die Fenstereinstellungen der MainActivity
+         // und behält seinen isolierten Inhalt.
          compose.activity.enableEdgeToEdge()
          compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
       }
@@ -251,8 +253,12 @@ class AppNavigationLayoutTest {
          val event = android.view.MotionEvent.obtain(
             downTime, android.os.SystemClock.uptimeMillis(), action, x, y, 0)
          event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
-         try { check(automation.injectInputEvent(event, true)) }
-         finally { event.recycle() }
+         try {
+            check(automation.injectInputEvent(event, true))
+         }
+         finally {
+            event.recycle()
+         }
       }
       send(android.view.MotionEvent.ACTION_DOWN, 1f)
       for (step in 1..12) {
@@ -514,7 +520,8 @@ class AppNavigationLayoutTest {
          assertEquals(expectedWrites.dropLast(1), data.completedWrites.toList())
          gate.complete(Result.success(Unit))
 
-         // Observe the completed write and returned list while the same snackbar is visible.
+         // Die Prüfung wartet gemeinsam auf Schreibabschluss,
+         // Rückkehr zur Liste und die sichtbare Snackbar.
          compose.waitUntil(timeoutMillis = 15_000, conditionDescription = "write, list return and snackbar for ${section.entityId}") {
             data.completedWrites.size >= expectedWrites.size && fab.isDisplayed() && snackbar.isDisplayed()
          }
@@ -633,7 +640,8 @@ class AppNavigationLayoutTest {
          imported += listOf(personPath, carPath)
          assertTrue(File(personPath).isFile)
          assertTrue(File(carPath).isFile)
-         // Controlled camera results exercise acceptance without starting the external camera.
+         // Ein kontrolliertes Kameraergebnis prüft die Übernahme des Pfads
+         // ohne externe Kamera-App.
          compose.runOnIdle {
             personVm.onIntent(PersonIntent.CameraImageTaken(source.imagePath))
             carVm.onIntent(CarIntent.CameraImageTaken(source.imagePath))
@@ -645,7 +653,8 @@ class AppNavigationLayoutTest {
             carVm.stateFlow.first { source.imagePath in it.form.imagePaths && !it.isEditingImages }
          }
          compose.runOnIdle { personVm.onIntent(PersonIntent.Cancel); carVm.onIntent(CarIntent.Cancel) }
-      } finally {
+      }
+      finally {
          compose.runOnIdle { extraViewModels.clear() }
          imported.forEach { storage.deleteImageFromAppStorage(it) }
          storage.deleteImageFromAppStorage(source.imagePath)
@@ -659,8 +668,10 @@ class AppNavigationLayoutTest {
    }
 
    private fun awaitSnackbarGone(message: String) {
-      // A snackbar deliberately survives navigation and may cover the next form's bottom actions.
-      // Let that transient message leave before physically tapping in the next section.
+      // Die Snackbar bleibt beim Navigieren erhalten und kann unten liegende
+      // Formularaktionen verdecken.
+      // Vor dem nächsten Touch wartet der Test darauf,
+      // dass die Meldung verschwindet.
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(message).fetchSemanticsNodes().isEmpty()
       }
@@ -680,7 +691,7 @@ class AppNavigationLayoutTest {
       imeVisible: Boolean,
       focusedField: SemanticsNodeInteraction? = null,
    ) {
-      // The IME updates Android insets independently of the Compose test clock.
+      // Android aktualisiert IME-Insets unabhängig von der Compose-Testuhr.
       fun settledViewport(): Rect? {
          val ime = compose.runOnUiThread { imeSnapshot() }
          if (ime.visible != imeVisible || (ime.current > 0) != imeVisible ||
@@ -719,8 +730,10 @@ class AppNavigationLayoutTest {
    private inline fun withLayoutDiagnostics(block: () -> Unit) {
       try {
          block()
-      } catch (failure: Throwable) {
-         // Capture live state before ActivityScenario closes the test window.
+      }
+      catch (throwable: Throwable) {
+         // Die Diagnose erfasst das aktuelle Fenster vor dem Schließen
+         // durch ActivityScenario.
          runCatching {
             val ime = compose.runOnUiThread { imeSnapshot() }
             android.util.Log.e(
@@ -733,7 +746,7 @@ class AppNavigationLayoutTest {
                roots[index].printToString().lineSequence().forEach { android.util.Log.e("ScaffoldLayoutTest", it) }
             }
          }
-         throw failure
+         throw throwable
       }
    }
 
@@ -773,7 +786,8 @@ class AppNavigationLayoutTest {
          compose.waitUntil(15_000) {
             compose.onAllNodesWithText(value, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
          }
-      } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+      }
+      catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
          android.util.Log.e("ScaffoldLayoutTest", compose.onRoot().printToString())
          throw AssertionError("Expected UI text: $value", failure)
       }

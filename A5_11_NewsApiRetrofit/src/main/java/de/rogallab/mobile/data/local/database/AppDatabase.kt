@@ -12,7 +12,7 @@ import de.rogallab.mobile.data.local.dtos.ArticleRoomDto
    exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
-   // Room provides the generated DAO implementation through the database.
+   // Room stellt das generierte DAO über die Datenbank bereit.
    abstract fun createArticleDao(): IArticleDao
 }
 

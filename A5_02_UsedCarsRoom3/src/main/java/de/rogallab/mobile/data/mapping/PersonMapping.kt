@@ -48,7 +48,7 @@ fun PersonDto.toPersonSelectItem(): PersonSelectItem =
  * Didaktik und Lernziele
  *
  * - Die Mapping-Funktionen verhindern, dass Room-Typen die Data-Schicht
- *   verlassen. ViewModels und UI arbeiten weiterhin nur mit Person.
+ *   verlassen. Die UI erhält Domain-, Form- oder ReadModel-Werte.
  * - Die technische Verwaltung der Bilddateien gehört zur Shared-
  *   Infrastruktur. Das Mapping übernimmt deshalb den gespeicherten Pfad
  *   unverändert zwischen DTO und Domain-Entity.

@@ -33,7 +33,8 @@ class CarsViewModel(
    private val _timing: AppTiming = AppTiming(),
 ) : ViewModel(), IEffectSource<CarsEffect> by _effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
+   // Der Dispatcher verwendet den ViewModel-Scope. Suspendierende Aufrufe
+   // lassen sich in fester Reihenfolge senden.
    private val _effects = EffectDispatcher<CarsEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -65,8 +66,9 @@ class CarsViewModel(
       }
    }
 
-   // The read model flow emits again whenever Car or Person changes,
-   // so seller names stay current without observing people separately.
+   // Room beobachtet Car und Person über dieselbe Abfrage.
+   // Damit ändert sich auch ein Verkäufername ohne separate
+   // Personen-Collection.
    private fun observeCars() {
       val previousJob = _observeJob
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
@@ -92,9 +94,9 @@ class CarsViewModel(
                      currentCoroutineContext().ensureActive()
                   }
             }
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             _stateFlow.update {
                it.copy(isLoading = false,
@@ -105,7 +107,7 @@ class CarsViewModel(
    }
 
 
-   // A swipe asks for confirmation before anything is deleted.
+   // Eine Wischgeste fordert zunächst die Löschbestätigung an.
    private fun requestRemove(carId: String) {
       val item = findItem(carId) ?: return
       viewModelScope.launch {
@@ -118,7 +120,8 @@ class CarsViewModel(
       }
    }
 
-   // The confirmed action passes only the id; the use case loads the aggregate.
+   // Die bestätigte Aktion übergibt die ID. Der Use Case lädt
+   // die aktuelle Domain-Entität.
    private fun confirmRemove(carId: String) {
       val item = findItem(carId) ?: return
       viewModelScope.launch {
@@ -128,7 +131,8 @@ class CarsViewModel(
             .onFailure { throwable ->
                _effects.showError(R.string.error_car_delete, throwable)
             }
-         // On success the read model flow emits the list without this car.
+         // Nach erfolgreicher Löschung liefert der ReadModel-Flow
+         // die aktualisierte Liste.
       }
    }
 
@@ -150,10 +154,12 @@ class CarsViewModel(
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
  * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
  *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
+ * - Result-Callbacks, try/catch/finally, Guards und technische
+ *   Cleanup-Abläufe bleiben erhalten. Ein Fehler wird am Aufrufer nicht
+ *   zusätzlich protokolliert.
  *
  * Lernziele:
  * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
+ * - Coroutine-Lebensdauer und sequenziellen Versand
+ *    typisierter Effects erhalten.
  */

@@ -6,7 +6,7 @@ Vollständige Kopien der verlinkten Produktions- und Testdateien. Die Shared-Bei
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/BackStackOperations.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/BackStackOperations.kt)
-Version: AP 8b.1, Kommentarstand auf Basis `31869ef3`; SHA-256: `95257e9a0b6fb9afa007b87609d0aff2359e5f43e64605ed3952f681389221b2`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `167886f89e1f819aeb7d5f3b649eb4635e74ae0b933eaf7376e0cfaf1c69b5c9`.
 Lernziel: Interne Push-/Pop-Helfer, Root-Schutz und Logging ohne Fachlogik.
 
 ```kotlin
@@ -17,12 +17,14 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 
 private const val TAG = "<-AppNavigation"
 
-// Der angehängte NavKey wird zum aktuellen Ziel. Dessen UI liefert der EntryProvider.
+// Der angehängte NavKey wird zum aktuellen Ziel.
+// Dessen UI liefert der EntryProvider.
 internal fun add(
    destination: NavKey,
    backStack: MutableList<NavKey>,
 ) {
-   // Der Backstack enthält nur NavKeys. UI und fachliche Daten bleiben außerhalb der Liste.
+   // Der Backstack enthält nur NavKeys. UI und fachliche Daten
+   // bleiben außerhalb der Liste.
    backStack.add(destination)
 
    logNavigationOperation("add", destination, backStack)
@@ -78,7 +80,7 @@ internal fun logNavigationOperation(
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/NavigationAnimations.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/NavigationAnimations.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `dcf1913066ee40a855f4b20313ecdb64300974bdf1ff08f427818c1c7d710d6c`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `34febe7692fd8fd12ae3716e6140e65dca40a039f2061fe3316ed3cf60fda108`.
 Lernziel: Vorwärts-, Save-/Cancel- und Predictive-Transitionen aus expliziter Dauer erzeugen.
 
 ```kotlin
@@ -98,8 +100,8 @@ import androidx.compose.animation.togetherWith
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Liefert die Übergänge für Navigation 3 mit einer gemeinsamen Dauer in Millisekunden.
- * Die Auswahl zwischen Save und Cancel erfolgt über [PopReason].
+ * Liefert die Übergänge für Navigation 3 mit einer gemeinsamen Dauer in
+ * Millisekunden. Die Auswahl zwischen Save und Cancel erfolgt über [PopReason].
  */
 class NavigationAnimations(private val animationDuration: Int) {
 
@@ -176,12 +178,14 @@ class NavigationAnimations(private val animationDuration: Int) {
 /*
  * Didaktik und Lernziele
  *
- * - Die Bewegungsrichtung hilft, Push und Pop auch ohne Änderung der Toolbar zu erkennen.
- * - SAVE verwendet eine horizontale Rückbewegung. CANCEL blendet den vorherigen Screen ein
- *   und bewegt den aktuellen Screen nach unten.
+ * - Die Bewegungsrichtung hilft, Push und Pop auch ohne Änderung
+ *    der Toolbar zu erkennen.
+ * - SAVE verwendet eine horizontale Rückbewegung. CANCEL blendet den vorherigen
+ *   Screen ein und bewegt den aktuellen Screen nach unten.
  * - Predictive Back nutzt Skalieren und Überblenden für die Vorschau.
  *
- * Lernziel: transitionSpec, popTransitionSpec und predictivePopTransitionSpec zuordnen.
+ * Lernziel: transitionSpec, popTransitionSpec
+ * und predictivePopTransitionSpec zuordnen.
  */
 ```
 
@@ -189,15 +193,16 @@ class NavigationAnimations(private val animationDuration: Int) {
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/PopReason.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/PopReason.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `43f25fa48149f1d3f36657f067a330581f065b2834c585bb172a8bec7fc4ee11`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `c495fe816b2cc331f49b0ec5024077e3ee35c478e56d95ecd7c70374792f9a2e`.
 Lernziel: Den Darstellungsgrund von der fachlichen Operation unterscheiden.
 
 ```kotlin
 package de.rogallab.mobile.shared.ui.navigation
 
 /**
- * Wählt die Übergangsvariante für einen Pop. [SAVE] steht für die von der Anwendung
- * gemeldete Rückkehr nach dem Speichern. [CANCEL] wird auch für System Back verwendet.
+ * Wählt die Übergangsvariante für einen Pop.
+ * [SAVE] steht für die von der Anwendung gemeldete Rückkehr nach dem Speichern.
+ * [CANCEL] wird auch für System Back verwendet.
  */
 enum class PopReason {
    SAVE,
@@ -216,7 +221,7 @@ enum class PopReason {
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigationState.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigationState.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `3d70d27aad00a2727e1648e355b6bcfe0a37669387fc504134350cb47e075b19`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `d7bc37a366fe7a820d75e80867daed41800afd8bdb8eaeca0a61c5d124451c8c`.
 Lernziel: Lesende reaktive Stack-Ansicht und expliziter StartKey.
 
 ```kotlin
@@ -241,7 +246,8 @@ import java.util.Collections
 class SingleNavigationState internal constructor(
    internal val mutableBackStack: MutableList<NavKey>,
 ) {
-   // Die Backstack-Ansicht bleibt reaktiv und erlaubt über die öffentliche API keine Änderungen.
+   // Die Backstack-Ansicht bleibt reaktiv und erlaubt über die öffentliche
+   // API keine Änderungen.
    val backStack: List<NavKey> =
       Collections.unmodifiableList(mutableBackStack)
 
@@ -249,8 +255,8 @@ class SingleNavigationState internal constructor(
       internal set
 
    /**
-    * Prüft, ob [key] dem aktuellen obersten NavKey entspricht. Ein wertgleicher,
-    * wiederhergestellter Key bezeichnet denselben Visit.
+    * Prüft, ob [key] dem aktuellen obersten NavKey entspricht.
+    * Ein wertgleicher, wiederhergestellter Key bezeichnet denselben Visit.
     */
    fun isActive(key: NavKey): Boolean =
       backStack.lastOrNull() == key
@@ -258,7 +264,8 @@ class SingleNavigationState internal constructor(
 
 /**
  * Erzeugt den Zustand für einen speicherbaren Backstack.
- * @param startKey Root Entry, wenn kein Backstack aus Saveable State wiederhergestellt wird.
+ * @param startKey Root Entry, wenn kein Backstack aus Saveable State
+ *    wiederhergestellt wird.
  */
 @Composable
 fun rememberSingleNavigationState(
@@ -274,9 +281,9 @@ fun rememberSingleNavigationState(
 /*
  * Didaktik und Lernziele
  *
- * Der State hält den Backstack. Der SingleNavigator entscheidet, wann er ihn ändert.
- * Die Factory stellt den gespeicherten Backstack wieder her. PopReason beginnt
- * im neu erzeugten Zustand mit CANCEL.
+ * Der State hält den Backstack. Der SingleNavigator entscheidet, wann er
+ * ihn ändert. Die Factory stellt den gespeicherten Backstack wieder her.
+ * PopReason beginnt im neu erzeugten Zustand mit CANCEL.
  */
 ```
 
@@ -284,7 +291,7 @@ fun rememberSingleNavigationState(
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigator.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigator.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `239cd83532f322cf636c19382a2732039020bd5b43c008004c3324934b8fd45c`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `0d68334a3daff830adc1387b71213a00f6f5f7e74a40966db1b8938d89ef90b0`.
 Lernziel: Aktive Visit-Guards, Root-Schutz und unveränderter Root-PopReason.
 
 ```kotlin
@@ -297,8 +304,8 @@ import de.rogallab.mobile.shared.ui.navigation.remove
 import de.rogallab.mobile.shared.ui.navigation.logNavigationOperation
 
 /**
- * Ändert den Backstack der Single-Backstack-Navigation.
- * Die Anwendung verarbeitet fachliche Aktionen selbst und übergibt den auslösenden NavKey.
+ * Ändert den Backstack der Single-Backstack-Navigation. Die Anwendung
+ * verarbeitet fachliche Aktionen selbst und übergibt den auslösenden NavKey.
  */
 class SingleNavigator(
    private val navigationState: SingleNavigationState,
@@ -311,7 +318,8 @@ class SingleNavigator(
       from: NavKey,
       destination: NavKey,
    ): Boolean {
-      // Callbacks verdeckter, entfernter oder abgelöster Visits werden abgelehnt.
+      // Callbacks verdeckter, entfernter oder abgelöster
+      // Visits werden abgelehnt.
       if (!navigationState.isActive(from)) return false
 
       add(
@@ -324,7 +332,8 @@ class SingleNavigator(
    /**
     * Entfernt den obersten Entry und setzt [reason], wenn [from] aktiv ist und
     * ein Vorgänger im Backstack liegt.
-    * @return `true` bei einem Pop. Bei `false` bleiben Backstack und PopReason erhalten.
+    * @return `true` bei einem Pop. Bei `false` bleiben Backstack
+    *    und PopReason erhalten.
     */
    fun navigateBack(
       from: NavKey,
@@ -332,7 +341,8 @@ class SingleNavigator(
    ): Boolean {
       val stack = navigationState.mutableBackStack
 
-      // Nur der aktive Visit darf sich schließen. Der Root Entry bleibt erhalten.
+      // Nur der aktive Visit darf sich schließen.
+      // Der Root Entry bleibt erhalten.
       if (!navigationState.isActive(from) || stack.size <= 1) {
          return false
       }
@@ -350,7 +360,8 @@ class SingleNavigator(
    fun onSystemBack(): Boolean {
       val from = navigationState.backStack.lastOrNull() ?: return false
 
-      // Am Root Entry liefert navigateBack false und lässt den Zustand unverändert.
+      // Am Root Entry liefert navigateBack false und lässt
+      // den Zustand unverändert.
       return navigateBack(
          from = from,
          reason = PopReason.CANCEL,
@@ -369,8 +380,8 @@ class SingleNavigator(
 /*
  * Didaktik und Lernziele
  *
- * Der Navigator vergleicht den NavKey des Callbacks mit dem obersten Key.
- * Damit bleibt ein verspäteter Callback eines früheren Visits auch dann wirkungslos,
+ * Der Navigator vergleicht den NavKey des Callbacks mit dem obersten Key. Damit
+ * bleibt ein verspäteter Callback eines früheren Visits auch dann wirkungslos,
  * wenn inzwischen dieselbe fachliche Entität erneut geöffnet wurde.
  */
 ```
@@ -379,7 +390,7 @@ class SingleNavigator(
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavDisplay.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavDisplay.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `57d6f064c085543613aecb8c09ac798dd5e827bfee5b0c1f9dccc2332fe7c679`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `8c17488f03c89dadcf5bdd68ce9696a7e73be4e415d8ea6820c39bf14d85228a`.
 Lernziel: Permanente Decorators, explizite Dauer und vorhandener Back-Callback.
 
 ```kotlin
@@ -399,7 +410,8 @@ import de.rogallab.mobile.shared.ui.navigation.NavigationAnimations
 
 /**
  * Zeigt einen Backstack mit Decorators für Saveable State und ViewModelStore.
- * @param onSystemBack Verarbeitet System Back. Bei `false` versucht das Display, die aktuelle Activity zu beenden.
+ * @param onSystemBack Verarbeitet System Back. Bei `false` versucht
+ *    das Display, die aktuelle Activity zu beenden.
  */
 @Composable
 fun SingleNavDisplay(
@@ -414,7 +426,8 @@ fun SingleNavDisplay(
    }
    val activity = LocalActivity.current
 
-   // Beide Decorators bleiben bei jedem Entry-Wechsel an derselben Stelle der Composition.
+   // Beide Decorators bleiben bei jedem Entry-Wechsel an derselben
+   // Stelle der Composition.
    NavDisplay(
       backStack = navState.backStack,
       modifier = modifier,
@@ -435,9 +448,10 @@ fun SingleNavDisplay(
 /*
  * Didaktik und Lernziele
  *
- * Ein Decorator ergänzt den Entry um die für seine Lebensdauer benötigte Infrastruktur.
- * Der SingleNavigator verarbeitet die Back-Operation. An der Root-Szene kann Androids
- * reguläre Activity-Back-Verarbeitung greifen, da NavDisplay eine Vorgängerszene benötigt.
+ * Ein Decorator ergänzt den Entry um die für seine Lebensdauer benötigte
+ * Infrastruktur. Der SingleNavigator verarbeitet die Back-Operation.
+ * An der Root-Szene kann Androids reguläre Activity-Back-Verarbeitung greifen,
+ * da NavDisplay eine Vorgängerszene benötigt.
  */
 ```
 
@@ -445,7 +459,7 @@ fun SingleNavDisplay(
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationState.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationState.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `490b9e0061eecab208d3e0877d249666edef81424e5761ac1563f9664f3420ad`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `3ca4a6d4686efa98753318a1e0a5ebdc2f7b827afe3e4bf86835d2b4c11546c0`.
 Lernziel: Statische TopLevel-Konfiguration, getrennte Historien und reaktive Owner-Abfragen.
 
 ```kotlin
@@ -465,8 +479,9 @@ import de.rogallab.mobile.shared.ui.navigation.PopReason
 import java.util.Collections
 
 /**
- * Hält die Tab-Auswahl und einen eigenen Backstack je konfigurierter Top-Level-Destination.
- * Die öffentlichen Stack-Ansichten sind schreibgeschützt und spiegeln Änderungen am jeweiligen Backstack.
+ * Hält die Tab-Auswahl und einen eigenen Backstack je konfigurierter
+ * Top-Level-Destination. Die öffentlichen Stack-Ansichten sind schreibgeschützt
+ * und spiegeln Änderungen am jeweiligen Backstack.
  */
 @Stable
 class MultiNavigationState internal constructor(
@@ -493,14 +508,17 @@ class MultiNavigationState internal constructor(
       internal set
 
    /**
-    * Liefert die reaktive, schreibgeschützte Ansicht für einen konfigurierten Key.
-    * @throws NoSuchElementException Falls der Key zu keinem konfigurierten Backstack gehört.
+    * Liefert die reaktive, schreibgeschützte Ansicht
+    * für einen konfigurierten Key.
+    * @throws NoSuchElementException Falls der Key zu keinem
+    *    konfigurierten Backstack gehört.
     */
    fun stackFor(key: TopLevelKey): List<NavKey> = stackViews.getValue(key)
 
    /**
-    * Liefert `true`, wenn [owner] ausgewählt ist und [key] dem obersten NavKey entspricht.
-    * Die Wertgleichheit des Keys entscheidet. Andere Visits derselben Entität können andere Keys haben.
+    * Liefert `true`, wenn [owner] ausgewählt ist und [key] dem obersten
+    * NavKey entspricht. Die Wertgleichheit des Keys entscheidet.
+    * Andere Visits derselben Entität können andere Keys haben.
     */
    fun isActive(
       owner: TopLevelKey,
@@ -510,9 +528,12 @@ class MultiNavigationState internal constructor(
 }
 
 /**
- * Erzeugt einen stabilen Navigationszustand mit Saveable State für die Auswahl und für jeden Backstack.
- * @param topLevelKeys Geordnete, statische Konfiguration. Der erste Key ist die Startdestination.
- * @throws IllegalArgumentException Bei leerer Liste, doppelten Keys oder geänderter Konfiguration.
+ * Erzeugt einen stabilen Navigationszustand mit Saveable State für die Auswahl
+ * und für jeden Backstack.
+ * @param topLevelKeys Geordnete, statische Konfiguration.
+ *    Der erste Key ist die Startdestination.
+ * @throws IllegalArgumentException Bei leerer Liste, doppelten Keys
+ *    oder geänderter Konfiguration.
  */
 @Composable
 fun rememberMultiNavigationState(
@@ -523,7 +544,8 @@ fun rememberMultiNavigationState(
    val configuredKeys = remember { topLevelKeys.toList() }
    require(configuredKeys == topLevelKeys) { "Top-level configuration must remain static." }
 
-   // Eine feste Aufrufreihenfolge ordnet jeder Destination ihren gespeicherten Backstack zu.
+   // Eine feste Aufrufreihenfolge ordnet jeder Destination ihren
+   // gespeicherten Backstack zu.
    val backStacks: Map<TopLevelKey, NavBackStack<NavKey>> =
       configuredKeys.associateWith { rememberNavBackStack(it) }
    val selectedTopLevel = rememberNavKey(
@@ -542,9 +564,10 @@ fun rememberMultiNavigationState(
 /*
  * Didaktik und Lernziele
  *
- * Top-Level-Auswahl und Historien sind voneinander unabhängig. rememberNavBackStack
- * speichert jede Historie, rememberNavKey die Auswahl. PopReason beginnt nach einer
- * Wiederherstellung erneut mit CANCEL, da ihn die Factory nicht speichert.
+ * Top-Level-Auswahl und Historien sind voneinander unabhängig.
+ * rememberNavBackStack speichert jede Historie, rememberNavKey die Auswahl.
+ * PopReason beginnt nach einer Wiederherstellung erneut mit CANCEL,
+ * da ihn die Factory nicht speichert.
  */
 ```
 
@@ -552,7 +575,7 @@ fun rememberMultiNavigationState(
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigator.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigator.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `de84ba0ffb681b96e186a578a0d324dc4a58220757ee59a522a44d7ce53239ba`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `7e1e44586f0cde7f427a4a5bc62d2fa1ca3b72dfc716ffd9257aad6d3a41c1b9`.
 Lernziel: Owner-/Visit-Guards, Tab-Erhaltung und System Back zum Start-Stack.
 
 ```kotlin
@@ -566,7 +589,8 @@ import de.rogallab.mobile.shared.ui.navigation.logNavigationOperation
 
 /**
  * Ändert die Tab-Auswahl oder den Backstack der aktiven Destination.
- * Die Anwendung übergibt die fachlichen Ziele und führt Speicher- oder Abbruchaktionen selbst aus.
+ * Die Anwendung übergibt die fachlichen Ziele und führt
+ * Speicher- oder Abbruchaktionen selbst aus.
  */
 class MultiNavigator(
    private val navigationState: MultiNavigationState,
@@ -576,7 +600,8 @@ class MultiNavigator(
     * erhält alle Backstacks und den PopReason.
     */
    fun selectTab(key: TopLevelKey) {
-      // Beim Tabwechsel und bei erneuter Auswahl bleiben alle Backstacks erhalten.
+      // Beim Tabwechsel und bei erneuter Auswahl bleiben
+      // alle Backstacks erhalten.
       navigationState.selectedTopLevelState.value = key
       logNavigationOperation("select tab", key, navigationState.backStack)
    }
@@ -584,14 +609,16 @@ class MultiNavigator(
    /**
     * Hängt [destination] an den Backstack des konfigurierten [owner] an.
     * @param from Key des auslösenden Visits.
-    * @return `true` bei einem Push, `false` bei inaktivem Owner oder abweichendem obersten Key.
+    * @return `true` bei einem Push, `false` bei inaktivem Owner
+    *    oder abweichendem obersten Key.
     */
    fun navigateTo(
       owner: TopLevelKey,
       from: NavKey,
       destination: NavKey,
    ): Boolean {
-      // Callbacks verdeckter Entries, inaktiver Owner oder früherer Visits werden abgelehnt.
+      // Callbacks verdeckter Entries, inaktiver Owner oder früherer
+      // Visits werden abgelehnt.
       if (!navigationState.isActive(owner = owner, key = from)) return false
       add(
          destination = destination,
@@ -601,8 +628,9 @@ class MultiNavigator(
    }
 
    /**
-    * Entfernt den obersten Entry des konfigurierten [owner], wenn [from] aktiv ist und
-    * über dem Root Entry liegt. Bei einem akzeptierten Pop übernimmt der Zustand [reason].
+    * Entfernt den obersten Entry des konfigurierten [owner],
+    * wenn [from] aktiv ist und über dem Root Entry liegt.
+    * Bei einem akzeptierten Pop übernimmt der Zustand [reason].
     * @return `true`, wenn der Entry entfernt wurde.
     */
    fun navigateBack(
@@ -612,7 +640,8 @@ class MultiNavigator(
    ): Boolean {
       val stack = navigationState.backStacks.getValue(owner)
 
-      // Nur der aktive Visit darf sich schließen. Sein Root Entry bleibt erhalten.
+      // Nur der aktive Visit darf sich schließen.
+      // Sein Root Entry bleibt erhalten.
       if (!navigationState.isActive(owner = owner, key = from) || stack.size <= 1) return false
 
       // Erst ein akzeptierter Pop übernimmt den neuen PopReason.
@@ -622,21 +651,24 @@ class MultiNavigator(
    }
 
    /**
-    * Setzt den PopReason auf CANCEL. Entfernt zuerst einen Detail-Entry im ausgewählten
-    * Backstack. An dessen Root Entry wechselt der Navigator gegebenenfalls zum Start-Tab.
+    * Setzt den PopReason auf CANCEL. Entfernt zuerst einen Detail-Entry
+    * im ausgewählten Backstack. An dessen Root Entry wechselt der Navigator
+    * gegebenenfalls zum Start-Tab.
     * @return `false` am Root Entry des Start-Tabs, sonst `true`.
     */
    fun onSystemBack(): Boolean {
       // System Back setzt CANCEL auch am Root Entry des Start-Tabs.
       navigationState.popReason = PopReason.CANCEL
 
-      // Solange der ausgewählte Backstack einen Detail-Entry hat, wird dieser entfernt.
+      // Solange der ausgewählte Backstack einen Detail-Entry hat,
+      // wird dieser entfernt.
       if (navigationState.backStack.size > 1) {
          remove(navigationState.backStacks.getValue(navigationState.selectedTopLevel))
          return true
       }
 
-      // Vom Root Entry eines anderen Tabs geht es zum Start-Tab. Alle Backstacks bleiben erhalten.
+      // Vom Root Entry eines anderen Tabs geht es zum Start-Tab.
+      // Alle Backstacks bleiben erhalten.
       if (navigationState.selectedTopLevel != navigationState.startTopLevel) {
          val from = navigationState.selectedTopLevel
          navigationState.selectedTopLevelState.value = navigationState.startTopLevel
@@ -648,7 +680,8 @@ class MultiNavigator(
          return true
       }
 
-      // Am Root Entry des Start-Tabs entscheidet der Aufrufer über das Ende der Activity.
+      // Am Root Entry des Start-Tabs entscheidet der Aufrufer
+      // über das Ende der Activity.
       return false
    }
 
@@ -663,9 +696,10 @@ class MultiNavigator(
  * Didaktik und Lernziele
  *
  * Die Owner-Prüfung bindet fachbereichsübergreifende Ziele an ihre Herkunft.
- * Beim Wechsel zu einer Fahrzeugdestination kann der Personen-Backstack daher
- * zuständig bleiben. Der Guard prüft den auslösenden Visit erst bei Ausführung
- * des Callbacks. So können verspätete Effects den aktuellen Visit nicht beenden.
+ * Beim Wechsel zu einer Fahrzeugdestination kann der Personen-Backstack
+ * daher zuständig bleiben. Der Guard prüft den auslösenden Visit
+ * erst bei Ausführung des Callbacks. So können verspätete Effects
+ * den aktuellen Visit nicht beenden.
  */
 ```
 
@@ -673,7 +707,7 @@ class MultiNavigator(
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavDisplay.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavDisplay.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `3f049a2a67daa6d0eaf3b598ae957a93a491d9069dc1a0a04d2e0938441e2893`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `f706db083727579db21ec84907485935189d36c92f3721e11fb76c7a0f4aa0c9`.
 Lernziel: Dekorierte Entries und Transitionen ohne AppTiming-/Koin-Abhängigkeit.
 
 ```kotlin
@@ -691,8 +725,10 @@ import de.rogallab.mobile.shared.ui.navigation.NavigationAnimations
 
 /**
  * Zeigt die dekorierten Entries der Multiple-Backstack-Navigation an.
- * @param entryProviderFor Liefert pro Owner den EntryProvider, auch für inaktive Backstacks.
- * @param onSystemBack Verarbeitet System Back. Bei `false` versucht das Display, die aktuelle Activity zu beenden.
+ * @param entryProviderFor Liefert pro Owner den EntryProvider,
+ *    auch für inaktive Backstacks.
+ * @param onSystemBack Verarbeitet System Back. Bei `false` versucht
+ *    das Display, die aktuelle Activity zu beenden.
  */
 @Composable
 fun MultiNavDisplay(
@@ -721,9 +757,10 @@ fun MultiNavDisplay(
 /*
  * Didaktik und Lernziele
  *
- * MultiNavDisplay verbindet die dekorierten Entries mit den Übergängen von Navigation 3.
- * Die Auswahl und die Backstacks bleiben auch während der Vorschau einer Predictive-Back-Geste
- * im Navigationszustand. Erst der Back-Callback verarbeitet die abgeschlossene Geste.
+ * MultiNavDisplay verbindet die dekorierten Entries mit den Übergängen
+ * von Navigation 3. Die Auswahl und die Backstacks bleiben auch während
+ * der Vorschau einer Predictive-Back-Geste im Navigationszustand.
+ * Erst der Back-Callback verarbeitet die abgeschlossene Geste.
  */
 ```
 
@@ -731,7 +768,7 @@ fun MultiNavDisplay(
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntries.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntries.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `7d3ba305afe3f2e8e5584a64de9c55f62bf8d8b51e347cdb0cb53cdac47d2efb`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `081caad18c67bfe5f127ff10101d91785f81b255f19dbb1fc895d6cffcecb912`.
 Lernziel: Jede Historie unabhängig dekorieren und das Start-Präfix zusammensetzen.
 
 ```kotlin
@@ -745,16 +782,18 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 
 /**
- * Erzeugt dekorierte Entries für alle konfigurierten Backstacks. Jeder Backstack
- * erhält eigene Decorators für Saveable State und ViewModelStore.
+ * Erzeugt dekorierte Entries für alle konfigurierten Backstacks. Jeder
+ * Backstack erhält eigene Decorators für Saveable State und ViewModelStore.
  * @param entryProviderFor Liefert den EntryProvider für den jeweiligen Owner.
- * @return Entries des Start-Backstacks, bei abweichender Auswahl gefolgt von den Entries des ausgewählten Backstacks.
+ * @return Entries des Start-Backstacks, bei abweichender Auswahl gefolgt
+ *    von den Entries des ausgewählten Backstacks.
  */
 @Composable
 fun MultiNavigationState.toDecoratedEntries(
    entryProviderFor: (TopLevelKey) -> (NavKey) -> NavEntry<NavKey>,
 ): List<NavEntry<NavKey>> {
-   // Die feste Reihenfolge der Owner hält die Positionen der Decorators in der Composition stabil.
+   // Die feste Reihenfolge der Owner hält die Positionen der Decorators
+   // in der Composition stabil.
    val entriesByTab = this.topLevelKeys.associateWith { owner ->
       rememberDecoratedNavEntries(
          backStack = stackFor(owner),
@@ -767,7 +806,8 @@ fun MultiNavigationState.toDecoratedEntries(
    }
 
    // Der vollständige Start-Backstack liegt unter dem ausgewählten Backstack.
-   // So findet Predictive Back am Root Entry eines anderen Tabs die vorherige Szene.
+   // So findet Predictive Back am Root Entry eines anderen
+   // Tabs die vorherige Szene.
    val start = startTopLevel
    val selected = selectedTopLevel
    return if (selected == start) entriesByTab.getValue(start)
@@ -777,10 +817,11 @@ fun MultiNavigationState.toDecoratedEntries(
 /*
  * Didaktik und Lernziele
  *
- * Saveable State und ViewModelStore haben verschiedene Aufgaben. Gespeicherte Werte
- * können nach State Restoration einen neuen Entry initialisieren. Der Store hält
- * die ViewModel-Instanz des laufenden Visits auch bei einem Tabwechsel. Ein Pop
- * kann den Store freigeben. Ein neuer Visit hat einen eigenen Store.
+ * Saveable State und ViewModelStore haben verschiedene Aufgaben. Gespeicherte
+ * Werte können nach State Restoration einen neuen Entry initialisieren.
+ * Der Store hält die ViewModel-Instanz des laufenden Visits auch
+ * bei einem Tabwechsel. Ein Pop kann den Store freigeben. Ein neuer Visit
+ * hat einen eigenen Store.
  */
 ```
 
@@ -788,7 +829,7 @@ fun MultiNavigationState.toDecoratedEntries(
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKey.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKey.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `4511afd97880cc28e5fe066f6c3edaeaf095853c727e90b2b050afe5242c91c0`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `d88cd15ee315b0df1e4125d3012a6d9a0ebe14d84859afe82cc59f08b5caae38`.
 Lernziel: Typisierte Auswahl durch NavKeySerializer über Modulgrenzen speichern.
 
 ```kotlin
@@ -807,10 +848,13 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * Speichert die Top-Level-Auswahl als konkreten serialisierbaren NavKey.
- * Die Wiederherstellung fällt bei einem lesbaren, unzulässigen Key auf den ersten konfigurierten Key zurück. Fehler beim Deserialisieren werden weitergegeben.
- * @param initialKey Konfigurierter Key für den ersten Zustand ohne gespeicherte Auswahl.
- * @param topLevelKeys Nicht leere Liste verschiedener Keys. Der Aufrufer schreibt nur konfigurierte Keys in den zurückgegebenen Zustand.
+ * Speichert die Top-Level-Auswahl als konkreten serialisierbaren NavKey. Die
+ * Wiederherstellung fällt bei einem lesbaren, unzulässigen Key auf den ersten
+ * konfigurierten Key zurück. Fehler beim Deserialisieren werden weitergegeben.
+ * @param initialKey Konfigurierter Key für den ersten Zustand
+ *    ohne gespeicherte Auswahl.
+ * @param topLevelKeys Nicht leere Liste verschiedener Keys. Der Aufrufer
+ *    schreibt nur konfigurierte Keys in den zurückgegebenen Zustand.
  */
 @Composable
 fun rememberNavKey(
@@ -828,7 +872,8 @@ fun rememberNavKey(
    }
 }
 
-// Für das Speicherformat ist der vorhandene Android-Serializer von Navigation 3 zuständig.
+// Für das Speicherformat ist der vorhandene Android-Serializer
+// von Navigation 3 zuständig.
 internal class TopLevelKeyStateSerializer(
    private val topLevelKeys: List<TopLevelKey>,
 ) : KSerializer<TopLevelKey> {
@@ -844,7 +889,8 @@ internal class TopLevelKeyStateSerializer(
 
    override fun deserialize(decoder: Decoder): TopLevelKey {
       val restored = navKeySerializer.deserialize(decoder)
-      // Der gespeicherte Wert kann z. B. aus einer früheren Tab-Konfiguration stammen.
+      // Der gespeicherte Wert kann z. B. aus einer früheren
+      // Tab-Konfiguration stammen.
       return if (restored is TopLevelKey && restored in topLevelKeys) restored
       else topLevelKeys.first()
    }
@@ -869,7 +915,7 @@ internal class TopLevelKeyStateSerializer(
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKey.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKey.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `82ca0ce5ce50adad99ad4c0865488449c4a24fa49995ef5dc04713440e1abf90`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `ae3d8991fdba51c8928f41aa0ff2ce59afa7c7a0ea0d16621d4571f2f6e7c150`.
 Lernziel: Einen offenen technischen Vertrag von konkreten App-Keys trennen.
 
 ```kotlin
@@ -881,7 +927,8 @@ import androidx.navigation3.runtime.NavKey
 
 /**
  * Markiert den Root Entry eines Backstacks und liefert Icon und Beschriftung
- * für die BottomNavigation. Die Anwendung definiert und serialisiert ihre konkreten Keys.
+ * für die BottomNavigation. Die Anwendung definiert und serialisiert
+ * ihre konkreten Keys.
  */
 interface TopLevelKey : NavKey {
    val icon: ImageVector
@@ -901,7 +948,7 @@ interface TopLevelKey : NavKey {
 
 Projekt: Shared
 Pfad: [Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigation.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigation.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `cf6ca56948391c0853a3fd7bc656c84a47dbccfdcb7fd24bc0cf839906b76e7f`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `8d9d66f6521eac10a8610efdb27c5beaa2f9c70b3f5c3ab8cecb4c94269b37e6`.
 Lernziel: Konfigurierte Reihenfolge und Auswahl zustandslos darstellen.
 
 ```kotlin
@@ -918,8 +965,8 @@ import androidx.compose.ui.res.stringResource
 
 /**
  * Zeigt die konfigurierten Tabs in der übergebenen Reihenfolge an.
- * Die Auswahl stammt aus [selectedTopLevel]. Jeder Klick meldet den zugehörigen Key
- * an [onTopLevelSelected], auch bei erneuter Auswahl des aktiven Tabs.
+ * Die Auswahl stammt aus [selectedTopLevel]. Jeder Klick meldet den zugehörigen
+ * Key an [onTopLevelSelected], auch bei erneuter Auswahl des aktiven Tabs.
  */
 @Composable
 fun AppBottomNavigation(
@@ -949,8 +996,9 @@ fun AppBottomNavigation(
 /*
  * Didaktik und Lernziele
  *
- * Die Anwendung hält die Auswahl und reagiert auf Klicks. Damit lässt sich das
- * Composable mit vorgegebenen Keys und einem Callback getrennt von der Navigation testen.
+ * Die Anwendung hält die Auswahl und reagiert auf Klicks.
+ * Damit lässt sich das Composable mit vorgegebenen Keys und einem Callback
+ * getrennt von der Navigation testen.
  */
 ```
 
@@ -958,7 +1006,7 @@ fun AppBottomNavigation(
 
 Projekt: A5_01_PeopleRoom3
 Pfad: [A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)
-Version: AP 7b.4, geprüfter Arbeitsstand auf Basis 61f1feb3; SHA-256: `45115fe1e43ded3fb43febfa144cae01ba52d14c848e6e71db1d04b0cd1cd07b`.
+Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `f0d137b158937abf3a7b9fa07b4b9cb14c2cd3a95ad99597d65281881653e48e`.
 Lernziel: Keys, EntryProvider, Koin-ViewModels, Snackbar und fachliche Callbacks lokal mit Shared verbinden.
 
 ```kotlin
@@ -996,10 +1044,12 @@ fun AppNavigation() {
       SingleNavigator(navigationState)
    }
 
-   // The list ViewModel outlives individual editor visits.
+   // Das Listen-ViewModel liegt oberhalb der Entries und überdauert
+   // einzelne Editor-Visits.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Keep messages, queued requests and action callbacks above destinations.
+   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
+   // und Editor erhalten.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -1038,7 +1088,8 @@ fun AppNavigation() {
       }
 
       entry<PersonKey> { key ->
-         // Resolve the editor inside its entry-specific ViewModelStore.
+         // Jeder Editor-Visit erhält sein ViewModel aus dem
+         // ViewModelStore seines Entry.
          val personViewModel = koinViewModel<PersonViewModel> {
             parametersOf(key.personId)
          }
@@ -1050,7 +1101,8 @@ fun AppNavigation() {
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
             onNavigateBack = { reason ->
-               // Validation, persistence and session closing happened in the feature.
+               // Das Feature hat die Eingaben geprüft, gespeichert
+               // und die Editor-Session abgeschlossen.
                navigator.navigateBack(
                   from = key,
                   reason = reason.toPopReason(),
@@ -1077,14 +1129,15 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
  * Didaktik und Lernziele
  *
  * AppNavigation verbindet Keys, ViewModels, Adapter und Host-Callbacks.
- * SingleNavigationState besitzt Zustand, SingleNavigator Operationen und Guards.
- * Das Listen-ViewModel lebt oberhalb der Ziele; der Editor gehört seinem Entry.
- * Snackbar-State und Controller-Scope überleben Zielwechsel. Nur der aktive
- * Besuch komponiert einen Host; dessen Timeout startet beim Hostwechsel neu.
- * Eine Löschbestätigung behält Listen-ViewModel und Person-ID. Erst ihre Action
- * sendet ConfirmRemove; Ablauf und Dismiss verändern keine Daten.
- * Der SingleNavigator kennt weder Repositories noch fachliche Bildsession-Regeln.
- * Toolbar-Save, System-Back-Cancel und Closing-Guards bleiben beim Feature.
+ * SingleNavigationState besitzt Zustand, SingleNavigator Operationen
+ * und Guards. Das Listen-ViewModel lebt oberhalb der Ziele; der Editor gehört
+ * seinem Entry. Snackbar-State und Controller-Scope überleben Zielwechsel.
+ * Nur der aktive Besuch komponiert einen Host; dessen Timeout startet beim
+ * Hostwechsel neu. Eine Löschbestätigung behält Listen-ViewModel und Person-ID.
+ * Erst ihre Action sendet ConfirmRemove; Ablauf und Dismiss verändern
+ * keine Daten. Der SingleNavigator kennt weder Repositories noch fachliche
+ * Bildsession-Regeln. Toolbar-Save, System-Back-Cancel und Closing-Guards
+ * bleiben beim Feature.
  */
 ```
 
@@ -1092,7 +1145,7 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
 
 Projekt: A5_02_UsedCarsRoom3
 Pfad: [A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)
-Version: AP 7b.4, geprüfter Arbeitsstand auf Basis 61f1feb3; SHA-256: `c1ca20337a98cf0a0b92d16d3d25358fae2db4d36c389a8397ad24b349c8ae9f`.
+Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `86227f1730dbea87ad91dd59bad8483478d2b80bf17e3e924472f8db8c7add03`.
 Lernziel: Keys, EntryProvider, Koin-ViewModels, Snackbar und fachliche Callbacks lokal mit Shared verbinden.
 
 ```kotlin
@@ -1138,22 +1191,24 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun AppNavigation() {
-   // State and navigation rules outlive individual destinations.
+   // Der Host hält Navigationszustand und Navigator oberhalb
+   // der einzelnen Entries.
    val timing = koinInject<AppTiming>()
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // Lists have one ViewModel each, independent of detail visits and tab changes.
+   // Die Listen-ViewModels bleiben bei Editor-Visits und Tabwechseln erhalten.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
    val carsViewModel = koinViewModel<CarsViewModel>()
    val tDrivesViewModel = koinViewModel<TDrivesViewModel>()
 
-   // The controller scope keeps current messages, queued messages and actions alive.
+   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
+   // und Editor erhalten.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Bind every entry to its actual history owner, including hidden histories.
+   // Der EntryProvider bindet jeden Entry an den Owner seines Backstacks.
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -1187,7 +1242,7 @@ fun AppNavigation() {
          }
 
          entry<PersonKey> { key ->
-            // The decorator supplies a separate ViewModelStore for this visit.
+            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
             val viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) }
             PersonAdapter(
                viewModel = viewModel,
@@ -1196,7 +1251,8 @@ fun AppNavigation() {
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
                onNavigateBack = { reason ->
-                  // Save/Cancel and busy/image-session guards have already run in the feature.
+                  // Das Feature hat Save oder Cancel und seine
+                  // Busy- und Closing-Guards verarbeitet.
                   navigator.navigateBack(
                      owner = owner,
                      from = key,
@@ -1204,7 +1260,8 @@ fun AppNavigation() {
                   )
                },
                onNavigateToCar = { carId ->
-                  // A car opened from a person stays in that person's history.
+                  // Das vom Personenformular geöffnete Fahrzeug bleibt
+                  // im Backstack desselben Owners.
                   navigator.navigateTo(
                      owner = owner,
                      from = key,
@@ -1241,7 +1298,7 @@ fun AppNavigation() {
          }
 
          entry<CarKey> { key ->
-            // The decorator supplies a separate ViewModelStore for this visit.
+            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
             val viewModel = koinViewModel<CarViewModel> { parametersOf(key.carId) }
             CarAdapter(
                viewModel = viewModel,
@@ -1250,7 +1307,8 @@ fun AppNavigation() {
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
                onNavigateBack = { reason ->
-                  // Save/Cancel and busy/image-session guards have already run in the feature.
+                  // Das Feature hat Save oder Cancel und seine
+                  // Busy- und Closing-Guards verarbeitet.
                   navigator.navigateBack(
                      owner = owner,
                      from = key,
@@ -1287,7 +1345,7 @@ fun AppNavigation() {
          }
 
          entry<TDriveKey> { key ->
-            // The decorator supplies a separate ViewModelStore for this visit.
+            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
             val viewModel = koinViewModel<TDriveViewModel> { parametersOf(key.tDriveId) }
             TDriveAdapter(
                viewModel = viewModel,
@@ -1296,7 +1354,8 @@ fun AppNavigation() {
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
                onNavigateBack = { reason ->
-                  // Save/Cancel and busy/image-session guards have already run in the feature.
+                  // Das Feature hat Save oder Cancel und seine
+                  // Busy- und Closing-Guards verarbeitet.
                   navigator.navigateBack(
                      owner = owner,
                      from = key,
@@ -1310,7 +1369,7 @@ fun AppNavigation() {
    }
 }
 
-// Translate the completed feature close into the presentation reason only.
+// Der Host ordnet dem fachlichen Abschluss die passende Rückwärtsanimation zu.
 private fun BackReason.toPopReason(): PopReason = when (this) {
    BackReason.Save -> PopReason.SAVE
    BackReason.Cancel -> PopReason.CANCEL
@@ -1319,20 +1378,22 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
 /*
  * Didaktik und Lernziele
  *
- * AppNavigation verdrahtet die sechs fachlichen Ziele, ihre ViewModels und Callbacks.
- * NavigationState hält drei Historien und die Auswahl; MultiNavigator prüft Besitzer
- * und auslösenden Besuch vor jeder Operation. NavigationEntries dekoriert alle
- * Historien dauerhaft, MultiNavDisplay übernimmt Darstellung, Transitionen und Back.
- * Die Listen-ViewModels leben oberhalb der Ziele; Detail-ViewModels gehören ihrem
- * konkreten Entry. Die fachlichen Koin-Parameter bleiben die jeweiligen IDs.
- * Person -> Fahrzeug bleibt im People-Stack. Fahrzeug-Back kehrt zur unveränderten
- * Person zurück. Personen-/Fahrzeugauswahl in Formularen bleibt fachliche UI.
- * Save und Cancel werden zuerst im Feature verarbeitet; Busy-Guards, Bildsession
- * und NavigationBackHandler bleiben in den Adaptern. Erst ein akzeptiertes Closing
- * meldet SAVE beziehungsweise CANCEL. Der MultiNavigator führt keine Fachlogik aus.
- * Snackbar-State und Controller-Scope überleben Ziel- und Bereichswechsel.
- * Actions behalten Listen-ViewModel und Entitäts-ID. Nur der aktive Entry zeigt
- * einen Host; beim Hostwechsel startet dessen akzeptierter Material-Timeout neu.
+ * AppNavigation verdrahtet die sechs fachlichen Ziele, ihre ViewModels
+ * und Callbacks. NavigationState hält drei Historien und die Auswahl;
+ * MultiNavigator prüft Besitzer und auslösenden Besuch vor jeder Operation.
+ * NavigationEntries dekoriert alle Historien dauerhaft, MultiNavDisplay
+ * übernimmt Darstellung, Transitionen und Back. Die Listen-ViewModels leben
+ * oberhalb der Ziele; Detail-ViewModels gehören ihrem konkreten Entry.
+ * Die fachlichen Koin-Parameter bleiben die jeweiligen IDs. Person -> Fahrzeug
+ * bleibt im People-Stack. Fahrzeug-Back kehrt zur unveränderten Person zurück.
+ * Personen-/Fahrzeugauswahl in Formularen bleibt fachliche UI.
+ * Save und Cancel werden zuerst im Feature verarbeitet; Busy-Guards,
+ * Bildsession und NavigationBackHandler bleiben in den Adaptern.
+ * Erst ein akzeptiertes Closing meldet SAVE beziehungsweise CANCEL.
+ * Der MultiNavigator führt keine Fachlogik aus. Snackbar-State
+ * und Controller-Scope überleben Ziel- und Bereichswechsel. Actions behalten
+ * Listen-ViewModel und Entitäts-ID. Nur der aktive Entry zeigt einen Host;
+ * beim Hostwechsel startet dessen akzeptierter Material-Timeout neu.
  * Scaffolds, FAB, BottomNavigation, IME und Insets bleiben bei den Adaptern.
  */
 ```
@@ -1341,7 +1402,7 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
 
 Projekt: A5_10_PeopleRetrofit
 Pfad: [A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)
-Version: AP 7b.4, geprüfter Arbeitsstand auf Basis 61f1feb3; SHA-256: `074b933a55fc5b54ea411fcb3d6da59a92aecf55db70c2eabce9e610b92e1ad6`.
+Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `b9b5818d83a9cc53aef7d00272f34886f9e3785900adf52386ca3ef6ca4553b3`.
 Lernziel: Keys, EntryProvider, Koin-ViewModels, Snackbar und fachliche Callbacks lokal mit Shared verbinden.
 
 ```kotlin
@@ -1379,10 +1440,12 @@ fun AppNavigation() {
       SingleNavigator(navigationState)
    }
 
-   // Retain the list UI state across editor visits; activation starts a new read.
+   // Das Listen-ViewModel liegt oberhalb der Entries. Beim Aktivieren der Liste
+   // startet der Adapter einen neuen Read.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Keep messages, queued requests and action callbacks above destinations.
+   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
+   // und Editor erhalten.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -1392,6 +1455,8 @@ fun AppNavigation() {
       navigator.logStack("initial")
    }
 
+   // Der Provider übersetzt fachliche Keys in UI.
+   // Shared verwaltet den Backstack.
    val provider = entryProvider<NavKey> {
       entry<PeopleKey> { key ->
          PeopleAdapter(
@@ -1405,6 +1470,8 @@ fun AppNavigation() {
                   message = message,
                   actionLabel = actionLabel,
                   onAction = {
+                     // Die Aktion verwendet die bestätigte ID
+                     // auch nach einem Zielwechsel.
                      peopleViewModel.onIntent(
                         PeopleIntent.ConfirmRemove(personId),
                      )
@@ -1421,7 +1488,8 @@ fun AppNavigation() {
       }
 
       entry<PersonKey> { key ->
-         // Resolve the editor inside its entry-specific ViewModelStore.
+         // Jeder Editor-Visit erhält sein ViewModel aus dem
+         // ViewModelStore seines Entry.
          val personViewModel = koinViewModel<PersonViewModel> {
             parametersOf(key.personId)
          }
@@ -1433,7 +1501,8 @@ fun AppNavigation() {
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
             onNavigateBack = { reason ->
-               // Validation, persistence and session closing happened in the feature.
+               // Der Effect meldet abgeschlossenes Speichern
+               // oder akzeptiertes Abbrechen.
                navigator.navigateBack(
                   from = key,
                   reason = reason.toPopReason(),
@@ -1460,15 +1529,16 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
  * Didaktik und Lernziele
  *
  * AppNavigation verbindet Keys, ViewModels, Adapter und Host-Callbacks.
- * SingleNavigationState besitzt Zustand, SingleNavigator Operationen und Guards.
- * Das Listen-ViewModel lebt oberhalb der Ziele; der Editor gehört seinem Entry.
- * Snackbar-State und Controller-Scope überleben Zielwechsel. Nur der aktive
- * Besuch komponiert einen Host; dessen Timeout startet beim Hostwechsel neu.
- * Eine Löschbestätigung behält Listen-ViewModel und Person-ID. Erst ihre Action
- * sendet ConfirmRemove; Ablauf und Dismiss verändern keine Daten.
- * REST, One-Shot Reads und Serverbilder bleiben in ihren bestehenden Datenports
- * und Use Cases. Der Navigator kennt weder Netzwerk noch Bildsession-Regeln.
- * Toolbar-Save, System-Back-Cancel und Closing-Guards bleiben beim Feature.
+ * SingleNavigationState besitzt Zustand, SingleNavigator Operationen
+ * und Guards. Das Listen-ViewModel lebt oberhalb der Ziele;
+ * der Editor gehört seinem Entry. Snackbar-State und Controller-Scope
+ * überleben Zielwechsel. Nur der aktive Besuch komponiert einen Host;
+ * dessen Timeout startet beim Hostwechsel neu. Eine Löschbestätigung behält
+ * Listen-ViewModel und Person-ID. Erst ihre Action sendet ConfirmRemove;
+ * Ablauf und Dismiss verändern keine Daten. REST, One-Shot Reads
+ * und Serverbilder bleiben in ihren bestehenden Datenports und Use Cases.
+ * Der Navigator kennt weder Netzwerk noch Bildsession-Regeln. Toolbar-Save,
+ * System-Back-Cancel und Closing-Guards bleiben beim Feature.
  */
 ```
 
@@ -1476,7 +1546,7 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
 
 Projekt: A5_11_NewsApiRetrofit
 Pfad: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)
-Version: AP 7b.4, geprüfter Arbeitsstand auf Basis 61f1feb3; SHA-256: `ebd05a40d1c0d64cc394df8cb7540d53b0179f0135102dc78dd01e4694a883fe`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `b8e1398e1cd63772a9f28d7610d459129303c0b18274d74c7ef2592c6877e1bd`.
 Lernziel: Keys, EntryProvider, Koin-ViewModels, Snackbar und fachliche Callbacks lokal mit Shared verbinden.
 
 ```kotlin
@@ -1510,23 +1580,27 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AppNavigation() {
 
-   // Separate state ownership from navigation rules; both live above the destinations.
+   // Der Host hält Navigationszustand und Navigator oberhalb
+   // der einzelnen Entries.
    val timing = koinInject<AppTiming>()
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // List ViewModels live above the navigation, so they survive tab changes.
+   // Die Listen-ViewModels bleiben bei Artikel-Visits und Tabwechseln erhalten.
    val newsViewModel = koinViewModel<NewsViewModel>()
    val articlesViewModel = koinViewModel<ArticlesViewModel>()
 
-   // Common Snackbar state; the controller survives destination and tab changes.
+   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Listen
+   // und Artikeldetails erhalten.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
 
-   // Log the initial (or restored) state of every back stack once.
+   // Der Effekt protokolliert die anfänglichen
+   // oder wiederhergestellten Backstacks.
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Bind each provider to its stack owner, including hidden stacks.
+   // Der Owner bestimmt den Backstack, für den dieser EntryProvider arbeitet.
+   // Die Callbacks behalten diesen Owner auch bei einem späteren Tabwechsel.
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -1566,6 +1640,8 @@ fun AppNavigation() {
                   snackbarController.showAction(
                      message = message,
                      actionLabel = actionLabel,
+                     // Die Bestätigung behält die ursprüngliche URL
+                     // auch nach einem Tabwechsel.
                      onAction = { articlesViewModel.onIntent(ArticlesIntent.ConfirmRemove(url)) },
                   )
                },
@@ -1582,7 +1658,9 @@ fun AppNavigation() {
             )
          }
          entry<ArticleKey> { key ->
-            // Detail ViewModel belongs to this entry (ViewModelStore decorator).
+            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
+            // Der Key liefert das fachliche Modell als Koin-Parameter
+            // für diesen Visit.
             val viewModel = koinViewModel<ArticleViewModel> { parametersOf(key.article) }
             ArticleAdapter(
                viewModel = viewModel,
@@ -1602,26 +1680,37 @@ fun AppNavigation() {
 /*
  * Didaktik und Lernziele
  *
- * AppNavigation beschreibt nur die App: welche ViewModels, welche Snackbar und
- * welcher Key welchen Adapter zeigt. NavigationEntries dekoriert die Stacks;
- * MultiNavDisplay zeigt die Entries mit Transitionen und System Back an.
- * NavigationState besitzt Stacks, Tab und PopReason, MultiNavigator Operationen und Guards.
- * Der MultiNavigator bleibt hier in der UI-Anbindung;
- * fachliche ViewModels erhalten keine Navigationsabhängigkeit.
+ * AppNavigation ordnet NavKeys den Adaptern und ViewModels zu. Shared übernimmt
+ * Backstacks, Decorators und Transitionen. MultiNavigationState hält die
+ * Auswahl und den PopReason. MultiNavigator prüft Push und Pop beim Aufruf.
  *
- * Die Listen-ViewModels leben oberhalb der Navigation. Eine Snackbar-Action behält
- * ihr ursprüngliches ArticlesViewModel und die konkrete Artikel-URL.
- * MultiNavigator prüft Besitzer und Stack-Ende erst beim Callback-Aufruf;
- * ein später Effect eines ausgehenden Tabs verändert keinen der Stacks.
- * ArticleViewModel gehört seinem Entry und wird erst beim Pop entsorgt.
+ * Eine Tab-Auswahl wechselt den sichtbaren Backstack. Jeder Owner behält
+ * seine Historie. Aktiv ist der oberste Entry des ausgewählten Backstacks.
+ * Ein verdeckter Entry bleibt in seiner Historie, ebenso wie die Entries
+ * eines inaktiven Owners. Tabwechsel erhalten deren Stores. Ein Pop entfernt
+ * einen Entry und ermöglicht die Freigabe seines ViewModelStore.
  *
- * Snackbar-State und Controller-Scope leben oberhalb der Ziele. Nur der aktive
- * Entry komponiert einen Host. Beim Hostwechsel startet dessen Timeout erneut;
- * Nachricht, Queue und Action bleiben erhalten. Layout und IME gehören den Adaptern.
- * News-Save bleibt offen; Back verwendet CANCEL, akzeptierter Save-Pop wäre SAVE.
- * Ein Abbruch von Predictive Back verändert weder Stack noch Pop-Grund.
- * add, remove und logNavigationOperation protokollieren jede Stackänderung und
- * jeden Tabwechsel in Logcat (Tag "<-AppNavigation").
+ * Die Guard-Prüfung verlangt den ausgewählten Owner und den aktiven Visit.
+ * Das schützt auch vor verspäteten Callbacks aus ausgehenden Entries. Eine
+ * Snackbar-Aktion zum Löschen bindet dagegen die ursprüngliche Artikel-URL
+ * und meldet die Bestätigung an das Listen-ViewModel.
+ *
+ * SnackbarHostState und Controller-Scope leben oberhalb der Ziele. Der aktive
+ * Adapter stellt den Host im lokalen Scaffold bereit. Beim Hostwechsel kann
+ * die aktuelle Meldung erneut angezeigt werden. Das Layout bleibt beim Adapter.
+ *
+ * Save schreibt lokal und meldet Erfolg oder Fehler, während der Visit offen
+ * bleibt. Zurück verwendet PopReason.CANCEL. System Back poppt Details und
+ * wählt am Root Entry des zweiten Tabs den Start-Tab. Am Start-Root kann
+ * MultiNavDisplay die Activity beenden. Predictive Back zeigt eine Vorschau.
+ * Erst die abgeschlossene Geste führt die Zurück-Operation aus.
+ *
+ * Lernziele
+ * - Auswahl des Backstacks, aktiven Visit und verdeckte Entries unterscheiden.
+ * - Einen Navigations-Effect mit Owner und auslösendem Key verbinden.
+ * - Serialisierte Keys und Saveable State von ViewModel-Instanzen
+ *    unterscheiden.
+ * - Den Root-Schutz und die Wirkung von Predictive Back am Display erklären.
  */
 ```
 
@@ -1787,7 +1876,7 @@ Technische Tests liegen in Shared. App-spezifische Pfade, fachliches Closing, Sn
 
 Projekt: Shared
 Pfad: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/BackStackOperationsTest.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/BackStackOperationsTest.kt)
-Version: AP 8b.1, Kommentarstand auf Basis `31869ef3`; SHA-256: `00899824134c5bb2d206f8d5aca99694abaec382bc58331e4ae75e5528c952ea`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `ae6ae5addc0ac5636be6789669faf3d100edd0f56455f2173a589cfa1d8d6a2b`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -1812,7 +1901,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import java.util.UUID
 
-// Die gemeinsamen Backstack-Operationen lassen sich mit einfachen Listen und technischen Keys prüfen.
+// Die gemeinsamen Backstack-Operationen lassen sich mit einfachen Listen
+// und technischen Keys prüfen.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class BackStackOperationsTest {
@@ -1969,8 +2059,8 @@ class BackStackOperationsTest {
  * Drei technische Roots prüfen unabhängige Historien und Root-Schutz.
  * entityId bezeichnet den Inhalt, entryId einen konkreten Besuch.
  * JSON-Roundtrip prüft Wertgleichheit einschließlich Besuchsidentität.
- * Dieselben Tests sichern die Operationen für Single und Multiple ab.
- * Logging und resultierende Stack-Größe sind Teil der technischen Beobachtbarkeit.
+ * Dieselben Tests sichern die Operationen für Single und Multiple ab. Logging
+ * und resultierende Stack-Größe sind Teil der technischen Beobachtbarkeit.
  * Die Tests sind in Shared zentralisiert.
  */
 ```
@@ -1979,7 +2069,7 @@ class BackStackOperationsTest {
 
 Projekt: Shared
 Pfad: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationStateTest.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationStateTest.kt)
-Version: AP 8b.1, Kommentarstand auf Basis `31869ef3`; SHA-256: `6bde2fa52a1715943eaaeb310d976cbfed8da4d1fa605752f535fae9fe0d660e`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `be729990c44856c8f6868ddf2e64592bd87a650d71bddf5d4a3f1ee85912f02f`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -1997,7 +2087,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Der Test prüft die Zustandsabfragen und die öffentliche Ansicht der Backstacks.
+// Der Test prüft die Zustandsabfragen und die öffentliche
+// Ansicht der Backstacks.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class MultiNavigationStateTest {
@@ -2132,9 +2223,9 @@ class MultiNavigationStateTest {
 /*
  * Didaktik und Lernziele
  *
- * MultiNavigationState beschreibt Zustand: Startseite, gespeicherter TopLevelKey,
- * Backstacks je Owner, aktiver Entry und PopReason. Die Tests brauchen keine UI,
- * Navigationseffekte, ViewModels oder Persistenz.
+ * MultiNavigationState beschreibt Zustand: Startseite,
+ * gespeicherter TopLevelKey, Backstacks je Owner, aktiver Entry und PopReason.
+ * Die Tests brauchen keine UI, Navigationseffekte, ViewModels oder Persistenz.
  * Wertgleiche wiederhergestellte Besuche bleiben aktiv; neue Besuchs-IDs nicht.
  * Die schreibgeschützten Ansichten bleiben an den Compose-Zustand gebunden.
  */
@@ -2144,7 +2235,7 @@ class MultiNavigationStateTest {
 
 Projekt: Shared
 Pfad: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigatorTest.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigatorTest.kt)
-Version: AP 8b.1, Kommentarstand auf Basis `31869ef3`; SHA-256: `430c865996968688655f690b70be55bbb2fc59882ee46c38cfb2bb7a4581b808`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `a9aced699a158c3d0eb8cbb89b6d7a138a97d0ade3bd2dbb131da719fa028da1`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -2180,7 +2271,8 @@ class MultiNavigatorTest {
    private val home = topLevelKeys.first()
    private val other = topLevelKeys.last()
 
-   // Die Backstacks folgen dem Aufbau von rememberMultiNavigationState und verwenden einfache Listen.
+   // Die Backstacks folgen dem Aufbau von rememberMultiNavigationState
+   // und verwenden einfache Listen.
    private fun newState(selected: TopLevelKey = home) = MultiNavigationState(topLevelKeys = topLevelKeys,
       backStacks = topLevelKeys.associateWith { mutableListOf<NavKey>(it) },
       selectedTopLevelState = mutableStateOf(selected),
@@ -2207,7 +2299,8 @@ class MultiNavigatorTest {
       val first = VisitKey(id = "a")
 
       assertTrue(navigator.navigateTo(owner = home, from = home, destination = first))
-      // Der zweite Klick geht noch vom Listen-Entry aus, obwohl das Detail bereits darüber liegt.
+      // Der zweite Klick geht noch vom Listen-Entry aus, obwohl das Detail
+      // bereits darüber liegt.
       assertFalse(navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "a")))
       assertEquals(listOf(home, first), state.backStack)
    }
@@ -2217,7 +2310,8 @@ class MultiNavigatorTest {
       val navigator = MultiNavigator(state)
       navigator.selectTab(other)
 
-      // Das Root Entry liegt weiterhin oben in seinem Backstack. Der zugehörige Tab ist inzwischen inaktiv.
+      // Das Root Entry liegt weiterhin oben in seinem Backstack.
+      // Der zugehörige Tab ist inzwischen inaktiv.
       assertFalse(navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "late")))
 
       topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
@@ -2243,11 +2337,14 @@ class MultiNavigatorTest {
       navigator.navigateTo(owner = home, from = home, destination = visit)
 
       assertTrue(state.isActive(owner = home, key = visit))
-      assertFalse(state.isActive(owner = home, key = home))     // Entry verdeckt
-      assertFalse(state.isActive(owner = other, key = visit))   // Falscher Owner
+      // Entry verdeckt
+      assertFalse(state.isActive(owner = home, key = home))
+      // Falscher Owner
+      assertFalse(state.isActive(owner = other, key = visit))
 
       navigator.selectTab(other)
-      assertFalse(state.isActive(owner = home, key = visit))    // Owner ist nicht ausgewählt
+      // Owner ist nicht ausgewählt
+      assertFalse(state.isActive(owner = home, key = visit))
       assertTrue(state.isActive(owner = other, key = other))
    }
 
@@ -2316,7 +2413,8 @@ class MultiNavigatorTest {
       assertEquals(PopReason.CANCEL, state.popReason)
       assertEquals(listOf(home), state.backStack)
 
-      // Am Root Entry des Start-Tabs meldet der Navigator false, damit der Aufrufer die Activity beenden kann.
+      // Am Root Entry des Start-Tabs meldet der Navigator false,
+      // damit der Aufrufer die Activity beenden kann.
       assertFalse(navigator.onSystemBack())
       assertEquals(listOf(home), state.backStack)
    }
@@ -2396,7 +2494,8 @@ class MultiNavigatorTest {
       assertEquals(PopReason.CANCEL, state.popReason)
       navigator.navigateTo(owner = home, from = home, destination = visit)
       navigator.navigateBack(owner = home, from = visit, reason = PopReason.SAVE)
-      // System Back setzt auch am Root Entry CANCEL, bevor der Navigator false zurückgibt.
+      // System Back setzt auch am Root Entry CANCEL,
+      // bevor der Navigator false zurückgibt.
       assertFalse(navigator.onSystemBack())
       assertEquals(PopReason.CANCEL, state.popReason)
    }
@@ -2431,11 +2530,12 @@ class MultiNavigatorTest {
 /*
  * Didaktik und Lernziele
  *
- * MultiNavigator wird mit MultiNavigationState, einfachen Listen und MutableState<TopLevelKey> geprüft.
- * Die Tests prüfen Owner- und Visit-Guards, unabhängige Backstacks, Root-Schutz,
- * PopReason und System Back. Verspätete Callbacks ändern einen gespeicherten
- * SAVE-Grund nicht. Erneute Tab-Auswahl erhält den Backstack. Die Tests prüfen
- * außerdem Logeinträge zum Anfangszustand, zu Push und Pop.
+ * MultiNavigator wird mit MultiNavigationState, einfachen Listen und
+ * MutableState<TopLevelKey> geprüft. Die Tests prüfen Owner- und Visit-Guards,
+ * unabhängige Backstacks, Root-Schutz, PopReason und System Back.
+ * Verspätete Callbacks ändern einen gespeicherten SAVE-Grund nicht.
+ * Erneute Tab-Auswahl erhält den Backstack.
+ * Die Tests prüfen außerdem Logeinträge zum Anfangszustand, zu Push und Pop.
  * Reine Zustandsabfragen prüft MultiNavigationStateTest.
  */
 ```
@@ -2444,7 +2544,7 @@ class MultiNavigatorTest {
 
 Projekt: Shared
 Pfad: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKeyTest.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/RememberNavKeyTest.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `a7c580f1870c06ac3dce206f4e799375a543600c46d08445a95ed82f654db00b`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `5adb2e484ba1c6df7608c1139489add181d61934a5420f9bc168f1af5679dbcc`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -2478,7 +2578,8 @@ class RememberNavKeyTest {
       for (key in topLevelKeys) {
          val saved = encodeToSavedState(serializer, key)
          assertSame(key, decodeFromSavedState(serializer, saved))
-         // JSON enthält den konkreten Klassennamen. Anschließend prüfen wir die Rückwandlung in denselben Key.
+         // JSON enthält den konkreten Klassennamen. Anschließend prüfen wir
+         // die Rückwandlung in denselben Key.
          val json = Json.encodeToString(serializer, key)
          assertTrue(json.contains(key.javaClass.name))
          assertFalse(json.contains("index", ignoreCase = true))
@@ -2561,9 +2662,10 @@ class RememberNavKeyTest {
  * Didaktik und Lernziele
  *
  * Alle drei Top-Level-Keys durchlaufen den produktiven Serializer.
- * StateRestorationTester stellt die Auswahl in einer neuen State-Instanz wieder her.
- * Der Test prüft auch den Rückfall zur Startdestination bei einem unbekannten Key.
- * Die Wiederherstellung der Backstacks prüft MultiNavigationRestorationTest.
+ * StateRestorationTester stellt die Auswahl in einer neuen State-Instanz
+ * wieder her. Der Test prüft auch den Rückfall zur Startdestination
+ * bei einem unbekannten Key. Die Wiederherstellung der Backstacks prüft
+ * MultiNavigationRestorationTest.
  */
 ```
 
@@ -2571,7 +2673,7 @@ class RememberNavKeyTest {
 
 Projekt: Shared
 Pfad: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKeyTest.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/multiple/TopLevelKeyTest.kt)
-Version: AP 8b.1, Kommentarstand auf Basis `31869ef3`; SHA-256: `0a52f621a1fc43f7e49efd6ad2c201e80c8f2cae083a3a323e8a47172ec78174`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `3479dc62fa6f2e86710b87cad61cb366770179e4409d9e64fceaaf2cf2710105`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -2586,7 +2688,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// topLevelKeys liefert die Beschreibungen der Tabs und die Zuordnung zu den Backstacks.
+// topLevelKeys liefert die Beschreibungen der Tabs
+// und die Zuordnung zu den Backstacks.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class TopLevelKeyTest {
@@ -2618,8 +2721,9 @@ class TopLevelKeyTest {
 /*
  * Didaktik und Lernziele
  *
- * TopLevelKeys sind Navigationsziele und Beschreibung der BottomNavigation zugleich.
- * Der Test sichert eindeutige Tabs, Texte und Icons sowie Startdestination und Stack-Zuordnung.
+ * TopLevelKeys sind Navigationsziele und Beschreibung
+ * der BottomNavigation zugleich. Der Test sichert eindeutige Tabs,
+ * Texte und Icons sowie Startdestination und Stack-Zuordnung.
  * Reihenfolge und Serialisierung der konkreten Keys prüft NavigationKeysTest.
  */
 ```
@@ -2717,7 +2821,7 @@ class SingleNavigationStateTest {
 
 Projekt: Shared
 Pfad: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigatorTest.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigatorTest.kt)
-Version: AP 7b.4, geprüfter Arbeitsstand auf Basis 61f1feb3; SHA-256: `48a6bc805c627cf9001f0f0f8be8c227c9589a8c556aa6d8717c77fa508e8e00`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `be0b048ab55050058bc3483e72cc8dc0d012eac332d73705a61b533d45ccc160`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -2846,10 +2950,11 @@ class SingleNavigatorTest {
 /*
  * Didaktik und Lernziele
  *
- * Der SingleNavigator besitzt Regeln, keine fachlichen Speicher- oder Bildoperationen.
+ * Der SingleNavigator besitzt Regeln,
+ * keine fachlichen Speicher- oder Bildoperationen.
  * Tests prüfen Callbacks zum Ausführungszeitpunkt, Root-Schutz und Logging.
- * Anders als bei mehreren Backstacks verändert System Back an der Wurzel
- * weder Stack noch PopReason und meldet false an die Darstellung zurück.
+ * Anders als bei mehreren Backstacks verändert System Back an der Wurzel weder
+ * Stack noch PopReason und meldet false an die Darstellung zurück.
  */
 ```
 
@@ -2857,7 +2962,7 @@ class SingleNavigatorTest {
 
 Projekt: Shared
 Pfad: [Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigationTest.kt](../../Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/AppBottomNavigationTest.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `90cf568ed6b0fa69b37d36949c914a1fe61b740eb0cbd04067a3e321414eab4f`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `4f81eb0ec3248a2dd296eeeef6058b789d7d2c025aee04192277a4f3d6aab7ce`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -2909,11 +3014,13 @@ class AppBottomNavigationTest {
       compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = home) { clicks += it } }
 
       compose.onNodeWithText(label(other)).performClick()
-      // waitForIdle wartet auf die eingeplante Arbeit, bevor die JUnit-Assertion die Klickliste liest.
+      // waitForIdle wartet auf die eingeplante Arbeit,
+      // bevor die JUnit-Assertion die Klickliste liest.
       compose.waitForIdle()
 
       assertEquals(listOf(other), clicks)
-      // Die Auswahl wechselt erst, wenn der Aufrufer einen anderen Key übergibt.
+      // Die Auswahl wechselt erst, wenn der Aufrufer
+      // einen anderen Key übergibt.
       compose.onNodeWithText(label(home)).assertIsSelected()
    }
    @Test fun configuredOrderIsRendered_andReselectOnlyReportsTheExistingKey() {
@@ -2944,10 +3051,11 @@ class AppBottomNavigationTest {
 /*
  * Didaktik und Lernziele
  *
- * AppBottomNavigation ist zustandslos: Sie zeigt die übergebene Auswahl an
- * und meldet Klicks nur über den Callback. Die Einträge entstehen aus topLevelKeys.
+ * AppBottomNavigation ist zustandslos: Sie zeigt die übergebene Auswahl an und
+ * meldet Klicks nur über den Callback. Die Einträge entstehen aus topLevelKeys.
  * Die v2-ComposeRule plant Arbeit über den StandardTestDispatcher ein.
- * onNode-Assertions warten auf Idle. Vor JUnit-Assertions synchronisiert waitForIdle() die ausstehende Compose-Arbeit.
+ * onNode-Assertions warten auf Idle. Vor JUnit-Assertions synchronisiert
+ * waitForIdle() die ausstehende Compose-Arbeit.
  */
 ```
 
@@ -3029,7 +3137,7 @@ class MultiNavDisplayTest {
 
 Projekt: Shared
 Pfad: [Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationRestorationTest.kt](../../Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/MultiNavigationRestorationTest.kt)
-Version: AP 8b.1, Kommentarstand auf Basis `31869ef3`; SHA-256: `3b64ff86cc71892bb1db9de45384ab3cc2069d88ce286b9309a67807fa30feea`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `a5acb5f203edbdfcb9268c598ccbdaef4865e4a91d8372d3bdf9c232c9d6eac1`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -3127,10 +3235,10 @@ class MultiNavigationRestorationTest {
 /*
  * Didaktik und Lernziele
  *
- * Die Tests stellen die Tab-Auswahl und zwei beziehungsweise drei Backstacks wieder her.
- * StateRestorationTester prüft dabei den Saveable State. Fachliche IDs, Visits und
- * Owner bleiben auch bei Person -> Fahrzeug erhalten. Den Neustart des gesamten
- * Android-Prozesses deckt der Test nicht ab.
+ * Die Tests stellen die Tab-Auswahl und zwei beziehungsweise drei Backstacks
+ * wieder her. StateRestorationTester prüft dabei den Saveable State.
+ * Fachliche IDs, Visits und Owner bleiben auch bei Person -> Fahrzeug erhalten.
+ * Den Neustart des gesamten Android-Prozesses deckt der Test nicht ab.
  */
 ```
 
@@ -3138,7 +3246,7 @@ class MultiNavigationRestorationTest {
 
 Projekt: Shared
 Pfad: [Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntriesTest.kt](../../Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/multiple/NavigationEntriesTest.kt)
-Version: AP 8b.2, KDoc- und Kommentarstand auf Basis `31869ef3`; SHA-256: `5fa0bd3b1dab05b6df854645cb160cb72880c76582b1191b2a85478253e77b01`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `ecf3184b0dd140db11daecd1808b35704efb13895c0c73987c49750044e48ba6`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -3176,7 +3284,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-// Der Test nutzt die produktiven Decorators und NavDisplay mit technischen TestKeys.
+// Der Test nutzt die produktiven Decorators und NavDisplay mit
+// technischen TestKeys.
 @RunWith(AndroidJUnit4::class)
 class NavigationEntriesTest {
    @get:Rule val compose = createComposeRule()
@@ -3278,7 +3387,8 @@ class NavigationEntriesTest {
       show()
       assertEntries(FirstKey to FirstKey)
       compose.runOnIdle {
-         // Der Owner-spezifische Provider wurde bereits vor der Auswahl des zweiten Tabs aufgerufen.
+         // Der Owner-spezifische Provider wurde bereits vor der Auswahl
+         // des zweiten Tabs aufgerufen.
          assertTrue(provided.contains(SecondKey to SecondKey))
          assertEquals(listOf(FirstKey), state.stackFor(FirstKey))
          assertEquals(listOf(SecondKey), state.stackFor(SecondKey))
@@ -3457,13 +3567,13 @@ class NavigationEntriesTest {
 /*
  * Didaktik und Lernziele
  *
- * Metadaten des Test-Providers machen Owner und Entry-Reihenfolge sichtbar. Die Tests
- * vergleichen den ViewModelStore, die ViewModel-Instanz, den Saveable State und die
- * Scrollposition eines Visits vor und nach dem Tabwechsel.
- * Ein neuer Composition-Token zeigt, dass die Inhalte neu komponiert wurden.
- * Die Pop-Prüfung beobachtet onCleared. Nach einem neuen Visit beginnen Zähler
- * und Scrollposition wieder bei null. Gleiche Keys in verschiedenen Backstacks
- * werden direkt in der dekorierten Liste geprüft.
+ * Metadaten des Test-Providers machen Owner und Entry-Reihenfolge sichtbar.
+ * Die Tests vergleichen den ViewModelStore, die ViewModel-Instanz,
+ * den Saveable State und die Scrollposition eines Visits vor und nach
+ * dem Tabwechsel. Ein neuer Composition-Token zeigt, dass die Inhalte neu
+ * komponiert wurden. Die Pop-Prüfung beobachtet onCleared. Nach einem neuen
+ * Visit beginnen Zähler und Scrollposition wieder bei null. Gleiche Keys
+ * in verschiedenen Backstacks werden direkt in der dekorierten Liste geprüft.
  */
 ```
 
@@ -3471,7 +3581,7 @@ class NavigationEntriesTest {
 
 Projekt: Shared
 Pfad: [Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavDisplayTest.kt](../../Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavDisplayTest.kt)
-Version: AP 8b.1, Kommentarstand auf Basis `31869ef3`; SHA-256: `760af3b818ea15eff6b7d7ef0cf06bf2ad562f819caefc7530e7c19f6f235bed`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `c1023dce233d3ebdf2a92d346464c17146739482dbf11a165aea00408e43f45c`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -3508,7 +3618,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// Der Test verwendet den produktiven SingleNavDisplay und seine Decorators mit technischen TestKeys.
+// Der Test verwendet den produktiven SingleNavDisplay und seine
+// Decorators mit technischen TestKeys.
 @RunWith(AndroidJUnit4::class)
 class SingleNavDisplayTest {
    @get:Rule val compose = createComposeRule()
@@ -3671,10 +3782,10 @@ class SingleNavDisplayTest {
 /*
  * Didaktik und Lernziele
  *
- * Die Tests verwenden SingleNavDisplay samt produktiver Decorators.
- * Verlässt ein verdeckter Entry die Composition, behält er seinen ViewModelStore
- * und Saveable State einschließlich der Scrollposition. Pop gibt den Store frei.
- * Ein neuer Visit für dieselbe fachliche ID erhält ein neues ViewModel.
+ * Die Tests verwenden SingleNavDisplay samt produktiver Decorators. Verlässt
+ * ein verdeckter Entry die Composition, behält er seinen ViewModelStore
+ * und Saveable State einschließlich der Scrollposition. Pop gibt den Store
+ * frei. Ein neuer Visit für dieselbe fachliche ID erhält ein neues ViewModel.
  */
 ```
 
@@ -3682,7 +3793,7 @@ class SingleNavDisplayTest {
 
 Projekt: Shared
 Pfad: [Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigationRestorationTest.kt](../../Shared/src/androidTest/java/de/rogallab/mobile/shared/ui/navigation/single/SingleNavigationRestorationTest.kt)
-Version: AP 8b.1, Kommentarstand auf Basis `31869ef3`; SHA-256: `4a72d32bd734eaa1e310dc90ca59da4fae44df5ea599cb68b54f4fbcd9ea038c`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `5a5328dbf5a62ea64184e6cdddc71d16f8153202eb08e8de366d2dab8c36cc26`.
 Lernziel: Technische Guards, Serialisierung, Restoration, Decorators und Lebensdauer ohne fachliche Persistenz prüfen.
 
 ```kotlin
@@ -3778,7 +3889,8 @@ class SingleNavigationRestorationTest {
          assertFalse(state.isActive(RootKey))
          assertFalse(state.isActive(covered))
          assertTrue(state.isActive(current))
-         // PopReason startet nach der Wiederherstellung mit CANCEL, da er nicht im Backstack gespeichert wird.
+         // PopReason startet nach der Wiederherstellung mit CANCEL,
+         // da er nicht im Backstack gespeichert wird.
          assertEquals(PopReason.CANCEL, state.popReason)
          assertFalse(navigator.navigateBack(from = old, reason = PopReason.SAVE))
          assertFalse(navigator.navigateBack(from = covered, reason = PopReason.SAVE))
@@ -3796,10 +3908,10 @@ class SingleNavigationRestorationTest {
 /*
  * Didaktik und Lernziele
  *
- * StateRestorationTester sichert den Zustand der Factory mit rememberNavBackStack
- * und stellt ihn wieder her. Anschließend prüft der Test die Visit-Identität und
- * die Guards. Er simuliert die Wiederherstellung von Saveable State innerhalb
- * des laufenden Prozesses.
+ * StateRestorationTester sichert den Zustand
+ * der Factory mit rememberNavBackStack und stellt ihn wieder her.
+ * Anschließend prüft der Test die Visit-Identität und die Guards. Er simuliert
+ * die Wiederherstellung von Saveable State innerhalb des laufenden Prozesses.
  */
 ```
 
@@ -3809,7 +3921,7 @@ Die Fixture-Quellen [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigatio
 
 Projekt: Shared
 Pfad: [Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/single/SingleTestKeys.kt](../../Shared/src/test/java/de/rogallab/mobile/shared/ui/navigation/single/SingleTestKeys.kt)
-Version: AP 7b.4, geprüfter Arbeitsstand auf Basis 61f1feb3; SHA-256: `7f2710977047e69766d76ce15b21ad152657eebf7cfdcf5b506aa2fbc142ac5a`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `30857f7b3f331e7b739e89d1cc6cde0be32b2fa81b2dfd5e7798d089668b827a`.
 Lernziel: Technische serialisierbare Keys mit getrennter Fach-/Visit-Identität definieren.
 
 ```kotlin
@@ -3831,8 +3943,8 @@ internal data class DetailKey(
 /*
  * Didaktik und Lernziele
  *
- * Technische TestKeys trennen fachliche Identität und serialisierte Besuchsidentität.
- * Shared benötigt keine Keys einer konkreten Anwendung.
+ * Technische TestKeys trennen fachliche Identität und serialisierte
+ * Besuchsidentität. Shared benötigt keine Keys einer konkreten Anwendung.
  */
 ```
 
@@ -3899,7 +4011,7 @@ Die öffentlichen Factories werden in jedem App-Modul zusätzlich mit dessen tat
 
 Projekt: A5_01_PeopleRoom3
 Pfad: [A5_01_PeopleRoom3/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt](../../A5_01_PeopleRoom3/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt)
-Version: AP 7b.4, geprüfter Arbeitsstand auf Basis 61f1feb3; SHA-256: `37adcf0b957af8316a291d8a421a934de2e104278465aabf521744eed294ea08`.
+Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `8125257cdab09ee9f3a3a1c3317b3ca358a1dd88c5ffb3814d556208643257c5`.
 Lernziel: Konkrete App-Key-Serializer, Besuchsidentität und Guards über die Shared-Modulgrenze prüfen.
 
 ```kotlin
@@ -3976,7 +4088,7 @@ class NavigationRestorationTest {
          assertFalse(state.isActive(PeopleKey))
          assertFalse(state.isActive(covered))
          assertTrue(state.isActive(current))
-         // PopReason is transient presentation state, not persisted navigation history.
+         // Nach State Restoration beginnt PopReason wieder mit CANCEL.
          assertEquals(PopReason.CANCEL, state.popReason)
          assertFalse(navigator.navigateBack(from = old, reason = PopReason.SAVE))
          assertFalse(navigator.navigateBack(from = covered, reason = PopReason.SAVE))
@@ -3994,10 +4106,11 @@ class NavigationRestorationTest {
 /*
  * Didaktik und Lernziele
  *
- * StateRestorationTester speichert und restauriert den Zustand der tatsächlichen
- * Factory mit rememberNavBackStack. Der Test übergibt keine vorrestaurierte Liste
- * an einen Konstruktor. Er prüft Besuchsidentität und Guards nach Wiederherstellung.
- * Dies ist Saveable-State-Restore, kein vollständiger Android-Process-Death-Test.
+ * StateRestorationTester speichert und rekonstruiert den Zustand
+ * der tatsächlichen Factory mit rememberNavBackStack.
+ * Der Test übergibt keine vorrestaurierte Liste an einen Konstruktor.
+ * Er prüft Besuchsidentität und Guards nach Wiederherstellung. Dies ist
+ * Saveable-State-Restore, kein vollständiger Android-Process-Death-Test.
  */
 ```
 
@@ -4005,7 +4118,7 @@ class NavigationRestorationTest {
 
 Projekt: A5_02_UsedCarsRoom3
 Pfad: [A5_02_UsedCarsRoom3/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt](../../A5_02_UsedCarsRoom3/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt)
-Version: AP 7b.4, geprüfter Arbeitsstand auf Basis 61f1feb3; SHA-256: `fcda97eef54d9c89797f7532c2d4e8335aea05d51749222f7453717b44da5e61`.
+Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `13165941d2625e4ec8c3133e86a850128014db59aaec7d057a4d5d096da3469e`.
 Lernziel: Konkrete App-Key-Serializer, Besuchsidentität und Guards über die Shared-Modulgrenze prüfen.
 
 ```kotlin
@@ -4106,9 +4219,10 @@ class NavigationRestorationTest {
  * Didaktik und Lernziele
  *
  * Alle drei Bereichs-Keys werden mit dem produktiven Serializer gespeichert.
- * StateRestorationTester erzeugt neue Auswahl- und Stack-Instanzen. Fachliche IDs,
- * Besuchsidentität und Historienbesitzer bleiben einschließlich Person -> Fahrzeug
- * erhalten. Dies ist ein Saveable-State-Restore, kein vollständiger Prozesstod.
+ * StateRestorationTester erzeugt neue Auswahl- und Stack-Instanzen.
+ * Fachliche IDs, Visit-Identität und Owner-Zuordnung bleiben einschließlich
+ * Person -> Fahrzeug erhalten. Dies ist ein Saveable-State-Restore,
+ * kein vollständiger Prozesstod.
  */
 ```
 
@@ -4116,7 +4230,7 @@ class NavigationRestorationTest {
 
 Projekt: A5_10_PeopleRetrofit
 Pfad: [A5_10_PeopleRetrofit/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt](../../A5_10_PeopleRetrofit/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt)
-Version: AP 7b.4, geprüfter Arbeitsstand auf Basis 61f1feb3; SHA-256: `37adcf0b957af8316a291d8a421a934de2e104278465aabf521744eed294ea08`.
+Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `7a1e6a883a3542af65eca4ab3c2bc17cee503cae8db17ce486096dc839d6e30e`.
 Lernziel: Konkrete App-Key-Serializer, Besuchsidentität und Guards über die Shared-Modulgrenze prüfen.
 
 ```kotlin
@@ -4193,7 +4307,7 @@ class NavigationRestorationTest {
          assertFalse(state.isActive(PeopleKey))
          assertFalse(state.isActive(covered))
          assertTrue(state.isActive(current))
-         // PopReason is transient presentation state, not persisted navigation history.
+         // Nach State Restoration beginnt PopReason wieder mit CANCEL.
          assertEquals(PopReason.CANCEL, state.popReason)
          assertFalse(navigator.navigateBack(from = old, reason = PopReason.SAVE))
          assertFalse(navigator.navigateBack(from = covered, reason = PopReason.SAVE))
@@ -4211,10 +4325,11 @@ class NavigationRestorationTest {
 /*
  * Didaktik und Lernziele
  *
- * StateRestorationTester speichert und restauriert den Zustand der tatsächlichen
- * Factory mit rememberNavBackStack. Der Test übergibt keine vorrestaurierte Liste
- * an einen Konstruktor. Er prüft Besuchsidentität und Guards nach Wiederherstellung.
- * Dies ist Saveable-State-Restore, kein vollständiger Android-Process-Death-Test.
+ * StateRestorationTester speichert und rekonstruiert den Zustand
+ * der tatsächlichen Factory mit rememberNavBackStack.
+ * Der Test übergibt keine bereits rekonstruierte Liste an einen Konstruktor.
+ * Er prüft Visit-Identität und Guards nach Wiederherstellung.
+ * Die Prüfung betrifft Saveable State innerhalb desselben Prozesses.
  */
 ```
 
@@ -4222,7 +4337,7 @@ class NavigationRestorationTest {
 
 Projekt: A5_11_NewsApiRetrofit
 Pfad: [A5_11_NewsApiRetrofit/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt](../../A5_11_NewsApiRetrofit/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt)
-Version: AP 7b.4, geprüfter Arbeitsstand auf Basis 61f1feb3; SHA-256: `1118a21e4344ccf5fcb2907f129a75dd1d5999e6cbf0a155a467358c6c9993e7`.
+Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `41b384d47dac13835a7be8b62f59a5e33ca72e23abe066d1ec17afb8fed2f10b`.
 Lernziel: Konkrete App-Key-Serializer, Besuchsidentität und Guards über die Shared-Modulgrenze prüfen.
 
 ```kotlin
@@ -4291,6 +4406,8 @@ class NavigationRestorationTest {
          assertTrue(navigator.navigateTo(owner = ArticlesKey, from = ArticlesKey, destination = savedVisit))
          original = state
       }
+      // Die Factory baut den Zustand neu auf. Die Assertions vergleichen
+      // Auswahl und NavKeys, keine ViewModel-Instanzen.
       restoration.emulateSavedInstanceStateRestore()
       compose.runOnIdle {
          assertNotSame(original, state)
@@ -4311,11 +4428,12 @@ class NavigationRestorationTest {
 /*
  * Didaktik und Lernziele
  *
- * Serialisierungstests prüfen das tatsächlich verwendete NavKeySerializer-Format.
- * StateRestorationTester sichert den Saveable State, entfernt die Komposition und
- * stellt sie mit neuen State-Instanzen wieder her, einschließlich beider Stacks.
- * Das ist mehr als ein Konstruktor-Test, aber kein echter Android-Prozesstod.
- * Besuchsidentität und Besitzer-Guards gelten auch nach Wiederherstellung.
+ * Die Wiederherstellung läuft über die Saveable-State-Registrierung
+ * der Factory. StateRestorationTester sichert den Saveable State,
+ * entfernt die Komposition und stellt sie mit neuen State-Instanzen wieder her,
+ * einschließlich beider Stacks. Der Test rekonstruiert Saveable State
+ * innerhalb desselben Prozesses. Visit-Identität und Owner-Guards gelten
+ * auch nach Wiederherstellung.
  */
 ```
 

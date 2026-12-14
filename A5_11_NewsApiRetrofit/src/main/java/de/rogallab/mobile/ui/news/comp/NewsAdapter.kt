@@ -38,6 +38,8 @@ fun NewsAdapter(
 ) {
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
+   // Der Handler reicht das Öffnen an AppNavigation weiter. Erst dort prüft
+   // der Navigator, ob der auslösende Entry noch aktiv ist.
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is NewsEffect.ShowError -> onError(effect.message)
@@ -61,6 +63,8 @@ fun NewsAdapter(
          }
       },
    ) { innerPadding ->
+      // State Hoisting: Der Screen erhält den Suchzustand und meldet
+      // Eingaben als Intents.
       NewsScreen(
          state = state,
          onIntent = viewModel::onIntent,
@@ -77,8 +81,8 @@ fun NewsAdapter(
  *
  * AppNavigation besitzt Snackbar-Zustand, Controller-Scope und Tab-Auswahl.
  * Der Adapter besitzt Scaffold, TopAppBar, aktiven Host und BottomNavigation.
- * innerPadding wird einmal angewendet und konsumiert. Der Screen rendert Inhalt.
- * imePadding am gesamten Scaffold hält BottomNavigation, Snackbar und Suchbereich
- * oberhalb der Tastatur. Die BottomNavigation bleibt auch beim Suchen erreichbar.
- * Effects und fachliche ViewModel-Verarbeitung bleiben unverändert.
+ * innerPadding wird einmal angewendet und konsumiert.
+ * Der Screen rendert Inhalt. imePadding am gesamten Scaffold hält
+ * BottomNavigation, Snackbar und Suchbereich oberhalb der Tastatur.
+ * Die BottomNavigation bleibt auch beim Suchen erreichbar.
  */

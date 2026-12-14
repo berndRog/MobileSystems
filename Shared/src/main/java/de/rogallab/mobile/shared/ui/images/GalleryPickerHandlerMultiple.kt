@@ -9,9 +9,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 
 /**
- * Öffnet den Photo Picker für eine Mehrfachauswahl. Der Handler reicht ein nicht leeres
- * Ergebnis an den aktuellen Callback weiter. Eine einzelne Auswahl bleibt zulässig.
- * @param maxSelectionCount Obergrenze für den Vertrag zur Mehrfachauswahl. Der Handler verlangt mindestens zwei Plätze.
+ * Öffnet den Photo Picker für eine Mehrfachauswahl. Der Handler
+ * reicht ein nicht leeres Ergebnis an den aktuellen Callback weiter.
+ * Eine einzelne Auswahl bleibt zulässig.
+ * @param maxSelectionCount Obergrenze für den Vertrag zur Mehrfachauswahl.
+ *    Der Handler verlangt mindestens zwei Plätze.
  */
 @Composable
 fun GalleryPickerHandlerMultiple(
@@ -30,7 +32,8 @@ fun GalleryPickerHandlerMultiple(
          maxItems = maxSelectionCount,
       ),
    ) { uris ->
-      // Schließt der Benutzer den Picker ohne Auswahl, wird kein Callback aufgerufen.
+      // Schließt der Benutzer den Picker ohne Auswahl,
+      // wird kein Callback aufgerufen.
       if (uris.isNotEmpty()) currentOnImagesSelected.value(uris)
    }
    content(GalleryPickerActions(

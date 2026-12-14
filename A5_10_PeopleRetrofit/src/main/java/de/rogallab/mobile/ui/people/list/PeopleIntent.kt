@@ -13,6 +13,7 @@ sealed interface PeopleIntent {
 /*
  * Didaktik und Lernziele
  *
- * Aktivierung und Retry verwenden dieselbe Leseoperation.
- * Eine Löschanforderung bleibt von ihrer Bestätigung getrennt.
+ * Read und RetryLoad verwenden dieselbe Leseoperation. CancelRead beendet sie,
+ * wenn der Adapter seine aktive Destination verlässt. RequestRemove fordert
+ * eine Bestätigung an. Erst ConfirmRemove stößt die Löschung an.
  */

@@ -38,6 +38,8 @@ fun ArticleAdapter(
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
 ) {
+   // EffectHandler sammelt den Effect aus dem Delegate. Der Host-Callback
+   // fordert die Meldung über den gemeinsamen SnackbarController an.
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is ArticleEffect.ShowMessage -> onMessage(effect.message)
@@ -59,6 +61,8 @@ fun ArticleAdapter(
          )
       },
       snackbarHost = {
+         // Ein ausgehender Entry kann noch komponiert sein. Nur der aktive
+         // Visit zeigt den gemeinsamen SnackbarHostState an.
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articleSnackbarHost:$entryId"))
          }
@@ -89,9 +93,9 @@ fun ArticleAdapter(
  * Didaktik und Lernziele
  *
  * Das Artikel-Scaffold kennt FAB und Snackbar und koordiniert deren Abstand.
- * Es besitzt keine BottomNavigation. Zurück führt zum jeweiligen Herkunfts-Tab.
- * Der gemeinsame Controller-Scope bleibt in AppNavigation und überlebt dieses Ziel.
- * Nur der aktive Besuch komponiert einen Host; identische Artikel können mehrere
- * unabhängige Besuche besitzen. Standard-Inset-Verarbeitung und konsumiertes Padding
- * ersetzen manuelle Abstände. Die WebView bleibt im Screen unverändert eingebunden.
+ * Die Listen zeigen die BottomNavigation. Back führt zum vorherigen
+ * Entry im Backstack des Owners. Der gemeinsame Controller-Scope bleibt
+ * in AppNavigation und überlebt dieses Ziel. Nur der aktive Entry bindet
+ * seinen SnackbarHost ein. Der Screen erhält das Artikelmodell und stellt
+ * den Inhalt in einer WebView dar.
  */

@@ -14,8 +14,8 @@ import androidx.compose.animation.togetherWith
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Liefert die Übergänge für Navigation 3 mit einer gemeinsamen Dauer in Millisekunden.
- * Die Auswahl zwischen Save und Cancel erfolgt über [PopReason].
+ * Liefert die Übergänge für Navigation 3 mit einer gemeinsamen Dauer in
+ * Millisekunden. Die Auswahl zwischen Save und Cancel erfolgt über [PopReason].
  */
 class NavigationAnimations(private val animationDuration: Int) {
 
@@ -92,10 +92,12 @@ class NavigationAnimations(private val animationDuration: Int) {
 /*
  * Didaktik und Lernziele
  *
- * - Die Bewegungsrichtung hilft, Push und Pop auch ohne Änderung der Toolbar zu erkennen.
- * - SAVE verwendet eine horizontale Rückbewegung. CANCEL blendet den vorherigen Screen ein
- *   und bewegt den aktuellen Screen nach unten.
+ * - Die Bewegungsrichtung hilft, Push und Pop auch ohne Änderung
+ *    der Toolbar zu erkennen.
+ * - SAVE verwendet eine horizontale Rückbewegung. CANCEL blendet den vorherigen
+ *   Screen ein und bewegt den aktuellen Screen nach unten.
  * - Predictive Back nutzt Skalieren und Überblenden für die Vorschau.
  *
- * Lernziel: transitionSpec, popTransitionSpec und predictivePopTransitionSpec zuordnen.
+ * Lernziel: transitionSpec, popTransitionSpec
+ * und predictivePopTransitionSpec zuordnen.
  */

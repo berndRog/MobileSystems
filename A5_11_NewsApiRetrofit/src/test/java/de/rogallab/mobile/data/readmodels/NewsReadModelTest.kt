@@ -34,6 +34,8 @@ class NewsReadModelTest {
       }
       val readModel = NewsReadModel(webservice, NetworkExceptionMapper())
 
+      // Der Fake hält den normalisierten Request fest und liefert auch
+      // einen Datensatz ohne URL.
       val result = readModel.search("  kotlin  ", page = 2)
 
       assertTrue(result.isSuccess)
@@ -84,8 +86,8 @@ class NewsReadModelTest {
 /*
  * Didaktik und Lernziele
  *
- * - Die Tests prüfen Request-Normalisierung, Paging-Parameter, Mapping und das
- *   Filtern ungültiger API-Datensätze ohne echten Netzwerkzugriff.
+ * - Die Tests prüfen Request-Normalisierung, Seitenparameter, Mapping und das
+ *     Filtern ungültiger API-Datensätze ohne echten Netzwerkzugriff.
  *
  * Lernziele:
  *

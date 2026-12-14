@@ -32,10 +32,12 @@ fun AppNavigation() {
       SingleNavigator(navigationState)
    }
 
-   // The list ViewModel outlives individual editor visits.
+   // Das Listen-ViewModel liegt oberhalb der Entries und überdauert
+   // einzelne Editor-Visits.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Keep messages, queued requests and action callbacks above destinations.
+   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
+   // und Editor erhalten.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -74,7 +76,8 @@ fun AppNavigation() {
       }
 
       entry<PersonKey> { key ->
-         // Resolve the editor inside its entry-specific ViewModelStore.
+         // Jeder Editor-Visit erhält sein ViewModel aus dem
+         // ViewModelStore seines Entry.
          val personViewModel = koinViewModel<PersonViewModel> {
             parametersOf(key.personId)
          }
@@ -86,7 +89,8 @@ fun AppNavigation() {
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
             onNavigateBack = { reason ->
-               // Validation, persistence and session closing happened in the feature.
+               // Das Feature hat die Eingaben geprüft, gespeichert
+               // und die Editor-Session abgeschlossen.
                navigator.navigateBack(
                   from = key,
                   reason = reason.toPopReason(),
@@ -113,12 +117,13 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
  * Didaktik und Lernziele
  *
  * AppNavigation verbindet Keys, ViewModels, Adapter und Host-Callbacks.
- * SingleNavigationState besitzt Zustand, SingleNavigator Operationen und Guards.
- * Das Listen-ViewModel lebt oberhalb der Ziele; der Editor gehört seinem Entry.
- * Snackbar-State und Controller-Scope überleben Zielwechsel. Nur der aktive
- * Besuch komponiert einen Host; dessen Timeout startet beim Hostwechsel neu.
- * Eine Löschbestätigung behält Listen-ViewModel und Person-ID. Erst ihre Action
- * sendet ConfirmRemove; Ablauf und Dismiss verändern keine Daten.
- * Der SingleNavigator kennt weder Repositories noch fachliche Bildsession-Regeln.
- * Toolbar-Save, System-Back-Cancel und Closing-Guards bleiben beim Feature.
+ * SingleNavigationState besitzt Zustand, SingleNavigator Operationen
+ * und Guards. Das Listen-ViewModel lebt oberhalb der Ziele; der Editor gehört
+ * seinem Entry. Snackbar-State und Controller-Scope überleben Zielwechsel.
+ * Nur der aktive Besuch komponiert einen Host; dessen Timeout startet beim
+ * Hostwechsel neu. Eine Löschbestätigung behält Listen-ViewModel und Person-ID.
+ * Erst ihre Action sendet ConfirmRemove; Ablauf und Dismiss verändern
+ * keine Daten. Der SingleNavigator kennt weder Repositories noch fachliche
+ * Bildsession-Regeln. Toolbar-Save, System-Back-Cancel und Closing-Guards
+ * bleiben beim Feature.
  */

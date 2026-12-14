@@ -7,10 +7,10 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import java.util.Locale
 
-// Selects a person by searching for last name or first name.
+// Die Personenauswahl durchsucht Vor- und Nachnamen.
 //
-// The result list intentionally contains text only. This is sufficient for
-// seller and interested-person selection and keeps the relation UI compact.
+// Die Ergebnisliste zeigt nur Text und bleibt dadurch
+// bei der Auswahl von Verkäufer oder Fahrer kompakt.
 @Composable
 fun PersonSelectionField(
    people: List<PersonSelectItem>,
@@ -31,7 +31,7 @@ fun PersonSelectionField(
       noneText = if (allowNone) noneText else null,
       itemId = { person -> person.id },
       itemText = { person -> person.selectionName },
-      // selectionName contains both last and first name.
+      // selectionName enthält Vor- und Nachnamen.
       matchesQuery = { person, normalizedQuery ->
          person.selectionName.lowercase(Locale.getDefault()).contains(normalizedQuery)
       },

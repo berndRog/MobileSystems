@@ -7,8 +7,8 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 /**
- * Prüft Androids aktives Standardnetz anhand einer [ConnectionPolicy].
- * Für die Prüfung der Netzwerkeigenschaften benötigt die App ACCESS_NETWORK_STATE.
+ * Prüft Androids aktives Standardnetz anhand einer [ConnectionPolicy]. Für die
+ * Prüfung der Netzwerkeigenschaften benötigt die App ACCESS_NETWORK_STATE.
  */
 class ConnectionChecker(
    context: Context,
@@ -18,10 +18,14 @@ class ConnectionChecker(
       context.getSystemService(ConnectivityManager::class.java)
 
    /**
-    * Kehrt bei NONE sofort zurück. Andernfalls prüft die Funktion das aktive Standardnetz.
-    * @throws NoNetworkConnectionException Wenn Netzwerk oder NetworkCapabilities fehlen.
-    * @throws NoLocalNetworkException Wenn LOCAL_NETWORK verlangt wird und WLAN sowie Ethernet fehlen.
-    * @throws NoInternetConnectionException Wenn INTERNET verlangt wird und Android den Internetzugang nicht bestätigt.
+    * Kehrt bei NONE sofort zurück. Andernfalls prüft die Funktion
+    * das aktive Standardnetz.
+    * @throws NoNetworkConnectionException Wenn Netzwerk
+    *    oder NetworkCapabilities fehlen.
+    * @throws NoLocalNetworkException Wenn LOCAL_NETWORK verlangt wird und WLAN
+    *    sowie Ethernet fehlen.
+    * @throws NoInternetConnectionException Wenn INTERNET verlangt wird
+    *    und Android den Internetzugang nicht bestätigt.
     */
    fun checkConnection() {
 
@@ -33,12 +37,14 @@ class ConnectionChecker(
       val caps = _cm.getNetworkCapabilities(network)
          ?: throw NoNetworkConnectionException()
 
-      // Eine lokale Verbindung braucht keinen von Android validierten Internetzugang.
+      // Eine lokale Verbindung braucht keinen von Android
+      // validierten Internetzugang.
       when (_policy) {
 
          ConnectionPolicy.NONE -> Unit
 
-         ConnectionPolicy.LOCAL_NETWORK -> { // Für das lokale Netz genügt WLAN oder Ethernet.
+         // Für das lokale Netz genügt WLAN oder Ethernet.
+         ConnectionPolicy.LOCAL_NETWORK -> {
             val hasWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
             val hasEthernet = caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
             if(!hasWifi && !hasEthernet)   throw NoLocalNetworkException()
@@ -56,25 +62,30 @@ class ConnectionChecker(
 
    companion object {
       /**
-       * Leitet die voreingestellte Policy aus dem Host der HTTP- oder HTTPS-URL ab.
-       * Die Zuordnung verwendet nur die Adresse und führt keine DNS- oder Erreichbarkeitsprüfung durch.
-       * @throws IllegalArgumentException Wenn [baseUrl] keine gültige HTTP- oder HTTPS-URL ist.
+       * Leitet die voreingestellte Policy aus dem Host der HTTP- oder HTTPS-URL
+       * ab. Die Zuordnung verwendet nur die Adresse und führt keine
+       * DNS- oder Erreichbarkeitsprüfung durch.
+       * @throws IllegalArgumentException Wenn [baseUrl] keine gültige
+       *    HTTP- oder HTTPS-URL ist.
        */
       fun policyFor(baseUrl: String): ConnectionPolicy {
          val host = baseUrl.toHttpUrl().host
 
          return when {
-            // Für Loopback-Verbindungen, etwa über adb reverse, entfällt die Vorabprüfung.
+            // Für Loopback-Verbindungen, etwa über adb reverse,
+            // entfällt die Vorabprüfung.
             host == "localhost" || host == "127.0.0.1" || host == "::1" -> ConnectionPolicy.NONE
 
             // Diese Emulator-Adresse verweist auf den Entwicklungsrechner.
             host == "10.0.2.2" -> ConnectionPolicy.NONE
 
-            // Für private IPv4-Adressen und .local-Hosts wählt die Voreinstellung LOCAL_NETWORK.
+            // Für private IPv4-Adressen und .local-Hosts wählt
+            // die Voreinstellung LOCAL_NETWORK.
             isPrivateIpv4(host) || host.endsWith(".local")
                -> ConnectionPolicy.LOCAL_NETWORK
 
-            // Für alle anderen Hosts setzt die Voreinstellung Internetzugang voraus.
+            // Für alle anderen Hosts setzt die Voreinstellung
+            // Internetzugang voraus.
             else -> ConnectionPolicy.INTERNET
          }
       }
@@ -129,9 +140,10 @@ class ConnectionChecker(
  * Fehlerbehandlung
  * - NoNetworkConnectionException signalisiert ein fehlendes aktives
  *   Netzwerk oder fehlende Informationen über dessen Fähigkeiten.
- * - NoLocalNetworkException signalisiert, dass das aktive Netzwerk die Anforderungen
- *   der LOCAL_NETWORK-Policy nicht erfüllt. Die technische englische Meldung dient
- *   der Diagnose; userMessageOr löst den Benutzertext erst in Shared/UI lokalisiert auf.
+ * - NoLocalNetworkException signalisiert, dass das aktive Netzwerk
+ *   die Anforderungen der LOCAL_NETWORK-Policy nicht erfüllt.
+ *   Die technische englische Meldung dient der Diagnose; userMessageOr löst
+ *   den Benutzertext erst in Shared/UI lokalisiert auf.
  * - NoInternetConnectionException signalisiert einen fehlenden oder
  *   nicht bestätigten Internetzugang.
  * - Durch die Vorabprüfung können ungeeignete Netzwerkverbindungen

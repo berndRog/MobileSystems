@@ -44,10 +44,13 @@ class MainApplication : Application() {
  *
  * - MainApplication startet nur die anwendungsweiten Dienste.
  * - Allgemeine Utilities und IStringProvider kommen aus Shared.
- * - Shared stellt die gemeinsame Netzwerk-Infrastruktur einschließlich Retrofit,
- *   Kotlinx-Json und Fehlerklassifikation bereit. newsapi.org ergibt automatisch
- *   ConnectionPolicy.INTERNET: validiertes Internet über WLAN oder Mobilfunk.
- * - Nur der API-Key-Interceptor ist projektspezifisch. Er ergänzt einen Header;
- *   es entsteht kein zweiter OkHttpClient und kein API-Key in der Request-URL.
- * - Room 3, Webservice-Vertrag, ReadModel, lokales Repository und ViewModels bleiben in A5_11.
+ * - Shared stellt die gemeinsame Netzwerk-Infrastruktur einschließlich
+ *   Retrofit, Kotlinx-Json und Fehlerklassifikation bereit.
+ *   newsapi.org ergibt automatisch ConnectionPolicy.INTERNET:
+ *   validiertes Internet über WLAN oder Mobilfunk.
+ * - ApiKeyInterceptor setzt X-Api-Key für die Requests des gemeinsamen
+ *   OkHttpClient. Die Retrofit-Schnittstelle definiert die fachlichen
+ *   Query-Parameter getrennt von der Authentifizierung.
+ * - Room 3, Webservice-Vertrag, ReadModel, lokales Repository
+ *    und ViewModels bleiben in A5_11.
  */

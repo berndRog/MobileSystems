@@ -15,7 +15,8 @@ class PersonReadModel(
    override suspend fun selectListItems(): Result<List<PersonListItem>> =
       resultOf(
          block = {
-            // Preserve the previous case-insensitive last-name/first-name list order.
+            // Die Liste ist nach Nachname und Vorname sortiert.
+            // Groß- und Kleinschreibung bleiben unberücksichtigt.
             _webservice.getAll()
                .sortedWith(
                   compareBy<PersonDto> { it.lastName.lowercase() }
@@ -30,8 +31,8 @@ class PersonReadModel(
 /*
  * Didaktik und Lernziele
  *
- * Ein Read liefert genau die Antwort eines REST-Aufrufs.
- * Remote-DTOs werden direkt auf ListItems projiziert.
- * Es gibt keinen fachlichen Bestand, Flow oder eigenen CoroutineScope.
- * resultOf reicht Cancellation weiter; der Mapper klassifiziert Netzwerkfehler.
+ * Ein Aufruf lädt die Personenliste per GET und liefert ein Result.
+ * Remote-DTOs werden direkt auf ListItems projiziert. Das ViewModel hält
+ * die geladenen ListItems und entscheidet über einen erneuten Abruf.
+ * resultOf reicht Cancellation weiter. Der Mapper klassifiziert Netzwerkfehler.
  */

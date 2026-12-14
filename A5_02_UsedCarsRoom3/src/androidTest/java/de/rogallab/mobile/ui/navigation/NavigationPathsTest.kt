@@ -123,8 +123,8 @@ class NavigationPathsTest {
  * Didaktik und Lernziele
  *
  * Dieselben Navigationsregeln gelten für alle drei Fachbereiche. Der Besitzer
- * einer Historie ist unabhängig vom Typ der angezeigten Entität.
- * Tests für akzeptiertes Closing prüfen hier nur den MultiNavigator. Validierung,
- * Busy-Guards, Bildsession und fehlgeschlagene Speicheraktionen bleiben durch
- * die vorhandenen Feature- und instrumentierten UI-Tests abgesichert.
+ * einer Historie ist unabhängig vom Typ der angezeigten Entität. Tests
+ * für akzeptiertes Closing prüfen hier nur den MultiNavigator. Validierung,
+ * Busy-Guards, Bildsession und fehlgeschlagene Speicheraktionen bleiben
+ * durch die vorhandenen Feature- und instrumentierten UI-Tests abgesichert.
  */

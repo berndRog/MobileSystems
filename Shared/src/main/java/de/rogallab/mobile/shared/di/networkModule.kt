@@ -19,11 +19,15 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 /**
- * Registriert einen Retrofit-Client samt Verbindungspolitik, JSON-Konfiguration und Fehlerklassifikation.
- * Zusätzliche Interceptors laufen zwischen Verbindungsprüfung und HTTP-Logging.
- * @param baseUrl Basis-URL für Retrofit, aus der standardmäßig auch die ConnectionPolicy folgt.
- * @param isDebug Aktiviert das Logging von HTTP-Bodies. Bekannte Authentifizierungsheader werden im Log maskiert.
- * @param rwTimeout Gemeinsamer Grenzwert in Sekunden für Lese- und Schreibvorgänge.
+ * Registriert einen Retrofit-Client samt Verbindungspolitik,
+ * JSON-Konfiguration und Fehlerklassifikation. Zusätzliche Interceptors laufen
+ * zwischen Verbindungsprüfung und HTTP-Logging.
+ * @param baseUrl Basis-URL für Retrofit, aus der standardmäßig auch
+ *    die ConnectionPolicy folgt.
+ * @param isDebug Aktiviert das Logging von HTTP-Bodies.
+ *    Bekannte Authentifizierungsheader werden im Log maskiert.
+ * @param rwTimeout Gemeinsamer Grenzwert in Sekunden
+ *    für Lese- und Schreibvorgänge.
  */
 @OptIn(ExperimentalSerializationApi::class)
 fun networkModule(
@@ -94,7 +98,8 @@ fun networkModule(
    Alog.i(tag, "single    -> Json")
    single<Json> {
       Json {
-         // Die DTOs müssen zusätzliche JSON-Felder eines Servers nicht abbilden.
+         // Die DTOs müssen zusätzliche JSON-Felder
+         // eines Servers nicht abbilden.
          ignoreUnknownKeys = true
 
          // null-Werte entfallen beim Serialisieren.
@@ -102,8 +107,10 @@ fun networkModule(
          // setzt die Deserialisierung den Wert auf null.
          explicitNulls = false
 
-         // Ein unerlaubtes null oder ein unbekannter Enum-Wert gilt als fehlende Eingabe.
-         // Dadurch kann kotlinx.serialization einen vorhandenen Standardwert einsetzen.
+         // Ein unerlaubtes null oder ein unbekannter Enum-Wert gilt
+         // als fehlende Eingabe.
+         // Dadurch kann kotlinx.serialization einen vorhandenen
+         // Standardwert einsetzen.
          coerceInputValues = true
 
          // Der Parser verlangt reguläre JSON-Syntax.
@@ -133,12 +140,13 @@ fun networkModule(
 /*
  * Didaktik und Lernziele
  *
- * - Die technische Netzwerk-Infrastruktur ist nicht an eine konkrete REST-API
- *   gebunden und kann deshalb von mehreren Vorlesungsprojekten verwendet werden.
+ * - Die technische Netzwerk-Infrastruktur ist nicht an eine konkrete
+ *   REST-API gebunden und kann deshalb von mehreren Vorlesungsprojekten
+ *   verwendet werden.
  *
- * - Zusätzliche projektspezifische Interceptors werden nach der Verbindungsprüfung
- *   und vor dem Logging in denselben Client eingefügt. Ohne Parameter bleibt
- *   das Verhalten der vorhandenen Projekte unverändert.
+ * - Zusätzliche projektspezifische Interceptors werden nach der
+ *   Verbindungsprüfung und vor dem Logging in denselben Client eingefügt.
+ *   Ohne Parameter bleibt das Verhalten der vorhandenen Projekte unverändert.
  * - HttpLoggingInterceptor verwendet BODY bei isDebug=true und sonst NONE.
  *   Authorization, Cookie, Set-Cookie und X-Api-Key werden unabhängig von der
  *   Stufe maskiert. Übertragene Header bleiben dabei unverändert.
@@ -148,15 +156,17 @@ fun networkModule(
  *   Nur die Policy INTERNET verlangt bestätigten Internetzugang.
  * - ConnectionInterceptor prüft die Verbindung zu Beginn des OkHttp-Aufrufs
  *   und bricht ihn ab, wenn die konfigurierte Voraussetzung nicht erfüllt ist.
- * - NetworkExceptionMapper übersetzt technische Netzwerk-, Timeout- und
- *   HTTP-Fehler in technische NetworkException-Typen ohne Ressourcenabhängigkeit.
- *   Erst userMessageOr(...) in Shared/UI löst lokalisierte Benutzermeldungen auf.
+ * - NetworkExceptionMapper übersetzt technische Netzwerk-,
+ *   Timeout- und HTTP-Fehler in technische NetworkException-Typen
+ *   ohne Ressourcenabhängigkeit. Erst userMessageOr(...)
+ *   in Shared/UI löst lokalisierte Benutzermeldungen auf.
  * - OkHttpClient führt anschließend die eigentliche HTTP-Kommunikation aus.
  *   Connect-, Read-, Write- und Gesamt-Timeout verhindern unbegrenzt wartende
  *   Requests und werden zentral für alle verwendenden Projekte festgelegt.
  * - Json konfiguriert kotlinx.serialization für die JSON-Konvertierung.
  * - Retrofit verbindet Base-URL, OkHttpClient und JSON-Converter.
  *
- * - Die projektspezifische Webservice-Schnittstelle bleibt außerhalb von Shared.
- *   Retrofit erzeugt daraus im jeweiligen Projekt den Client für den Webservice.
+ * - Die projektspezifische Webservice-Schnittstelle bleibt außerhalb
+ *   von Shared. Retrofit erzeugt daraus im jeweiligen Projekt
+ *   den Client für den Webservice.
  */

@@ -28,10 +28,10 @@ import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.R as SharedR
 
 /**
- * Owns raw form input, persistent load outcomes and coordinated Save/Cancel actions.
- * Save normalizes and validates one snapshot before invoking a use case.
- * Busy and closing guards serialize editor actions; late camera files are rejected.
- * Network errors are localized with userMessageOr; cancellation propagates.
+ * Verwaltet das Formular einer Person sowie Laden, Speichern und Abbrechen.
+ * Nimmt Eingaben als PersonIntent entgegen. stateFlow liefert den aktuellen
+ * Editorzustand, PersonEffect transportiert einmalige Meldungen
+ * und Navigationsanforderungen.
  */
 class PersonViewModel(
    val personId: String?,
@@ -44,7 +44,7 @@ class PersonViewModel(
    private val _effectDelegate: EffectDelegate<PersonEffect>,
 ) : ViewModel(), IEffectSource<PersonEffect> by _effectDelegate {
 
-   // Prepare messages without changing the operation's coroutine or effect transport.
+   // Der Dispatcher erzeugt Meldungs-Effects im Scope des ViewModels.
    private val _effects = EffectDispatcher<PersonEffect>(
       _scope = viewModelScope,
       _effectDelegate = _effectDelegate,
@@ -56,14 +56,18 @@ class PersonViewModel(
 
    private val _personId = personId?.toNullableInput()
    private val _isNew = _personId == null
-   // Block further actions until navigation handles the closing effect.
+   // Der Closing-Guard sperrt weitere Aktionen nach einem
+   // akzeptierten Abschluss.
    private var _isClosing = false
 
-   // A new person starts with an empty form; an existing person is loaded first.
+   // Ein neuer Editor beginnt mit einem leeren Formular.
+   // Beim Bearbeiten wird die Person zuerst geladen.
    private val _initialState =
       if (_isNew) PersonUiState(form = PersonForm(), isNew = true)
       else PersonUiState(isNew = false, isLoading = true)
 
+   // Nur das ViewModel schreibt den Zustand. Der Adapter erhält
+   // den lesbaren StateFlow.
    private val _stateFlow = MutableStateFlow(_initialState)
    val stateFlow: StateFlow<PersonUiState> = _stateFlow.asStateFlow()
 
@@ -73,7 +77,7 @@ class PersonViewModel(
    }
 
    fun onIntent(intent: PersonIntent) {
-      // Text and selection edits stay available while images are processed.
+      // Die Bildbearbeitung allein sperrt Textänderungen nicht.
       if (  (_stateFlow.value.isSaving || _isClosing) &&
             (  intent is PersonIntent.FirstNameChange ||
                intent is PersonIntent.LastNameChange ||
@@ -100,7 +104,8 @@ class PersonViewModel(
       }
    }
 
-   // Retry is gated by isLoading; the ViewModel always edits the original id.
+   // isLoading sperrt überlappende Abrufe. Retry verwendet
+   // dieselbe Personen-ID.
    private fun loadPerson(id: String) {
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
 
@@ -109,6 +114,8 @@ class PersonViewModel(
 
 
             val person = _repository.findById(id).getOrThrow()
+            // Auch nach einer erfolgreichen Antwort kann der Editor
+            // inzwischen geschlossen sein.
             currentCoroutineContext().ensureActive()
             if (_isClosing) return@launch
             if (person == null) {
@@ -117,20 +124,23 @@ class PersonViewModel(
                      _stringProvider.getString(R.string.error_person_not_found)))
                }
             } else {
+               // Erst der geladene Bildpfad liefert den Ausgangspunkt
+               // für Commit und Discard.
                _images.start(listOfNotNull(person.imagePath))
                _stateFlow.update {
                   it.copy(form = person.toPersonForm(), isLoading = false, loadFailure = null)
                }
             }
          }
-         catch (e: CancellationException) { throw e }
-         catch (e: Exception) {
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             if (_isClosing) return@launch
             val fallback = _stringProvider.getString(R.string.error_person_load)
-            val error = e.userMessageOr(fallback, _stringProvider)
-            // Persistent failures are logged once and do not emit an error effect.
-            Alog.e(TAG, error, e)
+            val error = exception.userMessageOr(fallback, _stringProvider)
+            // Der Ladefehler steht im UiState und wird mit seiner
+            // Ursache protokolliert.
+            Alog.e(TAG, error, exception)
             _stateFlow.update {
                it.copy(isLoading = false, loadFailure = PersonLoadFailure.Failed(error))
             }
@@ -138,7 +148,7 @@ class PersonViewModel(
       }
    }
 
-   // Raw input is stored unchanged; normalization happens on Save.
+   // Das Formular hält bis zu Save die Rohwerte.
    private fun changeFirstName(firstName: String) =
       _stateFlow.update { state ->
          state.copy(form = state.form.copy(firstName = firstName))
@@ -166,7 +176,8 @@ class PersonViewModel(
       }
    }
 
-   // All image entry points run on Main, like the other UI intents.
+   // Die Bildaktionen und ihre Guards laufen wie die übrigen
+   // Intents auf dem Main Thread.
    private fun beginImageChange(): Boolean {
       val state = _stateFlow.value
       if (state.isEditingImages || state.isSaving || state.isLoading ||
@@ -185,6 +196,8 @@ class PersonViewModel(
             operation()
                .onSuccess { change ->
                   currentCoroutineContext().ensureActive()
+                  // null lässt den Pfad unverändert. Eine leere Auswahl
+                  // entfernt ihn aus dem Formular.
                   change.paths?.let { paths -> changeImagePath(paths.firstOrNull()) }
                   if (change.failedImports > 0) {
                      _effects.showError(SharedR.string.error_image_save)
@@ -209,11 +222,13 @@ class PersonViewModel(
       val state = _stateFlow.value
       if (state.isEditingImages || state.isSaving || state.isLoading ||
          state.loadFailure != null || _isClosing) {
+         // Ein Kamera-Callback kann nach einer anderen Editoraktion eintreffen.
+         // Das Delegate versucht dann, die abgewiesene Datei zu bereinigen.
          viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             _images.rejectCamera(path).onFailure { error ->
                if (error is CancellationException) throw error
                currentCoroutineContext().ensureActive()
-               // Shared already logs rejected-camera cleanup failures.
+               // Shared protokolliert den Fehler des Löschversuchs bereits.
                if (!_isClosing) _effects.showError(SharedR.string.error_image_save)
             }
          }
@@ -229,7 +244,8 @@ class PersonViewModel(
       val state = _stateFlow.value
       if (state.isSaving || state.isEditingImages || _isClosing || state.isLoading || state.loadFailure != null) return
 
-      // This immutable snapshot is the only input to the write operation.
+      // 1. Einen normalisierten Snapshot anzeigen und vor jedem
+      //    Schreibzugriff validieren.
       val form = state.form.normalized()
       _stateFlow.update { it.copy(form = form) }
       val error = _validator.validatePerson(form)
@@ -239,9 +255,11 @@ class PersonViewModel(
       }
       val person: Person = form.toPerson()
 
-      // Mark the attempt synchronously, before the coroutine can be scheduled.
+      // 2. Den Schreibvorgang reservieren, bevor ein weiterer
+      //    Intent ihn starten kann.
       _stateFlow.update { it.copy(isSaving = true) }
-      // Enter try/finally immediately, even if the scope is cancelled before dispatch.
+      // UNDISPATCHED betritt den try-Block sofort, damit finally das Busy-Flag
+      // auch bei Abbruch zurücksetzt.
       viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
          try {
             currentCoroutineContext().ensureActive()
@@ -253,17 +271,19 @@ class PersonViewModel(
             result.getOrThrow()
             currentCoroutineContext().ensureActive()
             _isClosing = true
-            // Send both effects sequentially in the save coroutine.
+            // 3. Erst nach erfolgreichem Use Case den Abschluss melden
+            //    und den Pop anfordern.
             _effects.showMessage(R.string.message_person_saved, person.fullName)
             _effects.emit(PersonEffect.NavigateBack(BackReason.Save))
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             val fallback = _stringProvider.getString(R.string.error_person_save)
-            val error = e.userMessageOr(fallback, _stringProvider)
-            _effects.showError(error, e)
-         } finally {
+            val error = exception.userMessageOr(fallback, _stringProvider)
+            _effects.showError(error, exception)
+         }
+         finally {
             _stateFlow.update { it.copy(isSaving = false) }
          }
       }
@@ -271,19 +291,21 @@ class PersonViewModel(
 
    private fun cancel() {
       if (_stateFlow.value.isSaving || _stateFlow.value.isEditingImages || _isClosing) return
-      // Once Cancel is accepted, Save must not race the pending navigation.
+      // Der Closing-Guard sperrt Save sofort, sobald Cancel angenommen wurde.
       _isClosing = true
       viewModelScope.launch {
          try {
+            // Die Session verwirft den Bildentwurf,
+            // bevor der Editor den Pop anfordert.
             _images.discard().getOrThrow()
             currentCoroutineContext().ensureActive()
             _effects.emit(PersonEffect.NavigateBack(BackReason.Cancel))
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
+         }
+         catch (cancelled: CancellationException) { throw cancelled }
+         catch (exception: Exception) {
             currentCoroutineContext().ensureActive()
             _isClosing = false
-            _effects.showError(SharedR.string.error_image_save, e)
+            _effects.showError(SharedR.string.error_image_save, exception)
          }
       }
    }
@@ -294,23 +316,16 @@ class PersonViewModel(
 /*
  * Didaktik und Lernziele
  *
- * - userMessageOr(...) aus Shared/UI löst klassifizierte Netzwerkfehler über
- *   IStringProvider auf; andere Fehler behalten den fachlichen Fallback.
- * - Persistente Ladefehler bleiben ausschließlich im UiState und werden dort
- *   einmal mit der ursprünglichen Ursache protokolliert, ohne zusätzlichen Effect.
- * - Einmalige Fehler laufen mit lokalisiertem Text und ursprünglichem Throwable
- *   über EffectDispatcher; am Aufrufer werden sie nicht zusätzlich protokolliert.
+ * Eingaben laufen vom Screen über den Adapter als Intents
+ * zum ViewModel. Ein copy bildet den nächsten Formularwert.
+ * Der Adapter liest diesen Wert im StateFlow und gibt ihn wieder an den Screen.
+ * Das ist der unidirektionale Datenfluss des Editors.
  *
- * - EffectDispatcher bereitet Meldungen auf; EffectDelegate transportiert die
- *   unveränderten Feature-Effects. Persistente Ladefehler bleiben im UiState.
- * - launch-Aufrufe starten Versand aus Intents. showError, showMessage und emit
- *   bleiben innerhalb laufender Operationen in deren Coroutine und Reihenfolge.
- * - Fachliche Guards, Bild-Session und Persistenz bleiben im ViewModel bzw.
- *   Use Case. try/catch/finally, getOrThrow und Result-Callbacks bleiben erhalten.
- * - Fehler mit Ursache werden im Dispatcher einmal protokolliert; bereits
- *   protokolliertes technisches Cleanup wird ohne Throwable weitergereicht.
- *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Effect-Versand erhalten.
+ * Lernziele
+ * - Formularwerte, dauerhafte Ladefehler und einmalige Effects unterscheiden.
+ * - Einen Einzelabruf im viewModelScope ausführen und Cancellation weitergeben.
+ * - Busy-Guards während der Arbeit und den Closing-Guard vor der
+ *    Rücknavigation begründen.
+ * - Einen validierten Snapshot über einen Use Case speichern
+ *    und die Bildsession abschließen.
  */

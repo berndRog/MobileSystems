@@ -30,9 +30,10 @@ class ImageEditProcessingTest {
    private val original = "/images/original.jpg"
    private val photo = "/images/photo.jpg"
    /**
-    * Fake für Bilddateien. Er protokolliert Kopier- und Löschversuche und passt
-    * seinen Dateibestand nur nach einem erfolgreichen Ergebnis an. Die Tests können
-    * einzelne Schritte über suspendierende Callbacks anhalten oder fehlschlagen lassen.
+    * Fake für Bilddateien. Er protokolliert Kopier- und Löschversuche
+    * und passt seinen Dateibestand nur nach einem erfolgreichen Ergebnis an.
+    * Die Tests können einzelne Schritte über suspendierende Callbacks anhalten
+    * oder fehlschlagen lassen.
     */
    private class Storage(original: String) : IImageFileStorage {
       val files = mutableSetOf(original)
@@ -225,7 +226,8 @@ class ImageEditProcessingTest {
       try {
          images.importGallery(listOf(uri("a"), uri("cancel")))
          fail("Cancellation must propagate")
-      } catch (_: CancellationException) {
+      }
+      catch (cancelled: CancellationException) {
          assertEquals(setOf(original), storage.files)
          assertEquals(listOf(original), session.add(emptyList()))
       }
@@ -254,7 +256,9 @@ class ImageEditProcessingTest {
          try {
             ImageEditDelegate(session, storage, ImageSelectionMode.APPEND, limit)
             fail("Invalid limit")
-         } catch (_: IllegalArgumentException) { }
+         }
+         catch (_: IllegalArgumentException) {
+         }
       }
    }
 
@@ -266,7 +270,9 @@ class ImageEditProcessingTest {
       val change = images.importGallery(listOf(uri("next"))).getOrThrow()
       assertEquals(listOf("/images/next.jpg"), change.paths)
       assertEquals(change.paths, session.add(emptyList()))
-      assertTrue(photo in storage.files) // Der Fake enthält die alte Datei weiterhin, obwohl der Rückgabewert schon die neue Auswahl enthält.
+      // Der Fake enthält die alte Datei weiterhin, obwohl der Rückgabewert
+      // schon die neue Auswahl enthält.
+      assertTrue(photo in storage.files)
    }
 
    @Test fun thrownDeleteAfterRemove_returnsActualSelection() = runTest {
@@ -312,6 +318,8 @@ class ImageEditProcessingTest {
       try {
          images.remove(photo)
          fail("Cancellation must propagate")
-      } catch (_: CancellationException) { }
+      }
+      catch (cancelled: CancellationException) {
+      }
    }
 }

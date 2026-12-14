@@ -21,14 +21,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Verwaltet Bilddateien in einem Unterverzeichnis von Context.filesDir. Beim Bestätigen
- * einer Kameraaufnahme prüft die Klasse den kanonischen Pfad und die Dateigröße.
- * Löschaufrufe arbeiten direkt mit dem vom Aufrufer übergebenen Pfad.
+ * Verwaltet Bilddateien in einem Unterverzeichnis von Context.filesDir.
+ * Beim Bestätigen einer Kameraaufnahme prüft die Klasse den kanonischen
+ * Pfad und die Dateigröße. Löschaufrufe arbeiten direkt mit dem vom Aufrufer
+ * übergebenen Pfad.
  *
- * @param context Android-Context, von dem nur der Application Context gehalten wird.
+ * @param context Android-Context, von dem nur der Application
+ *    Context gehalten wird.
  * @param directoryName Unterverzeichnis von Context.filesDir.
  * @param ioDispatcher Dispatcher für blockierende Dateioperationen.
- * @param fileProviderAuthority Authority des registrierten FileProviders für die Kamera-URI.
+ * @param fileProviderAuthority Authority des registrierten FileProviders
+ *    für die Kamera-URI.
  */
 class ImageFileStorage(
    context: Context,
@@ -37,10 +40,12 @@ class ImageFileStorage(
    private val fileProviderAuthority: String = "${context.packageName}.fileprovider",
 ) : IImageFileStorage {
 
-   // Der Application Context vermeidet eine Referenz auf eine kurzlebige Activity.
+   // Der Application Context vermeidet eine Referenz auf
+   // eine kurzlebige Activity.
    private val appContext = context.applicationContext
 
-   // Kopiert das gewählte Bild aus einer lesbaren Content-URI in die privaten App-Dateien.
+   // Kopiert das gewählte Bild aus einer lesbaren Content-URI
+   // in die privaten App-Dateien.
    // Die URI kann aus dem Photo Picker, dem MediaStore,
    // einem anderen ContentProvider oder einem FileProvider stammen.
    override suspend fun copyImageToAppStorage(
@@ -48,7 +53,8 @@ class ImageFileStorage(
    ): Result<String> =
       withContext(ioDispatcher) {
 
-         // Dateifehler werden über Result gemeldet. Cancellation wird weitergegeben.
+         // Dateifehler werden über Result gemeldet.
+         // Cancellation wird weitergegeben.
          storageResult {
 
             // Die Zieldatei erhält eine zur Quelle passende Endung.
@@ -57,7 +63,8 @@ class ImageFileStorage(
             )
 
             try {
-               // Der ContentResolver öffnet die Quelle. use schließt beide Streams nach dem Kopieren.
+               // Der ContentResolver öffnet die Quelle.
+               // use schließt beide Streams nach dem Kopieren.
                appContext.contentResolver
                   .openInputStream(sourceUri)
                   ?.use { inputStream ->
@@ -72,18 +79,21 @@ class ImageFileStorage(
                   "The copied image file is empty: ${targetFile.absolutePath}"
                }
 
-               // Room kann den absoluten Dateipfad speichern. Die URI-Berechtigung wird danach nicht mehr benötigt.
+               // Room kann den absoluten Dateipfad speichern.
+               // Die URI-Berechtigung wird danach nicht mehr benötigt.
                targetFile.absolutePath
             }
             catch (throwable: Throwable) {
-               // Bei einem Fehler bleibt keine unvollständige Kopie zurück, sofern sich die Datei löschen lässt.
+               // Bei einem Fehler bleibt keine unvollständige Kopie zurück,
+               // sofern sich die Datei löschen lässt.
                targetFile.delete()
                throw throwable
             }
          }
       }
 
-   // Bereitet für TakePicture eine private JPEG-Datei samt FileProvider-URI vor.
+   // Bereitet für TakePicture eine private JPEG-Datei samt
+   // FileProvider-URI vor.
    override suspend fun createCameraImageFile(): Result<CameraImageFile> =
       withContext(ioDispatcher) {
          storageResult {
@@ -94,8 +104,10 @@ class ImageFileStorage(
             )
 
             try {
-               // Der FileProvider macht die private Datei über eine Content-URI erreichbar.
-               // Die Kamera erhält die URI als Ziel im anschließenden TakePicture-Aufruf.
+               // Der FileProvider macht die private Datei
+               // über eine Content-URI erreichbar.
+               // Die Kamera erhält die URI als Ziel im anschließenden
+               // TakePicture-Aufruf.
                val contentUri = FileProvider.getUriForFile(
                   appContext,
                   fileProviderAuthority,
@@ -108,7 +120,8 @@ class ImageFileStorage(
                )
             }
             catch (throwable: Throwable) {
-               // Scheitert die Erzeugung der URI, versucht die Methode, die vorbereitete Datei zu löschen.
+               // Scheitert die Erzeugung der URI, versucht die Methode,
+               // die vorbereitete Datei zu löschen.
                imageFile.delete()
                throw throwable
             }
@@ -122,18 +135,21 @@ class ImageFileStorage(
       }
 
 
-   // Prüft nach der Aufnahme, ob die Kamera eine nicht leere Datei geschrieben hat.
+   // Prüft nach der Aufnahme, ob die Kamera eine nicht leere
+   // Datei geschrieben hat.
    // Bei Erfolg liefert die Methode deren kanonischen absoluten Pfad.
    override suspend fun confirmCameraImageFile(imagePath: String): Result<String> =
       withContext(ioDispatcher) {
          storageResult {
 
             // Kanonische Pfade lösen ".." und symbolische Links auf.
-            // Die Prüfung verwendet damit den aufgelösten Pfad innerhalb des Bildverzeichnisses.
+            // Die Prüfung verwendet damit den aufgelösten Pfad innerhalb
+            // des Bildverzeichnisses.
             val storageDirectory = createStorageDirectory().canonicalFile
             val imageFile = File(imagePath).canonicalFile
 
-            // Der abschließende Pfadtrenner grenzt gleichnamige Nachbarverzeichnisse aus.
+            // Der abschließende Pfadtrenner grenzt gleichnamige
+            // Nachbarverzeichnisse aus.
             check(
                imageFile.path.startsWith(
                   "${storageDirectory.path}${File.separator}",
@@ -147,7 +163,8 @@ class ImageFileStorage(
                "The camera image does not exist: $imagePath"
             }
 
-            // Nach Abbruch oder Kamerafehler kann die vorbereitete Datei leer geblieben sein.
+            // Nach Abbruch oder Kamerafehler kann die vorbereitete
+            // Datei leer geblieben sein.
             check(imageFile.length() > 0L) {
                "The camera image is empty: $imagePath"
             }
@@ -156,7 +173,8 @@ class ImageFileStorage(
          }
       }
 
-   // Speichert eine Drawable-Ressource als Bilddatei im privaten App-Verzeichnis.
+   // Speichert eine Drawable-Ressource als Bilddatei
+   // im privaten App-Verzeichnis.
    override suspend fun saveDrawableToAppStorage(
       drawableResId: Int,
       fileName: String,
@@ -166,12 +184,14 @@ class ImageFileStorage(
       withContext(ioDispatcher) {
          storageResult {
 
-            // Die Methode akzeptiert für die Bitmap-Kompression nur Qualitätswerte von 0 bis 100.
+            // Die Methode akzeptiert für die Bitmap-Kompression
+            // nur Qualitätswerte von 0 bis 100.
             require(quality in 0..100) {
                "Image quality must be between 0 and 100."
             }
 
-            // Der Dateiname darf keinen Pfad enthalten. Das gewünschte Bildformat gibt die Endung vor.
+            // Der Dateiname darf keinen Pfad enthalten.
+            // Das gewünschte Bildformat gibt die Endung vor.
             val safeFileName = normalizeFileName(
                fileName = fileName,
                requiredExtension = format.extension,
@@ -185,7 +205,8 @@ class ImageFileStorage(
                "Drawable resource $drawableResId could not be loaded."
             )
 
-            // Die Komprimierung arbeitet mit einer Bitmap. Andere Drawables werden zunächst gerendert.
+            // Die Komprimierung arbeitet mit einer Bitmap.
+            // Andere Drawables werden zunächst gerendert.
             val bitmap = drawableToBitmap(drawable)
 
             val targetFile = File(
@@ -210,14 +231,16 @@ class ImageFileStorage(
                targetFile.absolutePath
             }
             catch (throwable: Throwable) {
-               // Eine beim Schreiben entstandene Teildatei wird nach Möglichkeit gelöscht.
+               // Eine beim Schreiben entstandene Teildatei
+               // wird nach Möglichkeit gelöscht.
                targetFile.delete()
                throw throwable
             }
          }
       }
 
-   // Löscht die angegebene Datei. Ohne vorhandene Datei gilt der Vorgang als erfolgreich.
+   // Löscht die angegebene Datei. Ohne vorhandene Datei gilt
+   // der Vorgang als erfolgreich.
    override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> =
       withContext(ioDispatcher) {
          storageResult {
@@ -228,7 +251,8 @@ class ImageFileStorage(
 
             val imageFile = File(path)
 
-            // Wurde die Datei bereits entfernt, ist kein weiterer Zugriff nötig.
+            // Wurde die Datei bereits entfernt, ist kein
+            // weiterer Zugriff nötig.
             check(!imageFile.exists() || imageFile.delete()) {
                "The image file could not be deleted: $path"
             }
@@ -312,7 +336,8 @@ class ImageFileStorage(
          "The image file name must not be blank."
       }
 
-      // Unterscheidet sich dieser Teil von der Eingabe, enthielt der Name einen Pfad.
+      // Unterscheidet sich dieser Teil von der Eingabe,
+      // enthielt der Name einen Pfad.
       require(safeName == fileName) {
          "The image file name must not contain a path."
       }
@@ -333,7 +358,8 @@ class ImageFileStorage(
       if (drawable is BitmapDrawable && drawable.bitmap != null)
          return drawable.bitmap
 
-      // Für Vektorbilder und andere Drawables dient eine neue Bitmap als Zeichenfläche.
+      // Für Vektorbilder und andere Drawables dient eine neue
+      // Bitmap als Zeichenfläche.
       val bitmap = Bitmap.createBitmap(
          drawable.intrinsicWidth.coerceAtLeast(1),
          drawable.intrinsicHeight.coerceAtLeast(1),
@@ -384,7 +410,8 @@ class ImageFileStorage(
    companion object {
       private const val JPEG_EXTENSION = ".jpg"
 
-      // Diese Endung dient als Fallback, wenn sich das Quellformat nicht bestimmen lässt.
+      // Diese Endung dient als Fallback, wenn sich das Quellformat
+      // nicht bestimmen lässt.
       private const val IMAGE_EXTENSION = ".img"
    }
 }
@@ -392,16 +419,20 @@ class ImageFileStorage(
 /*
  * Didaktik und Lernziele
  *
- * - Die Schnittstelle IImageFileStorage erlaubt die Wiederverwendung des Dateizugriffs
- *   und den Einsatz eines Fakes im Test. Der Aufrufer stellt den Dispatcher für I/O bereit.
- * - use schließt InputStream und OutputStream auch bei Fehlern. Beim Fehlschlag versucht
- *   die Implementierung, eine bereits erzeugte Datei zu löschen.
- * - Content-URIs ermöglichen kontrollierten Zugriff aus einer anderen App. Einen lokalen
- *   absoluten Pfad kann die eigene App nach erfolgreicher Übernahme in Room speichern.
- * - canonicalFile löst symbolische Links und relative Pfadsegmente auf. Bei der Bestätigung
- *   der Kameraaufnahme prüft die Implementierung anschließend die Verzeichnisgrenze.
- * - MIME-Typ und Dateiendung erfüllen unterschiedliche Aufgaben. Der ContentResolver
- *   liefert nach Möglichkeit die Information über das Quellformat.
+ * - Die Schnittstelle IImageFileStorage erlaubt die Wiederverwendung
+ *   des Dateizugriffs und den Einsatz eines Fakes im Test.
+ *   Der Aufrufer stellt den Dispatcher für I/O bereit.
+ * - use schließt InputStream und OutputStream auch bei Fehlern. Beim Fehlschlag
+ *   versucht die Implementierung, eine bereits erzeugte Datei zu löschen.
+ * - Content-URIs ermöglichen kontrollierten Zugriff aus einer anderen App.
+ *   Einen lokalen absoluten Pfad kann die eigene App nach erfolgreicher
+ *   Übernahme in Room speichern.
+ * - canonicalFile löst symbolische Links und relative Pfadsegmente auf.
+ *   Bei der Bestätigung der Kameraaufnahme prüft die Implementierung
+ *   anschließend die Verzeichnisgrenze.
+ * - MIME-Typ und Dateiendung erfüllen unterschiedliche Aufgaben.
+ *   Der ContentResolver liefert nach Möglichkeit die Information
+ *   über das Quellformat.
  * - createImageFile(), determineSourceExtension(), drawableToBitmap() und
  *   normalizeFileName() trennen Teilaufgaben der Dateiverwaltung.
  */

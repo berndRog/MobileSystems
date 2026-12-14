@@ -9,7 +9,10 @@ import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
-/** Read-only REST access; Article already supplies the fields required by the UI. */
+/**
+ * Führt einen One-Shot Read für die NewsAPI-Suche aus. Ein Aufruf verarbeitet
+ * die angeforderte Seite und liefert nur die auf Article abbildbaren Treffer.
+ */
 class NewsReadModel(
    private val _newsWebservice: INewsWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
@@ -20,17 +23,21 @@ class NewsReadModel(
    ): Result<List<Article>> =
       resultOf(
          block = {
-            // Keep request normalization and DTO mapping at the read boundary.
-            val newsResponseDto = _newsWebservice.getEverything(  //: NewsResponseDto
+            // 1. Retrofit führt den HTTP-Request aus und liefert
+            //    ein deserialisiertes DTO.
+            // : NewsResponseDto
+            val newsResponseDto = _newsWebservice.getEverything(
                searchText = searchText.trim(),
                page = page
             )
             // newsResponseDto.status : String
             // newsResponseDto.articles : List<ArticleRemoteDto>
 
-            // A successful HTTP status can still contain an API error.
-            // Never expose or log the remote message, which may contain request details.
+            // 2. Den API-Status getrennt vom HTTP-Status prüfen. Der lokale
+            //    Fehlertext übernimmt keine Details aus der Response.
             check(newsResponseDto.status != "error") { "NewsAPI returned status=error" }
+            // 3. Nur DTOs mit einer nicht leeren URL übernehmen. Eine leere
+            //    Trefferliste ist ein gültiges Ergebnis.
             newsResponseDto.articles.mapNotNull { dto: ArticleRemoteDto ->
                dto.toArticleOrNull()    // ArticleRemoteDto -> Article
             }                           // List<Article>
@@ -49,15 +56,16 @@ class NewsReadModel(
  * stellt Article für Suche und Detailansicht bereit. Eine zusätzliche ListItem-
  * Klasse hätte hier keine eigene Verantwortung.
  *
- * Die Query-Defaults des Webservice gelten unverändert: Sprache de und
- * Sortierung publishedAt. Shared maskiert vertrauliche Header unabhängig
- * vom Logging-Level; die übertragenen Header und ConnectionPolicy bleiben gleich.
+ * Standardmäßig fragt der Webservice die Sprache de ab und verwendet die
+ * Sortierung publishedAt. Shared maskiert vertrauliche Header unabhängig vom
+ * Logging-Level; die übertragenen Header und ConnectionPolicy bleiben gleich.
  *
  * resultOf und NetworkExceptionMapper erhalten Fehlerursache und HTTP-Status.
  * Cancellation wird unverändert weitergeworfen. Lokalisierte Meldungen gehören
  * weiterhin an die Präsentationsgrenze; Servertexte werden nicht angezeigt.
  *
- * Anders als A5_10 benötigt die REST-Suche weder Repository noch SnapshotStore.
- * Das lokale ArticleRepository bleibt für Speichern und Löschen in Room erhalten.
- * search liefert einen Result-Snapshot pro Aufruf, keinen künstlichen Flow.
+ * Wie das PersonReadModel in A5_10 führt die Suche einen direkten
+ * Webservice-Aufruf aus. Das lokale ArticleRepository bleibt für Speichern
+ * und Löschen in Room erhalten. search liefert pro Aufruf ein Result mit den
+ * Artikeln der angeforderten Seite.
  */

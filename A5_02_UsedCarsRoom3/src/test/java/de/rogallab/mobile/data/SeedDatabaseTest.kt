@@ -25,7 +25,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.UUID
 
-// Real, file-backed Room database: reopening must not repeat onCreate.
+// Der Test öffnet dieselbe Datei erneut und prüft, dass Room onCreate
+// dabei nicht wiederholt.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SeedDatabaseTest {
@@ -61,7 +62,8 @@ class SeedDatabaseTest {
       object : RoomDatabase.Callback() {
          override suspend fun onCreate(connection: SQLiteConnection) {
             if (shouldFail()) {
-               // Corrupt a seed reference while creation still has foreign keys disabled.
+               // Die Seed-Referenz wird vor Aktivierung der Fremdschlüssel
+               // absichtlich ungültig.
                connection.execSQL("""
                   CREATE TRIGGER invalid_seed AFTER INSERT ON TDrive
                   BEGIN
@@ -76,7 +78,8 @@ class SeedDatabaseTest {
       try {
          requestOpen()
          fail("Invalid seed must fail database creation")
-      } catch (expected: IllegalStateException) {
+      }
+      catch (expected: IllegalStateException) {
          assertTrue(expected.message.orEmpty().contains("foreign key"))
       }
    }
@@ -218,8 +221,9 @@ class SeedDatabaseTest {
       try {
          requestOpen()
          fail("Cancellation must propagate")
-      } catch (expected: CancellationException) {
-         assertEquals("cancel seed", expected.message)
+      }
+      catch (cancelled: CancellationException) {
+         assertEquals("cancel seed", cancelled.message)
       }
       database.close()
       assertCreationRolledBack()
@@ -258,8 +262,9 @@ class SeedDatabaseTest {
       try {
          database.createPersonDao().delete(seller)
          fail("Foreign key RESTRICT must reject deleting a seller")
-      } catch (_: SQLiteException) {
-         // Check the real SQLite constraint, not a fake DAO.
+      }
+      catch (_: SQLiteException) {
+         // Die Assertion prüft den tatsächlichen SQLite-Constraint.
       }
       assertCounts(26, 7, 3)
    }

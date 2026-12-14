@@ -47,7 +47,8 @@ class ReadModelModuleTest {
          modules(
             networkModule(Globals.baseUrl, isDebug = false, connectionPolicy = ConnectionPolicy.NONE),
             appModule(), effectModule(), utilitiesModule(),
-            // Replace only I/O boundaries; exercise the real DI definitions above.
+            // Der Test ersetzt die Datenquellen und verwendet
+            // die produktiven Koin-Bindings.
             module {
                single<INewsWebservice> { web }
                single<IArticleDao> { FakeArticleDao() }
@@ -69,7 +70,8 @@ class ReadModelModuleTest {
          val detail = app.koin.get<ArticleViewModel> { parametersOf(article) }
          store.put("detail", detail)
          assertEquals(article, detail.article)
-      } finally {
+      }
+      finally {
          store.clear()
          app.close()
       }

@@ -5,7 +5,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 
-// Classifies a reference by HTTP(S) prefix; it does not validate reachability.
+// Die Prüfung erkennt HTTP(S) am Präfix. Sie prüft nicht,
+// ob die URL erreichbar ist.
 internal fun String.isRemoteImageUrl(): Boolean =
    startsWith("http://", ignoreCase = true) ||
       startsWith("https://", ignoreCase = true)
@@ -40,6 +41,6 @@ internal fun String.toImageRequestPart(): MultipartBody.Part {
  * - Personendaten bleiben JSON. Nur eine tatsächlich lokale Bilddatei wird in
  *   einen MultipartBody.Part umgewandelt und separat übertragen.
  * - Das Part-Feld "file" entspricht exakt dem IFormFile-Parameter der API.
- * - Eine bereits vom Server gelieferte HTTP(S)-URL ist nur eine Referenz und darf
- *   nicht erneut als Datei interpretiert oder hochgeladen werden.
+ * - Eine bereits vom Server gelieferte HTTP(S)-URL ist nur eine Referenz
+ *   und darf nicht erneut als Datei interpretiert oder hochgeladen werden.
  */

@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
-// Read side for the Person table.
-// Maps PersonDto directly to projections, bypassing the domain entity Person.
+// Liefert die Leseprojektionen für Personenliste und Personenauswahl.
+// PersonDto wird direkt auf das jeweilige Anzeigemodell abgebildet.
 class PersonReadModel(
    private val _personDao: IPersonDao,
    private val _dispatcherIo: CoroutineDispatcher,

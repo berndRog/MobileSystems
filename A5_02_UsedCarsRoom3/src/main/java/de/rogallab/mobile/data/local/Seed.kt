@@ -51,7 +51,8 @@ class Seed(
          val firstName = firstNames[index]
          val lastName = lastNames[index]
 
-         val provider = emailProvider[index % emailProvider.size]   // rotiert bei Überlauf wieder von vorne
+         // Die verfügbaren E-Mail-Anbieter wechseln in fester Reihenfolge.
+         val provider = emailProvider[index % emailProvider.size]
          val email = sanitizeEmailInput(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
                "${lastName.lowercase(locale = Locale.ROOT)}@$provider")

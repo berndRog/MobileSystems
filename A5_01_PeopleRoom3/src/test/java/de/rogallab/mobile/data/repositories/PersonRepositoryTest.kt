@@ -30,7 +30,7 @@ class PersonRepositoryTest {
 
    @Before
    fun setup() {
-      // Local JVM tests must not call the android.util.Log stub.
+      // Der JVM-Test verwendet die Standardausgabe des Loggers.
       Alog.set(useAndroidLog = false)
    }
 
@@ -122,8 +122,9 @@ class PersonRepositoryTest {
          try {
             operation()
             fail("CancellationException must propagate")
-         } catch (actual: CancellationException) {
-            assertSame(cancellation, actual)
+         }
+         catch (cancelled: CancellationException) {
+            assertSame(cancellation, cancelled)
          }
       }
    }
@@ -155,8 +156,9 @@ class PersonRepositoryTest {
             try {
                repository.findById("id")
                fail("CancellationException must propagate")
-            } catch (actual: CancellationException) {
-               assertSame(cancellation, actual)
+            }
+            catch (cancelled: CancellationException) {
+               assertSame(cancellation, cancelled)
             }
          } else {
             assertSame(failure, repository.findById("id").exceptionOrNull())
@@ -179,7 +181,8 @@ class PersonRepositoryTest {
          assertSame(repository, application.koin.get<IPersonRepository>())
          assertEquals(Unit, repository.create(value).getOrThrow())
          assertEquals(value, repository.findById(value.id).getOrThrow())
-      } finally {
+      }
+      finally {
          application.close()
       }
    }

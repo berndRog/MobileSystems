@@ -30,7 +30,8 @@ class MultiNavigatorTest {
    private val home = topLevelKeys.first()
    private val other = topLevelKeys.last()
 
-   // Die Backstacks folgen dem Aufbau von rememberMultiNavigationState und verwenden einfache Listen.
+   // Die Backstacks folgen dem Aufbau von rememberMultiNavigationState
+   // und verwenden einfache Listen.
    private fun newState(selected: TopLevelKey = home) = MultiNavigationState(topLevelKeys = topLevelKeys,
       backStacks = topLevelKeys.associateWith { mutableListOf<NavKey>(it) },
       selectedTopLevelState = mutableStateOf(selected),
@@ -57,7 +58,8 @@ class MultiNavigatorTest {
       val first = VisitKey(id = "a")
 
       assertTrue(navigator.navigateTo(owner = home, from = home, destination = first))
-      // Der zweite Klick geht noch vom Listen-Entry aus, obwohl das Detail bereits darüber liegt.
+      // Der zweite Klick geht noch vom Listen-Entry aus, obwohl das Detail
+      // bereits darüber liegt.
       assertFalse(navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "a")))
       assertEquals(listOf(home, first), state.backStack)
    }
@@ -67,7 +69,8 @@ class MultiNavigatorTest {
       val navigator = MultiNavigator(state)
       navigator.selectTab(other)
 
-      // Das Root Entry liegt weiterhin oben in seinem Backstack. Der zugehörige Tab ist inzwischen inaktiv.
+      // Das Root Entry liegt weiterhin oben in seinem Backstack.
+      // Der zugehörige Tab ist inzwischen inaktiv.
       assertFalse(navigator.navigateTo(owner = home, from = home, destination = VisitKey(id = "late")))
 
       topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
@@ -93,11 +96,14 @@ class MultiNavigatorTest {
       navigator.navigateTo(owner = home, from = home, destination = visit)
 
       assertTrue(state.isActive(owner = home, key = visit))
-      assertFalse(state.isActive(owner = home, key = home))     // Entry verdeckt
-      assertFalse(state.isActive(owner = other, key = visit))   // Falscher Owner
+      // Entry verdeckt
+      assertFalse(state.isActive(owner = home, key = home))
+      // Falscher Owner
+      assertFalse(state.isActive(owner = other, key = visit))
 
       navigator.selectTab(other)
-      assertFalse(state.isActive(owner = home, key = visit))    // Owner ist nicht ausgewählt
+      // Owner ist nicht ausgewählt
+      assertFalse(state.isActive(owner = home, key = visit))
       assertTrue(state.isActive(owner = other, key = other))
    }
 
@@ -166,7 +172,8 @@ class MultiNavigatorTest {
       assertEquals(PopReason.CANCEL, state.popReason)
       assertEquals(listOf(home), state.backStack)
 
-      // Am Root Entry des Start-Tabs meldet der Navigator false, damit der Aufrufer die Activity beenden kann.
+      // Am Root Entry des Start-Tabs meldet der Navigator false,
+      // damit der Aufrufer die Activity beenden kann.
       assertFalse(navigator.onSystemBack())
       assertEquals(listOf(home), state.backStack)
    }
@@ -246,7 +253,8 @@ class MultiNavigatorTest {
       assertEquals(PopReason.CANCEL, state.popReason)
       navigator.navigateTo(owner = home, from = home, destination = visit)
       navigator.navigateBack(owner = home, from = visit, reason = PopReason.SAVE)
-      // System Back setzt auch am Root Entry CANCEL, bevor der Navigator false zurückgibt.
+      // System Back setzt auch am Root Entry CANCEL,
+      // bevor der Navigator false zurückgibt.
       assertFalse(navigator.onSystemBack())
       assertEquals(PopReason.CANCEL, state.popReason)
    }
@@ -281,10 +289,11 @@ class MultiNavigatorTest {
 /*
  * Didaktik und Lernziele
  *
- * MultiNavigator wird mit MultiNavigationState, einfachen Listen und MutableState<TopLevelKey> geprüft.
- * Die Tests prüfen Owner- und Visit-Guards, unabhängige Backstacks, Root-Schutz,
- * PopReason und System Back. Verspätete Callbacks ändern einen gespeicherten
- * SAVE-Grund nicht. Erneute Tab-Auswahl erhält den Backstack. Die Tests prüfen
- * außerdem Logeinträge zum Anfangszustand, zu Push und Pop.
+ * MultiNavigator wird mit MultiNavigationState, einfachen Listen und
+ * MutableState<TopLevelKey> geprüft. Die Tests prüfen Owner- und Visit-Guards,
+ * unabhängige Backstacks, Root-Schutz, PopReason und System Back.
+ * Verspätete Callbacks ändern einen gespeicherten SAVE-Grund nicht.
+ * Erneute Tab-Auswahl erhält den Backstack.
+ * Die Tests prüfen außerdem Logeinträge zum Anfangszustand, zu Push und Pop.
  * Reine Zustandsabfragen prüft MultiNavigationStateTest.
  */

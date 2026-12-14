@@ -1,8 +1,9 @@
 package de.rogallab.mobile
 
 /**
- * Artificial read/write delays and transition duration for classroom demonstrations.
- * Injection allows tests to use shorter durations without changing operation logic.
+ * Konfiguriert didaktische Wartezeiten für Datenzugriffe
+ * und die Animationsdauer. Tests können über Dependency Injection
+ * eigene Werte einsetzen.
  */
 data class AppTiming(
    val delayRead: Long = Globals.delayRead,

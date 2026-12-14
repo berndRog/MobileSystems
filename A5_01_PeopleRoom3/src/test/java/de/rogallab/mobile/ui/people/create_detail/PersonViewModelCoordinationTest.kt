@@ -51,7 +51,8 @@ class PersonViewModelCoordinationTest {
          return write().onSuccess { events += "persisted" }
       }
    }
-   // Only the delegate contract is faked here; file algorithms are tested in Shared.
+   // Der Fake bildet nur den Vertrag des Delegate ab.
+   // Shared prüft die Dateioperationen.
    private class Images : IImageEditDelegate {
       var change: suspend () -> Result<ImageChange> = { Result.success(ImageChange()) }
       var imports = 0
@@ -190,7 +191,8 @@ class PersonViewModelCoordinationTest {
          assertTrue(vm.stateFlow.value.isSaving)
          vm.onIntent(PersonIntent.FirstNameChange("Changed"))
          vm.onIntent(PersonIntent.Save)
-         vm.onIntent(PersonIntent.Cancel) // Also used by System Back.
+         // Denselben Cancel-Intent sendet der Adapter bei System Back.
+         vm.onIntent(PersonIntent.Cancel)
          vm.onIntent(PersonIntent.GalleryImageSelected(Uri.EMPTY))
          vm.onIntent(PersonIntent.CameraImageTaken("/images/late.jpg"))
          runCurrent()
@@ -493,7 +495,8 @@ class PersonViewModelCoordinationTest {
          editor.onIntent(PersonIntent.Cancel)
          runCurrent()
          editor.effects.test {
-            // Cancel already published navigation; only the late camera result is relevant.
+            // Cancel hat den Navigations-Effect bereits gesendet.
+            // Geprüft wird das danach eintreffende Kameraergebnis.
             assertTrue(awaitItem() is PersonEffect.NavigateBack)
             editor.onIntent(PersonIntent.CameraImageTaken(replacement))
             runCurrent()

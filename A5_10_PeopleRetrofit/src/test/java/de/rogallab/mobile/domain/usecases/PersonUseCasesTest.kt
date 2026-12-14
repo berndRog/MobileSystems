@@ -31,7 +31,8 @@ class PersonUseCasesTest {
 
    @Before
    fun setUp() {
-      // Use the JVM logger backend when a cleanup failure is tested.
+      // Für protokollierte Bereinigungsfehler verwendet der JVM-Test
+      // die Standardausgabe.
       Alog.set(useAndroidLog = false)
    }
 
@@ -289,8 +290,9 @@ class PersonUseCasesTest {
       try {
          block()
          fail("Expected cancellation")
-      } catch (actual: CancellationException) {
-         assertSame(expected, actual)
+      }
+      catch (cancelled: CancellationException) {
+         assertSame(expected, cancelled)
       }
    }
 }
@@ -301,8 +303,9 @@ class PersonUseCasesTest {
  * - Die Tests unterscheiden bewusst lokale Transportdateien von persistenten
  *   HTTP(S)-Ressourcen der PeopleImagesApi.
  *
- * - Erfolgs- und Fehlerpfade belegen, dass lokale Dateien nur nach vollständigem
- *   Servererfolg entfernt werden und für einen Retry erhalten bleiben.
+ * - Erfolgs- und Fehlerpfade belegen, dass lokale Dateien
+ *   nur nach vollständigem Servererfolg entfernt werden und für einen Retry
+ *   erhalten bleiben.
  *
  * Lernziele:
  *

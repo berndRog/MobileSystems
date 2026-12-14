@@ -4,10 +4,11 @@ import okhttp3.Interceptor
 import okhttp3.Response
 
 /**
- * Setzt den Authorization-Header mit dem aktuellen Access Token, falls der Request
- * keinen eigenen Header enthält und ein nicht leeres Token vorliegt.
- * @param _accessToken Threadsichere, nicht blockierende Abfrage des Tokens ohne Bearer-Präfix.
- *   Die Anwendung beschafft und erneuert das Token außerhalb des Interceptors.
+ * Setzt den Authorization-Header mit dem aktuellen Access Token, falls der
+ * Request keinen eigenen Header enthält und ein nicht leeres Token vorliegt.
+ * @param _accessToken Threadsichere, nicht blockierende Abfrage des Tokens
+ *   ohne Bearer-Präfix. Die Anwendung beschafft und erneuert das Token
+ *   außerhalb des Interceptors.
  */
 class BearerTokenInterceptor(
    private val _accessToken: () -> String?,

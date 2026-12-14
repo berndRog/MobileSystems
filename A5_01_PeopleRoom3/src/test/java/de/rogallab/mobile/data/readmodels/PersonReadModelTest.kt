@@ -48,7 +48,7 @@ class PersonReadModelTest {
       imagePath = "/images/ada.jpg",
    )
    private val grace = PersonDto("p2", "Grace", "Hopper", null, null, null)
-   // Independent expectations: do not use the production mapper to construct them.
+   // Die erwartete Projektion wird unabhängig vom produktiven Mapper aufgebaut.
    private val adaItem = PersonListItem("p1", "Ada Lovelace", "ada@example.org", "+44 1234", "/images/ada.jpg")
    private val graceItem = PersonListItem("p2", "Grace Hopper", null, null, null)
 
@@ -97,7 +97,8 @@ class PersonReadModelTest {
          val actual = awaitItem().exceptionOrNull()
          assertTrue(actual is IllegalStateException)
          assertEquals(failure.message, actual?.message)
-         // Coroutine stack-trace recovery may copy the exception and retain its cause.
+         // Coroutine Stack Trace Recovery kann eine neue Exception erzeugen
+         // und das Original als Ursache erhalten.
          assertTrue(actual === failure || actual?.cause === failure)
          awaitComplete()
       }
@@ -111,8 +112,9 @@ class PersonReadModelTest {
       try {
          PersonReadModel(dao, mainDispatcherRule.testDispatcher).observeListItems().first()
          fail("CancellationException must propagate")
-      } catch (actual: CancellationException) {
-         assertSame(cancellation, actual)
+      }
+      catch (cancelled: CancellationException) {
+         assertSame(cancellation, cancelled)
       }
    }
 
@@ -139,7 +141,8 @@ class PersonReadModelTest {
          try {
             emit(listOf(ada))
             awaitCancellation()
-         } finally {
+         }
+         finally {
             upstreamCancelled = true
          }
       })
@@ -188,7 +191,8 @@ class PersonReadModelTest {
                assertSame(readModel, application.koin.get<IPersonReadModel>())
                assertEquals(listOf(adaItem), readModel.observeListItems().first().getOrThrow())
                assertSame(dispatcherIo, upstreamDispatcher)
-            } finally {
+            }
+            finally {
                application.close()
             }
          }

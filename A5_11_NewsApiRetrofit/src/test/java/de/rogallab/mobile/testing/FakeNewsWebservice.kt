@@ -32,8 +32,8 @@ class FakeNewsWebservice : INewsWebservice {
 /*
  * Didaktik und Lernziele
  *
- * - Der Fake ersetzt den von Retrofit erzeugten Webservice und zeichnet den
- *   vollständigen HTTP-Auftrag auf, ohne Netzwerkzugriff zu benötigen.
+ * - Der Fake ersetzt den von Retrofit erzeugten Webservice. Bei einer
+ *   erfolgreichen Antwort hält er die für den Aufruf übergebenen Werte fest.
  *
  * Lernziele:
  *

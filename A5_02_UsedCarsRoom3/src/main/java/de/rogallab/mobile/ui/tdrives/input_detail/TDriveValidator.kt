@@ -13,8 +13,8 @@ class TDriveValidator(
       }
       else null
 
-   // Validates the complete form in the order used by the save action.
-   // The first error is returned; null means that the form is valid.
+   // Die Prüfung verwendet beim Speichern die vollständige normalisierte Form.
+   // Der erste Fehler beendet die Prüfung. null meldet ein gültiges Formular.
    fun validateTDrive(form: TDriveForm): String? =
       if (form.personId == null) {
          context.getString(R.string.error_test_drive_person_required)

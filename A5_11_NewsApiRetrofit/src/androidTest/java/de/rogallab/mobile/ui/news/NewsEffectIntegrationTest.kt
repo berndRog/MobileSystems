@@ -39,14 +39,16 @@ class NewsEffectIntegrationTest {
             val article = Article(url = "https://example.test/article", title = "Controlled article")
             withContext(Dispatchers.Main) { vm.onIntent(NewsIntent.Detail(article)) }
             assertEquals(NewsEffect.NavigateToArticle(article), vm.effects.first())
-            // No API key or live network is needed for the readModel failure path.
+            // Ein Fake des ReadModel löst den Fehler ohne API-Key
+            // oder Netzwerkzugriff aus.
             withContext(Dispatchers.Main) {
                vm.onIntent(NewsIntent.SearchTextChanged("Kotlin"))
                vm.onIntent(NewsIntent.Search)
             }
             assertEquals(NewsEffect.ShowError(context.getString(R.string.error_news_load)), vm.effects.first())
          }
-      } finally {
+      }
+      finally {
          withContext(Dispatchers.Main) { store.clear() }
       }
    }

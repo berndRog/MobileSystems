@@ -15,9 +15,10 @@ import kotlin.coroutines.cancellation.CancellationException
 /**
  * Liefert eine lokalisierte Meldung für klassifizierte Netzwerkfehler.
  * @param fallback Fachliche Ersatzmeldung für alle anderen Fehler.
- * @param stringProvider Löst die Ressourcen in der aktuellen Sprachkonfiguration auf.
- * @throws CancellationException Wenn diese Exception einen Coroutine-Abbruch meldet.
- *   Der Abbruch wird vor der Ressourcenabfrage weitergegeben.
+ * @param stringProvider Löst die Ressourcen in der aktuellen
+ *    Sprachkonfiguration auf.
+ * @throws CancellationException Wenn diese Exception einen Coroutine-Abbruch
+ *   meldet. Der Abbruch wird vor der Ressourcenabfrage weitergegeben.
  */
 fun Throwable.userMessageOr(
    fallback: String,
@@ -45,7 +46,8 @@ fun Throwable.userMessageOr(
       is NetworkRequestException -> R.string.error_network_request
    }
 
-   // Die allgemeine HTTP-Fehlermeldung setzt den Statuscode als Formatargument ein.
+   // Die allgemeine HTTP-Fehlermeldung setzt den Statuscode
+   // als Formatargument ein.
    return if (networkException is HttpRequestException && resId == R.string.error_http_request) {
       stringProvider.getString(resId, networkException.code)
    } else {
@@ -56,12 +58,14 @@ fun Throwable.userMessageOr(
 /*
  * Didaktik und Lernziele
  *
- * Data klassifiziert technische Fehler und behält Ursache und HTTP-Status zur Diagnose.
- * Die Präsentation kann dadurch etwa zwischen ungültiger Anfrage, fehlender Ressource
- * und allgemeinem Serverfehler unterscheiden. userMessageOr(...) liest den passenden
- * Text aus den Ressourcen. In values liegen die englischen Standardtexte und in
- * values-de die deutschen Texte. Allgemeine HTTP-Fehler verwenden %1$d für den Status.
+ * Data klassifiziert technische Fehler und behält Ursache und HTTP-Status
+ * zur Diagnose. Die Präsentation kann dadurch etwa zwischen ungültiger Anfrage,
+ * fehlender Ressource und allgemeinem Serverfehler unterscheiden.
+ * userMessageOr(...) liest den passenden Text aus den Ressourcen. In values
+ * liegen die englischen Standardtexte und in values-de die deutschen Texte.
+ * Allgemeine HTTP-Fehler verwenden %1$d für den Status.
  *
- * Die fachliche Interpretation bleibt im Repository oder im Feature. Beispiel: Ein
- * Repository kann HTTP 404 für findById als gültiges null-Ergebnis behandeln.
+ * Die fachliche Interpretation bleibt im Repository oder im Feature.
+ * Beispiel: Ein Repository kann HTTP 404 für findById als gültiges
+ * null-Ergebnis behandeln.
  */

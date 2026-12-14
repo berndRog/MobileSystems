@@ -34,10 +34,12 @@ class NewsViewModel(
       _tag = "<-NewsViewModel",
    )
 
+   // Nur das ViewModel schreibt den UiState. Der Adapter sammelt den lesbaren
+   // StateFlow und reicht seinen Wert an den Screen weiter.
    private val _stateFlow = MutableStateFlow(NewsUiState())
    val stateFlow: StateFlow<NewsUiState> = _stateFlow.asStateFlow()
 
-   // Dispatches all UI events through one public entry point.
+   // Der zentrale Einstieg ordnet die Intents der passenden Listenaktion zu.
    fun onIntent(intent: NewsIntent) {
       when (intent) {
          is NewsIntent.SearchTextChanged -> changeSearchText(intent.value)
@@ -52,18 +54,24 @@ class NewsViewModel(
       }
 
    private fun search() {
-      // Normalize and validate the user input before starting network work.
+      // 1. Den Suchtext für diesen Request normalisieren und leer ablehnen.
       val searchText = _stateFlow.value.searchText.trim()
       if (searchText.isBlank()) {
          _effects.launchShowError(R.string.error_search_required)
          return
       }
 
+      // 2. Den erfassten Text im viewModelScope suchen. Weitere Eingaben
+      //    ändern den Text dieses Requests nicht.
       _stateFlow.update { state: NewsUiState -> state.copy(isLoading = true) }
       viewModelScope.launch {
-         // Technical classification belongs to the read model; this boundary renders failures.
+         // Das ReadModel klassifiziert technische Fehler.
+         // Das ViewModel wählt den lokalisierten Meldungstext.
          try {
             val articles = _newsReadModel.search(searchText).getOrThrow()
+            // 3. Nach dem suspendierenden Abruf den Abbruch prüfen.
+            //    update liest den aktuellen UiState, damit copy
+            //    nur die Treffer ersetzt.
             currentCoroutineContext().ensureActive()
             _stateFlow.update { state -> state.copy(articles = articles) }
          }
@@ -87,38 +95,23 @@ class NewsViewModel(
 /*
  * Didaktik und Lernziele
  *
- * - userMessageOr(...) löst klassifizierte Netzwerkfehler zentral in Shared/UI auf.
- *   Andere Fehler behalten den fachlichen Fallback. Der Dispatcher erhält das
- *   ursprüngliche Throwable für Logging; technische Texte gelangen nicht in die UI.
+ * Der Search-Intent löst einen One-Shot Read für den aktuellen Suchtext aus.
+ * Das ViewModel hält Suchtext, Treffer und Ladezustand im StateFlow.
+ * Die Snackbar bei einem Fehler und das Öffnen eines Artikels
+ * sind einmalige Effects.
  *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
+ * Jeder gültige Search-Intent startet seine eigene Coroutine im viewModelScope.
+ * Mehrere Antworten können in anderer Reihenfolge eintreffen als die Requests.
+ * Jede erfolgreiche Suche kann ihre Treffer übernehmen, auch wenn inzwischen
+ * eine neuere Suche gestartet wurde. Jede Coroutine setzt das gemeinsame
+ * Ladeflag in finally zurück, auch wenn weitere Requests noch laufen.
  *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
- *
- * - NewsViewModel verarbeitet Suchtext, Ladezustand und Suchergebnisse als
- *   persistenten UI-State. Fehler und Navigation bleiben einmalige Effects.
- *
- * - Für search(...) wird bewusst kein eigener Use Case eingeführt. Nach der
- *   einfachen Eingabeprüfung delegiert das ViewModel genau einen Lesezugriff
- *   an INewsReadModel; zusätzliche fachliche Koordination existiert nicht.
- *
- * - Ein pass-through NewsUcSearch würde nur eine weitere Klasse und DI-
- *   Abhängigkeit ergänzen, ohne Verhalten zu kapseln. Ein Use Case wäre sinnvoll,
- *   sobald beispielsweise mehrere Quellen, Cache-Regeln oder Paging-Strategien
- *   zu einer Anwendungsoperation kombiniert werden.
- *
- * Lernziele:
- *
- * - State und einmalige Effects im UDF-Datenfluss unterscheiden.
- * - Use Cases aufgrund vorhandener Anwendungslogik statt pauschal einsetzen.
- * - Einfache REST-Lesezugriffe direkt über einen ReadModel-Port ausführen.
- * - resultOf klassifiziert technische Fehler im ReadModel; try/catch im
- *   ViewModel bereitet die Anzeige auf und erhält direkt geworfene Cancellation.
+ * Lernziele
+ * - Rohwerte aus der UI und den Suchtext für den Request unterscheiden.
+ * - Einen Such-Intent über einen ReadModel-Port ausführen
+ *    und Ergebnisse mit copy übernehmen.
+ * - Über getOrThrow auf Fehler reagieren und Cancellation weiterreichen.
+ * - Lokalisierte Fehlermeldungen als einmalige Effects anfordern.
+ * - Die Lebensdauer einer ViewModel-Coroutine und die Folgen
+ *    überlappender Requests erklären.
  */

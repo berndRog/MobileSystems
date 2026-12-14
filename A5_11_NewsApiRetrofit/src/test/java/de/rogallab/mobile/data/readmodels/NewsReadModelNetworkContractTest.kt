@@ -49,8 +49,9 @@ class NewsReadModelNetworkContractTest {
       try {
          readModel(failure).search("kotlin")
          fail("Cancellation must propagate")
-      } catch (actual: CancellationException) {
-         assertSame(failure, actual)
+      }
+      catch (cancelled: CancellationException) {
+         assertSame(failure, cancelled)
       }
    }
 

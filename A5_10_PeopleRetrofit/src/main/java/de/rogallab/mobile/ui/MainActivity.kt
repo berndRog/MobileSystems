@@ -8,15 +8,17 @@ import de.rogallab.mobile.ui.navigation.comp.AppNavigation
 import de.rogallab.mobile.ui.theme.AppTheme
 
 /**
- * Hosts the Compose application. Feature state and persistence belong to ViewModels.
- * BaseActivity supplies shared Activity behavior; AppNavigation owns destinations.
+ * Stellt den Einstieg in die Compose-Anwendung bereit.
+ * Feature-ViewModels verwalten Zustand und Datenzugriffe. BaseActivity stellt
+ * das gemeinsame Activity-Verhalten bereit. AppNavigation bindet die Ziele ein.
  */
 class MainActivity : BaseActivity(TAG) {
 
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
-      // Allow content behind system bars; Compose scaffolds account for their insets.
+      // Edge-to-Edge erlaubt Inhalte hinter Systemleisten.
+      // Die Scaffolds berücksichtigen deren Insets.
       enableEdgeToEdge()
 
       setContent {

@@ -73,11 +73,13 @@ class VisualRemovalDelegateTest {
       delegate.update(listOf(ada, grace))
       delegate.remove(ada)
 
-      // Der Test liefert die neue Quellliste, bevor commit die Löschung bestätigt.
+      // Der Test liefert die neue Quellliste, bevor commit
+      // die Löschung bestätigt.
       delegate.update(listOf(grace))
       delegate.commit("p1")
 
-      // Taucht dieselbe ID später erneut auf, muss der Eintrag wieder sichtbar sein.
+      // Taucht dieselbe ID später erneut auf, muss der Eintrag
+      // wieder sichtbar sein.
       delegate.update(listOf(ada, grace))
       assertEquals(listOf(ada, grace), delegate.visibleItems())
    }

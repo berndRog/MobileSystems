@@ -1,6 +1,6 @@
 package de.rogallab.mobile
 
-// Configure navigation transitions independently of REST operations.
+// Die Animationsdauer gilt unabhängig von der Laufzeit der REST-Requests.
 data class AppTiming(
    val animationDuration: Int = Globals.animationDuration,
 )

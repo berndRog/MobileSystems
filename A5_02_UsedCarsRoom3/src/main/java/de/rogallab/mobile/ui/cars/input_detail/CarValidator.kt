@@ -24,8 +24,8 @@ class CarValidator(
       else null
    }
 
-   // Validates the complete form in the order used by the save action.
-   // The first error is returned; null means that the form is valid.
+   // Die Prüfung verwendet beim Speichern die vollständige normalisierte Form.
+   // Der erste Fehler beendet die Prüfung. null meldet ein gültiges Formular.
    fun validateCar(form: CarForm): String? =
       validateManufacturer(form.manufacturer)
          ?: validateModel(form.model)

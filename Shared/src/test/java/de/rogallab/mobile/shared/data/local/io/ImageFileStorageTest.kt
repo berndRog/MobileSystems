@@ -49,7 +49,8 @@ class ImageFileStorageTest {
          assertEquals(directory.canonicalFile, file.canonicalFile.parentFile)
          assertEquals("jpg", file.extension)
          assertEquals(0L, file.length())
-      } finally {
+      }
+      finally {
          directory.deleteRecursively()
       }
    }
@@ -67,7 +68,8 @@ class ImageFileStorageTest {
          assertTrue(result.isFailure)
          assertTrue(result.exceptionOrNull() is java.io.IOException)
          assertTrue(byteArrayOf(1).contentEquals(blocker.readBytes()))
-      } finally {
+      }
+      finally {
          blocker.delete()
       }
    }

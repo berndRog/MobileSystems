@@ -27,17 +27,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 /**
- * Zeigt eine einzeilige Eingabe, deren Wert der Aufrufer hält. Das Composable
- * blendet die Validierungsmeldung beim Tippen aus und zeigt sie nach Fokusverlust
- * oder den IME-Aktionen Next und Done wieder an, sofern ein Fehler vorliegt.
+ * Zeigt eine einzeilige Eingabe, deren Wert der Aufrufer hält.
+ * Das Composable blendet die Validierungsmeldung beim Tippen aus und zeigt
+ * sie nach Fokusverlust oder den IME-Aktionen Next und Done wieder an,
+ * sofern ein Fehler vorliegt.
  *
  * @param value Aktueller Text aus dem Zustand des Aufrufers.
  * @param onValueChange Callback bei geändertem Eingabetext.
  * @param label Beschriftung des Eingabefelds.
  * @param leadingIcon Optionales Icon am Anfang des Felds.
- * @param validate Reine Prüffunktion. Gibt bei gültiger Eingabe null zurück, sonst die Meldung.
+ * @param validate Reine Prüffunktion. Gibt bei gültiger Eingabe null zurück,
+ *    sonst die Meldung.
  * @param keyboardType Angeforderter Typ der Bildschirmtastatur.
- * @param imeAction Aktion der Bildschirmtastatur. Next bewegt den Fokus und Done entfernt ihn.
+ * @param imeAction Aktion der Bildschirmtastatur. Next bewegt den Fokus
+ *    und Done entfernt ihn.
  * @param modifier Modifier für das gesamte Eingabefeld.
  */
 @Composable
@@ -57,7 +60,7 @@ fun InputValueString(
 
    val focusManager = LocalFocusManager.current
 
-   // Die Prüfung bei Fokusverlust setzt voraus, dass das Feld vorher Fokus hatte.
+   // Prüfung bei Fokusverlust setzt voraus, dass das Feld vorher Fokus hatte.
    // onFocusChanged kann schon während der ersten Composition aufgerufen werden.
    var hasBeenFocused by rememberSaveable { mutableStateOf(false) }
 
@@ -104,7 +107,8 @@ fun InputValueString(
       textStyle = MaterialTheme.typography.bodyLarge,
 
       // Das Feld hat bereits eine Beschriftung. Das Icon ist dekorativ.
-      // Ohne eigene Content Description kündigt der Screenreader das Icon nicht zusätzlich an.
+      // Ohne eigene Content Description kündigt der Screenreader
+      // das Icon nicht zusätzlich an.
 
       leadingIcon = leadingIcon?.let { icon -> {
             Icon(imageVector = icon,  null)
@@ -123,7 +127,8 @@ fun InputValueString(
             showValidation = true
 
             // FocusDirection.Next folgt der logischen Fokusreihenfolge.
-            // Das nächste Eingabefeld muss daher räumlich nicht unter dem aktuellen liegen.
+            // Das nächste Eingabefeld muss daher räumlich nicht
+            // unter dem aktuellen liegen.
             focusManager.moveFocus(
                focusDirection = FocusDirection.Next,
             )

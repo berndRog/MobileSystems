@@ -6,7 +6,8 @@ import androidx.navigation3.runtime.NavKey
 
 /**
  * Markiert den Root Entry eines Backstacks und liefert Icon und Beschriftung
- * für die BottomNavigation. Die Anwendung definiert und serialisiert ihre konkreten Keys.
+ * für die BottomNavigation. Die Anwendung definiert und serialisiert
+ * ihre konkreten Keys.
  */
 interface TopLevelKey : NavKey {
    val icon: ImageVector

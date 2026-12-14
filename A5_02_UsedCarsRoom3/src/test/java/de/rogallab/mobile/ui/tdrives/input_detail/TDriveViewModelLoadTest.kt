@@ -228,7 +228,12 @@ class TDriveViewModelLoadTest {
    @Test fun clearingViewModel_cancelsPendingLoadWithoutLoadFailure() = runTest(dispatcherRule.testDispatcher) {
       var cancelled = false
       repository.find = {
-         try { awaitCancellation() } finally { cancelled = true }
+         try {
+            awaitCancellation()
+         }
+         finally {
+            cancelled = true
+         }
       }
       val vm = create()
       runCurrent()
@@ -434,7 +439,8 @@ class TDriveViewModelLoadTest {
    @Test fun lateRepositoryOutcomeAfterCancellation_doesNotChangeState() = runTest(dispatcherRule.testDispatcher) {
       for (outcome in listOf("success", "failure", "throw")) {
          repository.find = {
-            // Simulate an upstream operation that finishes despite cancellation.
+            // Simuliert einen Upstream-Aufruf, der trotz Cancellation
+            // noch ein Ergebnis liefert.
             withContext(NonCancellable) { delay(100) }
             when (outcome) {
                "success" -> Result.success(entity)

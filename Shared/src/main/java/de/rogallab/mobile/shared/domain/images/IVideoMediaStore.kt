@@ -5,11 +5,14 @@ import android.os.ParcelFileDescriptor
 import java.io.Closeable
 
 /**
- * Hält den geöffneten Dateideskriptor für einen vorbereiteten MediaStore-Videoeintrag.
- * Der Aufrufer schließt PendingVideo, wenn die Aufnahme den Deskriptor nicht mehr benötigt.
+ * Hält den geöffneten Dateideskriptor für einen vorbereiteten
+ * MediaStore-Videoeintrag. Der Aufrufer schließt PendingVideo,
+ * wenn die Aufnahme den Deskriptor nicht mehr benötigt.
  *
- * @property uri Content-URI für die anschließende Veröffentlichung oder Löschung.
- * @property fileDescriptor Schreibbarer Dateideskriptor, der Änderungen der Dateiposition erlaubt.
+ * @property uri Content-URI für die anschließende
+ *    Veröffentlichung oder Löschung.
+ * @property fileDescriptor Schreibbarer Dateideskriptor, der Änderungen
+ *    der Dateiposition erlaubt.
  */
 class PendingVideo(
    val uri: Uri,
@@ -23,19 +26,22 @@ class PendingVideo(
 }
 
 /**
- * Stellt Videooperationen für den gemeinsam genutzten Android-MediaStore bereit.
+ * Stellt Videooperationen für den gemeinsam genutzten
+ * Android-MediaStore bereit.
  *
- * Die Aufnahme schreibt zuerst in einen vorbereiteten Eintrag.
- * Bei Scoped Storage wird dieser erst bei der Veröffentlichung für andere Apps sichtbar.
+ * Die Aufnahme schreibt zuerst in einen vorbereiteten Eintrag. Bei Scoped
+ * Storage wird dieser erst bei der Veröffentlichung für andere Apps sichtbar.
  */
 interface IVideoMediaStore {
 
    /**
-    * Legt einen MediaStore-Eintrag unter Movies an und öffnet ihn zum Schreiben.
-    * Bei Scoped Storage bleibt er bis zur Veröffentlichung verborgen.
+    * Legt einen MediaStore-Eintrag unter Movies an und öffnet
+    * ihn zum Schreiben. Bei Scoped Storage bleibt er
+    * bis zur Veröffentlichung verborgen.
     * @param groupName Relatives Unterverzeichnis, etwa `A4_02_CameraX`.
     * @param fileName Optionaler Anzeigename. Die Endung lautet `.mp4`.
-    * @return Bei Erfolg die URI und den geöffneten Dateideskriptor in [PendingVideo].
+    * @return Bei Erfolg die URI und den geöffneten Dateideskriptor
+    *    in [PendingVideo].
     */
    suspend fun createPendingVideo(
       groupName: String,
@@ -43,14 +49,15 @@ interface IVideoMediaStore {
    ): Result<PendingVideo>
 
    /**
-    * Veröffentlicht die fertig geschriebene Aufnahme. Auf Geräten ohne Scoped
-    * Storage ist der Eintrag bereits sichtbar. Bei Erfolg liefert die Funktion dieselbe URI.
+    * Veröffentlicht die fertig geschriebene Aufnahme. Auf Geräten
+    * ohne Scoped Storage ist der Eintrag bereits sichtbar.
+    * Bei Erfolg liefert die Funktion dieselbe URI.
     */
    suspend fun publishVideo(videoUri: Uri): Result<Uri>
 
    /**
-    * Löscht den durch [videoUri] bezeichneten Videoeintrag. Ein bereits fehlender
-    * Eintrag gilt als erledigt.
+    * Löscht den durch [videoUri] bezeichneten Videoeintrag. Ein bereits
+    * fehlender Eintrag gilt als erledigt.
     */
    suspend fun deleteVideoFromMediaStore(videoUri: Uri): Result<Unit>
 }

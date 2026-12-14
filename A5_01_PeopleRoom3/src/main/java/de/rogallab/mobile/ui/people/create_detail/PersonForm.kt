@@ -4,9 +4,10 @@ import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.shared.domain.utilities.newUuid
 
 /**
- * Editable text values before final normalization and validation.
- * Non-null contact strings suit TextFields; empty optional values become null
- * when a validated form is mapped to Person. The id survives edits and retries.
+ * Hält die unverarbeiteten Eingaben des Editors.
+ * Die Textfelder verwenden nicht-nullbare Kontaktwerte. Beim Mapping
+ * des validierten Formulars werden leere optionale Angaben zu null.
+ * Die ID bleibt bei Bearbeitung und Retry erhalten.
  */
 @Immutable
 data class PersonForm(

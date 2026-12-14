@@ -2,7 +2,8 @@ package de.rogallab.mobile.shared.domain.images
 
 /**
  * Hält die ursprüngliche und die aktuelle Bildauswahl einer Editor-Session.
- * Der Aufrufer verarbeitet Änderungen nacheinander und speichert die fachlichen Daten selbst.
+ * Der Aufrufer verarbeitet Änderungen nacheinander und speichert
+ * die fachlichen Daten selbst.
  */
 interface IImageEdit {
 
@@ -29,15 +30,16 @@ interface IImageEdit {
    suspend fun remove(imagePath: String): List<String>
 
    /**
-    * Übernimmt die aktuelle Auswahl als neuen Ausgangszustand. Der Aufrufer ruft
-    * diese Funktion erst nach erfolgreichem Speichern auf. Abgewählte Originale
-    * können jetzt gelöscht werden.
+    * Übernimmt die aktuelle Auswahl als neuen Ausgangszustand.
+    * Der Aufrufer ruft diese Funktion erst nach erfolgreichem Speichern auf.
+    * Abgewählte Originale können jetzt gelöscht werden.
     */
    suspend fun commit()
 
    /**
-    * Setzt die Auswahl auf die Pfade am Beginn der Session oder nach dem letzten Commit zurück.
-    * Dateien, die in der aktuellen Auswahl hinzugekommen sind, versucht die Implementierung zu löschen.
+    * Setzt die Auswahl auf die Pfade am Beginn der Session
+    * oder nach dem letzten Commit zurück. Dateien, die in der aktuellen Auswahl
+    * hinzugekommen sind, versucht die Implementierung zu löschen.
     */
    suspend fun discard()
 

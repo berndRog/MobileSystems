@@ -5,7 +5,8 @@ import okhttp3.Response
 
 /**
  * Wendet [ConnectionChecker] vor der Weitergabe eines OkHttp-Requests an.
- * Scheitert die Prüfung, wird die Exception weitergegeben und der Interceptor ruft proceed nicht auf.
+ * Scheitert die Prüfung, wird die Exception weitergegeben und der Interceptor
+ * ruft proceed nicht auf.
  */
 class ConnectionInterceptor(
    private val _connectionChecker: ConnectionChecker,
@@ -22,7 +23,8 @@ class ConnectionInterceptor(
 /*
  * Didaktik und Lernziele
  *
- * - Als Application Interceptor prüft er das Netzwerk zu Beginn jedes OkHttp-Aufrufs.
+ * - Als Application Interceptor prüft er das Netzwerk zu Beginn
+ *    jedes OkHttp-Aufrufs.
  * - Die ConnectionPolicy legt fest, welche Verbindung dafür ausreicht.
  *   Ohne Vorabprüfung entscheidet der Verbindungsversuch über den Erfolg.
  * - Schlägt checkConnection() fehl, wird der Request nicht ausgeführt und die

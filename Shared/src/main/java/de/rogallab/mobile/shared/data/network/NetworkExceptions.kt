@@ -4,7 +4,8 @@ import java.io.IOException
 
 /**
  * Basistyp für klassifizierte technische Fehler beim Netzwerkzugriff.
- * Die geschlossene Hierarchie erlaubt eine vollständige Zuordnung zu Meldungen an der UI-Grenze.
+ * Die geschlossene Hierarchie erlaubt eine vollständige
+ * Zuordnung zu Meldungen an der UI-Grenze.
  */
 sealed class NetworkException(
    message: String,
@@ -20,7 +21,8 @@ class NoLocalNetworkException(
 ) : NetworkException(message)
 
 /**
- * Android meldet kein aktives Standardnetz oder liefert dazu keine NetworkCapabilities.
+ * Android meldet kein aktives Standardnetz oder liefert dazu
+ * keine NetworkCapabilities.
  */
 class NoNetworkConnectionException(
    message: String = "No active network connection",
@@ -42,7 +44,8 @@ class NetworkTimeoutException(
 ) : NetworkException(message, cause)
 
 /**
- * Die Verbindung zum Zielserver oder die Auflösung seines Hostnamens ist fehlgeschlagen.
+ * Die Verbindung zum Zielserver oder die Auflösung seines Hostnamens
+ * ist fehlgeschlagen.
  */
 class ServerUnreachableException(
    message: String,
@@ -60,7 +63,8 @@ class HttpRequestException(
 ) : NetworkException(message, cause)
 
 /**
- * Allgemeiner I/O-Fehler bei einem Request, der keiner spezifischeren Klasse zugeordnet wurde.
+ * Allgemeiner I/O-Fehler bei einem Request, der keiner spezifischeren
+ * Klasse zugeordnet wurde.
  */
 class NetworkRequestException(
    message: String,

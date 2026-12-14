@@ -142,7 +142,8 @@ class EffectDispatcherTest {
          try {
             send()
             fail("Expected missing message factory")
-         } catch (actual: IllegalStateException) {
+         }
+         catch (actual: IllegalStateException) {
             assertEquals("No message effect factory configured", actual.message)
          }
       }
@@ -152,7 +153,8 @@ class EffectDispatcherTest {
    @Test fun launchMethods_deferToTheSuppliedScopeAndReturnCompletingJobs() = runTest {
       val effects = dispatcher(this)
       val cause = IllegalStateException("failed")
-      // join wartet auf den einzelnen Versand. So prüft jede Assertion genau den gestarteten Job.
+      // join wartet auf den einzelnen Versand. So prüft jede Assertion
+      // genau den gestarteten Job.
       val sends = listOf<Pair<() -> Job, Event>>(
          { effects.launchEmit(Event.Navigate(1)) } to Event.Navigate(1),
          { effects.launchShowError(10, cause, "Ada", 3) } to Event.Error("res-10:Ada|3"),
@@ -186,8 +188,9 @@ class EffectDispatcherTest {
          try {
             send()
             fail("Expected cancellation")
-         } catch (actual: CancellationException) {
-            assertSame(cancellation, actual)
+         }
+         catch (cancelled: CancellationException) {
+            assertSame(cancellation, cancelled)
          }
       }
       assertEquals(0, factoryCalls)
@@ -285,7 +288,8 @@ class EffectDispatcherTest {
       val effects = dispatcher(this)
       var completedSends = 0
       val sender = launch {
-         // Die Anzahl genügt für den Puffer dieser Testkonfiguration. Geprüft wird die Suspension, die genaue Kapazität bleibt offen.
+         // Die Anzahl genügt für den Puffer dieser Testkonfiguration.
+         // Geprüft wird die Suspension, die genaue Kapazität bleibt offen.
          repeat(10_000) {
             effects.emit(Event.Navigate(it))
             completedSends++
@@ -327,7 +331,8 @@ class EffectDispatcherTest {
          try {
             send()
             fail("Expected provider failure")
-         } catch (actual: IllegalArgumentException) {
+         }
+         catch (actual: IllegalArgumentException) {
             assertSame(failure, actual)
          }
       }
@@ -349,7 +354,8 @@ class EffectDispatcherTest {
          try {
             send()
             fail("Expected factory failure")
-         } catch (actual: IllegalArgumentException) {
+         }
+         catch (actual: IllegalArgumentException) {
             assertSame(failure, actual)
          }
       }
@@ -361,7 +367,7 @@ class EffectDispatcherTest {
  * Didaktik und Lernziele
  *
  * Die Unit-Tests unterscheiden Aufbereitung und Übergabe an den Channel. Mit
- * einem Testdispatcher prüfen sie Job-Abschluss, Reihenfolge und Abbruch.
- * Bei vollem Puffer bleiben die bereits gesendeten Effects nach Cancellation
- * des Senders abrufbar. Die Tests greifen weder auf SnackbarHostState noch UI zu.
+ * einem Testdispatcher prüfen sie Job-Abschluss, Reihenfolge und Abbruch. Bei
+ * vollem Puffer bleiben die bereits gesendeten Effects nach Cancellation des
+ * Senders abrufbar. Die Tests greifen weder auf SnackbarHostState noch UI zu.
  */

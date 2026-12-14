@@ -1,8 +1,9 @@
 package de.rogallab.mobile.shared.domain.utilities
 
 /**
- * Filtert eine Telefonnummer auf Unicode-Ziffern und zugelassene Formatierungszeichen.
- * Das Ergebnis umfasst höchstens 30 Zeichen. Ein Pluszeichen ist nur als erstes Zeichen zulässig.
+ * Filtert eine Telefonnummer auf Unicode-Ziffern und zugelassene
+ * Formatierungszeichen. Das Ergebnis umfasst höchstens 30 Zeichen.
+ * Ein Pluszeichen ist nur als erstes Zeichen zulässig.
  * Die Gültigkeit einer Rufnummer prüft der Aufrufer separat.
  */
 fun sanitizePhoneInput(
@@ -14,7 +15,8 @@ fun sanitizePhoneInput(
             // Unicode-Ziffern sind ebenfalls zulässig.
             character.isDigit() -> append(character)
 
-            // Das Pluszeichen darf nur die erste Stelle des Ergebnisses belegen.
+            // Das Pluszeichen darf nur die erste Stelle
+            // des Ergebnisses belegen.
             character == '+' && isEmpty() -> append(character)
 
             // Diese Zeichen bleiben zur Gliederung der Nummer erhalten.

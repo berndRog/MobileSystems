@@ -50,7 +50,8 @@ class ImageFileStorageInstrumentedTest {
          assertEquals(directory.canonicalFile, file.canonicalFile.parentFile)
          assertEquals("jpg", file.extension)
          assertEquals(0L, file.length())
-      } finally {
+      }
+      finally {
          directory.deleteRecursively()
       }
    }
@@ -66,7 +67,8 @@ class ImageFileStorageInstrumentedTest {
 
          assertTrue(result.isFailure)
          assertTrue(result.exceptionOrNull() is java.io.IOException)
-      } finally {
+      }
+      finally {
          blocker.delete()
       }
    }
@@ -114,9 +116,10 @@ class ImageFileStorageInstrumentedTest {
 
       assertTrue(confirmedResult.isSuccess)
 
-      // Android kann dieselbe private Datei unter verschiedenen Pfaden bereitstellen,
-      // etwa /data/user/0/... und /data/data/.... Der Test prüft deshalb die
-      // zurückgegebene Datei selbst und vergleicht keine plattformabhängigen Pfade.
+      // Android kann dieselbe private Datei unter verschiedenen Pfaden
+      // bereitstellen, etwa /data/user/0/... und /data/data/....
+      // Der Test prüft deshalb die zurückgegebene Datei selbst und vergleicht
+      // keine plattformabhängigen Pfade.
       val confirmedFile = File(confirmedResult.getOrThrow())
       assertTrue(confirmedFile.isFile)
       assertEquals(File(cameraImage.imagePath).name, confirmedFile.name)

@@ -173,7 +173,8 @@ class TDriveViewModelSaveTest {
       advanceUntilIdle()
       vm.effects.test {
          vm.onIntent(TDriveIntent.Save)
-         // The adapters translate System/Predictive Back into the same Cancel intent.
+         // Die Adapter übersetzen System Back und Predictive Back
+         // in denselben Cancel-Intent.
          repeat(2) { vm.onIntent(TDriveIntent.Cancel) }
          advanceUntilIdle()
          repeat(2) { vm.onIntent(TDriveIntent.Cancel) }
@@ -261,7 +262,12 @@ class TDriveViewModelSaveTest {
    @Test fun clearingDuringWrite_cancelsUpstreamAndResetsSaving() = runTest(dispatcherRule.testDispatcher) {
       var cancelled = false
       write = {
-         try { awaitCancellation() } finally { cancelled = true }
+         try {
+            awaitCancellation()
+         }
+         finally {
+            cancelled = true
+         }
       }
       val vm = create()
       advanceUntilIdle()
@@ -310,7 +316,8 @@ class TDriveViewModelSaveTest {
       advanceUntilIdle()
       vm.onIntent(TDriveIntent.Save)
       advanceUntilIdle()
-      // Effects are buffered; the adapter has not consumed NavigateBack yet.
+      // Der Effect ist gepuffert. Der Adapter hat NavigateBack
+      // noch nicht verarbeitet.
       vm.onIntent(TDriveIntent.Save)
       vm.onIntent(TDriveIntent.Cancel)
       advanceUntilIdle()

@@ -147,10 +147,10 @@ class NewsViewModelTest {
  * Didaktik und Lernziele
  *
  * - Die Tests prüfen Eingabevalidierung, State-Übergänge und einmalige Effects
- *   unabhängig von Retrofit und Compose.
+ *     unabhängig von Retrofit und Compose.
  *
  * Lernziele:
  *
  * - UDF-Verhalten eines ViewModels mit kontrollierten Coroutines testen.
- * - Repository-Aufrufe, Ladezustand und Navigation gemeinsam absichern.
+ * - ReadModel-Aufrufe, Ladezustand und Navigation gemeinsam absichern.
  */

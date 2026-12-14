@@ -57,8 +57,9 @@ class CarReadModelTest {
             try {
                readModel.observeListItems().first()
                fail("CancellationException must propagate")
-            } catch (actual: CancellationException) {
-               assertSame(cancellation, actual)
+            }
+            catch (cancelled: CancellationException) {
+               assertSame(cancellation, cancelled)
             }
          } else {
             assertSame(failure, readModel.observeListItems().first().exceptionOrNull())
@@ -108,7 +109,8 @@ class CarReadModelTest {
          try {
             emit(listOf(row))
             awaitCancellation()
-         } finally {
+         }
+         finally {
             upstreamCancelled = true
          }
       })
@@ -148,7 +150,8 @@ class CarReadModelTest {
             val readModel = application.koin.get<ICarReadModel>()
             assertEquals(listOf(item), readModel.observeListItems().first().getOrThrow())
             assertSame(dispatcherIo, upstreamDispatcher)
-         } finally {
+         }
+         finally {
             application.close()
          }
       }

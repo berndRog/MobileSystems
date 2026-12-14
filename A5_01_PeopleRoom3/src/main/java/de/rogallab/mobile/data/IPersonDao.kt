@@ -10,25 +10,27 @@ import de.rogallab.mobile.data.local.dtos.PersonDto
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Room access to Person rows. SQL types remain confined to the Data layer.
- * observeAll supplies the read model; single-row access and writes serve the repository.
+ * Stellt Room-Abfragen für die Tabelle Person bereit.
+ * Die Listenabfrage dient dem ReadModel. Einzelzugriffe und Schreiboperationen
+ * verwendet das Repository.
  */
 @Dao
 interface IPersonDao {
 
 
    // ─────────────────────────────────────────────────────────────
-   // Read side: PersonReadModel observes the complete, name-sorted table.
+   // Das PersonReadModel beobachtet die nach Namen sortierte Personenliste.
    // ─────────────────────────────────────────────────────────────
    @Query("""
       SELECT *
       FROM Person
       ORDER BY lastName, firstName
    """)
-   // Room reruns this query after relevant table changes while the Flow is collected.
+   // Solange der Flow gesammelt wird, führt Room die Abfrage nach relevanten
+   // Tabellenänderungen erneut aus.
    fun observeAll(): Flow<List<PersonDto>>
 
-   // A missing id is represented by null, not by a database exception.
+   // Findet Room zur ID keine Zeile, liefert die Abfrage null.
    @Query("""
       SELECT *
       FROM Person
@@ -38,22 +40,26 @@ interface IPersonDao {
    suspend fun findById(personId: String): PersonDto?
 
 
-   // ABORT rejects duplicate primary keys; the returned row id is checked by the repository.
+   // ABORT weist doppelte Primärschlüssel ab. Das Repository prüft
+   // die zurückgegebene Zeilen-ID.
    @Insert(onConflict = OnConflictStrategy.ABORT)
    suspend fun insert(personDto: PersonDto): Long
 
-   // Bulk insertion is a separate DAO operation from the creation callback's bound SQL.
+   // Dieser Sammel-Insert ist vom vorbereiteten SQL-Statement
+   // im Erstellungs-Callback getrennt.
    @Insert(onConflict = OnConflictStrategy.ABORT)
    suspend fun insert(personDtos: List<PersonDto>)
 
-   // Affected-row counts let the repository detect writes to missing targets.
+   // Die Zeilenzahl zeigt dem Repository, ob die vorgesehene Änderung
+   // einen Datensatz erreicht hat.
    @Update
    suspend fun update(personDto: PersonDto): Int
    @Delete
    suspend fun delete(personDto: PersonDto): Int
 
 
-   // Return the current row count; opening an empty database does not itself reseed it.
+   // Gibt die aktuelle Zeilenzahl zurück. Eine leere, bereits erstellte
+   // Datenbank bleibt beim Öffnen leer.
    @Query("SELECT COUNT(*) FROM Person")
    suspend fun count(): Int
 

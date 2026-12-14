@@ -4,8 +4,9 @@ import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 
 /**
- * Durable list rendering data, independent of Snackbar and navigation events.
- * A load failure may coexist with retained items; the adapter renders the failure.
+ * Hält Anzeigeprojektionen und Ladestatus für die Liste.
+ * Bei einem Ladefehler bleiben die letzten Projektionen erhalten.
+ * Der Adapter entscheidet über die Darstellung.
  */
 @Immutable
 data class PeopleUiState(
@@ -17,7 +18,9 @@ data class PeopleUiState(
 /*
  * Didaktik und Lernziele
  *
- * - Die Liste beobachtet Anzeigeprojektionen statt editierbarer Domain-Entitäten.
+ * - Die Liste beobachtet Anzeigeprojektionen statt editierbarer
+ *    Domain-Entitäten.
  * - isLoading und loadFailure bestimmen die Darstellung und das Retry-Angebot.
- * - Eine Löschbestätigung ist ein Effect und verändert diesen State nicht vorzeitig.
+ * - Eine Löschbestätigung ist ein Effect und verändert diesen
+ *    State nicht vorzeitig.
  */

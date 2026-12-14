@@ -44,7 +44,7 @@ import org.koin.core.context.loadKoinModules
 import org.koin.core.context.unloadKoinModules
 import org.koin.dsl.module
 
-// Exercise real navigation and adapters with isolated data ports and inline HTML.
+// Prüft Navigation und Adapter mit kontrollierten Datenports und lokalem HTML.
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
    @get:Rule val compose = createComposeRule()
@@ -117,6 +117,8 @@ class AppNavigationLayoutTest {
       compose.runOnIdle { assertEquals(listOf(first), stored) }
       toolbarBack()
       compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
+      // Derselbe Artikel ist jetzt im anderen Backstack erreichbar.
+      // Dort fehlt die Save-Aktion.
       selectSaved()
       awaitText("First article")
       assertStatusInset(R.string.articles_title)
@@ -178,7 +180,8 @@ class AppNavigationLayoutTest {
       compose.mainClock.autoAdvance = false
       compose.onNode(hasText(context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
       compose.mainClock.advanceTimeBy(16)
-      // The outgoing list is still composed, but no longer owns navigation.
+      // Die ausgehende Liste ist noch komponiert.
+      // Ihr Owner ist nicht mehr ausgewählt.
       emitNews(NewsEffect.NavigateToArticle(second))
       checkTransition()
       compose.mainClock.autoAdvance = true
@@ -276,11 +279,12 @@ class AppNavigationLayoutTest {
    @Test fun systemBackAtSavedRootReturnsToNews_thenFinishesActivity() {
       selectSaved()
       compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
-      // Saved is not the start tab: Back at its root returns to News (start tab).
+      // System Back am Root Entry der gespeicherten Artikel kehrt
+      // zum Start-Tab News zurück.
       Espresso.pressBack()
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
       compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
-      // Only Back at the start tab's root finishes the activity.
+      // Am Root Entry des Start-Tabs beendet System Back die Activity.
       assertRootBackFinishesActivity()
    }
 
@@ -322,7 +326,8 @@ class AppNavigationLayoutTest {
    @Test fun hostChangeRestartsCurrentMessageTimeout() {
       emitNews(NewsEffect.ShowError("Timeout handoff"))
       awaitMessage("Timeout handoff")
-      // Error duration is 10 s; use a saved-article success message for the short timeout.
+      // Für die kurze Anzeigedauer verwendet der Test
+      // die Erfolgsmeldung nach dem Speichern.
       dismissMessage("Timeout handoff")
       selectSaved()
       emitSaved(ArticlesEffect.ShowMessage("Short timeout"))
@@ -413,8 +418,12 @@ class AppNavigationLayoutTest {
       ) {
          val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
          event.source = InputDevice.SOURCE_TOUCHSCREEN
-         try { check(automation.injectInputEvent(event, true)) }
-         finally { event.recycle() }
+         try {
+            check(automation.injectInputEvent(event, true))
+         }
+         finally {
+            event.recycle()
+         }
       }
       send(action = MotionEvent.ACTION_DOWN, x = 1f)
       for (step in 1..12) {

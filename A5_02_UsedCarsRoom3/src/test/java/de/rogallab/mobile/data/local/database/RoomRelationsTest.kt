@@ -39,7 +39,8 @@ class RoomRelationsTest {
          assertTrue(database.createPersonDao().findByIdWithCars(driver.id).isEmpty())
          assertEquals(listOf(car), database.createPersonDao().findWithTestDriveCars(driver.id)[driver])
          assertTrue(database.createPersonDao().findWithTestDriveCars(seller.id).isEmpty())
-      } finally {
+      }
+      finally {
          database.close()
       }
    }

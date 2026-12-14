@@ -19,7 +19,8 @@ import java.util.Collections
 class SingleNavigationState internal constructor(
    internal val mutableBackStack: MutableList<NavKey>,
 ) {
-   // Die Backstack-Ansicht bleibt reaktiv und erlaubt über die öffentliche API keine Änderungen.
+   // Die Backstack-Ansicht bleibt reaktiv und erlaubt über die öffentliche
+   // API keine Änderungen.
    val backStack: List<NavKey> =
       Collections.unmodifiableList(mutableBackStack)
 
@@ -27,8 +28,8 @@ class SingleNavigationState internal constructor(
       internal set
 
    /**
-    * Prüft, ob [key] dem aktuellen obersten NavKey entspricht. Ein wertgleicher,
-    * wiederhergestellter Key bezeichnet denselben Visit.
+    * Prüft, ob [key] dem aktuellen obersten NavKey entspricht.
+    * Ein wertgleicher, wiederhergestellter Key bezeichnet denselben Visit.
     */
    fun isActive(key: NavKey): Boolean =
       backStack.lastOrNull() == key
@@ -36,7 +37,8 @@ class SingleNavigationState internal constructor(
 
 /**
  * Erzeugt den Zustand für einen speicherbaren Backstack.
- * @param startKey Root Entry, wenn kein Backstack aus Saveable State wiederhergestellt wird.
+ * @param startKey Root Entry, wenn kein Backstack aus Saveable State
+ *    wiederhergestellt wird.
  */
 @Composable
 fun rememberSingleNavigationState(
@@ -52,7 +54,7 @@ fun rememberSingleNavigationState(
 /*
  * Didaktik und Lernziele
  *
- * Der State hält den Backstack. Der SingleNavigator entscheidet, wann er ihn ändert.
- * Die Factory stellt den gespeicherten Backstack wieder her. PopReason beginnt
- * im neu erzeugten Zustand mit CANCEL.
+ * Der State hält den Backstack. Der SingleNavigator entscheidet, wann er
+ * ihn ändert. Die Factory stellt den gespeicherten Backstack wieder her.
+ * PopReason beginnt im neu erzeugten Zustand mit CANCEL.
  */

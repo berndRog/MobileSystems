@@ -11,9 +11,10 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Erzeugt typisierte Effects aus Meldungstexten und übergibt sie an den EffectDelegate.
- * Suspendierende Methoden verwenden die aufrufende Coroutine. Die Methoden mit dem
- * Präfix launch starten im übergebenen Scope und liefern den Job.
+ * Erzeugt typisierte Effects aus Meldungstexten und übergibt sie an den
+ * EffectDelegate. Suspendierende Methoden verwenden die aufrufende Coroutine.
+ * Die Methoden mit dem Präfix launch starten im übergebenen
+ * Scope und liefern den Job.
  */
 class EffectDispatcher<E>(
    private val _scope: CoroutineScope,
@@ -24,8 +25,8 @@ class EffectDispatcher<E>(
    private val _messageEffect: ((String) -> E)? = null,
 ) {
    /**
-    * Prüft, ob die aktuelle Coroutine aktiv ist, und sendet den Effect an den Delegate.
-    * Der Aufruf kann bis zur Übergabe an den Channel suspendieren.
+    * Prüft, ob die aktuelle Coroutine aktiv ist, und sendet den Effect an den
+    * Delegate. Der Aufruf kann bis zur Übergabe an den Channel suspendieren.
     */
    suspend fun emit(effect: E) {
       // Der Versand folgt der Lebensdauer der aufrufenden Coroutine.
@@ -37,9 +38,11 @@ class EffectDispatcher<E>(
       _scope.launch { emit(effect) }
 
    /**
-    * Sendet einen Fehler-Effect für den bereits aufgelösten Text. Einen übergebenen
-    * Throwable protokolliert der Dispatcher, sofern kein Abbruch vorliegt.
-    * @throws CancellationException Bei Abbruch der Coroutine oder entsprechender Exception als Argument.
+    * Sendet einen Fehler-Effect für den bereits aufgelösten Text.
+    * Einen übergebenen Throwable protokolliert der Dispatcher,
+    * sofern kein Abbruch vorliegt.
+    * @throws CancellationException Bei Abbruch der Coroutine
+    *    oder entsprechender Exception als Argument.
     */
    suspend fun showError(
       message: String,
@@ -49,7 +52,8 @@ class EffectDispatcher<E>(
       if (throwable is CancellationException) throw throwable
       currentCoroutineContext().ensureActive()
 
-      // Meldungen ohne zugehörigen Throwable werden ohne Exception-Log versendet.
+      // Meldungen ohne zugehörigen Throwable werden
+      // ohne Exception-Log versendet.
       if (throwable != null) Alog.e(_tag, message, throwable)
       emit(_errorEffect(message))
    }
@@ -78,11 +82,13 @@ class EffectDispatcher<E>(
 
    /**
     * Erzeugt einen Meldungs-Effect mit der konfigurierten Factory.
-    * @throws IllegalStateException Wenn keine Factory für Meldungs-Effects eingerichtet ist.
+    * @throws IllegalStateException Wenn keine Factory für Meldungs-Effects
+    *    eingerichtet ist.
     */
    suspend fun showMessage(message: String) {
       currentCoroutineContext().ensureActive()
-      // Wer nur Fehlermeldungen ausgibt, muss keine Factory für Meldungs-Effects übergeben.
+      // Wer nur Fehlermeldungen ausgibt, muss keine Factory
+      // für Meldungs-Effects übergeben.
       val create = checkNotNull(_messageEffect) {
          "No message effect factory configured"
       }
@@ -113,20 +119,23 @@ class EffectDispatcher<E>(
  *   Er verwendet denselben Delegate wie IEffectSource im ViewModel und arbeitet
  *   mit dem CoroutineScope des Aufrufers.
  *
- * - Factory-Funktionen erzeugen die typisierten Effects des jeweiligen Features.
- *   Eine optionale Message-Factory unterstützt Features mit reinen Fehlermeldungen.
+ * - Factory-Funktionen erzeugen die typisierten Effects des jeweiligen
+ *   Features. Eine optionale Message-Factory unterstützt
+ *   Features mit reinen Fehlermeldungen.
  *
- * - showError, showMessage und emit sind suspendierend und bleiben im Kontext
- *   des Aufrufers. Nur launchShowError, launchShowMessage und launchEmit starten
- *   eine neue Coroutine im übergebenen Scope und liefern deren Job zurück.
+ * - showError, showMessage und emit sind suspendierend und bleiben
+ *   im Kontext des Aufrufers. Nur launchShowError, launchShowMessage
+ *   und launchEmit starten eine neue Coroutine im übergebenen Scope
+ *   und liefern deren Job zurück.
  *
  * - Zusammengehörige Effects werden innerhalb derselben Coroutine nacheinander
  *   gesendet. Ein abgeschlossener Versand bestätigt noch keine UI-Verarbeitung.
  *
  * - Ressourcen und Formatargumente werden über IStringProvider aufgelöst.
- *   Bereits aufgelöste Texte bleiben unverändert. Nur Fehler mit Throwable
- *   protokolliert der Dispatcher. So kann der Aufrufer auf einen zweiten
- *   Logeintrag verzichten. Cancellation wird vor dem Auflösen des Textes weitergegeben.
+ *   Bereits aufgelöste Texte bleiben unverändert.
+ *   Nur Fehler mit Throwable protokolliert der Dispatcher.
+ *   So kann der Aufrufer auf einen zweiten Logeintrag verzichten.
+ *   Cancellation wird vor dem Auflösen des Textes weitergegeben.
  *
  * - Persistente Ladefehler, Validierungsentscheidungen und fachliche Abläufe
  *   bleiben im ViewModel. Der Dispatcher übernimmt keine Zustandsverwaltung.

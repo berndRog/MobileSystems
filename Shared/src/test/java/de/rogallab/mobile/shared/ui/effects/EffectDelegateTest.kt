@@ -60,5 +60,6 @@ class EffectDelegateTest {
  * - Mehrere gepufferte Effects müssen in ihrer Sendereihenfolge ankommen.
  * - Die Kotlin-Delegation `IEffectSource<E> by EffectDelegate<E>` stellt nach
  *   außen denselben lesenden Effect-Flow bereit.
- * - Feature-spezifische Effects werden bewusst in den jeweiligen Modulen getestet.
+ * - Feature-spezifische Effects werden bewusst in den jeweiligen
+ *    Modulen getestet.
  */

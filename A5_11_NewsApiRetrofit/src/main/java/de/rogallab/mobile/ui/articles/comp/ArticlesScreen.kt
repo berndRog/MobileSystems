@@ -52,10 +52,14 @@ fun ArticlesScreen(
          ) {
             items(
                items = state.articles,
+               // Die URL verbindet die Listenzeile mit demselben
+               // Room-Datensatz.
                key = { article -> article.url },
             ) { article ->
                SwipeCard(
                   onDetail = { onIntent(ArticlesIntent.Detail(article)) },
+                  // Die Wischgeste fordert die Bestätigung an. Der Host
+                  // sendet ConfirmRemove erst über die Snackbar-Aktion.
                   onDelete = { onIntent(ArticlesIntent.RequestRemove(article.url)) },
                   detailContentDescription = detailDescription,
                   deleteContentDescription = deleteDescription,

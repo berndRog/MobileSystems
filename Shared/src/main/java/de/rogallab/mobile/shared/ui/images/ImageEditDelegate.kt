@@ -16,8 +16,9 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Übernimmt Galerieimporte und Kameraergebnisse für eine [IImageEdit]-Session.
- * Der Delegate merkt sich bekannte Pfade, damit ein erneutes Kameraergebnis eine
- * Datei nicht nochmals übernimmt. Die Auswahl wird nach dem Import begrenzt.
+ * Der Delegate merkt sich bekannte Pfade, damit ein erneutes
+ * Kameraergebnis eine Datei nicht nochmals übernimmt.
+ * Die Auswahl wird nach dem Import begrenzt.
  * @param mode Ergänzt oder ersetzt die bisherige Auswahl.
  * @param maxImages Positives oberes Limit für die übernommene Auswahl.
  * @throws IllegalArgumentException Wenn [maxImages] kleiner als eins ist.
@@ -31,7 +32,8 @@ class ImageEditDelegate(
 
    init { require(maxImages > 0) { "maxImages must be positive" } }
 
-   // Merkt sich, welche Pfade die Session bereits kennt, um doppelte Ergebnisse zu erkennen.
+   // Merkt sich, welche Pfade die Session bereits kennt, um doppelte
+   // Ergebnisse zu erkennen.
    private val knownPaths = mutableSetOf<String>()
 
    override fun start(originalPaths: List<String>) {
@@ -62,11 +64,13 @@ class ImageEditDelegate(
             ImageChange()
          } else {
             val incoming = pending.toList()
-            // Ab applyImages übernimmt die Session die neuen Pfade. Überzählige Bilder werden über replace abgewählt.
+            // Ab applyImages übernimmt die Session die neuen Pfade.
+            // Überzählige Bilder werden über replace abgewählt.
             pending.clear()
             ImageChange(paths = applyImages(incoming), failedImports = failed)
          }
-      } finally {
+      }
+      finally {
          cleanupUnadopted(pending)
       }
    })
@@ -78,13 +82,15 @@ class ImageEditDelegate(
          currentCoroutineContext().ensureActive()
          handedOver = true
          ImageChange(paths = applyImages(listOf(path)))
-      } finally {
+      }
+      finally {
          if (!handedOver) cleanupUnadopted(listOf(path))
       }
    })
 
    override suspend fun rejectCamera(path: String): Result<Unit> {
-      // Den Pfad vor der Suspension vormerken, damit ein doppeltes Ergebnis ihn nicht erneut übernimmt.
+      // Den Pfad vor der Suspension vormerken, damit ein doppeltes Ergebnis
+      // ihn nicht erneut übernimmt.
       if (!claimCamera(path)) return Result.success(Unit)
       return deleteUnadopted(path).onFailure { error ->
          Alog.e("<-ImageEditDelegate", "Rejected camera cleanup failed", error)
@@ -111,7 +117,8 @@ class ImageEditDelegate(
    }
 
    private suspend fun deleteUnadopted(path: String): Result<Unit> = resultOf(block = {
-      // Der Löschversuch darf auch bei Abbruch der aufrufenden Coroutine zu Ende laufen.
+      // Der Löschversuch darf auch bei Abbruch der aufrufenden
+      // Coroutine zu Ende laufen.
       withContext(NonCancellable) {
          storage.deleteImageFromAppStorage(path).getOrThrow()
       }

@@ -37,6 +37,8 @@ class PersonReadModelTest {
       val second = FakePersonWebservice.personDto("a").copy(lastName = "Zulu")
       web.people = mutableListOf(second, first)
       assertEquals(listOf("z", "a"), model.selectListItems().getOrThrow().map { it.id })
+      // Die zweite Serverantwort enthält weniger Daten.
+      // Das ReadModel liest erneut.
       web.people = mutableListOf(second)
       assertEquals(listOf("a"), model.selectListItems().getOrThrow().map { it.id })
       assertEquals(2, web.calls.count { it == "getAll" })
@@ -70,8 +72,9 @@ class PersonReadModelTest {
       try {
          model.selectListItems()
          fail("Cancellation must propagate")
-      } catch (actual: CancellationException) {
-         assertSame(cause, actual)
+      }
+      catch (cancelled: CancellationException) {
+         assertSame(cause, cancelled)
       }
       web.getAllFailure = null
       assertTrue(model.selectListItems().isSuccess)

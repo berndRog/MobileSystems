@@ -18,8 +18,9 @@ data class ArticleRoomDto(
 /*
  * Didaktik und Lernziele
  *
- * - ArticleDto beschreibt die persistierte Room-Tabelle. Die URL dient als
- *   natürlicher Primärschlüssel und verhindert doppelte gespeicherte Artikel.
+ * - ArticleRoomDto beschreibt die Zeilen der lokalen Room-Tabelle.
+ *   Die URL dient als natürlicher Primärschlüssel und verhindert doppelte
+ *   gespeicherte Artikel.
  *
  * Lernziele:
  *

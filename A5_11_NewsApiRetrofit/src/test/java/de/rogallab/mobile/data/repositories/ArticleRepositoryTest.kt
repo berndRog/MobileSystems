@@ -118,8 +118,9 @@ class ArticleRepositoryTest {
          try {
             operation()
             fail("CancellationException must propagate")
-         } catch (actual: CancellationException) {
-            assertSame(cancellation, actual)
+         }
+         catch (cancelled: CancellationException) {
+            assertSame(cancellation, cancelled)
          }
       }
    }
@@ -160,8 +161,9 @@ class ArticleRepositoryTest {
       try {
          ArticleRepository(dao).observeAll().first()
          fail("CancellationException must propagate")
-      } catch (actual: CancellationException) {
-         assertSame(cancellation, actual)
+      }
+      catch (cancelled: CancellationException) {
+         assertSame(cancellation, cancelled)
       }
    }
 }
@@ -174,6 +176,7 @@ class ArticleRepositoryTest {
  *
  * Lernziele:
  *
- * - Flow-basierte Lesezugriffe und suspendierende Schreibzugriffe isoliert testen.
+ * - Flow-basierte Lesezugriffe und suspendierende Schreibzugriffe
+ *    isoliert testen.
  * - Data-Schicht und Datenbanktechnik über ein DAO-Test-Double entkoppeln.
  */

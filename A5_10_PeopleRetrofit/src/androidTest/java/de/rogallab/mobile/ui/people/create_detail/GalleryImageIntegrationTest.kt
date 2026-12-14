@@ -35,7 +35,8 @@ class GalleryImageIntegrationTest {
       val source = storage.createCameraImageFile().getOrThrow()
       var copiedPath: String? = null
       try {
-         // A real JPEG behind a controlled content Uri; no gallery app is launched.
+         // Eine lokale JPEG-Datei steht über eine kontrollierte Content-URI
+         // bereit. Der Test startet keine Galerie-App.
          val bitmap = Bitmap.createBitmap(3, 2, Bitmap.Config.ARGB_8888)
          bitmap.eraseColor(android.graphics.Color.BLUE)
          File(source.imagePath).outputStream().use { output ->
@@ -71,7 +72,8 @@ class GalleryImageIntegrationTest {
          assertEquals(2, decoded.height)
          decoded.recycle()
          assertEquals(copied.absolutePath, viewModel.stateFlow.value.form.imagePath)
-      } finally {
+      }
+      finally {
          storage.deleteImageFromAppStorage(copiedPath)
          storage.deleteImageFromAppStorage(source.imagePath)
       }

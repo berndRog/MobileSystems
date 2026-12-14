@@ -145,7 +145,8 @@ class PeopleViewModelSwipeTest {
 
          assertEquals(listOf(ada), repository.removed)
          assertEquals(listOf(ada.imagePath), imageFileStorage.deletedPaths)
-         // Successful deletion explicitly reads the current server projection.
+         // Nach erfolgreicher Löschung ruft das ViewModel die aktuelle
+         // Serverprojektion erneut ab.
          assertEquals(2, readModel.observations)
          assertEquals(listOf(graceItem), viewModel.stateFlow.value.listItems)
       }
@@ -221,7 +222,8 @@ class PeopleViewModelSwipeTest {
                assertTrue(imageFileStorage.deletedPaths.isEmpty())
                expectNoEvents()
             }
-         } finally {
+         }
+         finally {
             store.clear()
          }
       }

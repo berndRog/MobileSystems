@@ -3,9 +3,10 @@ package de.rogallab.mobile.domain.entities
 import de.rogallab.mobile.shared.domain.utilities.newUuid
 
 /**
- * Domain value independent of Retrofit and JSON annotations.
- * imagePath holds a local file while editing or a server-owned HTTP(S) URL after loading.
- * The stable id connects the form, repository operations and list projection.
+ * Beschreibt eine Person für Repository und Use Cases.
+ * imagePath enthält beim Bearbeiten einen lokalen Dateipfad
+ * oder eine vom Server gelieferte HTTP(S)-URL. Die ID ordnet Formular,
+ * Schreiboperationen und Listenprojektion derselben Person zu.
  */
 data class Person(
    val firstName: String = "",

@@ -9,7 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import de.rogallab.mobile.domain.entities.Article
 
-/** Renders the article; layout chrome, navigation and save actions belong to the adapter. */
+/**
+ * Zeigt den Artikel an. Der Adapter stellt das Scaffold bereit und verarbeitet
+ * Navigation und Save.
+ */
 @Composable
 fun ArticleScreen(
    article: Article,
@@ -30,6 +33,8 @@ fun ArticleScreen(
             loadUrl(article.url)
          }
       },
+      // Die Composition kann dieselbe WebView erneut verwenden. Eine
+      // geänderte URL wird deshalb auch im update-Callback berücksichtigt.
       update = { webView ->
          if (webView.url != article.url) {
             webView.loadUrl(article.url)

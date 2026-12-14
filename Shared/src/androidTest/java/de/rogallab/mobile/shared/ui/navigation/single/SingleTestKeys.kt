@@ -16,6 +16,6 @@ internal data class DetailKey(
 /*
  * Didaktik und Lernziele
  *
- * Technische TestKeys trennen fachliche Identität und serialisierte Besuchsidentität.
- * Shared benötigt keine Keys einer konkreten Anwendung.
+ * Technische TestKeys trennen fachliche Identität und serialisierte
+ * Besuchsidentität. Shared benötigt keine Keys einer konkreten Anwendung.
  */

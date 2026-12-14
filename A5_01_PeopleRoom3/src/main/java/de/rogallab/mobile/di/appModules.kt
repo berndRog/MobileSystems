@@ -39,9 +39,10 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Assembles Room services and feature dependencies using constructor injection.
- * dispatcherIo supplies Room's query context and the read model's Flow dispatcher.
- * Shared registers image storage and the image-session factory.
+ * Registriert Room und Feature-Abhängigkeiten für Constructor Injection.
+ * dispatcherIo liefert den Abfragekontext für Room und den Flow-Dispatcher
+ * für das ReadModel. Shared stellt den Dateispeicher und die Factory
+ * für Editor-Sessions bereit.
  */
 fun appModule(
    dispatcherIo: CoroutineContext = Dispatchers.IO
@@ -50,7 +51,8 @@ fun appModule(
    val tag = "<-appModule"
 
    Alog.i(tag, "single    -> CoroutineContext mit Dispatcher.IO")
-   // One timing configuration supports demonstrations and deterministic test overrides.
+   // Tests können die didaktischen Wartezeiten über die zentrale
+   // Konfiguration vorgeben.
    single { AppTiming() }
 
    Alog.i(tag, "single    -> CoroutineContext mit Dispatcher.IO")
@@ -58,14 +60,16 @@ fun appModule(
       dispatcherIo
    }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
-      // Keep the full context for Room and reuse its dispatcher for flowOn.
+      // Room erhält den vollständigen Coroutine-Kontext.
+      // Für flowOn wird dessen Dispatcher verwendet.
       requireNotNull(
          get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor] as? CoroutineDispatcher
       ) { "dispatcherIo must contain a CoroutineDispatcher" }
    }
 
-   // Database and DAO are singletons: repositories and read models use the same table.
-   // The creation callback receives the connection owned by Room.
+   // Repository und ReadModel greifen über dasselbe DAO auf die Datenbank zu.
+   // Der Erstellungs-Callback arbeitet mit der von Room
+   // bereitgestellten Verbindung.
    Alog.i(tag, "single    -> AppDatabase")
    single<AppDatabase> {
       Room.databaseBuilder<AppDatabase>(
@@ -96,7 +100,8 @@ fun appModule(
       )
    }
 
-   // Separate ports expose display observation and domain writes without leaking Room.
+   // ReadModel und Repository stellen Beobachtung und Schreiboperationen
+   // über getrennte Verträge bereit.
    Alog.i(tag, "single    -> PersonReadModel: IPersonReadModel")
    single<IPersonReadModel> {
       PersonReadModel(
@@ -119,7 +124,7 @@ fun appModule(
       )
    }
 
-   // Parameterized factories receive the editor's session, not another factory instance.
+   // Die Factories erhalten die konkrete Editor-Session als Parameter.
    Alog.i(tag, "factory   -> PersonUcCreate")
    factory<PersonUcCreate> { parameters ->
       PersonUcCreate(
@@ -138,8 +143,9 @@ fun appModule(
 
    Alog.i(tag, "viewModel -> PersonViewModel")
    viewModel { parameters ->
-      // Resolve exactly one image session for this editor. Pass that same instance
-      // to the delegate and both save use cases; another editor resolves its own session.
+      // Eine Editor-Session wird einmal für diesen Visit aufgelöst.
+      // Das Delegate und die beiden Use Cases zum Speichern
+      // verwenden dieselbe Instanz.
       val imageEdit = get<IImageEdit>()
 
       PersonViewModel(
@@ -172,7 +178,8 @@ fun appModule(
       )
    }
 
-   // List observation uses the read port; deletion is delegated to a use case.
+   // Das Listen-ViewModel beobachtet das ReadModel und delegiert bestätigte
+   // Löschungen an den Use Case.
    Alog.i(tag, "viewModel -> PeopleViewModel")
    viewModel {
       PeopleViewModel(
@@ -190,8 +197,9 @@ fun appModule(
  *
  * Koin ist der Composition Root für Room und die fachlichen Komponenten.
  * single teilt Datenbank, DAO und Ports; factory erzeugt Use Cases nach Bedarf.
- * viewModel bindet einen Editor an seinen ViewModelStore. parametersOf übergibt
- * dessen Bildsession explizit an Create und Update, statt weitere Sessions zu erzeugen.
- * Der benannte CoroutineContext dient Room; sein Dispatcher wird für flowOn genutzt.
- * Shared liefert Bild- und Hilfsdienste, A5_01 definiert die konkrete Verdrahtung.
+ * viewModel bindet einen Editor an seinen ViewModelStore.
+ * parametersOf übergibt dessen Bildsession explizit an Create und Update,
+ * statt weitere Sessions zu erzeugen. Der benannte CoroutineContext dient Room;
+ * sein Dispatcher wird für flowOn genutzt. Shared liefert
+ * Bild- und Hilfsdienste, A5_01 definiert die konkrete Verdrahtung.
  */

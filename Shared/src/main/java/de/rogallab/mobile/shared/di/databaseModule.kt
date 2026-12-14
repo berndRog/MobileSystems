@@ -10,8 +10,9 @@ import org.koin.dsl.module
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Registriert eine Room-Datenbank als Singleton in Koin. Die Datenbank verwendet
- * den mitgelieferten SQLite-Treiber und den angegebenen Coroutine-Kontext für Abfragen.
+ * Registriert eine Room-Datenbank als Singleton in Koin.
+ * Die Datenbank verwendet den mitgelieferten SQLite-Treiber und den angegebenen
+ * Coroutine-Kontext für Abfragen.
  */
 inline fun <reified TDatabase : RoomDatabase> databaseModule(
    databaseName: String,

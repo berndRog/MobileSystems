@@ -2,9 +2,10 @@ package de.rogallab.mobile.domain.readmodels
 
 import kotlinx.coroutines.flow.Flow
 
-/** Read-only port supplying ordered display projections and observable load failures. */
+/** Liefert sortierte Listenprojektionen und Ladefehler über einen Flow. */
 interface IPersonReadModel {
-   // Room changes produce new list values; consumers decide how to render failures.
+   // Room liefert neue Listenwerte. Der Aufrufer entscheidet
+   // über die Fehlerdarstellung.
    fun observeListItems(): Flow<Result<List<PersonListItem>>>
 }
 

@@ -16,8 +16,8 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.SwipeCard
 
 /**
- * Displays PersonListItem projections and returns row ids through callbacks.
- * Loading and failure branches belong to the adapter; this screen owns no observation job.
+ * Zeigt PersonListItem-Projektionen an und meldet Listenaktionen mit der
+ * jeweiligen ID. Ladeanzeige und Fehlerdarstellung liegen beim Adapter.
  */
 @Composable
 fun PeopleScreen(
@@ -39,7 +39,8 @@ fun PeopleScreen(
    ) {
       items(
          items = people,
-         // Preserve item identity when a name edit changes the SQL sort order.
+         // Der stabile Key erhält die Identität einer Zeile
+         // auch nach einer geänderten Sortierung.
          key = { person: PersonListItem -> person.id },
       ) { person ->
 
@@ -70,5 +71,6 @@ fun PeopleScreen(
  * - SwipeCard meldet Aktionen, entfernt aber keinen Datensatz.
  * - Der Adapter erzeugt daraus Intents. Das ViewModel fordert eine Bestätigung
  *   an, die der Host als Action-Snackbar darstellt.
- * - Nur deren Action sendet ConfirmRemove; ohne Bestätigung bleibt die Liste bestehen.
+ * - Nur deren Action sendet ConfirmRemove; ohne Bestätigung
+ *    bleibt die Liste bestehen.
  */

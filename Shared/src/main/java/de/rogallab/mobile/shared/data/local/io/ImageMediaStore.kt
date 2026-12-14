@@ -42,14 +42,16 @@ class ImageMediaStore(
          // Datei- und Provider-Fehler gehen als Result an den Aufrufer.
          storageResult {
 
-            // Die Quelle muss als Datei vorliegen, bevor ein MediaStore-Eintrag entsteht.
+            // Die Quelle muss als Datei vorliegen,
+            // bevor ein MediaStore-Eintrag entsteht.
             val sourceFile = File(imagePath)
 
             check(sourceFile.isFile) {
                "The source image does not exist: $imagePath"
             }
 
-            // Der Gruppenname bildet einen geprüften relativen Pfad unter Pictures.
+            // Der Gruppenname bildet einen geprüften relativen
+            // Pfad unter Pictures.
             val normalizedGroupName = normalizeGroupName(groupName)
 
             // Ohne eigenen Namen übernimmt der Export den Namen der Quelldatei.
@@ -62,7 +64,8 @@ class ImageMediaStore(
             val mimeType = determineMimeType(sourceFile)
 
             // Ab Android 10 verwaltet der MediaStore den Zielpfad.
-            // Auf älteren Geräten legt die App den öffentlichen Pfad selbst fest.
+            // Auf älteren Geräten legt die App den öffentlichen
+            // Pfad selbst fest.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                exportScopedImage(
                   sourceFile = sourceFile,
@@ -84,7 +87,8 @@ class ImageMediaStore(
       withContext(ioDispatcher) {
          storageResult {
 
-            // Die Content-URI identifiziert den zu löschenden MediaStore-Eintrag.
+            // Die Content-URI identifiziert den zu löschenden
+            // MediaStore-Eintrag.
             appContext.contentResolver.delete(
                imageUri,
                null,
@@ -110,7 +114,8 @@ class ImageMediaStore(
          MediaStore.VOLUME_EXTERNAL_PRIMARY,
       )
 
-      // Die Metadaten geben dem MediaStore Name, Format, Zielverzeichnis und Aufnahmezeit vor.
+      // Die Metadaten geben dem MediaStore Name, Format,
+      // Zielverzeichnis und Aufnahmezeit vor.
       val contentValues = ContentValues().apply {
          put(
             MediaStore.Images.Media.DISPLAY_NAME,
@@ -129,7 +134,8 @@ class ImageMediaStore(
             System.currentTimeMillis(),
          )
 
-         // Solange IS_PENDING gesetzt ist, bleibt der Eintrag für andere Apps verborgen.
+         // Solange IS_PENDING gesetzt ist, bleibt der Eintrag
+         // für andere Apps verborgen.
          put(
             MediaStore.Images.Media.IS_PENDING,
             1,
@@ -145,7 +151,8 @@ class ImageMediaStore(
       )
 
       try {
-         // Der Inhalt der privaten Datei wird über die URI in den neuen Eintrag kopiert.
+         // Der Inhalt der privaten Datei wird über die URI
+         // in den neuen Eintrag kopiert.
          copyFileToUri(
             sourceFile = sourceFile,
             targetUri = imageUri,
@@ -174,7 +181,8 @@ class ImageMediaStore(
          return imageUri
       }
       catch (throwable: Throwable) {
-         // Scheitert der Export, versucht die App den unvollständigen Eintrag zu löschen.
+         // Scheitert der Export, versucht die App den unvollständigen
+         // Eintrag zu löschen.
          contentResolver.delete(
             imageUri,
             null,
@@ -194,7 +202,8 @@ class ImageMediaStore(
       mimeType: String,
    ): Uri {
 
-      // Die Gruppe bildet ein Unterverzeichnis des öffentlichen Pictures-Verzeichnisses.
+      // Die Gruppe bildet ein Unterverzeichnis des öffentlichen
+      // Pictures-Verzeichnisses.
       val publicDirectory = File(
          Environment.getExternalStoragePublicDirectory(
             Environment.DIRECTORY_PICTURES,
@@ -252,7 +261,8 @@ class ImageMediaStore(
          return imageUri
       }
       catch (throwable: Throwable) {
-         // Nach einem Fehler versucht die App, den Eintrag und eine mögliche Teildatei zu löschen.
+         // Nach einem Fehler versucht die App, den Eintrag und eine mögliche
+         // Teildatei zu löschen.
          contentResolver.delete(
             imageUri,
             null,
@@ -276,7 +286,8 @@ class ImageMediaStore(
          )
          ?.use { outputStream ->
 
-            // use schließt beide Streams auch dann, wenn das Kopieren fehlschlägt.
+            // use schließt beide Streams auch dann,
+            // wenn das Kopieren fehlschlägt.
             sourceFile.inputStream().use { inputStream ->
                inputStream.copyTo(outputStream)
             }
@@ -286,7 +297,8 @@ class ImageMediaStore(
          )
    }
 
-   // Ermittelt aus der Dateiendung einen MIME-Typ und prüft, ob er ein Bild bezeichnet.
+   // Ermittelt aus der Dateiendung einen MIME-Typ und prüft,
+   // ob er ein Bild bezeichnet.
    private fun determineMimeType(sourceFile: File): String {
 
       val extension = sourceFile.extension.lowercase()
@@ -327,7 +339,8 @@ class ImageMediaStore(
       return "$baseName.${sourceFile.extension.lowercase()}"
    }
 
-   // Prüft einen relativen Gruppenpfad unter dem öffentlichen Pictures-Verzeichnis.
+   // Prüft einen relativen Gruppenpfad unter dem öffentlichen
+   // Pictures-Verzeichnis.
    private fun normalizeGroupName(groupName: String): String {
 
       // Vereinheitlicht Schrägstriche und überspringt leere Pfadsegmente.
@@ -350,7 +363,8 @@ class ImageMediaStore(
          "The MediaStore group name contains an invalid path segment."
       }
 
-      // Der MediaStore erhält die geprüften Segmente mit einheitlichen Schrägstrichen.
+      // Der MediaStore erhält die geprüften Segmente mit einheitlichen
+      // Schrägstrichen.
       return pathParts.joinToString("/")
    }
 
@@ -373,7 +387,8 @@ class ImageMediaStore(
 
       var index = 2
 
-      // Bei einer Namenskollision erhalten die Kandidaten eine fortlaufende Nummer.
+      // Bei einer Namenskollision erhalten die Kandidaten
+      // eine fortlaufende Nummer.
       while (true) {
          val candidate = File(
             directory,
@@ -391,17 +406,18 @@ class ImageMediaStore(
 /*
  * Didaktik und Lernziele
  *
- * - ImageFileStorage verwaltet private Dateien. ImageMediaStore kopiert ausgewählte
- *   Bilder bewusst in den gemeinsamen Medienspeicher.
- * - ContentResolver greift über Content-URIs auf Einträge zu. ContentValues beschreibt
- *   beim Anlegen Dateiname, MIME-Typ und Zielverzeichnis.
- * - Mit Scoped Storage legt die App zunächst einen unveröffentlichten Eintrag an.
- *   Sie schreibt die Daten und nimmt IS_PENDING erst nach erfolgreichem Kopieren zurück.
- * - Ältere Geräte verwenden DATA mit einem absoluten Pfad. Die Schnittstelle liefert
- *   in beiden Fällen eine Content-URI als Referenz für den Aufrufer.
- * - Lässt sich die Kopie nach dem Anlegen des Eintrags nicht abschließen, versucht
- *   die Implementierung, den Eintrag und gegebenenfalls die Teildatei zu entfernen.
- *   Auch die Bereinigung kann scheitern.
+ * - ImageFileStorage verwaltet private Dateien. ImageMediaStore kopiert
+ *   ausgewählte Bilder bewusst in den gemeinsamen Medienspeicher.
+ * - ContentResolver greift über Content-URIs auf Einträge zu. ContentValues
+ *   beschreibt beim Anlegen Dateiname, MIME-Typ und Zielverzeichnis.
+ * - Mit Scoped Storage legt die App zunächst einen unveröffentlichten
+ *   Eintrag an. Sie schreibt die Daten und nimmt IS_PENDING
+ *   erst nach erfolgreichem Kopieren zurück.
+ * - Ältere Geräte verwenden DATA mit einem absoluten Pfad. Die Schnittstelle
+ *   liefert in beiden Fällen eine Content-URI als Referenz für den Aufrufer.
+ * - Lässt sich die Kopie nach dem Anlegen des Eintrags nicht abschließen,
+ *   versucht die Implementierung, den Eintrag und gegebenenfalls
+ *   die Teildatei zu entfernen. Auch die Bereinigung kann scheitern.
  * - Die Hilfsfunktionen kapseln jeweils eine klar abgegrenzte Aufgabe:
  *   copyFileToUri()        -> Daten kopieren
  *   determineMimeType()    -> MIME-Typ bestimmen

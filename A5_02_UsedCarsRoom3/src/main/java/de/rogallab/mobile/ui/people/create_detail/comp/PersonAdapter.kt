@@ -95,7 +95,7 @@ fun PersonAdapter(
    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
    val imageSaveError = stringResource(SharedR.string.error_image_save)
 
-   // Keep picker callbacks alive while Save or image processing hides the form.
+   // Die Picker-Handler bleiben auch beim Speichern Teil der Composition.
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it))
       },
@@ -109,7 +109,8 @@ fun PersonAdapter(
       ) { cameraActions ->
          val imageBusy = personUiState.isEditingImages || cameraActions.isBusy
 
-         // Consume Back while busy so NavDisplay cannot bypass cleanup.
+         // Der Handler fängt System Back während laufender Arbeit ab,
+         // damit NavDisplay keinen Pop ausführt.
          NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
             isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
@@ -118,7 +119,8 @@ fun PersonAdapter(
             },
          )
 
-         // This adapter owns its Scaffold, system insets and active SnackbarHost.
+         // Das lokale Scaffold berücksichtigt Insets und zeigt im aktiven
+         // Entry die Snackbar an.
          Scaffold(
             modifier = modifier.fillMaxSize().imePadding(),
             containerColor = MaterialTheme.colorScheme.surface,
@@ -249,11 +251,12 @@ fun PersonAdapter(
 /*
  * Didaktik und Lernziele
  *
- * AppNavigation hält Navigation, gemeinsamen Snackbar-State und Controller-Scope.
- * Dieser Adapter besitzt Scaffold, Standard-Insets, Toolbar und aktiven Host.
- * imePadding gilt für das gesamte Scaffold; Formular und Snackbar bleiben oberhalb der Tastatur.
- * innerPadding wird einmal angewendet und konsumiert und direkt an den Screen gegeben.
- * Boxen bleiben nur für zentrierte Fortschrittsanzeigen erhalten.
- * Fachliche Effects, Closing-Guards, Picker und Bildsessions behalten ihre Aufgaben.
- * Ein Hostwechsel startet den Snackbar-Timeout erneut; Queue und Actions bleiben zentral.
+ * AppNavigation hält Navigation, gemeinsamen Snackbar-State und
+ * Controller-Scope. Dieser Adapter besitzt Scaffold, Standard-Insets, Toolbar
+ * und aktiven Host. imePadding gilt für das gesamte Scaffold; Formular und
+ * Snackbar bleiben oberhalb der Tastatur. innerPadding wird einmal angewendet
+ * und konsumiert und direkt an den Screen gegeben. Boxen bleiben nur für
+ * zentrierte Fortschrittsanzeigen erhalten. Fachliche Effects, Closing-Guards,
+ * Picker und Bildsessions behalten ihre Aufgaben. Ein Hostwechsel startet
+ * den Snackbar-Timeout erneut; Queue und Actions bleiben zentral.
  */

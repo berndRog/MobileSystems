@@ -144,7 +144,14 @@ class PeopleViewModelLoadTest {
 
    @Test fun deactivationAndClearingCancelTheRead_andResetLoading() = runTest(rule.testDispatcher) {
       var cancelled = 0
-      read = { try { awaitCancellation() } finally { cancelled++ } }
+      read = {
+         try {
+            awaitCancellation()
+         }
+         finally {
+            cancelled++
+         }
+      }
       val vm = create()
       vm.onIntent(PeopleIntent.Read)
       runCurrent()

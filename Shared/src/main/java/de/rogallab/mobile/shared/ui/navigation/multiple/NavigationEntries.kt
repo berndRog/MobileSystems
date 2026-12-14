@@ -8,16 +8,18 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 
 /**
- * Erzeugt dekorierte Entries für alle konfigurierten Backstacks. Jeder Backstack
- * erhält eigene Decorators für Saveable State und ViewModelStore.
+ * Erzeugt dekorierte Entries für alle konfigurierten Backstacks. Jeder
+ * Backstack erhält eigene Decorators für Saveable State und ViewModelStore.
  * @param entryProviderFor Liefert den EntryProvider für den jeweiligen Owner.
- * @return Entries des Start-Backstacks, bei abweichender Auswahl gefolgt von den Entries des ausgewählten Backstacks.
+ * @return Entries des Start-Backstacks, bei abweichender Auswahl gefolgt
+ *    von den Entries des ausgewählten Backstacks.
  */
 @Composable
 fun MultiNavigationState.toDecoratedEntries(
    entryProviderFor: (TopLevelKey) -> (NavKey) -> NavEntry<NavKey>,
 ): List<NavEntry<NavKey>> {
-   // Die feste Reihenfolge der Owner hält die Positionen der Decorators in der Composition stabil.
+   // Die feste Reihenfolge der Owner hält die Positionen der Decorators
+   // in der Composition stabil.
    val entriesByTab = this.topLevelKeys.associateWith { owner ->
       rememberDecoratedNavEntries(
          backStack = stackFor(owner),
@@ -30,7 +32,8 @@ fun MultiNavigationState.toDecoratedEntries(
    }
 
    // Der vollständige Start-Backstack liegt unter dem ausgewählten Backstack.
-   // So findet Predictive Back am Root Entry eines anderen Tabs die vorherige Szene.
+   // So findet Predictive Back am Root Entry eines anderen
+   // Tabs die vorherige Szene.
    val start = startTopLevel
    val selected = selectedTopLevel
    return if (selected == start) entriesByTab.getValue(start)
@@ -40,8 +43,9 @@ fun MultiNavigationState.toDecoratedEntries(
 /*
  * Didaktik und Lernziele
  *
- * Saveable State und ViewModelStore haben verschiedene Aufgaben. Gespeicherte Werte
- * können nach State Restoration einen neuen Entry initialisieren. Der Store hält
- * die ViewModel-Instanz des laufenden Visits auch bei einem Tabwechsel. Ein Pop
- * kann den Store freigeben. Ein neuer Visit hat einen eigenen Store.
+ * Saveable State und ViewModelStore haben verschiedene Aufgaben. Gespeicherte
+ * Werte können nach State Restoration einen neuen Entry initialisieren.
+ * Der Store hält die ViewModel-Instanz des laufenden Visits auch
+ * bei einem Tabwechsel. Ein Pop kann den Store freigeben. Ein neuer Visit
+ * hat einen eigenen Store.
  */

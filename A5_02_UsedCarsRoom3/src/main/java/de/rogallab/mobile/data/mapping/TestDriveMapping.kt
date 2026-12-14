@@ -5,8 +5,8 @@ import de.rogallab.mobile.data.readmodels.TDriveListRow
 import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.readmodels.TDriveListItem
 
-// Write side: persistence model <-> domain entity.
-// No requireNotNull anymore: the domain entity only allows valid test drives.
+// Das Repository bildet TDriveDto und die Domain-Entität TDrive aufeinander ab.
+// Fahrer und Fahrzeug sind bereits im DTO Pflichtfelder.
 fun TDriveDto.toTestDrive(): TDrive =
    TDrive(
       id = id,
@@ -25,7 +25,7 @@ fun TDrive.toTestDriveDto(): TDriveDto =
       isCompleted = isCompleted,
    )
 
-// Read side: query result -> projection.
+// Das ReadModel bildet Abfrageergebnisse direkt auf Anzeigeprojektionen ab.
 fun TDriveListRow.toTDriveListItem(): TDriveListItem =
    TDriveListItem(
       id = tDrive.id,

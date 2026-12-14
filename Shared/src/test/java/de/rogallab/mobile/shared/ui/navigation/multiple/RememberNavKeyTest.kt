@@ -28,7 +28,8 @@ class RememberNavKeyTest {
       for (key in topLevelKeys) {
          val saved = encodeToSavedState(serializer, key)
          assertSame(key, decodeFromSavedState(serializer, saved))
-         // JSON enthält den konkreten Klassennamen. Anschließend prüfen wir die Rückwandlung in denselben Key.
+         // JSON enthält den konkreten Klassennamen. Anschließend prüfen wir
+         // die Rückwandlung in denselben Key.
          val json = Json.encodeToString(serializer, key)
          assertTrue(json.contains(key.javaClass.name))
          assertFalse(json.contains("index", ignoreCase = true))
@@ -111,7 +112,8 @@ class RememberNavKeyTest {
  * Didaktik und Lernziele
  *
  * Alle drei Top-Level-Keys durchlaufen den produktiven Serializer.
- * StateRestorationTester stellt die Auswahl in einer neuen State-Instanz wieder her.
- * Der Test prüft auch den Rückfall zur Startdestination bei einem unbekannten Key.
- * Die Wiederherstellung der Backstacks prüft MultiNavigationRestorationTest.
+ * StateRestorationTester stellt die Auswahl in einer neuen State-Instanz
+ * wieder her. Der Test prüft auch den Rückfall zur Startdestination
+ * bei einem unbekannten Key. Die Wiederherstellung der Backstacks prüft
+ * MultiNavigationRestorationTest.
  */

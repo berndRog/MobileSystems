@@ -9,15 +9,16 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface IArticleDao {
-   // Room reruns the query whenever the Article table changes.
+   // Solange der Flow gesammelt wird, führt Room die Abfrage nach relevanten
+   // Tabellenänderungen erneut aus.
    @Query("SELECT * FROM Article ORDER BY publishedAt DESC")
    fun observeAll(): Flow<List<ArticleRoomDto>>
 
-   // Replacing on conflict makes saving the same article idempotent.
+   // REPLACE ersetzt bei gleicher URL den vorhandenen Datensatz.
    @Insert(onConflict = OnConflictStrategy.REPLACE)
    suspend fun save(articleDto: ArticleRoomDto): Long
 
-   // The URL is the primary key and therefore identifies the row to delete.
+   // Die URL ist der Primärschlüssel und bestimmt die zu löschende Zeile.
    @Query("DELETE FROM Article WHERE url = :url")
    suspend fun remove(url: String): Int
 }
@@ -25,11 +26,12 @@ interface IArticleDao {
 /*
  * Didaktik und Lernziele
  *
- * - Das DAO enthält ausschließlich Room-Zugriffe auf ArticleDto. Die sortierte
- *   Abfrage ist als Flow dauerhaft beobachtbar.
+ * - Das DAO fragt ArticleRoomDto als Flow ab.
+ *   Eine aktive Collection erhält nach Tabellenänderungen erneut
+ *   die nach Veröffentlichungszeit sortierte Liste.
  *
- * - OnConflictStrategy.REPLACE erlaubt das erneute Speichern desselben Artikels,
- *   ohne einen zweiten Datensatz anzulegen.
+ * - OnConflictStrategy.REPLACE erlaubt das erneute Speichern desselben
+ *   Artikels, ohne einen zweiten Datensatz anzulegen.
  *
  * Lernziele:
  *

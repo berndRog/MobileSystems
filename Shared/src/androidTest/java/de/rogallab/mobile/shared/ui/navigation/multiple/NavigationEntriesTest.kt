@@ -32,7 +32,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-// Der Test nutzt die produktiven Decorators und NavDisplay mit technischen TestKeys.
+// Der Test nutzt die produktiven Decorators und NavDisplay mit
+// technischen TestKeys.
 @RunWith(AndroidJUnit4::class)
 class NavigationEntriesTest {
    @get:Rule val compose = createComposeRule()
@@ -134,7 +135,8 @@ class NavigationEntriesTest {
       show()
       assertEntries(FirstKey to FirstKey)
       compose.runOnIdle {
-         // Der Owner-spezifische Provider wurde bereits vor der Auswahl des zweiten Tabs aufgerufen.
+         // Der Owner-spezifische Provider wurde bereits vor der Auswahl
+         // des zweiten Tabs aufgerufen.
          assertTrue(provided.contains(SecondKey to SecondKey))
          assertEquals(listOf(FirstKey), state.stackFor(FirstKey))
          assertEquals(listOf(SecondKey), state.stackFor(SecondKey))
@@ -313,11 +315,11 @@ class NavigationEntriesTest {
 /*
  * Didaktik und Lernziele
  *
- * Metadaten des Test-Providers machen Owner und Entry-Reihenfolge sichtbar. Die Tests
- * vergleichen den ViewModelStore, die ViewModel-Instanz, den Saveable State und die
- * Scrollposition eines Visits vor und nach dem Tabwechsel.
- * Ein neuer Composition-Token zeigt, dass die Inhalte neu komponiert wurden.
- * Die Pop-Prüfung beobachtet onCleared. Nach einem neuen Visit beginnen Zähler
- * und Scrollposition wieder bei null. Gleiche Keys in verschiedenen Backstacks
- * werden direkt in der dekorierten Liste geprüft.
+ * Metadaten des Test-Providers machen Owner und Entry-Reihenfolge sichtbar.
+ * Die Tests vergleichen den ViewModelStore, die ViewModel-Instanz,
+ * den Saveable State und die Scrollposition eines Visits vor und nach
+ * dem Tabwechsel. Ein neuer Composition-Token zeigt, dass die Inhalte neu
+ * komponiert wurden. Die Pop-Prüfung beobachtet onCleared. Nach einem neuen
+ * Visit beginnen Zähler und Scrollposition wieder bei null. Gleiche Keys
+ * in verschiedenen Backstacks werden direkt in der dekorierten Liste geprüft.
  */

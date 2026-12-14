@@ -31,9 +31,10 @@ import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import org.koin.compose.koinInject
 
 /**
- * Renders supplied form values and emits editing, image and Save/Cancel callbacks.
- * Field hints use the injected validator; final normalization and validation belong
- * to the ViewModel. This screen neither persists a person nor changes the back stack.
+ * Zeigt Formularwerte an und meldet Eingaben, Bildaktionen, Save und Cancel
+ * über Callbacks. Der Validator liefert Hinweise für einzelne Felder.
+ * Das ViewModel führt vor Save die abschließende Normalisierung und Validierung
+ * des Formulars durch.
  */
 @Composable
 fun PersonScreen(
@@ -63,7 +64,7 @@ fun PersonScreen(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // This coarse button condition is not final validation of the complete form.
+   // Der Save-Button prüft hier nur, ob beide Namen eingegeben wurden.
    val enableSave = firstName.isNotEmpty() && lastName.isNotEmpty()
 
    Column(modifier = modifier) {
@@ -105,7 +106,8 @@ fun PersonScreen(
          imeAction = ImeAction.Done,
       )
 
-      // Render the selected path and delegate picker/removal requests to the adapter.
+      // Zeigt den ausgewählten Bildpfad und reicht
+      // Bildaktionen an den Adapter weiter.
       ImageSelection(
          fullName = "$firstName $lastName".trim(),
          imagePath = imagePath,
@@ -142,7 +144,7 @@ fun PersonScreen(
  *
  * PersonScreen zeigt Werte und Feldhinweise, ohne einen eigenen Formularbestand
  * zu führen. Callbacks geben Rohwerte und Aktionen an den Adapter zurück.
- * Die Feldprüfung liefert frühe Hinweise; die abschließende Prüfung erfolgt bei Save.
- * Fortschritt und Buttons reagieren auf übergebene Busy-Flags. Persistenz,
- * Dateiverwaltung und Navigation gehören nicht zum Screen.
+ * Die Feldprüfung liefert frühe Hinweise; die abschließende Prüfung erfolgt
+ * bei Save. Fortschritt und Buttons reagieren auf übergebene Busy-Flags.
+ * Persistenz, Dateiverwaltung und Navigation gehören nicht zum Screen.
  */

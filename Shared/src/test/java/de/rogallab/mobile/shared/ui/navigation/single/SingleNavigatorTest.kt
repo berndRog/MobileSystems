@@ -123,8 +123,9 @@ class SingleNavigatorTest {
 /*
  * Didaktik und Lernziele
  *
- * Der SingleNavigator besitzt Regeln, keine fachlichen Speicher- oder Bildoperationen.
+ * Der SingleNavigator besitzt Regeln,
+ * keine fachlichen Speicher- oder Bildoperationen.
  * Tests prüfen Callbacks zum Ausführungszeitpunkt, Root-Schutz und Logging.
- * Anders als bei mehreren Backstacks verändert System Back an der Wurzel
- * weder Stack noch PopReason und meldet false an die Darstellung zurück.
+ * Anders als bei mehreren Backstacks verändert System Back an der Wurzel weder
+ * Stack noch PopReason und meldet false an die Darstellung zurück.
  */

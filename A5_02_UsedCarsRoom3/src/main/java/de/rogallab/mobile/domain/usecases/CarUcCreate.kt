@@ -10,8 +10,8 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.shared.domain.images.IImageEdit
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
-// Saves a car and completes its image edit session.
-// The IImageEdit instance must be the same one the CarViewModel uses.
+// Speichert ein Fahrzeug und übernimmt anschließend die Bildauswahl.
+// Der Use Case verwendet dieselbe IImageEdit-Instanz wie das CarViewModel.
 class CarUcCreate(
    private val _repository: ICarRepository,
    private val _imageEdit: IImageEdit,
@@ -21,8 +21,10 @@ class CarUcCreate(
          block = {
             _repository.create(car).getOrThrow()
 
-            // Commit the image edit session only after successful persistence.
-            // On failure all images remain, so the user can retry or cancel.
+            // Erst nach erfolgreichem Speichern wird die aktuelle Bildauswahl
+            // zum neuen Ausgangszustand der Session.
+            // Scheitert die Repository-Operation, bleibt die aktuelle Auswahl
+            // für Retry oder Cancel erhalten.
             _imageEdit.commit()
          }
       )
