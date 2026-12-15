@@ -42,6 +42,7 @@ fun PersonScreen(
    isLoading: Boolean,
    isSaving: Boolean,
    isEditingImages: Boolean = false,
+   isClosing: Boolean = false,
    firstName: String = "",
    onFirstNameChange: (String) -> Unit = {},
    lastName: String = "",
@@ -111,7 +112,8 @@ fun PersonScreen(
       ImageSelection(
          fullName = "$firstName $lastName".trim(),
          imagePath = imagePath,
-         imageActionsEnabled = imageActionsEnabled && !isLoading && !isSaving && !isEditingImages,
+         imageActionsEnabled = imageActionsEnabled && !isClosing &&
+            !isLoading && !isSaving && !isEditingImages,
          height = 200.dp,
          onSelectPhoto = onSelectPhoto,
          onTakePhoto = onTakePhoto,
@@ -125,12 +127,16 @@ fun PersonScreen(
             Alignment.CenterHorizontally,
          ),
       ) {
-         OutlinedButton(onClick = onCancel, enabled = !isSaving && !isEditingImages) {
+         OutlinedButton(
+            onClick = onCancel,
+            enabled = !isClosing && !isSaving && !isEditingImages,
+         ) {
             Text(text = stringResource(R.string.action_cancel))
          }
          Button(
             onClick = onSave,
-            enabled = enableSave && !isLoading && !isSaving && !isEditingImages,
+            enabled = enableSave && !isClosing && !isLoading &&
+               !isSaving && !isEditingImages,
          ) {
             Text(text = stringResource(R.string.action_save))
          }
@@ -145,6 +151,7 @@ fun PersonScreen(
  * PersonScreen zeigt Werte und Feldhinweise, ohne einen eigenen Formularbestand
  * zu führen. Callbacks geben Rohwerte und Aktionen an den Adapter zurück.
  * Die Feldprüfung liefert frühe Hinweise; die abschließende Prüfung erfolgt
- * bei Save. Fortschritt und Buttons reagieren auf übergebene Busy-Flags.
+ * bei Save. Fortschritt und Buttons nutzen die abgeleiteten Statuswerte.
+ * Während Closing bleiben die Textfelder sichtbar und unverändert.
  * Persistenz, Dateiverwaltung und Navigation gehören nicht zum Screen.
  */

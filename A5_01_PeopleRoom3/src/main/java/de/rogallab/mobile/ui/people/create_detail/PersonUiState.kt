@@ -3,25 +3,42 @@ package de.rogallab.mobile.ui.people.create_detail
 import androidx.compose.runtime.Immutable
 
 /**
- * Hält Rohwerte, Status laufender Operationen und Ladefehler
- * für die Darstellung. isSaving und isEditingImages steuern die Bedienbarkeit.
- * Das ViewModel prüft diese Flags zusätzlich. Einmalige Meldungen
- * und Navigation werden als Effects übergeben.
+ * Hält Formular und Ablaufzustand für die Darstellung. Beim Schließen
+ * bleiben Ladeanzeige und Fehler aus dem vorherigen Modus lesbar.
  */
 @Immutable
 data class PersonUiState(
    val form: PersonForm = PersonForm(),
    val isNew: Boolean = true,
-   val isLoading: Boolean = false,
-   val isSaving: Boolean = false,
-   val isEditingImages: Boolean = false,
-   val loadFailure: PersonLoadFailure? = null,
-)
+   val mode: EditorMode = EditorMode.Ready,
+) {
+   private val displayMode: EditorMode
+      get() = when (mode) {
+         is EditorMode.Closing -> mode.from
+         else -> mode
+      }
+
+   val isLoading: Boolean
+      get() = displayMode == EditorMode.Loading
+
+   val isSaving: Boolean
+      get() = mode == EditorMode.Saving
+
+   val isEditingImages: Boolean
+      get() = mode == EditorMode.EditingImage
+
+   val loadFailure: PersonLoadFailure?
+      get() = (displayMode as? EditorMode.LoadFailed)?.failure
+
+   val isClosing: Boolean
+      get() = mode is EditorMode.Closing
+}
 
 /*
  * Didaktik und Lernziele
  *
- * UiState beschreibt, was Compose wiederholt darstellen darf.
- * Das Formular und ein Ladefehler bleiben lesbar, während einmalige Meldungen
- * und Navigation über PersonEffect transportiert werden.
+ * UiState speichert den Ablaufzustand an einer Stelle. Compose liest die
+ * abgeleiteten Properties und kann das Formular, Loading oder einen Ladefehler
+ * auch nach akzeptiertem Abschluss weiterhin anzeigen. Einmalige Meldungen
+ * und Navigation werden weiterhin über PersonEffect transportiert.
  */

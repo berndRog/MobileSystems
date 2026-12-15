@@ -99,6 +99,11 @@ Während Closing gelten diese verbindlichen UI-Regeln.
 
 - Toolbar-Aktionen sowie Formular-, Bild- und Retry-Buttons deaktivieren.
 - Weitere Back-Aktionen dürfen keinen zweiten Abschluss auslösen.
+  Die bestehende Lifecycle- und Destination-Bindung des Back-Handlers
+  bleibt aktiv. Closing darf `isBackEnabled` nicht ausschalten, damit
+  System Back nicht an `SingleNavDisplay` fällt und der Editor nicht vor
+  Discard geschlossen wird. Ein weiterer Cancel-Intent wird ignoriert.
+  Die bestehende Predictive-Back-Semantik bleibt erhalten.
 - Bestehende Lade- oder Fehlerdarstellung erhalten.
 - Textfelder optisch unverändert lassen. Das ViewModel ignoriert
   Text-Intents während Closing.

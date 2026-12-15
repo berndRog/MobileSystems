@@ -86,6 +86,7 @@ fun PersonAdapter(
    // Das Formular zeigt die Rohwerte des Editors.
    val person = personUiState.form
    val loadFailure = personUiState.loadFailure
+   val isClosing = personUiState.isClosing
 
    // EffectHandler sammelt Effects während der Composition.
    // Die Host-Callbacks melden Navigation oder fordern eine Snackbar an.
@@ -106,7 +107,7 @@ fun PersonAdapter(
    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
 
    // Die Activity Result Handler bleiben auch während Laden,
-   // Fehleranzeige und Speichern Teil der Composition, damit ausstehende
+   // Fehleranzeige, Speichern und Closing komponiert, damit ausstehende
    // Ergebnisse ankommen können.
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it)) },
@@ -120,8 +121,8 @@ fun PersonAdapter(
          val imageBusy = personUiState.isEditingImages || cameraActions.isBusy
          // System Back sendet Cancel. Der Toolbar-Pfeil sendet
          // bei nutzbarem Formular Save.
-         // Beim Bearbeiten von Bildern fängt der Adapter System Back ab.
-         // Weitere Guards prüft das ViewModel.
+         // Der Handler bleibt während Closing aktiv, damit NavDisplay den
+         // Editor nicht vor dem Abschluss von Discard schließen kann.
          NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
             isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
@@ -137,7 +138,8 @@ fun PersonAdapter(
                TopAppBar(
                   navigationIcon = {
                      IconButton(
-                        enabled = !personUiState.isSaving && !personUiState.isLoading && !imageBusy,
+                        enabled = !isClosing && !personUiState.isSaving &&
+                           !personUiState.isLoading && !imageBusy,
                         // Bei nutzbarem Formular fordert
                         // der Toolbar-Pfeil Save an.
                         // Bei Ladefehler kann der Editor stattdessen
@@ -187,7 +189,7 @@ fun PersonAdapter(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 16.dp),
                      )
-                     Button(enabled = !imageBusy, onClick = {
+                     Button(enabled = !isClosing && !imageBusy, onClick = {
                         viewModel.onIntent(
                            if (loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
                            else PersonIntent.RetryLoad
@@ -200,7 +202,7 @@ fun PersonAdapter(
                      }
                   }
                }
-               // Die folgende Verzweigung ist der bedienbare Formularzustand.
+               // Das Formular bleibt auch während Closing sichtbar.
                else {
                   // Der Adapter übergibt die Werte und übersetzt
                   // Formulareingaben in Intents.
@@ -209,6 +211,7 @@ fun PersonAdapter(
                      isLoading = personUiState.isLoading,
                      isSaving = personUiState.isSaving,
                      isEditingImages = imageBusy,
+                     isClosing = isClosing,
                      firstName = person.firstName,
                      onFirstNameChange = { viewModel.onIntent(PersonIntent.FirstNameChange(it)) },
                      lastName = person.lastName,
