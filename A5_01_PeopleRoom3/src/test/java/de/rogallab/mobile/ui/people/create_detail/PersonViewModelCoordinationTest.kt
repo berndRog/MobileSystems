@@ -462,7 +462,10 @@ class PersonViewModelCoordinationTest {
          runCurrent()
          assertEquals(listOf("p1"), findIds)
          assertEquals(PersonEffect.NavigateBack(BackReason.Cancel), awaitItem())
-         assertEquals(failedState, vm.stateFlow.value)
+         val state = vm.stateFlow.value
+         assertEquals(failedState.loadFailure, state.loadFailure)
+         assertEquals(failedState.form, state.form)
+         assertFalse(state.isLoading)
          expectNoEvents()
       }
    }

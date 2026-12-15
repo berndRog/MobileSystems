@@ -93,11 +93,22 @@ data class PersonUiState(
 Die fünf Properties sind abgeleitet. V1 entfernt `_isClosing` und speichert
 für den Ablauf ausschließlich `mode`. Adapter und Screen verwenden
 `isLoading` und `loadFailure` weiter für die Darstellung und
-`isClosing` zusätzlich für die Bedienbarkeit. Während Closing bleiben
-Toolbar-, Fehler-, Text-, Bild- und Formularaktionen gesperrt. Die
-Picker-Handler bleiben komponiert und liefern Kameraergebnisse zur
-Bereinigung weiter. Der aktive Back-Handler hält den Editor im laufenden
-Abschluss vor einem zweiten Back-Vorgang geschützt.
+`isClosing` zusätzlich für die Bedienbarkeit.
+
+Während Closing gelten diese verbindlichen UI-Regeln.
+
+- Toolbar-Aktionen sowie Formular-, Bild- und Retry-Buttons deaktivieren.
+- Weitere Back-Aktionen dürfen keinen zweiten Abschluss auslösen.
+- Bestehende Lade- oder Fehlerdarstellung erhalten.
+- Textfelder optisch unverändert lassen. Das ViewModel ignoriert
+  Text-Intents während Closing.
+- Picker-Handler weiterhin stabil komponieren. Verspätete
+  Kameraergebnisse weiterhin zur Bereinigung weiterleiten.
+
+`InputValueString` bleibt unverändert. Die Shared-API erhält keinen
+`enabled`-Parameter. Der Closing-Zustand allein verändert weder Fokus
+noch IME-Verhalten.
+
 [PersonAdapter V0](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/create_detail/comp/PersonAdapter.kt#L110) ·
 [PersonScreen V0](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/create_detail/comp/PersonScreen.kt#L42)
 
@@ -268,7 +279,7 @@ unabhängig von der produktiven Guard-Auswertung.
 | Retry, Save | Retry zählt und identifiziert den erneuten Abruf. Save nutzt einen validen geladenen oder ausgefüllten Snapshot und zählt den Write. Verbotene Kombinationen lösen weder Abruf noch Write aus. |
 | Cancel | Closing mit konkretem `from` und gleicher Darstellung. Aus Ready Discard einmal vor Navigation. Aus Loading sowie beiden LoadFailed-Varianten null Discards und einmal Cancel-Navigation. |
 | Erfolgs- und Fehlergrenzen | Save-Erfolg bleibt nach Effect-Zustellung und `finally` Closing(Ready). Save-Fehler und Cancellation setzen noch aktives Saving zurück. EditingImage kehrt bei Erfolg, Fehler und Cancellation nach Ready zurück. Wiederholte Abschluss-Intents während Closing ändern den Modus nicht. |
-| Darstellung und Bedienbarkeit | Loading-Indikator in Closing(Loading), Fehlermeldung samt Typ in Closing(LoadFailed), sichtbares Formular in Closing(Ready). Aktionen sind in allen drei Darstellungen gesperrt. Picker-Ergebnisse bleiben zustellbar. |
+| Darstellung und Bedienbarkeit | Loading-Indikator in Closing(Loading), Fehlermeldung samt Typ in Closing(LoadFailed), sichtbares Formular in Closing(Ready). Toolbar-Aktionen sowie Formular-, Bild- und Retry-Buttons sind gesperrt. Textfelder bleiben optisch gleich, Text-Intents werden ignoriert. Fokus, IME und Zustellung der Picker-Ergebnisse bleiben erhalten. |
 
 Die Ergänzungen zu den freigegebenen Verhaltensänderungen prüfen alle
 vier Text-Intents in Loading und in beiden LoadFailed-Varianten,
@@ -318,3 +329,101 @@ Produktiver Quellcode, Shared, A4_01, andere Lehrprojekte, Toolchain,
 AGENTS.md und bestehende Berichte sind unverändert. `PPT_Folien/` blieb
 unangetastet. Es gab keinen Commit, Push, Tag oder Branchwechsel. V1 und
 V2 wurden nicht umgesetzt.
+
+## 12. Abschließende V0-Abnahme (AP 10.2j.1a)
+
+### Korrektur des Charakterisierungstests
+
+`acceptedCancel_blocksRetryOfFailedLoad` prüft jetzt gezielt, ob derselbe
+Ladefehler und dasselbe Formular sichtbar bleiben und `isLoading` falsch
+ist. Die vollständige Gleichheit des UiState entfällt an dieser Stelle,
+weil V1 beim Cancel den neuen Modus Closing speichert. Die übrigen
+Assertions wurden beibehalten, einschließlich der Prüfung, dass kein
+zweiter Lesezugriff erfolgt und `NavigateBack(Cancel)` gesendet wird.
+[Koordinationstest](../../A5_01_PeopleRoom3/src/test/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModelCoordinationTest.kt#L465)
+
+```kotlin
+val state = vm.stateFlow.value
+assertEquals(failedState.loadFailure, state.loadFailure)
+assertEquals(failedState.form, state.form)
+assertFalse(state.isLoading)
+```
+
+Die verbindlichen UI-Regeln für Closing stehen in Abschnitt 3.
+
+### Debug-Build und Tests
+
+```bash
+./gradlew -p A5_01_PeopleRoom3 :assembleDebug --console=plain
+./gradlew -p A5_01_PeopleRoom3 :testDebugUnitTest --rerun --console=plain
+./gradlew -p A5_01_PeopleRoom3 :connectedDebugAndroidTest --rerun --console=plain
+```
+
+Der Debug-Aufruf war erfolgreich. Gradle meldete `:assembleDebug` als
+`UP-TO-DATE`. Das APK
+`A5_01_PeopleRoom3/build/outputs/apk/debug/A5_01_PeopleRoom3-debug.apk` war
+vorhanden. Die Test-Tasks wurden mit den angegebenen Gradle-Argumenten
+über den Android-Studio-Gradle-Runner neu ausgeführt. Der Gerätelauf war
+auf den vorhandenen **Pixel_10-Emulator** mit der Serienkennung
+`emulator-5554` gerichtet. Der XML-Bericht führt das Gerät als
+`Pixel_10(AVD) - 17` und bestätigt die Serienkennung.
+
+| Task | XML-Berichte | Ausgeführt | Bestanden | Fehlschläge | Fehler | Übersprungen |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `:testDebugUnitTest` | 16 | 113 | 113 | 0 | 0 | 0 |
+| `:connectedDebugAndroidTest` | 1 | 20 | 20 | 0 | 0 | 0 |
+
+Die Unit-Ergebnisse stammen aus
+`A5_01_PeopleRoom3/build/test-results/testDebugUnitTest/`. Die
+Instrumentierungsergebnisse stammen aus
+`A5_01_PeopleRoom3/build/outputs/androidTest-results/connected/debug/TEST-Pixel_10(AVD) - 17.xml`.
+Die Tests beider Läufe entsprechen dem erwarteten Umfang.
+
+### Git-Abschluss und Meilenstein
+
+Beim Start von AP 10.2j.1a stand `develop/navigation3` auf
+`e8333dbff5ce0dd98a28c703c19f23d890a03502`. Die Vorgängerarbeiten waren
+in `e8333dbf` bereits versioniert. `PPT_Folien/` war der einzige
+unversionierte Verzeichniseintrag. Der Tag
+`editor-v0-baseline-2026-12-15` ist vorhanden.
+
+| Bestandteil des gemeinsamen V0-Referenzstands | Stand |
+| --- | --- |
+| `A4_01_ImagePicker/` | AP 10.2 in `e8333dbf`. 69 Git-Statuseinträge, davon 45 in `src/main`, 22 in Testquellmengen und zwei README-Dateien. |
+| `AGENTS.md` | Freigegebene Sprachregel in `e8333dbf`. |
+| `SharedNavigationMigrationAnalysis10_1_ger.md`, `SharedNavigationMigration10_2_ger.md` | Analyse und Abnahme von AP 10.1/10.2 in `e8333dbf`. |
+| `SharedNavigationCodeExamples.md`, `Slides_SharedSingleNavigation_ger.md` | Zugehörige Navigation-Lehrmaterialien in `e8333dbf`. |
+| `SharedImageHandlingAnalysis10_2h_ger.md`, `SharedImageHandlingDesign10_2h1_ger.md` | Bildanalyse und Entwurfsvergleich in `e8333dbf`. |
+| `PersonViewModelCoordinationTest.kt` in A5_01 | Charakterisierung aus AP 10.2j.1 in `e8333dbf`, Korrektur aus AP 10.2j.1a im Arbeitsbaum. |
+| `PersonEditorStateDesign10_2j1_ger.md` | Ursprünglicher Ergebnisbericht in `e8333dbf`, diese Ergänzung im Arbeitsbaum. |
+
+Die vollständige Liste der bereits versionierten Pfade liefert
+`git show --name-status --format= e8333dbf`. Im Arbeitsbaum sind nur
+der [Koordinationstest](../../A5_01_PeopleRoom3/src/test/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModelCoordinationTest.kt) und dieser
+Bericht geändert. `PPT_Folien/` bleibt unversioniert und unangetastet.
+Index, Arbeitsbranch und HEAD blieben unverändert. `git diff --check`
+meldet keine Beanstandungen. Die **zehn SHA-256-Prüfsummen** der
+produktiven Editor-Dateien aus Abschnitt 1 stimmen bytegenau überein.
+Produktivcode, Shared, A4_01, die übrigen Projekte, Toolchain und
+`AGENTS.md` sind unverändert.
+
+**Offener Abnahmepunkt AP 10.2g.** In den Lehrmaterialien wurde kein
+eigenständiger ergänzender Konsistenznachweis gefunden. Auch die Suche in
+den Commit-Betreffzeilen ergab keinen entsprechenden Nachweis.
+
+Vorgeschlagene Git-Befehle nach Freigabe. Der Abnahme-Tag erhält einen
+eigenen Namen. Der bestehende Baseline-Tag bleibt erhalten.
+
+```bash
+git add -- \
+   A5_01_PeopleRoom3/src/test/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModelCoordinationTest.kt \
+   TeachingMaterials/01_MVI_StateFlow/PersonEditorStateDesign10_2j1_ger.md
+git diff --cached --check
+git diff --cached --stat
+git commit -m "Accept editor V0 reference after full A5_01 validation"
+git tag -a editor-v0-accepted-2026-12-15 \
+   -m "A5_01 editor V0 accepted (113 unit, 20 Android tests)"
+```
+
+Es wurde kein Commit, Tag oder Push ausgeführt. V1 und V2 wurden nicht
+begonnen.
