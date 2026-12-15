@@ -1,5 +1,10 @@
 package de.rogallab.mobile.ui.people.create_detail
 
+/**
+ * Hält den Ladefehler samt lokalisiertem Text für die Darstellung im Editor.
+ * Bei NotFound kann der Benutzer den Editor verlassen.
+ * Failed erlaubt Retry mit derselben ID.
+ */
 sealed interface PersonLoadFailure {
    val message: String
 

@@ -17,7 +17,7 @@ import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
 import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
 import de.rogallab.mobile.shared.domain.images.IImageEdit
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.list.PeopleEffect
@@ -27,33 +27,49 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
+import org.koin.core.qualifier.named
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import de.rogallab.mobile.data.readmodels.PersonReadModel
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 
-fun appModule(): Module = module {
+/** Stellt die App-Bindings auf Basis der Shared-Room-Infrastruktur bereit. */
+fun appModule(dispatcherIo: CoroutineDispatcher = Dispatchers.IO): Module = module {
    val tag = "<-appModule"
 
    Alog.i(tag, "single    -> AppTiming")
    single { AppTiming() }
+   single<CoroutineDispatcher>(named("dispatcherIo")) { dispatcherIo }
 
    Alog.i(tag, "single    -> Seed")
    single<Seed> {
       Seed(
-         _imageFileStorage = get<IImageFileStorage>()
+         _imageFileStorage = get<IImageFileStorage>(),
       )
    }
-
    Alog.i(tag, "single    -> SeedDatabase")
    single<SeedDatabase> {
       SeedDatabase(
          _personDao = get<IPersonDao>(),
          _database = get<AppDatabasePerson>(),
-         _seed = get<Seed>()
+         _seed = get<Seed>(),
+      )
+   }
+
+   // ReadModel und Repository stellen Beobachtung und Schreiboperationen
+   // über getrennte Verträge bereit.
+   Alog.i(tag, "single    -> PersonReadModel: IPersonReadModel")
+   single<IPersonReadModel> {
+      PersonReadModel(
+         _personDao = get<IPersonDao>(),
+         _dispatcherIo = get(named("dispatcherIo")),
       )
    }
 
    Alog.i(tag, "single    -> PersonRepository: IPersonRepository")
    single<IPersonRepository> {
       PersonRepository(
-         _personDao = get<IPersonDao>()
+         _personDao = get<IPersonDao>(),
       )
    }
 
@@ -64,7 +80,8 @@ fun appModule(): Module = module {
       )
    }
 
-
+   // Die Factories erhalten die konkrete Editor-Session als Parameter.
+   Alog.i(tag, "factory   -> PersonUcCreate")
    factory<PersonUcCreate> { parameters ->
       PersonUcCreate(
          _repository = get<IPersonRepository>(),
@@ -72,6 +89,7 @@ fun appModule(): Module = module {
       )
    }
 
+   Alog.i(tag, "factory   -> PersonUcUpdate")
    factory<PersonUcUpdate> { parameters ->
       PersonUcUpdate(
          _repository = get<IPersonRepository>(),
@@ -79,16 +97,11 @@ fun appModule(): Module = module {
       )
    }
 
-   Alog.i(tag, "factory   -> PersonUcDelete")
-   factory<PersonUcDelete> {
-      PersonUcDelete(
-         _repository = get<IPersonRepository>(),
-         _imageFileStorage = get<IImageFileStorage>()
-      )
-   }
-
    Alog.i(tag, "viewModel -> PersonViewModel")
    viewModel { parameters ->
+      // Eine Editor-Session wird einmal für diesen Visit aufgelöst.
+      // Das Delegate und die beiden Use Cases zum Speichern
+      // verwenden dieselbe Instanz.
       val imageEdit = get<IImageEdit>()
 
       PersonViewModel(
@@ -109,47 +122,40 @@ fun appModule(): Module = module {
             parametersOf(imageEdit)
          },
          _timing = get<AppTiming>(),
-         _effectDelegate =
-            get<EffectDelegate<PersonEffect>>(personEffectQualifier),
+         _effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
       )
    }
 
+   Alog.i(tag, "factory   -> PersonUcDelete")
+   factory<PersonUcDelete> {
+      PersonUcDelete(
+         _repository = get<IPersonRepository>(),
+         _imageFileStorage = get<IImageFileStorage>(),
+      )
+   }
+
+   // Das Listen-ViewModel beobachtet das ReadModel und delegiert bestätigte
+   // Löschungen an den Use Case.
    Alog.i(tag, "viewModel -> PeopleViewModel")
    viewModel {
       PeopleViewModel(
-         _repository = get<IPersonRepository>(),         // singleton
-         _stringProvider = get<IStringProvider>(),       // singleton shared
-         _personUcDelete = get<PersonUcDelete>(),        // factory
+         _readModel = get<IPersonReadModel>(),
+         _personUcDelete = get<PersonUcDelete>(),
+         _stringProvider = get<IStringProvider>(),
          _timing = get<AppTiming>(),
-         _effectDelegate =                               // factory
-            get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
+         _effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
       )
    }
-
 }
 
 /*
  * Didaktik und Lernziele
  *
- * - A4_01 konzentriert sich auf den ImagePicker und benötigt für Swipe-to-Delete
- *   keinen zusätzlichen zustandsbehafteten VisualRemovalDelegate.
+ * Repository und ReadModel lösen denselben Shared-DAO auf. Das ReadModel
+ * liefert die Listenprojektion, während das Repository Einzelabruf und
+ * Schreiboperationen anbietet.
  *
- * - PersonUcCreate und PersonUcUpdate verwenden dieselbe
- *   IImageEdit-Instanz wie dessen ImageEditDelegate. Nur so schließen sie genau die
- *   Bild-Session ab, die das ViewModel während der Bearbeitung aufgebaut hat.
- *
- * - PersonUcDelete kombiniert das Repository mit IImageFileStorage, weil
- *   das Löschen ab A4_01 sowohl den Datensatz als auch die Bilddatei betrifft.
- *
- * - A4_02_ImagePickerUndo ergänzt später wieder IVisualRemoval<Person> als
- *   zustandsbehaftete Abhängigkeit und macht die zusätzliche Komplexität damit
- *   ausdrücklich sichtbar.
- *
- * Lernziele:
- *
- * - Nur tatsächlich benötigte Abhängigkeiten per Constructor Injection liefern.
- * - Den ImagePicker unabhängig von der Undo-Infrastruktur behandeln.
- * - Einfache Löschbestätigung und zustandsbehaftetes Undo vergleichen können.
- * - Zustandsbehaftete Abhängigkeiten im Composition Root bewusst teilen.
- * - Use Cases nur für zusammengesetzte Anwendungsoperationen bereitstellen.
+ * Koin erzeugt eine Bild-Editor-Session pro PersonViewModel. Delegate und
+ * Save-Use-Cases teilen diese Instanz. Der Delete-Use-Case greift auf den
+ * Dateispeicher zu, weil er die Bilddatei der geladenen Person bereinigt.
  */

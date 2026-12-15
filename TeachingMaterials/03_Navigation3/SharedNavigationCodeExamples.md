@@ -1004,6 +1004,8 @@ fun AppBottomNavigation(
 
 ## AppNavigation: A5_01_PeopleRoom3
 
+A4_01 übernimmt in AP 10.2 diese AppNavigation bytegleich. Für A4_01 gilt derselbe SHA-256-Wert wie für die unten gezeigte A5_01-Datei. Die lokalen NavigationKeys sind ebenfalls bytegleich. SHA-256 der Keys `e21913447a9a22ac975948a6ebf4f89d3d43bd3062b77f52e61f82889471163c`. [A4_01-AppNavigation](../../A4_01_ImagePicker/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt) · [A4_01-NavigationKeys](../../A4_01_ImagePicker/src/main/java/de/rogallab/mobile/ui/navigation/NavigationKeys.kt)
+
 Projekt: A5_01_PeopleRoom3
 Pfad: [A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)
 Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `f0d137b158937abf3a7b9fa07b4b9cb14c2cd3a95ad99597d65281881653e48e`.

@@ -46,7 +46,7 @@ class PeopleConfirmationStringTest {
             val context = application.createConfigurationContext(configuration)
             val repository = FakePersonRepository(listOf(person))
             val viewModel = PeopleViewModel(
-               _repository = repository,
+               _readModel = repository,
                _personUcDelete = PersonUcDelete(repository, FakeImageFileStorage()),
                _stringProvider = StringProvider(context),
                _effectDelegate = EffectDelegate(),

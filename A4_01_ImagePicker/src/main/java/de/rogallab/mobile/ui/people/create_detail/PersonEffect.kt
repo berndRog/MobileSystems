@@ -5,16 +5,30 @@ enum class BackReason {
    Cancel,
 }
 
+/**
+ * Einmalige UI-Anforderungen, die der Adapter sammelt und an den Host
+ * weitergibt. Der Versand bestätigt noch keine Verarbeitung
+ * oder sichtbare Anzeige.
+ */
 sealed interface PersonEffect {
 
-   // Shows a short informational message in the UI.
+   // Fordert eine kurze Informationsmeldung an.
    data class ShowMessage(val message: String) : PersonEffect
 
-   // Shows an error message that must be acknowledged by the user.
+   // Fordert eine Fehlermeldung an, die der Benutzer vorzeitig schließen kann.
    data class ShowError(val message: String) : PersonEffect
 
-   // Navigates back to the previous screen. Handled by the Navigation 3 layer.
+
+   // Fordert die Rücknavigation zum vorherigen Entry an.
    data class NavigateBack(
       val reason: BackReason,
    ) : PersonEffect
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Meldungen und Navigation sind einmalige Anforderungen statt Formularzustand.
+ * BackReason unterscheidet erfolgreiches Speichern von akzeptiertem Abbrechen;
+ * der Navigation-Host ordnet diesen Gründen die Rückwärtsanimation zu.
+ */

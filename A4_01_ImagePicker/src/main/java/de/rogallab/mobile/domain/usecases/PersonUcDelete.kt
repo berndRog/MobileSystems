@@ -1,48 +1,57 @@
 package de.rogallab.mobile.domain.usecases
 
 import de.rogallab.mobile.domain.repositories.IPersonRepository
-import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.shared.domain.images.IImageFileStorage
-import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.domain.utilities.resultOf
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.cancellation.CancellationException
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.shared.domain.utilities.Alog
 
+/**
+ * Lädt die aktuelle Person zur ID, löscht ihre Zeile und versucht anschließend,
+ * die Bilddatei zu löschen. Fehlt die Zeile, schlägt die Operation fehl.
+ * Fehler der Bildbereinigung werden protokolliert. Eine bereits abgeschlossene
+ * Löschung bleibt bestehen. Cancellation wird weitergegeben.
+ */
 class PersonUcDelete(
    private val _repository: IPersonRepository,
    private val _imageFileStorage: IImageFileStorage,
 ) {
 
-   suspend operator fun invoke(personId: String): Result<Unit> {
-      currentCoroutineContext().ensureActive()
-      var person: Person? = null
-      _repository.findById(personId)
-         .onSuccess { person = it }
-         .onFailure { error ->
-            if (error is CancellationException) throw error
+   // Zuerst wird der DAO-Löschaufruf abgeschlossen. Danach kann die Bilddatei
+   // bereinigt werden.
+   // Bei einem Repository-Fehler bleibt damit auch die vom Datensatz
+   // referenzierte Datei erhalten.
+   suspend operator fun invoke(personId: String): Result<Unit> =
+      resultOf(
+         block = {
             currentCoroutineContext().ensureActive()
-            return Result.failure(error)
-         }
-      currentCoroutineContext().ensureActive()
-      val currentPerson = person
-         ?: return Result.failure(NoSuchElementException("Person $personId not found"))
+            // Der erneute Einzelabruf liefert den aktuellen Bildpfad.
+            val person = _repository.findById(personId).getOrThrow()
+               ?: throw NoSuchElementException("Person $personId not found")
 
-      return _repository.remove(currentPerson)
-         .onSuccess {
+            _repository.remove(person).getOrThrow()
             currentCoroutineContext().ensureActive()
-            // Expected cleanup failures must not undo a successful deletion.
-            _imageFileStorage.deleteImageFromAppStorage(currentPerson.imagePath)
-               .onFailure { error ->
-                  if (error is CancellationException) throw error
-                  currentCoroutineContext().ensureActive()
-                  Alog.e(TAG, "delete person image failed: ${error.message}")
-               }
-         }
-         .onFailure { error ->
-            if (error is CancellationException) throw error
+
+            // Ein Löschfehler der Datei ändert das Ergebnis der bereits
+            // abgeschlossenen Datenbankoperation nicht.
+            // Ein Coroutine-Abbruch wird auch nach dem Löschen
+            // des DAO-Aufrufs weitergegeben.
+            try {
+               _imageFileStorage.deleteImageFromAppStorage(person.imagePath)
+                  .onFailure { throwable ->
+                     if (throwable is CancellationException) throw throwable
+                     Alog.e(TAG, "delete person image failed: ${throwable.message}")
+                  }
+            }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (exception: Exception) {
+               Alog.e(TAG, "delete person image failed: ${exception.message}")
+            }
             currentCoroutineContext().ensureActive()
-         }
-   }
+         },
+      )
 
    companion object {
       private const val TAG = "<-PersonUcDelete"
@@ -52,20 +61,10 @@ class PersonUcDelete(
 /*
  * Didaktik und Lernziele
  *
- * - "Person löschen" umfasst ab A4_01 zwei Datenquellen: den Datensatz im
- *   Repository und die zugehörige Datei im privaten App-Speicher.
- *
- * - Zuerst wird der Datensatz gelöscht. Würde das Bild zuerst entfernt und der
- *   Repository-Zugriff anschließend fehlschlagen, bliebe eine Person mit einem
- *   ungültigen imagePath zurück.
- *
- * - Schlägt nur das abschließende Aufräumen der Bilddatei fehl, bleibt die
- *   bereits erfolgreiche Personenlöschung das Ergebnis der Hauptoperation.
- *   Der Fehler wird protokolliert, damit die UI keinen falschen Zustand meldet.
- *
- * Lernziele:
- *
- * - Mehrere Datenquellen in einer Anwendungsoperation koordinieren.
- * - Die Reihenfolge nicht-atomarer Schritte anhand möglicher Fehler begründen.
- * - Kritische Operationen von nachgelagertem Best-Effort-Aufräumen trennen.
+ * Der Use Case koordiniert fachliches Löschen und technische Bildbereinigung.
+ * Die ID wird vor dem Löschen zur aktuellen Domain-Entität aufgelöst.
+ * Erst nach erfolgreichem Repository-Zugriff darf die Bilddatei entfernt
+ * werden. Best-Effort-Cleanup bedeutet hier: gewöhnliche Dateifehler
+ * werden protokolliert, Cancellation wird trotzdem weitergegeben.
+ * Datenbank und Dateisystem bilden keine gemeinsame atomare Transaktion.
  */

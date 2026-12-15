@@ -32,16 +32,6 @@ class FakeImageEdit : IImageEdit {
 }
 
 /*
- * Didaktik und Lernziele
- *
- * - Der Fake macht die Interaktion mit IImageEdit beobachtbar, ohne echte
- *   Dateien anzulegen oder Android-Infrastruktur zu benötigen.
- *
- * - commitCount und discardCount erlauben präzise Aussagen darüber, ob ein
- *   Use Case die Bild-Session im jeweiligen Erfolgs- oder Fehlerpfad abschließt.
- *
- * Lernziele:
- *
- * - Abhängigkeiten in Unit-Tests durch kleine, kontrollierbare Fakes ersetzen.
- * - Seiteneffekte über beobachtbare Testzustände verifizieren.
+ * The fake records commit and discard attempts so tests can verify which
+ * operation the use case invokes and when.
  */

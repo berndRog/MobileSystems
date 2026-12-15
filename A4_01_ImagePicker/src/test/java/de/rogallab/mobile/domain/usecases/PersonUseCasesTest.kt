@@ -30,7 +30,7 @@ class PersonUseCasesTest {
 
    @Before
    fun setUp() {
-      // Use the JVM logger backend when a cleanup failure is tested.
+      // Send cleanup logs to standard output in this JVM test.
       Alog.set(useAndroidLog = false)
    }
 
@@ -137,6 +137,20 @@ class PersonUseCasesTest {
    }
 
    @Test
+   fun repositoryExceptions_becomeFailuresWithoutImageChanges() = runTest {
+      for (operation in operations) {
+         val failure = IllegalStateException("$operation threw")
+         val repository = repositoryWithWrite { throw failure }
+         val storage = FakeImageFileStorage()
+         val imageEdit = FakeImageEdit()
+
+         assertSame(failure, invokeFor(operation, repository, storage, imageEdit).exceptionOrNull())
+         assertTrue(storage.deletedPaths.isEmpty())
+         assertEquals(0, imageEdit.commitCount)
+      }
+   }
+
+   @Test
    fun repositoryResultFailures_preserveCauseWithoutImageChanges() = runTest {
       for (operation in operations) {
          val failure = IllegalStateException("$operation failed")
@@ -170,6 +184,20 @@ class PersonUseCasesTest {
    }
 
    @Test
+   fun imageCleanupExceptions_keepSuccessfulPersistence() = runTest {
+      for (operation in listOf("delete")) {
+         val repository = FakePersonRepository().apply { findResult = Result.success(person) }
+         val failure = IllegalStateException("cleanup threw")
+         val storage = object : IImageFileStorage by FakeImageFileStorage() {
+            override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> =
+               throw failure
+         }
+         assertTrue(invokeFor(operation, repository, storage, FakeImageEdit()).isSuccess)
+         assertWriteRecorded(operation, repository)
+      }
+   }
+
+   @Test
    fun imageCleanupCancellation_propagatesWhetherThrownOrReturned() = runTest {
       for (operation in listOf("delete")) {
          for (throwDirectly in listOf(false, true)) {
@@ -186,6 +214,20 @@ class PersonUseCasesTest {
             }
             assertWriteRecorded(operation, repository)
          }
+      }
+   }
+
+   @Test
+   fun imageCommitExceptions_becomeFailuresAfterPersistence() = runTest {
+      for (operation in listOf("create", "update")) {
+         val repository = FakePersonRepository()
+         val failure = IllegalStateException("commit threw")
+         val imageEdit = object : IImageEdit by FakeImageEdit() {
+            override suspend fun commit() = throw failure
+         }
+         val result = invokeFor(operation, repository, FakeImageFileStorage(), imageEdit)
+         assertSame(failure, result.exceptionOrNull())
+         assertWriteRecorded(operation, repository)
       }
    }
 
@@ -224,13 +266,26 @@ class PersonUseCasesTest {
    }
 
    @Test
-   fun delete_lookupResultFailure_preservesCauseWithoutDeleting() = runTest {
-      val failure = IllegalStateException("lookup failed")
-      val storage = FakeImageFileStorage()
-      val repository = FakePersonRepository().apply { findResult = Result.failure(failure) }
-      assertSame(failure, PersonUcDelete(repository, storage)(person.id).exceptionOrNull())
-      assertTrue(repository.removed.isEmpty())
-      assertTrue(storage.deletedPaths.isEmpty())
+   fun delete_lookupFailures_preserveCauseWithoutDeleting() = runTest {
+      for (throwDirectly in listOf(false, true)) {
+         val failure = IllegalStateException("lookup failed")
+         val storage = FakeImageFileStorage()
+         var removals = 0
+         val repository = object : IPersonRepository by FakePersonRepository() {
+            override suspend fun findById(id: String): Result<Person?> {
+               if (throwDirectly) throw failure
+               return Result.failure(failure)
+            }
+            override suspend fun remove(person: Person): Result<Unit> {
+               removals++
+               return Result.success(Unit)
+            }
+         }
+
+         assertSame(failure, PersonUcDelete(repository, storage)(person.id).exceptionOrNull())
+         assertEquals(0, removals)
+         assertTrue(storage.deletedPaths.isEmpty())
+      }
    }
 
    @Test
@@ -323,28 +378,9 @@ class PersonUseCasesTest {
       try {
          block()
          fail("Expected cancellation")
-      } catch (actual: CancellationException) {
-         assertSame(expected, actual)
+      }
+      catch (cancelled: CancellationException) {
+         assertSame(expected, cancelled)
       }
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Die Tests prüfen die Use Cases unabhängig von ViewModel, Compose und Koin.
- *   Dadurch wird sichtbar, dass die Anwendungslogik keine Android-UI benötigt.
- *
- * - Erfolgs- und Fehlerpfade belegen die entscheidende Reihenfolge: Eine
- *   Bild-Session wird nur nach erfolgreichem Create oder Update committed und
- *   eine Bilddatei nur nach erfolgreichem Delete entfernt.
- *
- * - Der zusätzliche Cleanup-Fehler zeigt, dass ein bereits gelöschter Datensatz
- *   nicht durch ein irreführendes Fehlerergebnis zurückgenommen werden kann.
- *
- * Lernziele:
- *
- * - Zusammengesetzte Operationen mit kleinen Fakes isoliert testen.
- * - Erfolgs- und Fehlerpfade eines Use Cases vollständig abdecken.
- * - Reihenfolgen und Seiteneffekte durch beobachtbare Aufrufe absichern.
- */

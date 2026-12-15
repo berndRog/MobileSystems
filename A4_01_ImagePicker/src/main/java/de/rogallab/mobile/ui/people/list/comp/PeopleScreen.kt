@@ -11,13 +11,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.readmodels.PersonListItem
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.SwipeCard
 
+/**
+ * Zeigt PersonListItem-Projektionen an und meldet Listenaktionen mit der
+ * jeweiligen ID. Ladeanzeige und Fehlerdarstellung liegen beim Adapter.
+ */
 @Composable
 fun PeopleScreen(
-   people: List<Person>,
+   people: List<PersonListItem>,
    onDetail: (String) -> Unit,
    onDelete: (String) -> Unit,
    modifier: Modifier = Modifier,
@@ -35,7 +39,9 @@ fun PeopleScreen(
    ) {
       items(
          items = people,
-         key = { person: Person -> person.id },
+         // Der stabile Key erhält die Identität einer Zeile
+         // auch nach einer geänderten Sortierung.
+         key = { person: PersonListItem -> person.id },
       ) { person ->
 
          SwipeCard(
@@ -60,26 +66,11 @@ fun PeopleScreen(
 /*
  * Didaktik und Lernziele
  *
- * - A4_01 verwendet die gemeinsame SwipeCard aus Shared. Die PersonCard bleibt
- *   der konkrete Inhalt der Karte.
- *
- *      StartToEnd -> Detail einer bestehenden Person
- *      EndToStart -> Löschvorgang anfordern
- *
- * - Ein Tap auf PersonCard und Swipe StartToEnd verwenden denselben onDetail-
- *   Callback. Create bleibt davon getrennt und wird über den FAB ausgelöst.
- *
- * - Die LazyColumn verwendet stabile Person-IDs als Keys. Modifier.animateItem()
- *   animiert die Listenänderung, nachdem das Repository eine bestätigte Löschung
- *   ausgeführt und observeAll() die neue Liste geliefert hat.
- *
- * - Da A4_01 kein Undo enthält, benötigt der Screen weder restoredPersonId noch
- *   einen eigenen LazyListState für das gezielte Wiederanzeigen eines Elements.
- *   Diese Erweiterung folgt in A4_02_ImagePickerUndo.
- *
- * Lernziele:
- *
- * - Gemeinsame UI-Komponenten über Modulgrenzen hinweg wiederverwenden.
- * - Stabile Keys und animateItem() bei dynamischen Listen einsetzen.
- * - Delete-Bestätigung und Undo als getrennte Ausbaustufen verstehen.
+ * - LazyColumn zeigt PersonListItem-Projektionen; stabile IDs erhalten die
+ *   Identität der Zeilen bei Änderungen und neuer Sortierung.
+ * - SwipeCard meldet Aktionen, entfernt aber keinen Datensatz.
+ * - Der Adapter erzeugt daraus Intents. Das ViewModel fordert eine Bestätigung
+ *   an, die der Host als Action-Snackbar darstellt.
+ * - Nur deren Action sendet ConfirmRemove; ohne Bestätigung
+ *    bleibt die Liste bestehen.
  */

@@ -2,30 +2,33 @@ package de.rogallab.mobile.domain.usecases
 
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.shared.domain.images.IImageEdit
+import de.rogallab.mobile.shared.domain.utilities.resultOf
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlin.coroutines.cancellation.CancellationException
+import de.rogallab.mobile.shared.domain.images.IImageEdit
 
+/**
+ * Speichert die vorbereitete neue Person und übernimmt danach die Bildauswahl
+ * dieser Editor-Session. Scheitert das Speichern im Repository,
+ * bleibt die Session für Retry oder Verwerfen offen.
+ */
 class PersonUcCreate(
    private val _repository: IPersonRepository,
    private val _imageEdit: IImageEdit,
 ) {
 
-   suspend operator fun invoke(person: Person): Result<Unit> {
-      currentCoroutineContext().ensureActive()
-      return _repository.create(person)
-         .onSuccess {
-            // Commit only after persistence; cancellation must keep the session open.
+   suspend operator fun invoke(person: Person): Result<Unit> =
+      resultOf(
+         block = {
             currentCoroutineContext().ensureActive()
+            _repository.create(person).getOrThrow()
+            currentCoroutineContext().ensureActive()
+
+            // Erst nach erfolgreichem Speichern wird die aktuelle Bildauswahl
+            // zum neuen Ausgangszustand der Session.
             _imageEdit.commit()
-         }
-         .onFailure { error ->
-            // Cancellation is control flow, not an expected persistence failure.
-            if (error is CancellationException) throw error
-            currentCoroutineContext().ensureActive()
-         }
-   }
+         },
+      )
 }
 
 /*

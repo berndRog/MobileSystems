@@ -1,83 +1,28 @@
 package de.rogallab.mobile.data.repositories
 
-import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.shared.data.local.IPersonDao
 import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonDto
+import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.repositories.IPersonRepository
-import de.rogallab.mobile.shared.data.local.dtos.PersonDto
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
-import kotlin.coroutines.cancellation.CancellationException
+import de.rogallab.mobile.shared.data.local.IPersonDao
+import de.rogallab.mobile.shared.domain.utilities.resultOf
 
+/**
+ * Verwendet den Shared-DAO für Einzelabruf und Schreiboperationen.
+ * Die Schreibmethoden des DAO liefern Unit.
+ */
 class PersonRepository(
-   private val _personDao: IPersonDao  // ctor injection
+   private val _personDao: IPersonDao,
 ) : IPersonRepository {
-
-   override fun observeAll(): Flow<Result<List<Person>>> {
-      return _personDao.observeAll()
-         .map { dtos ->
-            Result.success(dtos.map(PersonDto::toPerson))
-         }
-         // Flow.catch handles upstream failures, but does not catch exceptions used for
-         // flow cancellation. Therefore, CancellationException propagates normally.
-         .catch { throwable ->
-            emit(Result.failure(throwable))
-         }
-   }
-
-   override suspend fun findById(id: String): Result<Person?> {
-
-      return try {
-         Result.success(_personDao.findById(id)?.toPerson())
-      }
-      catch (e: CancellationException) {
-         throw e
-      }
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
-   }
+   override suspend fun findById(id: String): Result<Person?> =
+      resultOf(block = { _personDao.findById(id)?.toPerson() })
 
    override suspend fun create(person: Person): Result<Unit> =
-      try {
-         Result.success(_personDao.insert(person.toPersonDto()))
-      }
-      catch (e: CancellationException) {
-         throw e
-      }
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
+      resultOf(block = { _personDao.insert(person.toPersonDto()) })
 
    override suspend fun update(person: Person): Result<Unit> =
-      try {
-         Result.success(_personDao.update(person.toPersonDto()))
-      }
-      catch (e: CancellationException) {
-         throw e
-      }
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
+      resultOf(block = { _personDao.update(person.toPersonDto()) })
 
    override suspend fun remove(person: Person): Result<Unit> =
-      try {
-         Result.success(_personDao.delete(person.toPersonDto()))
-      }
-      catch (e: CancellationException) {
-         throw e
-      }
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
-
+      resultOf(block = { _personDao.delete(person.toPersonDto()) })
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Die Repository-Schnittstelle liefert dieselben Result-Werte wie in A3_03.
- * - CancellationException beendet Coroutines und wird nicht zum Ladefehler.
- */

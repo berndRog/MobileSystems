@@ -30,7 +30,7 @@ class NavigationEffectTest {
       val repository = FakePersonRepository()
 
       return PeopleViewModel(
-         _repository = repository,
+         _readModel = repository,
          _personUcDelete = PersonUcDelete(
             repository,
             FakeImageFileStorage(),

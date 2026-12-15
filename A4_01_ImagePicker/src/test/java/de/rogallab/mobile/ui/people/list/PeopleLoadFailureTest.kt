@@ -13,7 +13,9 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.testing.toListItem
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.usecases.PersonUcDelete
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -38,9 +40,9 @@ class PeopleLoadFailureTest {
 
    private val strings = FakeStringProvider()
 
-   private fun createViewModel(repository: IPersonRepository) = PeopleViewModel(
-      _repository = repository,
-      _personUcDelete = PersonUcDelete(repository, FakeImageFileStorage()),
+   private fun createViewModel(readModel: IPersonReadModel) = PeopleViewModel(
+      _readModel = readModel,
+      _personUcDelete = PersonUcDelete(FakePersonRepository(), FakeImageFileStorage()),
       _stringProvider = strings,
       _effectDelegate = EffectDelegate(),
       _timing = AppTiming(delayRead = 10L, delayWrite = 10L, animationDuration = 10),
@@ -55,13 +57,13 @@ class PeopleLoadFailureTest {
 
       assertTrue(viewModel.stateFlow.value.isLoading)
       advanceUntilIdle()
-      assertEquals(listOf(ada), viewModel.stateFlow.value.people)
+      assertEquals(listOf(ada.toListItem()), viewModel.stateFlow.value.listItems)
       assertNull(viewModel.stateFlow.value.loadFailure)
       assertFalse(viewModel.stateFlow.value.isLoading)
 
       repository.peopleFlow.value = Result.success(listOf(ada, grace))
       advanceUntilIdle()
-      assertEquals(listOf(ada, grace), viewModel.stateFlow.value.people)
+      assertEquals(listOf(ada.toListItem(), grace.toListItem()), viewModel.stateFlow.value.listItems)
    }
 
    @Test
@@ -69,7 +71,7 @@ class PeopleLoadFailureTest {
       val viewModel = createViewModel(FakePersonRepository())
       advanceUntilIdle()
 
-      assertTrue(viewModel.stateFlow.value.people.isEmpty())
+      assertTrue(viewModel.stateFlow.value.listItems.isEmpty())
       assertNull(viewModel.stateFlow.value.loadFailure)
       assertFalse(viewModel.stateFlow.value.isLoading)
    }
@@ -81,10 +83,10 @@ class PeopleLoadFailureTest {
          peopleFlow.value = Result.failure(IllegalStateException("offline"))
       }
       var observations = 0
-      val repository = object : IPersonRepository by source {
-         override fun observeAll(): Flow<Result<List<Person>>> {
+      val repository = object : IPersonReadModel {
+         override fun observeListItems(): Flow<Result<List<PersonListItem>>> {
             observations++
-            return source.observeAll()
+            return source.observeListItems()
          }
       }
       val viewModel = createViewModel(repository)
@@ -98,7 +100,7 @@ class PeopleLoadFailureTest {
       source.peopleFlow.value = Result.success(listOf(ada))
       advanceUntilIdle()
       assertEquals(strings.getString(R.string.error_people_observe), viewModel.stateFlow.value.loadFailure)
-      assertTrue(viewModel.stateFlow.value.people.isEmpty())
+      assertTrue(viewModel.stateFlow.value.listItems.isEmpty())
 
       viewModel.onIntent(PeopleIntent.RetryLoad)
       assertTrue(viewModel.stateFlow.value.isLoading)
@@ -107,13 +109,13 @@ class PeopleLoadFailureTest {
       advanceUntilIdle()
 
       assertEquals(2, observations)
-      assertEquals(listOf(ada), viewModel.stateFlow.value.people)
+      assertEquals(listOf(ada.toListItem()), viewModel.stateFlow.value.listItems)
       assertNull(viewModel.stateFlow.value.loadFailure)
       assertFalse(viewModel.stateFlow.value.isLoading)
    }
 
    @Test
-   fun repositoryFailure_becomesPersistentFailure() = runTest(mainDispatcherRule.testDispatcher) {
+   fun readModelFailure_becomesPersistentFailure() = runTest(mainDispatcherRule.testDispatcher) {
       val repository = FakePersonRepository().apply {
          peopleFlow.value = Result.failure(IllegalStateException("load failure"))
       }
@@ -132,8 +134,8 @@ class PeopleLoadFailureTest {
          var active = 0
          var maxActive = 0
          var continuedAfterFailure = false
-         val repository = object : IPersonRepository by FakePersonRepository() {
-            override fun observeAll(): Flow<Result<List<Person>>> = flow {
+         val repository = object : IPersonReadModel {
+            override fun observeListItems(): Flow<Result<List<PersonListItem>>> = flow {
                val attempt = ++collections
                active++
                maxActive = maxOf(maxActive, active)
@@ -141,9 +143,9 @@ class PeopleLoadFailureTest {
                   if (attempt == 1) {
                      emit(Result.failure(IllegalStateException("offline")))
                      continuedAfterFailure = true
-                     emit(Result.success(listOf(ada)))
+                     emit(Result.success(listOf(ada.toListItem())))
                   } else {
-                     emit(Result.success(listOf(ada)))
+                     emit(Result.success(listOf(ada.toListItem())))
                      awaitCancellation()
                   }
                } finally {
@@ -160,7 +162,7 @@ class PeopleLoadFailureTest {
             runCurrent()
             assertFalse(viewModel.stateFlow.value.isLoading)
             assertTrue(viewModel.stateFlow.value.loadFailure != null)
-            assertTrue(viewModel.stateFlow.value.people.isEmpty())
+            assertTrue(viewModel.stateFlow.value.listItems.isEmpty())
             assertFalse(continuedAfterFailure)
             assertEquals(1, active)
 
@@ -175,7 +177,7 @@ class PeopleLoadFailureTest {
             advanceUntilIdle()
             assertEquals(2, collections)
             assertEquals(1, maxActive)
-            assertEquals(listOf(ada), viewModel.stateFlow.value.people)
+            assertEquals(listOf(ada.toListItem()), viewModel.stateFlow.value.listItems)
             assertNull(viewModel.stateFlow.value.loadFailure)
             assertFalse(viewModel.stateFlow.value.isLoading)
          } finally {
@@ -189,8 +191,8 @@ class PeopleLoadFailureTest {
    fun cancelledObservation_propagatesWithoutPublishingALoadFailure() =
       runTest(mainDispatcherRule.testDispatcher) {
          for (throwDirectly in listOf(false, true)) {
-            val repository = object : IPersonRepository by FakePersonRepository() {
-               override fun observeAll(): Flow<Result<List<Person>>> = flow {
+            val repository = object : IPersonReadModel {
+               override fun observeListItems(): Flow<Result<List<PersonListItem>>> = flow {
                   val cancellation = CancellationException("cancelled observation")
                   if (throwDirectly) throw cancellation
                   emit(Result.failure(cancellation))
@@ -218,10 +220,10 @@ class PeopleLoadFailureTest {
    fun retryDuringInitialLoading_doesNotStartAnotherObservation() = runTest(mainDispatcherRule.testDispatcher) {
       val source = FakePersonRepository()
       var observations = 0
-      val repository = object : IPersonRepository by source {
-         override fun observeAll(): Flow<Result<List<Person>>> {
+      val repository = object : IPersonReadModel {
+         override fun observeListItems(): Flow<Result<List<PersonListItem>>> {
             observations++
-            return source.peopleFlow
+            return source.observeListItems()
          }
       }
       val viewModel = createViewModel(repository)
@@ -238,9 +240,6 @@ class PeopleLoadFailureTest {
 }
 
 /*
- * Didaktik und Lernziele
- *
- * - Tests unterscheiden einen gültigen leeren Datenbestand von einem Ladefehler.
- * - Ein fehlgeschlagener Flow bleibt beendet, bis RetryLoad ihn neu beobachtet.
- * - Retry während eines laufenden Versuchs startet keine zweite Beobachtung.
+ * An empty list is a successful observation. A failed collection stays
+ * failed until Retry starts a new one. Retry waits for active cleanup.
  */

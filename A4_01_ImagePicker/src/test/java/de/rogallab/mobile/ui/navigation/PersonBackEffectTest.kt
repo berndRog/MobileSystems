@@ -21,7 +21,7 @@ import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
 import de.rogallab.mobile.testing.FakeImageFileStorage
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
@@ -113,10 +113,10 @@ class PersonBackEffectTest {
                if (!cancelBeforeIntent) {
                   assertTrue(viewModel.stateFlow.value.isSaving)
                   store.clear()
-                  // Complete the cancelled continuation before checking its completion handler.
+                  // Let cancellation finish before checking the saving flag.
                   runCurrent()
                }
-               // Registration must also work when the job has already been cancelled.
+               // The saving flag must clear even if the scope was cancelled.
                assertFalse(viewModel.stateFlow.value.isSaving)
                advanceUntilIdle()
                assertTrue(repository.created.isEmpty())

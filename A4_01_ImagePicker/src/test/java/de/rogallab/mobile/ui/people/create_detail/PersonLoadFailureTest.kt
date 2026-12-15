@@ -22,7 +22,7 @@ import de.rogallab.mobile.testing.FakeImageFileStorage
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.FakeStringProvider
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -71,7 +71,7 @@ class PersonLoadFailureTest {
          assertTrue(viewModel.stateFlow.value.isLoading)
          advanceUntilIdle()
 
-         assertEquals(person, viewModel.stateFlow.value.person)
+         assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
          assertNull(viewModel.stateFlow.value.loadFailure)
          assertFalse(viewModel.stateFlow.value.isLoading)
          expectNoEvents()
@@ -157,7 +157,7 @@ class PersonLoadFailureTest {
       advanceUntilIdle()
 
       assertEquals(2, findCalls)
-      assertEquals(person, viewModel.stateFlow.value.person)
+      assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
       assertNull(viewModel.stateFlow.value.loadFailure)
       assertFalse(viewModel.stateFlow.value.isLoading)
    }
@@ -242,8 +242,6 @@ class PersonLoadFailureTest {
 }
 
 /*
- * Didaktik und Lernziele
- *
- * - Die Tests trennen erfolgreiche Ladevorgänge, dauerhafte Fehlerzustände
- *   und den erneuten Ladeversuch von einmaligen UI-Effects.
+ * A technical load error persists in UI state and permits Retry.
+ * A missing person blocks saving with a different state.
  */

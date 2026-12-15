@@ -5,13 +5,13 @@ import de.rogallab.mobile.data.mapping.toPersonDto
 import de.rogallab.mobile.shared.data.local.IPersonDao
 
 import de.rogallab.mobile.shared.domain.utilities.Alog
-import org.koin.core.component.KoinComponent
+import kotlin.coroutines.cancellation.CancellationException
 
 class SeedDatabase(
    private val _personDao: IPersonDao,
    private val _database: RoomDatabase,
-   private val _seed: Seed
-) : KoinComponent {
+   private val _seed: Seed,
+) {
 
    suspend fun seedPerson(): Boolean {
       try {
@@ -28,8 +28,10 @@ class SeedDatabase(
             _personDao.insert(person.toPersonDto())
          }
          return true
-      } catch (e: Exception) {
-         Alog.e("<-SeedDatabase", "seed: ${e.message}")
+      }
+      catch (cancelled: CancellationException) { throw cancelled }
+      catch (exception: Exception) {
+         Alog.e("<-SeedDatabase", "seed: ${exception.message}")
       }
       return false
    }

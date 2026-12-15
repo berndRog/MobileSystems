@@ -7,11 +7,7 @@ import android.view.View
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -22,16 +18,26 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import androidx.navigation3.runtime.entryProvider
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigationState
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigator
+import de.rogallab.mobile.shared.ui.navigation.single.rememberSingleNavigationState
+import org.koin.compose.koinInject
+import de.rogallab.mobile.ui.people.list.PeopleIntent
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
+import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import androidx.test.platform.app.InstrumentationRegistry
 import de.rogallab.mobile.di.peopleEffectQualifier
 import de.rogallab.mobile.di.personEffectQualifier
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
-import de.rogallab.mobile.ui.navigation.comp.appNavEntryProvider
 import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.people.list.PeopleEffect
@@ -58,15 +64,24 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.rogallab.mobile.shared.domain.images.IImageEdit
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.shared.ui.images.ImageEdit
+import org.koin.core.context.GlobalContext
+import java.io.File
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.ui.navigation.comp.AppNavigation
 import de.rogallab.mobile.ui.theme.AppTheme
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -82,13 +97,19 @@ class AppNavigationTest {
    private lateinit var rootView: View
    private val peopleEffects = EffectDelegate<PeopleEffect>()
    private val personEffects = mutableListOf<EffectDelegate<PersonEffect>>()
-   private val harnessBackStack = mutableStateListOf<NavKey>(PeopleKey)
+   private lateinit var harnessState: SingleNavigationState
+   private lateinit var harnessNavigator: SingleNavigator
    private val harnessSnackbarState = SnackbarHostState()
+   private val imageSessions = mutableListOf<IImageEdit>()
 
    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
    private val repository = RecordingRepository()
    private val testModule = module {
       single<IPersonRepository> { repository }
+      single<IPersonReadModel> { repository }
+      factory<IImageEdit> {
+         ImageEdit(get<IImageFileStorage>()).also { imageSessions += it }
+      }
       single { AppTiming(delayRead = 10L, delayWrite = 10L,
          animationDuration = if (testName.methodName.contains("Transitions")) 600 else 10) }
       factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) { peopleEffects }
@@ -98,11 +119,11 @@ class AppNavigationTest {
    }
 
    @org.junit.Before fun setUp() {
-      // Override the repository and demonstration timing before creating the UI.
+      // Set up data sources and timing before composing the app.
       loadKoinModules(testModule)
       compose.setContent {
          rootView = LocalView.current
-         // Keep timeout tests independent of the device's recommended accessibility duration.
+         // Use the default timeout regardless of accessibility settings.
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme {
                if (testName.methodName == "providerUsesConcreteKeysDuringEditorToEditorTransitions") {
@@ -139,7 +160,7 @@ class AppNavigationTest {
       openCreate()
       compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
       compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
-      // Keep the IME open: the form must scroll its actions into the remaining viewport.
+      // With the IME open, the form must scroll its actions into view.
       compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true).performScrollTo().performClick()
 
       val message = context.getString(R.string.message_person_saved, "Ada Lovelace")
@@ -359,16 +380,29 @@ class AppNavigationTest {
          ?.getInsets(WindowInsetsCompat.Type.systemGestures())?.left ?: 0
       org.junit.Assume.assumeTrue("Gesture navigation is required", edge > 0)
       openCreate()
-      emitPerson(PersonEffect.ShowError("Predictive message"))
-      awaitMessage("Predictive message")
-      edgeBack(cancel = true)
-      compose.onNodeWithTag("personSnackbarHost:null").assertIsDisplayed()
-      awaitMessage("Predictive message")
-      edgeBack(cancel = false)
-      awaitList()
-      awaitMessage("Predictive message")
-      compose.onNodeWithTag("peopleSnackbarHost").assertIsDisplayed()
-      dismissMessage("Predictive message")
+      val imageFileStorage = GlobalContext.get().get<IImageFileStorage>()
+      val replacement = File(runBlocking {
+         imageFileStorage.createPrivateImageFile().getOrThrow()
+      })
+      try {
+         val session = compose.runOnIdle { imageSessions.single() }
+         runBlocking { session.replace(listOf(replacement.absolutePath)) }
+         emitPerson(PersonEffect.ShowError("Predictive message"))
+         awaitMessage("Predictive message")
+         edgeBack(cancel = true)
+         compose.onNodeWithTag("personSnackbarHost:null").assertIsDisplayed()
+         awaitMessage("Predictive message")
+         assertTrue(replacement.exists())
+         edgeBack(cancel = false)
+         awaitList()
+         assertFalse(replacement.exists())
+         awaitMessage("Predictive message")
+         compose.onNodeWithTag("peopleSnackbarHost").assertIsDisplayed()
+         dismissMessage("Predictive message")
+      }
+      finally {
+         if (replacement.exists()) replacement.delete()
+      }
    }
 
    @Test fun hostChangeRestartsTheCurrentMessagesTimeout() {
@@ -378,7 +412,7 @@ class AppNavigationTest {
       openCreate()
       awaitMessage("Timeout handoff")
       SystemClock.sleep(2_000)
-      // More than the original 4 s has elapsed, but the new host started its own 4 s timer.
+      // The new host starts its own timeout after the original one elapsed.
       compose.onNodeWithText("Timeout handoff").assertIsDisplayed()
       assertEquals(1, hostCount())
       compose.waitUntil(8_000) {
@@ -387,18 +421,33 @@ class AppNavigationTest {
    }
 
    @Test fun providerUsesConcreteKeysDuringEditorToEditorTransitions() {
-      compose.runOnIdle { harnessBackStack += PersonKey("test-person") }
+      compose.runOnIdle {
+         assertTrue(harnessNavigator.navigateTo(
+            from = PeopleKey,
+            destination = PersonKey(personId = "test-person"),
+         ))
+      }
       checkTransition()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
-      compose.runOnIdle { harnessBackStack += PersonKey("second-person") }
+      compose.runOnIdle {
+         assertTrue(harnessNavigator.navigateTo(
+            from = harnessState.backStack.last(),
+            destination = PersonKey(personId = "second-person"),
+         ))
+      }
       checkTransition()
       compose.onNodeWithTag("personSnackbarHost:second-person").assertExists()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertDoesNotExist()
-      compose.runOnIdle { harnessBackStack.removeAt(harnessBackStack.lastIndex) }
+      compose.runOnIdle {
+         assertTrue(harnessNavigator.navigateBack(from = harnessState.backStack.last()))
+      }
       checkTransition()
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
-      // Restoration may supply a new but equal key instance for the same entry content.
-      compose.runOnIdle { harnessBackStack[harnessBackStack.lastIndex] = (harnessBackStack.last() as PersonKey).copy() }
+      // An equal key still identifies the same visit.
+      compose.runOnIdle {
+         val restoredKey = (harnessState.backStack.last() as PersonKey).copy()
+         assertTrue(harnessState.isActive(restoredKey))
+      }
       checkTransition()
       assertEquals(1, hostCount())
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
@@ -410,36 +459,68 @@ class AppNavigationTest {
 
    @Composable
    private fun ProviderHarness() {
+      harnessState = rememberSingleNavigationState(startKey = PeopleKey)
+      harnessNavigator = remember(harnessState) { SingleNavigator(harnessState) }
+      val timing = koinInject<AppTiming>()
       val controller = rememberSnackbarController(harnessSnackbarState)
-      // Deliberately keep this provider: entry activity must not be frozen at construction.
+      val peopleViewModel = koinViewModel<PeopleViewModel>()
+      // The entry reads its active state when it composes.
       val provider = remember {
-         appNavEntryProvider(
-            backStack = harnessBackStack,
-            snackbarHostState = harnessSnackbarState,
-            onMessage = controller::showMessage,
-            onError = controller::showError,
-            onConfirmRemove = { message, action, callback -> controller.showAction(message, action, callback) },
-            onNavigateBack = { from, _ ->
-               if (harnessBackStack.lastOrNull() == from) harnessBackStack.removeAt(harnessBackStack.lastIndex)
-            },
-            onNavigateTo = { from, destination ->
-               if (harnessBackStack.lastOrNull() == from) harnessBackStack += destination
-            },
-         )
+         entryProvider<NavKey> {
+            entry<PeopleKey> { key ->
+               PeopleAdapter(
+                  viewModel = peopleViewModel,
+                  snackbarHostState = harnessSnackbarState,
+                  isActiveDestination = harnessState.isActive(key),
+                  onMessage = controller::showMessage,
+                  onError = controller::showError,
+                  onConfirmRemove = { message, actionLabel, personId ->
+                     controller.showAction(
+                        message = message,
+                        actionLabel = actionLabel,
+                        onAction = {
+                           peopleViewModel.onIntent(PeopleIntent.ConfirmRemove(personId))
+                        },
+                     )
+                  },
+                  onNavigateTo = { personId ->
+                     harnessNavigator.navigateTo(
+                        from = key,
+                        destination = PersonKey(personId = personId),
+                     )
+                  },
+               )
+            }
+            entry<PersonKey> { storedKey ->
+               // An equal key may come from state restoration.
+               val key = storedKey.copy()
+               val viewModel = koinViewModel<PersonViewModel> {
+                  parametersOf(key.personId)
+               }
+               PersonAdapter(
+                  viewModel = viewModel,
+                  snackbarHostState = harnessSnackbarState,
+                  isActiveDestination = harnessState.isActive(key),
+                  onMessage = controller::showMessage,
+                  onError = controller::showError,
+                  onNavigateBack = { reason ->
+                     harnessNavigator.navigateBack(
+                        from = key,
+                        reason = when (reason) {
+                           BackReason.Save -> PopReason.SAVE
+                           BackReason.Cancel -> PopReason.CANCEL
+                        },
+                     )
+                  },
+               )
+            }
+         }
       }
-      val animations = remember { NavigationAnimations(600) }
-      NavDisplay(
-         modifier = Modifier.fillMaxSize(),
-         backStack = harnessBackStack,
+      SingleNavDisplay(
+         navState = harnessState,
+         onSystemBack = harnessNavigator::onSystemBack,
+         animationDuration = timing.animationDuration,
          entryProvider = provider,
-         onBack = { harnessBackStack.removeAt(harnessBackStack.lastIndex) },
-         entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(rememberSaveableStateHolder()),
-            rememberViewModelStoreNavEntryDecorator(),
-         ),
-         transitionSpec = animations.enterTransitionSpec,
-         popTransitionSpec = animations.popTransitionSpec(PopReason.CANCEL),
-         predictivePopTransitionSpec = animations.predictivePopTransitionSpec,
       )
    }
 
@@ -524,7 +605,7 @@ class AppNavigationTest {
       assertTrue("Snackbar must remain above the list FAB", snackbarBottom < fabTop)
    }
 
-   private class RecordingRepository : IPersonRepository {
+   private class RecordingRepository : IPersonRepository, IPersonReadModel {
       private val initial = Person(firstName = "Test", lastName = "Person", id = "test-person")
       private val people = MutableStateFlow(Result.success(listOf(initial)))
       val created = mutableListOf<Person>()
@@ -534,7 +615,12 @@ class AppNavigationTest {
       var createGate: CompletableDeferred<Result<Unit>>? = null
       @Volatile var createStarted = false
 
-      override fun observeAll(): Flow<Result<List<Person>>> = people
+      override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
+         people.map { result ->
+            result.map { persons ->
+               persons.map { PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath) }
+            }
+         }
       override suspend fun findById(id: String): Result<Person?> =
          findGate?.await() ?: Result.success(people.value.getOrThrow().find { it.id == id })
       override suspend fun create(person: Person): Result<Unit> {

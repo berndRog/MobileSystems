@@ -2,12 +2,15 @@ package de.rogallab.mobile.testing
 
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakePersonRepository(
    people: List<Person> = emptyList(),
-) : IPersonRepository {
+) : IPersonRepository, IPersonReadModel {
 
    val peopleFlow = MutableStateFlow(Result.success(people))
 
@@ -20,7 +23,8 @@ class FakePersonRepository(
    val updated = mutableListOf<Person>()
    val removed = mutableListOf<Person>()
 
-   override fun observeAll(): Flow<Result<List<Person>>> = peopleFlow
+   override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
+      peopleFlow.map { result -> result.map { people -> people.map(Person::toListItem) } }
 
    override suspend fun findById(id: String): Result<Person?> = findResult
 
@@ -43,3 +47,6 @@ class FakePersonRepository(
       return removeResult
    }
 }
+
+internal fun Person.toListItem(): PersonListItem =
+   PersonListItem(id, fullName, email, phone, imagePath)

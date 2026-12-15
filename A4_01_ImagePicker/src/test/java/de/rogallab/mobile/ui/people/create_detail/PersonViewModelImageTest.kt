@@ -24,7 +24,7 @@ import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
 import de.rogallab.mobile.testing.FakeImageFileStorage
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
@@ -92,7 +92,7 @@ class PersonViewModelImageTest {
       viewModel.onIntent(PersonIntent.RetryLoad)
       advanceUntilIdle()
       assertNull(viewModel.stateFlow.value.loadFailure)
-      assertEquals(person, viewModel.stateFlow.value.person)
+      assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
    }
 
    @Test
@@ -114,7 +114,7 @@ class PersonViewModelImageTest {
       advanceUntilIdle()
 
       assertEquals(listOf(sourceUri), storage.copiedUris)
-      assertEquals("/images/copied.jpg", viewModel.stateFlow.value.person.imagePath)
+      assertEquals("/images/copied.jpg", viewModel.stateFlow.value.form.imagePath)
    }
 
    @Test
@@ -129,7 +129,7 @@ class PersonViewModelImageTest {
          viewModel.onIntent(PersonIntent.GalleryImageSelected(sourceUri))
          advanceUntilIdle()
          assertEquals(listOf(sourceUri), storage.copiedUris)
-         assertNull(viewModel.stateFlow.value.person.imagePath)
+         assertNull(viewModel.stateFlow.value.form.imagePath)
          assertEquals(PersonEffect.ShowError(stringProvider.getString(SharedR.string.error_image_save)), awaitItem())
          assertEquals(1, ShadowLog.getLogsForTag("<-PersonViewModel").count { it.type == Log.ERROR })
          assertFalse(viewModel.stateFlow.value.isEditingImages)
@@ -142,7 +142,7 @@ class PersonViewModelImageTest {
       val viewModel = createViewModel()
       viewModel.onIntent(PersonIntent.CameraImageTaken("/images/new.jpg"))
       advanceUntilIdle()
-      assertEquals("/images/new.jpg", viewModel.stateFlow.value.person.imagePath)
+      assertEquals("/images/new.jpg", viewModel.stateFlow.value.form.imagePath)
    }
 
    @Test
@@ -153,7 +153,7 @@ class PersonViewModelImageTest {
       viewModel.onIntent(PersonIntent.CameraImageTaken("/images/two.jpg"))
       advanceUntilIdle()
       assertTrue("/images/one.jpg" in storage.deletedPaths)
-      assertEquals("/images/two.jpg", viewModel.stateFlow.value.person.imagePath)
+      assertEquals("/images/two.jpg", viewModel.stateFlow.value.form.imagePath)
    }
 
    @Test
@@ -200,7 +200,7 @@ class PersonViewModelImageTest {
       advanceUntilIdle()
       assertFalse("/images/original.jpg" in storage.deletedPaths)
       assertFalse("/images/new.jpg" in storage.deletedPaths)
-      assertEquals("/images/new.jpg", viewModel.stateFlow.value.person.imagePath)
+      assertEquals("/images/new.jpg", viewModel.stateFlow.value.form.imagePath)
       viewModel.onIntent(PersonIntent.Cancel)
       advanceUntilIdle()
       assertTrue("/images/new.jpg" in storage.deletedPaths)
@@ -233,7 +233,7 @@ class PersonViewModelImageTest {
             pending.complete(Result.success("/images/imported.jpg"))
             advanceUntilIdle()
             assertFalse(viewModel.stateFlow.value.isEditingImages)
-            assertEquals("/images/imported.jpg", viewModel.stateFlow.value.person.imagePath)
+            assertEquals("/images/imported.jpg", viewModel.stateFlow.value.form.imagePath)
             viewModel.onIntent(PersonIntent.Cancel)
             advanceUntilIdle()
             assertEquals(BackReason.Cancel, (awaitItem() as PersonEffect.NavigateBack).reason)
@@ -254,7 +254,7 @@ class PersonViewModelImageTest {
          viewModel.effects.test {
             viewModel.onIntent(PersonIntent.Save)
 
-            val person = viewModel.stateFlow.value.person
+            val person = viewModel.stateFlow.value.form
             assertEquals("", person.firstName)
             assertEquals("Lovelace", person.lastName)
             assertEquals("mueller@example.de", person.email)
@@ -278,7 +278,7 @@ class PersonViewModelImageTest {
          viewModel.onIntent(PersonIntent.PhoneChange(" +49abc123456 "))
 
          viewModel.onIntent(PersonIntent.Save)
-         val snapshot = viewModel.stateFlow.value.person
+         val snapshot = viewModel.stateFlow.value.form
          assertEquals("Ada", snapshot.firstName)
          assertEquals("Lovelace", snapshot.lastName)
          assertEquals("mueller@example.de", snapshot.email)
@@ -286,7 +286,7 @@ class PersonViewModelImageTest {
          assertTrue(viewModel.stateFlow.value.isSaving)
 
          advanceUntilIdle()
-         assertEquals(snapshot, repository.created.single())
+         assertEquals(snapshot.toPerson(), repository.created.single())
       }
 
    @Test
@@ -304,7 +304,7 @@ class PersonViewModelImageTest {
          assertEquals("Ada", repository.created.single().firstName)
          assertTrue(storage.copiedUris.isEmpty())
          assertTrue("/images/rejected.jpg" in storage.deletedPaths)
-         assertNull(viewModel.stateFlow.value.person.imagePath)
+         assertNull(viewModel.stateFlow.value.form.imagePath)
       }
 
    @Test
@@ -338,7 +338,7 @@ class PersonViewModelImageTest {
             advanceUntilIdle()
             assertTrue(repository.created.isEmpty())
             assertTrue("/images/late.jpg" in storage.deletedPaths)
-            assertNull(viewModel.stateFlow.value.person.imagePath)
+            assertNull(viewModel.stateFlow.value.form.imagePath)
             assertEquals(BackReason.Cancel, (awaitItem() as PersonEffect.NavigateBack).reason)
             expectNoEvents()
             cancelAndIgnoreRemainingEvents()
@@ -355,9 +355,9 @@ class PersonViewModelImageTest {
          }
          val viewModel = createViewModel(imageStorage = delayedStorage)
          viewModel.onIntent(PersonIntent.CameraImageTaken("/images/first.jpg"))
-         // Camera acceptance completes before its completion handler is registered.
+         // Camera acceptance completes immediately in this fixture.
          assertFalse(viewModel.stateFlow.value.isEditingImages)
-         assertEquals("/images/first.jpg", viewModel.stateFlow.value.person.imagePath)
+         assertEquals("/images/first.jpg", viewModel.stateFlow.value.form.imagePath)
 
          viewModel.onIntent(PersonIntent.GalleryImageSelected(Uri.parse("content://gallery/1")))
          advanceUntilIdle()
@@ -369,7 +369,7 @@ class PersonViewModelImageTest {
          pending.complete(Result.success("/images/second.jpg"))
          advanceUntilIdle()
          assertFalse(viewModel.stateFlow.value.isEditingImages)
-         assertEquals("/images/second.jpg", viewModel.stateFlow.value.person.imagePath)
+         assertEquals("/images/second.jpg", viewModel.stateFlow.value.form.imagePath)
       }
 
    @Test
@@ -393,13 +393,13 @@ class PersonViewModelImageTest {
                if (!cancelBeforeIntent) {
                   assertTrue(viewModel.stateFlow.value.isEditingImages)
                   store.clear()
-                  // Cancellation must finish before the completion handler releases the guard.
+                  // Wait for cancellation before asserting the guard is free.
                   runCurrent()
                }
                assertFalse(viewModel.stateFlow.value.isEditingImages)
                advanceUntilIdle()
                assertEquals(if (cancelBeforeIntent) 0 else 1, copies)
-               assertNull(viewModel.stateFlow.value.person.imagePath)
+               assertNull(viewModel.stateFlow.value.form.imagePath)
                expectNoEvents()
             }
          }
@@ -426,7 +426,7 @@ class PersonViewModelImageTest {
                advanceUntilIdle()
                assertTrue(imageJob.isCancelled)
                assertFalse(viewModel.stateFlow.value.isEditingImages)
-               assertNull(viewModel.stateFlow.value.person.imagePath)
+               assertNull(viewModel.stateFlow.value.form.imagePath)
                expectNoEvents()
             }
          } finally {
@@ -456,7 +456,7 @@ class PersonViewModelImageTest {
             expectNoEvents()
 
             viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
-            assertEquals("Ada", viewModel.stateFlow.value.person.firstName)
+            assertEquals("Ada", viewModel.stateFlow.value.form.firstName)
             viewModel.onIntent(PersonIntent.Cancel)
             advanceUntilIdle()
             assertEquals(BackReason.Cancel, (awaitItem() as PersonEffect.NavigateBack).reason)
@@ -510,7 +510,7 @@ class PersonViewModelImageTest {
          viewModel.effects.test {
             viewModel.onIntent(PersonIntent.GalleryImageSelected(Uri.parse("content://gallery/1")))
             advanceUntilIdle()
-            assertEquals("/images/partial.jpg", viewModel.stateFlow.value.person.imagePath)
+            assertEquals("/images/partial.jpg", viewModel.stateFlow.value.form.imagePath)
             assertFalse(viewModel.stateFlow.value.isEditingImages)
             assertEquals(PersonEffect.ShowError(stringProvider.getString(SharedR.string.error_image_save)), awaitItem())
             expectNoEvents()
@@ -542,7 +542,7 @@ class PersonViewModelImageTest {
             pending.complete(Result.success("/images/selected.jpg"))
             advanceUntilIdle()
             assertFalse(viewModel.stateFlow.value.isEditingImages)
-            assertEquals("/images/selected.jpg", viewModel.stateFlow.value.person.imagePath)
+            assertEquals("/images/selected.jpg", viewModel.stateFlow.value.form.imagePath)
             expectNoEvents()
          }
       }

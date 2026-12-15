@@ -6,7 +6,7 @@ Einordnung in Android-3-UI_Compose_M3_Navigation.pptx:
 - Folien 191–206 (Programmlauf) bleiben; add()/remove() werden durch navigator.navigateTo()/navigateBack() ersetzt.
 
 Referenzprojekt: A3_03_Navigation **nach** der Umstellung auf Shared.
-Code-Ausschnitte = heutiger Stand A5_01_PeopleRoom3 ohne Swipe; nach der Umstellung von A3_03 abgleichen.
+Die Folien zeigen eine für A3_03 reduzierte Integration auf Basis von A5_01_PeopleRoom3. Seit AP 10.2 verwendet A4_01 dieselben App-Keys und dieselbe AppNavigation wie A5_01. Dort sind auch Swipe-Bestätigung und Bildbearbeitung enthalten. [Stand AP 10.2](SharedNavigationMigration10_2_ger.md)
 
 Format je Folie: **Titel** · Label · Text (Stichpunkte) · Code/Grafik · **Kernaussage** (eigener Kasten) · ggf. Sprechernotiz.
 

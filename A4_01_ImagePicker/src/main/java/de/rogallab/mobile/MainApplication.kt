@@ -30,17 +30,13 @@ class MainApplication : Application() {
          isVerbose = true,
          isDebug = true,
          isInfo = true,
-         isComp = false
+         isComp = false,
       )
 
-      // Initialize Koin dependency injection
       Alog.i(TAG, "onCreate(): startKoin{...}")
       startKoin {
-         // Use Koin Android Logger
          androidLogger(Level.DEBUG)
-         // Reference to Android context
          androidContext(androidContext = this@MainApplication)
-         // Load modules
          modules(appModule())
          modules(effectModule())
          modules(utilitiesModule())
@@ -49,7 +45,8 @@ class MainApplication : Application() {
       }
 
       val seedDatabase: SeedDatabase = get()
-      val job = appScope.launch {
+      // Das lokale Seeding verwendet die beim App-Start registrierte Room-DB.
+      appScope.launch {
          seedDatabase.seedPerson()
       }
    }

@@ -24,6 +24,11 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.images.ImageRenderer
 
+/**
+ * Zeigt die Werte einer Listenprojektion und meldet Klicks über einen Callback.
+ * Fehlende Kontaktwerte bleiben ausgeblendet. ImageRenderer zeigt das Bild
+ * oder einen Platzhalter.
+ */
 @Composable
 fun PersonCard(
    fullName: String,
@@ -63,7 +68,7 @@ fun PersonCard(
                .padding(start = 8.dp),
          ) {
             Text(
-               text = fullName,
+               text = "$fullName",
                style = MaterialTheme.typography.bodyLarge,
             )
             email?.let { value ->
@@ -82,3 +87,12 @@ fun PersonCard(
       }
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * Die Karte ist eine darstellende Komponente
+ * ohne Repository- oder ViewModel-Zugriff. Nullable Kontaktwerte bestimmen
+ * die sichtbaren Zeilen. Der Bildpfad wird an Shareds ImageRenderer
+ * weitergegeben; der Callback meldet die Detailaktion.
+ */

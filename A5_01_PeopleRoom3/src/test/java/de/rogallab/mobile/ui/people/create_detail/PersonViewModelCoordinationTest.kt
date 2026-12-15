@@ -135,6 +135,36 @@ class PersonViewModelCoordinationTest {
          assertEquals(listOf(original), images.started)
       }
 
+   @Test fun cameraResults_duringLoadAndAfterLoadFailure_areRejected() =
+      runTest(dispatcherRule.testDispatcher) {
+         val load = CompletableDeferred<Result<Person?>>()
+         find = { load.await() }
+         val vm = create()
+         runCurrent()
+
+         vm.effects.test {
+            val loadingState = vm.stateFlow.value
+            assertTrue(loadingState.isLoading)
+            vm.onIntent(PersonIntent.CameraImageTaken("/images/during-load.jpg"))
+            runCurrent()
+            assertEquals(loadingState, vm.stateFlow.value)
+
+            load.complete(Result.failure(IllegalStateException("offline")))
+            runCurrent()
+            val failedState = vm.stateFlow.value
+            assertTrue(failedState.loadFailure is PersonLoadFailure.Failed)
+            vm.onIntent(PersonIntent.CameraImageTaken("/images/after-load-failure.jpg"))
+            runCurrent()
+
+            assertEquals(
+               listOf("/images/during-load.jpg", "/images/after-load-failure.jpg"),
+               images.rejected,
+            )
+            assertEquals(failedState, vm.stateFlow.value)
+            expectNoEvents()
+         }
+      }
+
    @Test fun repeatedRetries_startOnlyOneLoadForTheOriginalId() = runTest(dispatcherRule.testDispatcher) {
       find = { Result.failure(IllegalStateException("offline")) }
       val vm = create()
@@ -261,14 +291,24 @@ class PersonViewModelCoordinationTest {
       val vm = create()
       runCurrent()
       vm.effects.test {
+         val discard = CompletableDeferred<Result<Unit>>()
+         images.discardOperation = { discard.await() }
+
          vm.onIntent(PersonIntent.Cancel)
          vm.onIntent(PersonIntent.Save)
          vm.onIntent(PersonIntent.Cancel)
          vm.onIntent(PersonIntent.FirstNameChange("Changed"))
+         vm.onIntent(PersonIntent.CameraImageTaken(replacement))
          runCurrent()
          assertEquals(1, images.discards)
          assertTrue(writes.isEmpty())
          assertEquals("Ada", vm.stateFlow.value.form.firstName)
+         assertEquals(original, vm.stateFlow.value.form.imagePath)
+         assertEquals(listOf(replacement), images.rejected)
+         expectNoEvents()
+
+         discard.complete(Result.success(Unit))
+         runCurrent()
          assertEquals(PersonEffect.NavigateBack(BackReason.Cancel), awaitItem())
          expectNoEvents()
       }
@@ -286,9 +326,11 @@ class PersonViewModelCoordinationTest {
          vm.onIntent(PersonIntent.Cancel)
          vm.onIntent(PersonIntent.GalleryImageSelected(Uri.EMPTY))
          vm.onIntent(PersonIntent.RemoveImage(null))
+         vm.onIntent(PersonIntent.CameraImageTaken("/images/during-import.jpg"))
          vm.onIntent(PersonIntent.FirstNameChange("Grace"))
          runCurrent()
          assertEquals(1, images.imports)
+         assertEquals(listOf("/images/during-import.jpg"), images.rejected)
          assertEquals("Grace", vm.stateFlow.value.form.firstName)
          assertEquals(original, vm.stateFlow.value.form.imagePath)
          assertTrue(writes.isEmpty())
@@ -395,6 +437,7 @@ class PersonViewModelCoordinationTest {
                runCurrent()
                assertEquals(PersonEffect.NavigateBack(BackReason.Cancel), awaitItem())
                val state = vm.stateFlow.value
+               assertTrue(state.isLoading)
                val started = images.started
                gate.complete(Unit)
                runCurrent()
@@ -410,12 +453,16 @@ class PersonViewModelCoordinationTest {
       find = { Result.failure(IllegalStateException("offline")) }
       val vm = create()
       runCurrent()
+      val failedState = vm.stateFlow.value
+      assertTrue(failedState.loadFailure is PersonLoadFailure.Failed)
+
       vm.effects.test {
          vm.onIntent(PersonIntent.Cancel)
          vm.onIntent(PersonIntent.RetryLoad)
          runCurrent()
          assertEquals(listOf("p1"), findIds)
          assertEquals(PersonEffect.NavigateBack(BackReason.Cancel), awaitItem())
+         assertEquals(failedState, vm.stateFlow.value)
          expectNoEvents()
       }
    }

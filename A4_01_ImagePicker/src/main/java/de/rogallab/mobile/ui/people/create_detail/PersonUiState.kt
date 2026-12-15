@@ -1,9 +1,16 @@
 package de.rogallab.mobile.ui.people.create_detail
 
-import de.rogallab.mobile.domain.entities.Person
+import androidx.compose.runtime.Immutable
 
+/**
+ * Hält Rohwerte, Status laufender Operationen und Ladefehler
+ * für die Darstellung. isSaving und isEditingImages steuern die Bedienbarkeit.
+ * Das ViewModel prüft diese Flags zusätzlich. Einmalige Meldungen
+ * und Navigation werden als Effects übergeben.
+ */
+@Immutable
 data class PersonUiState(
-   val person: Person = Person(),
+   val form: PersonForm = PersonForm(),
    val isNew: Boolean = true,
    val isLoading: Boolean = false,
    val isSaving: Boolean = false,
@@ -14,8 +21,7 @@ data class PersonUiState(
 /*
  * Didaktik und Lernziele
  *
- * - isSaving beschreibt einen laufenden Speichervorgang als sichtbaren UI-State.
- *   Adapter und Navigation können damit dieselbe Entscheidung verwenden.
- * - loadFailure hält einen Ladefehler sichtbar, bis ein neuer Ladeversuch beginnt
- *   oder die Person erfolgreich geladen wurde.
+ * UiState beschreibt, was Compose wiederholt darstellen darf.
+ * Das Formular und ein Ladefehler bleiben lesbar, während einmalige Meldungen
+ * und Navigation über PersonEffect transportiert werden.
  */

@@ -14,7 +14,7 @@ import kotlin.random.Random
 
 class Seed(
    private val _imageFileStorage: IImageFileStorage,
-   private val _withImages: Boolean = true
+   private val _withImages: Boolean = true,
 ) : KoinComponent {
 
    var people: MutableList<Person> = mutableListOf<Person>()
@@ -37,7 +37,8 @@ class Seed(
          val firstName = firstNames[index]
          val lastName = lastNames[index]
 
-         val provider = emailProvider[index % emailProvider.size]   // rotiert bei Überlauf wieder von vorne
+         // Die Provider werden zyklisch zugeordnet.
+         val provider = emailProvider[index % emailProvider.size]
          val email = sanitizeEmailInput(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
                "${lastName.lowercase(locale = Locale.ROOT)}@" +
@@ -53,7 +54,7 @@ class Seed(
          people.add(person)
       }
 
-      // convert the drawables into image files
+      // Erstellt private Dateien aus den Drawable-Ressourcen.
       if (_withImages) runBlocking { createImages() }
    }
 
@@ -91,7 +92,7 @@ class Seed(
          }
          Alog.d("<-Seed", "Uri: $imagePath")
 
-         // Update the person with the image path
+         // Die Person erhält den Pfad der gespeicherten Beispieldatei.
          people[index] = people[index].copy(imagePath = imagePath)
 
       }

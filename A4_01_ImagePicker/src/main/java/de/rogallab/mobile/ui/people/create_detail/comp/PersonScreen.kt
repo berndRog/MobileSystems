@@ -27,37 +27,36 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.shared.ui.images.ImageSelection
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import org.koin.compose.koinInject
 
+/**
+ * Zeigt Formularwerte an und meldet Eingaben, Bildaktionen, Save und Cancel
+ * über Callbacks. Der Validator liefert Hinweise für einzelne Felder.
+ * Das ViewModel führt vor Save die abschließende Normalisierung und Validierung
+ * des Formulars durch.
+ */
 @Composable
 fun PersonScreen(
    isNew: Boolean,
    isLoading: Boolean,
    isSaving: Boolean,
    isEditingImages: Boolean = false,
-
    firstName: String = "",
    onFirstNameChange: (String) -> Unit = {},
-
    lastName: String = "",
    onLastNameChange: (String) -> Unit = {},
-
    email: String? = "",
    onEmailChange: (String) -> Unit = {},
-
    phone: String? = "",
    onPhoneChange: (String) -> Unit = {},
-
    imagePath: String? = null,
    imageActionsEnabled: Boolean = true,
    onSelectPhoto: () -> Unit = {},
    onTakePhoto: () -> Unit = {},
    onRemovePhoto: () -> Unit = {},
-
    onSave: () -> Unit = {},
    onCancel: () -> Unit = {},
-
    modifier: Modifier = Modifier,
    validator: PersonValidator = koinInject(),
 ) {
@@ -65,14 +64,10 @@ fun PersonScreen(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Saving is enabled only when the mandatory name fields contain values.
+   // Der Save-Button prüft hier nur, ob beide Namen eingegeben wurden.
    val enableSave = firstName.isNotEmpty() && lastName.isNotEmpty()
 
-   // The form itself remains stateless. All changes are sent back through
-   // callback functions provided by PersonAdapter.
-   Column(
-      modifier = modifier
-   ) {
+   Column(modifier = modifier) {
       if (isEditingImages) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
       InputValueString(
          value = firstName,
@@ -83,7 +78,6 @@ fun PersonScreen(
          keyboardType = KeyboardType.Text,
          imeAction = ImeAction.Next,
       )
-
       InputValueString(
          value = lastName,
          onValueChange = onLastNameChange,
@@ -93,7 +87,6 @@ fun PersonScreen(
          keyboardType = KeyboardType.Text,
          imeAction = ImeAction.Next,
       )
-
       InputValueString(
          value = email.orEmpty(),
          onValueChange = onEmailChange,
@@ -103,7 +96,6 @@ fun PersonScreen(
          keyboardType = KeyboardType.Email,
          imeAction = ImeAction.Next,
       )
-
       InputValueString(
          value = phone.orEmpty(),
          onValueChange = onPhoneChange,
@@ -114,9 +106,8 @@ fun PersonScreen(
          imeAction = ImeAction.Done,
       )
 
-      // ImageSelection only renders the current image and the available
-      // image actions. Gallery and camera handling are provided by the
-      // PersonAdapter through the callback functions.
+      // Zeigt den ausgewählten Bildpfad und reicht
+      // Bildaktionen an den Adapter weiter.
       ImageSelection(
          fullName = "$firstName $lastName".trim(),
          imagePath = imagePath,
@@ -124,10 +115,9 @@ fun PersonScreen(
          height = 200.dp,
          onSelectPhoto = onSelectPhoto,
          onTakePhoto = onTakePhoto,
-         onRemovePhoto = onRemovePhoto
+         onRemovePhoto = onRemovePhoto,
       )
 
-      // Save and Cancel are also delegated to the caller.
       Row(
          modifier = Modifier.fillMaxWidth(),
          horizontalArrangement = Arrangement.spacedBy(
@@ -135,13 +125,9 @@ fun PersonScreen(
             Alignment.CenterHorizontally,
          ),
       ) {
-         OutlinedButton(
-            onClick = onCancel,
-            enabled = !isSaving && !isEditingImages,
-         ) {
+         OutlinedButton(onClick = onCancel, enabled = !isSaving && !isEditingImages) {
             Text(text = stringResource(R.string.action_cancel))
          }
-
          Button(
             onClick = onSave,
             enabled = enableSave && !isLoading && !isSaving && !isEditingImages,
@@ -149,5 +135,16 @@ fun PersonScreen(
             Text(text = stringResource(R.string.action_save))
          }
       }
+
    }
 }
+
+/*
+ * Didaktik und Lernziele
+ *
+ * PersonScreen zeigt Werte und Feldhinweise, ohne einen eigenen Formularbestand
+ * zu führen. Callbacks geben Rohwerte und Aktionen an den Adapter zurück.
+ * Die Feldprüfung liefert frühe Hinweise; die abschließende Prüfung erfolgt
+ * bei Save. Fortschritt und Buttons reagieren auf übergebene Busy-Flags.
+ * Persistenz, Dateiverwaltung und Navigation gehören nicht zum Screen.
+ */

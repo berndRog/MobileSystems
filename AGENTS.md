@@ -42,7 +42,7 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
 
 ## Sprachkonventionen
 
-- Inline-, Block- und KDoc-Kommentare sowie Didaktik- und Lernzielblöcke auf Deutsch verfassen. Das gilt auch für Erläuterungen in Tests. Technische Given-, When- und Then-Markierungen beibehalten.
+- Inline-, Block- und KDoc-Kommentare sowie Didaktik- und Lernzielblöcke auf Deutsch verfassen. Das gilt grundsätzlich auch für Erläuterungen in Tests. Für die im Rahmen von AP 10 bearbeiteten App-Projekte sind menschlich formulierte Kommentare in `src/test` und `src/androidTest` auf Englisch zu verfassen. Technische Given-, When- und Then-Markierungen beibehalten.
 - Etablierte englische Fachbegriffe nach dem [technischen Glossar](TeachingMaterials/00_Architecture/TechnicalGlossary_ger.md) verwenden. Technische Bezeichner und Testmethodennamen sind englisch.
 - Kommentare aus dem Quellcodekontext fachsprachlich neu formulieren. Bei sprachlichen Überarbeitungen bleiben ausführbarer Code, Logging-Texte, String-Literale, technische Direktiven, Referenzen und auskommentierter Code unverändert.
 

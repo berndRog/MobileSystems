@@ -26,12 +26,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +58,11 @@ import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import org.koin.compose.koinInject
 import de.rogallab.mobile.shared.R as SharedR
 
+/**
+ * Verbindet Editorzustand, Effects und Activity Result Picker mit dem
+ * PersonViewModel. Host-Callbacks melden Navigation und Snackbar-Anforderungen.
+ * Das Scaffold berücksichtigt Systemleisten und IME.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PersonAdapter(
@@ -74,14 +79,17 @@ fun PersonAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Observe PersonUiState
+   // Der Adapter sammelt den UiState entsprechend seinem Lifecycle.
+   // Die Operationen des ViewModels haben ihre eigene Lebensdauer.
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Person data
-   val person = personUiState.person
+   // Das Formular zeigt die Rohwerte des Editors.
+   val person = personUiState.form
    val loadFailure = personUiState.loadFailure
 
-   // Handle one-time effects separately from the persistent UI state.
+   // EffectHandler sammelt Effects während der Composition.
+   // Die Host-Callbacks melden Navigation oder fordern eine Snackbar an.
+   // Der lokale SnackbarHost zeigt den gemeinsamen Zustand an.
    EffectHandler(viewModel.effects) { personEffect ->
       when (personEffect) {
          is PersonEffect.ShowMessage -> onMessage(personEffect.message)
@@ -90,14 +98,16 @@ fun PersonAdapter(
       }
    }
 
-   // Resolve the image error text in the UI layer for errors that originate
-   // directly from the Android camera interaction.
+   // Der Adapter löst Fehlertexte für diejenigen Kameraoperationen auf,
+   // die direkt in der Android-Kamerainteraktion fehlschlagen.
    val imageSaveError =
       stringResource(SharedR.string.error_image_save)
 
    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
 
-   // Keep result handlers composed during loading and saving.
+   // Die Activity Result Handler bleiben auch während Laden,
+   // Fehleranzeige und Speichern Teil der Composition, damit ausstehende
+   // Ergebnisse ankommen können.
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it)) },
    ) { galleryActions ->
@@ -106,8 +116,12 @@ fun PersonAdapter(
          onPhotoStored = { viewModel.onIntent(PersonIntent.CameraImageTaken(it)) },
          onError = { viewModel.onIntent(PersonIntent.ImageFailed(imageSaveError)) },
       ) { cameraActions ->
+         // Der Busy-Zustand umfasst Dateivorbereitung und Bildbearbeitung.
          val imageBusy = personUiState.isEditingImages || cameraActions.isBusy
-         // Consume Back until the current operation can finish safely.
+         // System Back sendet Cancel. Der Toolbar-Pfeil sendet
+         // bei nutzbarem Formular Save.
+         // Beim Bearbeiten von Bildern fängt der Adapter System Back ab.
+         // Weitere Guards prüft das ViewModel.
          NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
             isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
@@ -118,11 +132,16 @@ fun PersonAdapter(
 
          Scaffold(
             modifier = modifier.fillMaxSize().imePadding(),
+            containerColor = MaterialTheme.colorScheme.surface,
             topBar = {
                TopAppBar(
                   navigationIcon = {
                      IconButton(
                         enabled = !personUiState.isSaving && !personUiState.isLoading && !imageBusy,
+                        // Bei nutzbarem Formular fordert
+                        // der Toolbar-Pfeil Save an.
+                        // Bei Ladefehler kann der Editor stattdessen
+                        // über Cancel verlassen werden.
                         onClick = {
                            viewModel.onIntent(if (loadFailure == null) PersonIntent.Save else PersonIntent.Cancel)
                         }) {
@@ -138,55 +157,53 @@ fun PersonAdapter(
             },
             snackbarHost = {
                if (isActiveDestination) {
-                  SnackbarHost(snackbarHostState, modifier = Modifier.testTag("personSnackbarHost:${viewModel.personId}"))
+                  SnackbarHost(hostState = snackbarHostState, modifier = Modifier.testTag("personSnackbarHost:${viewModel.personId}"))
                }
             },
          ) { innerPadding ->
-            // Show initial loading before the form is available.
-            if (personUiState.isLoading) {
-               Box(
-                  modifier = Modifier
-                     .fillMaxSize()
-                     .padding(innerPadding).consumeWindowInsets(innerPadding),
-                  contentAlignment = Alignment.TopCenter,
-               ) {
-                  CircularProgressIndicator(modifier = Modifier.size(64.dp))
-               }
-            }
-            // load failure screen
-            else if (loadFailure != null) {
-               Column(
-                  modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding).padding(24.dp),
-                  verticalArrangement = Arrangement.Center,
-                  horizontalAlignment = Alignment.CenterHorizontally,
-               ) {
-                  Text(
-                     text = loadFailure.message,
-                     style = MaterialTheme.typography.bodyLarge,
-                     fontWeight = FontWeight.Bold,
-                     modifier = Modifier.padding(bottom = 16.dp),
+            Box(
+               modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
+            ) {
+               // Während des initialen Ladens erscheint
+               // die Fortschrittsanzeige.
+               if (personUiState.isLoading) {
+                  CircularProgressIndicator(
+                     modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
                   )
-                  Button(enabled = !imageBusy, onClick = {
-                     viewModel.onIntent(
-                        if (loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
-                        else PersonIntent.RetryLoad
+               }
+               // Ein Ladefehler ersetzt das Formular.
+               // NotFound bietet das Verlassen an.
+               // Failed ermöglicht Retry mit derselben ID und zeigt den Fehler
+               // dauerhaft im UiState.
+               else if (loadFailure != null) {
+                  Column(
+                     modifier = Modifier.fillMaxSize().padding(24.dp),
+                     verticalArrangement = Arrangement.Center,
+                     horizontalAlignment = Alignment.CenterHorizontally,
+                  ) {
+                     Text(
+                        text = loadFailure.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 16.dp),
                      )
-                  }) {
-                     Text(text = stringResource(
-                        if (loadFailure is PersonLoadFailure.NotFound) R.string.action_back
-                        else R.string.action_retry
-                     ))
+                     Button(enabled = !imageBusy, onClick = {
+                        viewModel.onIntent(
+                           if (loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
+                           else PersonIntent.RetryLoad
+                        )
+                     }) {
+                        Text(text = stringResource(
+                           if (loadFailure is PersonLoadFailure.NotFound) R.string.action_back
+                           else R.string.action_retry
+                        ))
+                     }
                   }
                }
-            }
-            // Show person form
-            else {
-               Box(
-                  modifier = Modifier
-                     .fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
-               ) {
-
-                  // Connect the current UI state and all user actions to PersonScreen.
+               // Die folgende Verzweigung ist der bedienbare Formularzustand.
+               else {
+                  // Der Adapter übergibt die Werte und übersetzt
+                  // Formulareingaben in Intents.
                   PersonScreen(
                      isNew = personUiState.isNew,
                      isLoading = personUiState.isLoading,
@@ -200,27 +217,32 @@ fun PersonAdapter(
                      onEmailChange = { viewModel.onIntent(PersonIntent.EmailChange(it)) },
                      phone = person.phone,
                      onPhoneChange = { viewModel.onIntent(PersonIntent.PhoneChange(it)) },
-
-                     // current image path is provided to the screen for display.
+                     // Die UI zeigt die aktuelle Bildauswahl.
+                     // Die Editor-Session verwaltet die Dateien.
                      imagePath = person.imagePath,
-                     // Disable image actions while a camera file is being prepared
+                     // Die deaktivierten Buttons ergänzen
+                     // die Guards des ViewModels.
                      imageActionsEnabled = !personUiState.isSaving && !imageBusy,
-                     // Gallery is delegated to its Activity Result handler.
+                     // Der Activity Result Handler öffnet den Galerie-Picker.
                      onSelectPhoto = galleryActions.selectFromGallery,
-                     // Camera is delegated to its Activity Result handler.
+                     // Der Activity Result Handler startet die Kameraaufnahme.
                      onTakePhoto = cameraActions.takePhoto,
-                     // Removing an image: a physical file may be deleted.
+                     // Das Delegate verarbeitet die Abwahl eines Bildes
+                     // über das ViewModel.
+                     // Neu hinzugekommene Dateien können sofort bereinigt
+                     // werden. Originale bleiben bis zum Commit erhalten.
                      onRemovePhoto = { viewModel.onIntent(PersonIntent.RemoveImage(null)) },
-
-                     // Save/Cancel actions remain ViewModel intents.
+                     // Save und Cancel werden als Intents an
+                     // das ViewModel gemeldet.
                      onSave = { viewModel.onIntent(PersonIntent.Save) },
                      onCancel = { viewModel.onIntent(PersonIntent.Cancel) },
-
                      modifier = Modifier
                         .fillMaxSize().padding(horizontal = 16.dp)
                         .verticalScroll(rememberScrollState())
                   )
-
+                  // Die Fortschrittsanzeige blockiert Eingaben in das Formular.
+                  // Die Picker-Handler außerhalb dieses Inhalts
+                  // bleiben komponiert.
                   if (personUiState.isSaving) {
                      Box(
                         modifier = Modifier
@@ -248,12 +270,19 @@ fun PersonAdapter(
 /*
  * Didaktik und Lernziele
  *
- * Der Adapter besitzt Screen-Scaffold, TopAppBar und aktiven SnackbarHost.
- * AppNavigation behält gemeinsamen State, Controller und dessen CoroutineScope.
- * imePadding begrenzt das gesamte Scaffold: Formular und Snackbar bleiben
- * oberhalb der Tastatur. innerPadding wird einmal angewendet und konsumiert.
- * Die Box im Formularzweig ist für SavingOverlay und Interaktionssperre nötig;
- * Loading verwendet eine Box zur Ausrichtung. Reine Padding-Wrapper entfallen.
- * Gallery- und Camera-Handler bleiben außerhalb aller Content-Zweige komponiert.
- * Bildsession, Save/Cancel und Datenversorgung werden nicht verändert.
+ * AppNavigation besitzt SnackbarHostState, Controller und dessen
+ * CoroutineScope. Der Adapter besitzt das Screen-Scaffold mit TopAppBar
+ * und SnackbarHost. Nur der aktive Navigationseintrag komponiert einen Host
+ * für den gemeinsamen Zustand. Material 3 koordiniert Systemleisten
+ * und den an die Tastatur angepassten Scaffold-Bereich. innerPadding wird
+ * einmal angewendet und konsumiert; manuelle Abstandsformeln entfallen.
+ * imePadding liegt am Scaffold. Das Formular scrollt innerhalb seines
+ * Content-Bereichs. SavingOverlay und Interaktionssperre bleiben erhalten.
+ * Gallery- und Camera-Handler bleiben auch bei Loading, LoadFailure und Saving
+ * außerhalb der Content-Zweige komponiert.
+
+ * Effects übergeben Meldungen und Navigation an Host-Callbacks.
+ * Der Screen rendert Zustand und meldet Aktionen zurück,
+ * ohne Snackbar- oder Navigationsverwaltung. Ein Scaffold
+ * ist ein Layout-Container und keine Architekturgrenze.
  */

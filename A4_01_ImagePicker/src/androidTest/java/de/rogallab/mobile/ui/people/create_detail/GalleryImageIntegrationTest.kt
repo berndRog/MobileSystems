@@ -17,12 +17,10 @@ import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.images.ImageEdit
 import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
 import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import java.io.File
 import java.util.UUID
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -40,7 +38,7 @@ class GalleryImageIntegrationTest {
       val source = storage.createCameraImageFile().getOrThrow()
       var copiedPath: String? = null
       try {
-         // A real JPEG behind a controlled content Uri; no gallery app is launched.
+         // Serve a real JPEG from a test content URI.
          val bitmap = Bitmap.createBitmap(3, 2, Bitmap.Config.ARGB_8888)
          bitmap.eraseColor(android.graphics.Color.BLUE)
          File(source.imagePath).outputStream().use { output ->
@@ -64,7 +62,7 @@ class GalleryImageIntegrationTest {
 
          viewModel.onIntent(PersonIntent.GalleryImageSelected(source.contentUri))
          copiedPath = withTimeout(5_000) {
-            viewModel.stateFlow.first { it.person.imagePath != null }.person.imagePath
+            viewModel.stateFlow.first { it.form.imagePath != null }.form.imagePath
          }
 
          val copied = File(requireNotNull(copiedPath))
@@ -75,7 +73,7 @@ class GalleryImageIntegrationTest {
          assertEquals(3, decoded.width)
          assertEquals(2, decoded.height)
          decoded.recycle()
-         assertEquals(copied.absolutePath, viewModel.stateFlow.value.person.imagePath)
+         assertEquals(copied.absolutePath, viewModel.stateFlow.value.form.imagePath)
       } finally {
          storage.deleteImageFromAppStorage(copiedPath)
          storage.deleteImageFromAppStorage(source.imagePath)
@@ -83,7 +81,6 @@ class GalleryImageIntegrationTest {
    }
 
    private class EmptyRepository : IPersonRepository {
-      override fun observeAll(): Flow<Result<List<Person>>> = flowOf(Result.success(emptyList()))
       override suspend fun findById(id: String): Result<Person?> = Result.success(null)
       override suspend fun create(person: Person): Result<Unit> = Result.success(Unit)
       override suspend fun update(person: Person): Result<Unit> = Result.success(Unit)
