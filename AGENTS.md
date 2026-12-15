@@ -19,7 +19,18 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
 - Relationale Leseprojektionen gehören auf den Server; keine Nachbildung relationaler Abfragen durch vollständige Client-Bestände.
 - Immutable UiStates und StateFlow im ViewModel verwenden. Veränderbare StateFlows bleiben privat.
 - Keine redundanten privaten `isLoading`- oder `isSaving`-Variablen neben dem UiState.
-- CancellationException muss weitergegeben werden, auch wenn sie in einem Result enthalten ist. Abbruch ist kein fachlicher Fehler.
+- Suspendierende Repository-, ReadModel- und Use-Case-Funktionen liefern
+  erwartbare Fehler als `Result.failure`. Eine `CancellationException` wird
+  geworfen und niemals in ein Result verpackt. `resultOf` in Shared
+  unterstützt diesen Vertrag.
+- Die Komponente, die ein Result erzeugt, ist für die Einhaltung des Vertrags
+  verantwortlich. Aufrufer vertragskonformer Funktionen prüfen nicht erneut
+  auf eine enthaltene `CancellationException`.
+- Prüfungen des Coroutine-Kontexts nach einer Suspension bleiben davon
+  unabhängig. Sie sind nur dort erforderlich, wo ein spätes Ergebnis sonst
+  unerwünschte Zustandsänderungen, Effects oder weitere Schreiboperationen
+  auslösen könnte. Jede dieser Prüfungen wird im Architekturentwurf einzeln
+  begründet.
 
 ## Navigation
 
@@ -42,16 +53,105 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
 
 ## Sprachkonventionen
 
-- Inline-, Block- und KDoc-Kommentare sowie Didaktik- und Lernzielblöcke auf Deutsch verfassen. Das gilt grundsätzlich auch für Erläuterungen in Tests. Für die im Rahmen von AP 10 bearbeiteten App-Projekte sind menschlich formulierte Kommentare in `src/test` und `src/androidTest` auf Englisch zu verfassen. Technische Given-, When- und Then-Markierungen beibehalten.
-- Etablierte englische Fachbegriffe nach dem [technischen Glossar](TeachingMaterials/00_Architecture/TechnicalGlossary_ger.md) verwenden. Technische Bezeichner und Testmethodennamen sind englisch.
-- Kommentare aus dem Quellcodekontext fachsprachlich neu formulieren. Bei sprachlichen Überarbeitungen bleiben ausführbarer Code, Logging-Texte, String-Literale, technische Direktiven, Referenzen und auskommentierter Code unverändert.
+- Kommentare im produktiven Code (`src/main`) stehen in einfachem Deutsch. Das
+  gilt auch für KDocs in Shared sowie für Didaktik und Lernziele.
+- Schreibe kurze Hauptsätze mit einem Gedanken pro Satz. Halte Sätze
+  möglichst unter 15 Wörtern. Nenne den Handelnden und verwende aktive
+  Verben. Vermeide Substantivketten und lange zusammengesetzte Wörter.
+- Verwende etablierte englische Fachbegriffe unverändert und mit demselben
+  deutschen Artikel. Maßgeblich ist das
+  [technische Glossar](TeachingMaterials/00_Architecture/TechnicalGlossary_ger.md).
+  Beispiele sind der Intent, der Effect, der UiState, das ViewModel, der
+  Adapter, der Screen, der Entry, der Visit, der Backstack, der Use Case,
+  das Repository, das ReadModel, der Flow, die Coroutine und die Snackbar.
+- Code-Identifier und Testnamen sind englisch. Testkommentare und Test-KDocs
+  sind in allen Projekten einschließlich Shared englisch. Given-, When- und
+  Then-Markierungen bleiben erhalten.
+- Bei rein sprachlichen Überarbeitungen bleibt die vollständige Folge der
+  Kotlin-Tokens außerhalb von Kommentaren identisch. Technische Direktiven,
+  Referenzen, auskommentierter Code und syntaktisch relevante Zeilenumbrüche
+  bleiben unverändert. Das gilt auch für Logging-Texte und String-Literale.
+- Bestehende Kommentare werden nur in freigegebenen Sprach-Arbeitspaketen
+  überarbeitet. Bei technischen Änderungen werden nur die Kommentare an den
+  geänderten Stellen angepasst.
 
 ## Quellcodedokumentation
 
-- Öffentliche Interfaces und Klassen in Shared mit eigener Verantwortung sowie öffentliche Funktionen mit nicht trivialem Verhalten dokumentieren ihren Vertrag in einem KDoc. Einfache Properties, triviale Funktionen und private Implementierungsdetails erhalten KDoc nur bei erklärungsbedürftiger Semantik.
-- Inline-Kommentare erläutern konkrete Implementierungsentscheidungen unmittelbar vor der betreffenden Stelle. Didaktik- und Lernzielblöcke am Dateiende vermitteln die übergeordneten Zusammenhänge. Wiederholungen zwischen den drei Ebenen vermeiden.
-- In Tests KDoc auf erklärungsbedürftige Fixtures, Testhosts und Prüfkonzepte beschränken. Kommentare an den tatsächlichen Assertions und kontrollierten Abläufen orientieren.
-- Menschlich formulierte Quellcodekommentare auf höchstens 80 Zeichen pro Zeile einschließlich Einrückung und Kommentarzeichen begrenzen. An sprachlich sinnvollen Grenzen umbrechen, damit Kommentare bei großer Schrift in Android Studio für die Live-Lehre lesbar bleiben. Die Regel gilt auch für neue Kommentare und Übersetzungen in andere Sprachen. Nicht sinnvoll trennbare technische Inhalte sind als begründete Ausnahmen zulässig.
+- Im produktiven App-Code steht kein KDoc. In Shared dokumentieren KDocs die
+  relevanten öffentlichen Verträge von Interfaces, Klassen und nicht
+  trivialen öffentlichen Funktionen.
+- Kommentare erklären das Warum einer Entscheidung. Sie stehen möglichst
+  unmittelbar vor der betreffenden Stelle und erläutern etwa die Reihenfolge
+  von Operationen, Cancellation, Guards nach einer Suspension oder die
+  Wirkung eines im Semester neuen Sprachmittels wie `by`. Das gilt auch für
+  weniger offensichtliche Compose- und Android-Details wie
+  `consumeWindowInsets`. Triviale Schritte brauchen keinen Kommentar.
+- Wiederkehrende Muster erhalten an jeder Stelle denselben kurzen Hinweis,
+  etwa der Recomposition-Zähler mit `SideEffect`. Unklaren oder überflüssigen
+  Code im freigegebenen Umfang korrigieren oder als offenen Punkt melden.
+- Nur didaktisch relevante Dateien erhalten am Dateiende einen Blockkommentar
+  mit zwei Abschnitten. **Didaktik** erklärt den größeren Zusammenhang in
+  wenigen kurzen Absätzen. Unter **Lernziele** stehen ein bis drei Kompetenzen
+  in der Form „Sie können …“. Zeilenkommentare, KDoc und Didaktik ergänzen
+  einander ohne Wiederholungen.
+- In Tests KDoc auf erklärungsbedürftige Fixtures, Testhosts und Prüfkonzepte
+  beschränken. Kommentare an den tatsächlichen Assertions und kontrollierten
+  Abläufen orientieren.
+- Eine Kommentarzeile hat höchstens 80 Zeichen einschließlich Einrückung und
+  Kommentarzeichen. Brich an sinnvollen sprachlichen Stellen um. So bleiben
+  Kommentare auch bei großer Schrift in Android Studio lesbar. Nicht sinnvoll
+  trennbare technische Inhalte sind als begründete Ausnahmen zulässig.
+
+## Teststrategie der Lehrprojekte
+
+### Kurstests
+
+Kurstests vermitteln grundlegende Testverfahren. Sie sind kurz, verständlich
+und exemplarisch. Etwa 10–20 Tests pro Lehrprojekt dienen als Orientierung.
+Die Lernziele bestimmen, welche Testarten sinnvoll sind.
+
+- Unit-Tests für fachliche Regeln, Mapping und Validierung.
+- Repository-Tests mit Room oder einem kontrollierten HTTP-Testserver.
+- ViewModel-Tests mit einfachen, vertragskonformen Fakes.
+- Compose-Tests für wesentliche UI-Abläufe.
+- Navigationstests für zentrale Anwendungsfälle.
+
+### Validierungstests
+
+Validierungstests sichern die technische Qualität der vollständigen
+Musterlösung. Ihr Umfang richtet sich nach den fachlichen und technischen
+Risiken. Es gibt keine feste Obergrenze. Sie prüfen insbesondere Fachverträge,
+Fehlerpfade, Cancellation, Datenkonsistenz, Bildpersistenz, Navigation,
+State Restoration und zentrale Lifecycle-Anforderungen.
+
+Validierungstests prüfen beobachtbares Verhalten der Kursarchitektur. Sie
+konzentrieren sich auf realistische Fehlerfälle und fachlich relevante
+Risiken. Sie verlangen keine defensive Absicherung gegen hypothetische
+Vertragsverletzungen. Vollständige Kombinationsmatrizen und umfangreiche
+Grenzfalltests benötigen eine ausdrückliche Freigabe.
+
+Validierungstests künftig in gekennzeichneten `validation`-Paketen
+organisieren. Eine spätere Exportstrategie kann diese Tests aus dem
+studentischen Lehrmaterial ausschließen.
+
+### Result-Verträge in Tests
+
+- Test-Fakes erfüllen die dokumentierten Verträge der ersetzten Komponenten.
+  Gewöhnliche Repository-Fehler simulieren sie mit `Result.failure`.
+  `CancellationException` werfen sie gemäß dem Cancellation-Vertrag weiter.
+- Vertragstests sichern diese Regeln an der dafür verantwortlichen Schicht ab.
+  Vertragswidrige Test-Fakes begründen keine zusätzliche defensive
+  Implementierung. Weiterhin relevante Prüfziele bleiben auch bei späteren
+  Architekturänderungen abgesichert.
+
+## Didaktischer Maßstab
+
+Die Lehrprojekte richten sich an Studierende im fünften Bachelorsemester.
+Bevorzuge die einfachste fachlich korrekte Implementierung, die das jeweilige
+Lernziel erfüllt. Unterscheide Lerngegenstände von bereitgestellter
+Infrastruktur. Zusätzliche Abstraktionen brauchen einen nachvollziehbaren
+fachlichen oder didaktischen Nutzen. Komplexitätsbudgets dienen als
+Orientierung und setzen keine verbindlichen Zeilengrenzen.
 
 ## Lehrmaterialien und Abschluss
 
