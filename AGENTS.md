@@ -153,6 +153,13 @@ Infrastruktur. Zusätzliche Abstraktionen brauchen einen nachvollziehbaren
 fachlichen oder didaktischen Nutzen. Komplexitätsbudgets dienen als
 Orientierung und setzen keine verbindlichen Zeilengrenzen.
 
+Für die Lehrprojekte genügt eine Lösung, die im normalen Gebrauch korrekt
+funktioniert. Seltene Grenzfälle mit harmloser Folge werden bewusst
+akzeptiert und nicht durch zusätzlichen Code abgesichert, z. B. eine übrig
+gebliebene Bilddatei oder eine kurze optische Änderung während einer
+Animation. Zusätzliche Absicherung ist nur gerechtfertigt bei Datenverlust,
+falsch gespeicherten Daten oder einem Absturz.
+
 ## Lehrmaterialien und Abschluss
 
 Bei Quellcodeänderungen betroffene Lehrmaterialien in TeachingMaterials aktualisieren: vollständige Codebeispiele, Diagramme, didaktische Erläuterungen, Folientexte, Quellenreferenzen, Prüfsummen und Bearbeitungsstatus. Keine veralteten Beispiele als aktuelle Referenz belassen.
