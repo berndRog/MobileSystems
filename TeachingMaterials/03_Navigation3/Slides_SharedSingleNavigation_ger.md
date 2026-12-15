@@ -1,14 +1,14 @@
-# Folientexte – 3.5 Navigation 3 mit Shared (Single-Backstack)
+# Folientexte – 3.5 Navigation 3 mit Shared – Single-Backstack
+
+> **Arbeitsstand:** Code-Ausschnitte mit Shared und A5_01_PeopleRoom3 abgeglichen (deutsche Kommentare). Abgleich mit A3_03 folgt nach dessen Umstellung. Die SVG-Grafiken (Folie 6 und 10) müssen neben dieser Markdown-Datei liegen.
 
 Einordnung in Android-3-UI_Compose_M3_Navigation.pptx:
 - Folien 164–183 (Idee, Konzepte, BackStack, NavKey, entryProvider, NavDisplay) bleiben.
 - Dieser Block ersetzt die Folien 184–190 (AppNavEntryProvider, AppNavigation, BackStackOperations).
 - Folien 191–206 (Programmlauf) bleiben; add()/remove() werden durch navigator.navigateTo()/navigateBack() ersetzt.
-
-Referenzprojekt: A3_03_Navigation **nach** der Umstellung auf Shared.
+Referenzprojekt: A3_03_Navigation nach der Umstellung auf Shared.
 Die Folien zeigen eine für A3_03 reduzierte Integration auf Basis von A5_01_PeopleRoom3. Seit AP 10.2 verwendet A4_01 dieselben App-Keys und dieselbe AppNavigation wie A5_01. Dort sind auch Swipe-Bestätigung und Bildbearbeitung enthalten. [Stand AP 10.2](SharedNavigationMigration10_2_ger.md)
-
-Format je Folie: **Titel** · Label · Text (Stichpunkte) · Code/Grafik · **Kernaussage** (eigener Kasten) · ggf. Sprechernotiz.
+Format je Folie: Titel · Label · Text (Stichpunkte) · Code/Grafik · Kernaussage (eigener Kasten) · ggf. Sprechernotiz.
 
 ---
 
@@ -17,15 +17,13 @@ Format je Folie: **Titel** · Label · Text (Stichpunkte) · Code/Grafik · **Ke
 **Titel:** 3. UI: Material Design 3 (M3), Effects, Navigation 3, Gestures
 
 Zeile 3.5 im Inhaltsverzeichnis:
-
 | 3.5 | Navigation 3 mit Shared (Single-Backstack) | Technik in Shared, Navigationsziele in der App |
 
 ---
 
 ## Folie 2 – Warum eine gemeinsame Navigation?
 
-**Titel:** 3.5 Navigation – Shared: Warum eine gemeinsame Navigation?
-**Label:** A3_03_Navigation
+**Titel:** 3.5 Navigation – Shared: Warum eine gemeinsame Navigation? Label: A3_03_Navigation
 
 **Text:**
 - Ab A3_03: alle weiteren Projekte mit Navigation 3 → A3_04, A3_05, A5_01, A5_10, …
@@ -34,10 +32,11 @@ Zeile 3.5 im Inhaltsverzeichnis:
   - Backstack ändern: push (add) und pop (remove)
   - Prüfen, ob eine Navigation überhaupt erlaubt ist (Guard)
   - NavDisplay mit Decorators und Animationen (Forward, Back, Predictive Back)
-- Unterschiedlich je Projekt: nur die Navigationsziele (NavKeys) und die zugehörigen Screens
+- Unterschiedlich je Projekt: Navigationsziele (NavKeys), Screens und fachliche Verdrahtung
 - Ohne Shared: Kopie in jedes Projekt → Abweichungen, Korrekturen in jedem Projekt nachziehen
 
-**Kernaussage:** Navigationstechnik ist in allen Apps gleich → einmal in Shared. Navigationsziele sind fachlich → bleiben in der App.
+> **Kernaussage:** Navigationstechnik ist in allen Apps gleich → einmal in Shared. Navigationsziele sind fachlich → bleiben in der App.
+
 
 ---
 
@@ -58,17 +57,17 @@ Zeile 3.5 im Inhaltsverzeichnis:
 - Shared: keine Kenntnis von PeopleKey, PersonKey, Person, ViewModels
 - App: keine direkten Backstack-Operationen, nur Aufrufe des Navigators
 
-**Kernaussage:** Shared kennt keine App-Typen. Die App ändert den Backstack nie selbst.
+> **Kernaussage:** Shared kennt keine App-Typen. Die App ändert den Backstack nie selbst.
+
 
 ---
 
 ## Folie 4 – Projektstruktur Shared
 
-**Titel:** 3.5 Navigation – Shared: Package ui/navigation
-**Label:** Shared
+**Titel:** 3.5 Navigation – Shared: Package ui/navigation Label: Shared
 
-**Grafik (Baum):**
-```
+Grafik (Baum):
+```text
 shared/ui/navigation
 ├── BackStackOperations.kt      internal: add, remove, Logging
 ├── NavigationAnimations.kt     Forward, Back, Predictive Back
@@ -87,17 +86,17 @@ shared/ui/navigation
 - single und multiple bewusst getrennt: keine gemeinsame Basisklasse, kein gemeinsames Interface
 - add/remove sind internal → von außerhalb Shared nicht aufrufbar
 
-**Kernaussage:** Für eine App mit einem Backstack genügen drei Klassen aus single/.
+> **Kernaussage:** Für eine App mit einem Backstack genügen drei Bausteine aus `single/`: zwei Klassen und eine Composable-Funktion.
+
 
 ---
 
 ## Folie 5 – Projektstruktur App
 
-**Titel:** 3.5 Navigation – Shared: Was bleibt in der App?
-**Label:** A3_03_Navigation
+**Titel:** 3.5 Navigation – Shared: Was bleibt in der App? Label: A3_03_Navigation
 
-**Grafik (Baum):**
-```
+Grafik (Baum):
+```text
 A3_03_Navigation/ui/navigation
 ├── NavigationKeys.kt        PeopleKey, PersonKey
 └── comp/
@@ -113,7 +112,8 @@ A3_03_Navigation/ui/navigation
   - SingleNavDisplay aufrufen
 - Nicht mehr in der App: Backstack-Operationen, Guards, Animationen, PopReason
 
-**Kernaussage:** In der App stehen nur noch zwei Dateien zur Navigation: Ziele und Verdrahtung.
+> **Kernaussage:** Die app-spezifische Navigationskonfiguration besteht aus zwei Dateien: Ziele und Verdrahtung.
+
 
 ---
 
@@ -121,33 +121,25 @@ A3_03_Navigation/ui/navigation
 
 **Titel:** 3.5 Navigation – Shared: State, Navigator, Display
 
-**Grafik:**
-```
-AppNavigation (App)
-   │ erzeugt
-   ├─► SingleNavigationState ◄── liest ── SingleNavDisplay ─► NavDisplay
-   │          ▲
-   │          │ ändert
-   └─► SingleNavigator ◄── Callbacks aus den Adaptern
-```
+![Architektur: State, Navigator und Display](SingleNavigation_Architecture.svg)
 
 **Text:**
-- **SingleNavigationState** – hält den Backstack → *Was ist?*
+- SingleNavigationState – hält den Backstack → Was ist?
   - Backstack, PopReason, isActive(key)
-- **SingleNavigator** – ändert den Backstack → *Was soll passieren?*
+- SingleNavigator – ändert den Backstack → Was soll passieren?
   - navigateTo, navigateBack, onSystemBack
-- **SingleNavDisplay** – zeigt den obersten Eintrag → *Wie sieht es aus?*
+- SingleNavDisplay – stellt die Navigation dar → Was wird angezeigt?
   - NavDisplay, Decorators, Animationen
 - Gleiches Muster wie UDF/MVI: Zustand und Änderung getrennt, Anzeige beobachtet nur
 
-**Kernaussage:** State hält – Navigator ändert – Display zeigt.
+> **Kernaussage:** State hält – Navigator ändert – Display zeigt.
+
 
 ---
 
 ## Folie 7 – SingleNavigationState (Code)
 
-**Titel:** 3.5 Navigation – Shared: SingleNavigationState
-**Label:** Shared
+**Titel:** 3.5 Navigation – Shared: SingleNavigationState Label: Shared
 
 ```kotlin
 @Stable
@@ -180,10 +172,11 @@ fun rememberSingleNavigationState(
 **Text (neben dem Code):**
 - rememberSingleNavigationState(startKey): Einstieg für die App
 - rememberNavBackStack: speicherbarer Backstack aus Navigation 3
-- startKey = Root, nur beim allerersten Start verwendet
-- Rotation: Backstack wird wiederhergestellt, nicht neu erzeugt
+- startKey = Root; initialisiert den Backstack, sofern kein gespeicherter Zustand wiederhergestellt wird
+- Rotation: Der Backstack kann aus dem gespeicherten Zustand wiederhergestellt werden.
 
-**Kernaussage:** Der State entsteht einmal pro App über eine remember-Funktion und überlebt Konfigurationsänderungen.
+> **Kernaussage:** Der State entsteht je Navigationsinstanz. Der speicherbare Backstack kann nach Konfigurationsänderungen wiederhergestellt werden.
+
 
 ---
 
@@ -192,30 +185,31 @@ fun rememberSingleNavigationState(
 **Titel:** 3.5 Navigation – Shared: Kapselung mit internal
 
 **Text:**
-- **mutableBackStack: internal**
+- mutableBackStack: internal
   - nur Code im Modul Shared darf den Backstack ändern
   - App sieht diese Property nicht
-- **backStack: schreibgeschützte Live-Ansicht**
+- backStack: schreibgeschützte Live-Ansicht
   - Collections.unmodifiableList → kein add(), kein removeLast() von außen
   - weiterhin reaktiv: Änderung → Rekomposition von NavDisplay
-- **popReason: Setter internal**
+- popReason: Setter internal
   - wählt die Back-Animation (SAVE oder CANCEL)
-  - nur der Navigator setzt ihn
-- **internal constructor**
+  - der Setter ist innerhalb des Shared-Moduls zugänglich; der Navigator übernimmt das Setzen
+- internal constructor
   - App erzeugt den State nur über rememberSingleNavigationState
-- **isActive(key)**
-  - true, wenn key der oberste Eintrag ist → gerade sichtbar
+- isActive(key)
+  - true, wenn key der oberste Eintrag ist → aktiver Entry
 
-**Kernaussage:** Der Compiler verhindert, dass die App am Navigator vorbei navigiert.
+> **Kernaussage:** Die öffentliche API kapselt die Stack-Mutation: Die App verwendet den Navigator. Die Live-Ansicht verhindert direkte Änderungen auch zur Laufzeit.
+
 
 **Sprechernotiz:** Hätte die App direkten Zugriff auf die MutableList, könnte jeder Callback beliebig push/pop ausführen.
+
 
 ---
 
 ## Folie 9 – SingleNavigator (Code)
 
-**Titel:** 3.5 Navigation – Shared: SingleNavigator
-**Label:** Shared
+**Titel:** 3.5 Navigation – Shared: SingleNavigator Label: Shared
 
 ```kotlin
 class SingleNavigator(
@@ -245,19 +239,22 @@ class SingleNavigator(
 }
 ```
 
+**Hinweis:** Gekürzt – die Methode `logStack(operation)` (nur Logging des Backstacks, verwendet auf Folie 14) ist nicht dargestellt.
+
 **Text (neben dem Code):**
-- **navigateTo(from, destination)**
+- navigateTo(from, destination)
   - Guard: from aktiv? → destination hinten anfügen (push)
-- **navigateBack(from, reason)**
+- navigateBack(from, reason)
   - Guard: from aktiv und nicht Root? → popReason setzen, obersten Eintrag entfernen (pop)
   - Reihenfolge: erst popReason, dann pop → richtige Animation
-- **onSystemBack()**
+- onSystemBack()
   - System Back / Predictive Back → wie Cancel vom obersten Eintrag
-  - false am Root → Display beendet die Activity
+  - false am Root → Pop abgelehnt, Root bleibt; Back geht an Android (siehe Folie 13)
 - Rückgabe Boolean: true = ausgeführt, false = abgelehnt
 - Keine Compose-Funktion, kein Zugriff auf ViewModels oder Daten
 
-**Kernaussage:** Alle Änderungen am Backstack laufen über drei Methoden des Navigators.
+> **Kernaussage:** Alle Änderungen am Backstack laufen über drei Methoden des Navigators.
+
 
 ---
 
@@ -265,29 +262,33 @@ class SingleNavigator(
 
 **Titel:** 3.5 Navigation – Shared: Guard – warum der Parameter from?
 
+![Guard und Visit-Identität](SingleNavigation_VisitGuard.svg)
+
 **Text:**
 - Jeder Aufruf nennt seinen Absender: from = key des aufrufenden Entries
 - Navigator führt nur aus, wenn from der oberste Eintrag ist
 - Abgefangene Fehlersituationen:
-  - **Doppelklick auf PersonCard**
-    - 1. Klick: PeopleKey aktiv → PersonKey wird gepusht
-    - 2. Klick: from = PeopleKey, oben liegt PersonKey → ignoriert
-  - **Verspäteter Effect**
+  - Doppelklick auf PersonCard
+    - erster Klick: PeopleKey aktiv → PersonKey wird gepusht
+    - zweiter Klick: from = PeopleKey, oben liegt PersonKey → ignoriert
+  - Verspäteter Effect
     - Save-Effect kommt an, Nutzer ist bereits mit Back zurück → ignoriert
-  - **Root schützen**
+  - Root schützen
     - navigateBack am Root (size ≤ 1) → abgelehnt, Root bleibt
+- Aktiv bedeutet oberster Entry, nicht zwingend einziger sichtbarer Screen.
 - Prüfung zum Ausführungszeitpunkt, nicht beim Erzeugen des Callbacks
 
-**Kernaussage:** Ein Callback darf nur navigieren, wenn sein Screen gerade sichtbar ist. Die Prüfung steht einmal zentral im Navigator.
+> **Kernaussage:** Ein Callback darf nur navigieren, wenn sein Entry zum Ausführungszeitpunkt aktiv ist. Die Prüfung steht einmal zentral im Navigator.
+
 
 **Sprechernotiz:** Ohne Navigator müsste jede App diese Prüfung (backStack.lastOrNull() == from) selbst in jeden Callback schreiben, siehe Folie 17.
+
 
 ---
 
 ## Folie 11 – NavKeys der App: Ziel und Visit
 
-**Titel:** 3.5 Navigation – Shared: NavigationKeys der App
-**Label:** A3_03_Navigation
+**Titel:** 3.5 Navigation – Shared: NavigationKeys der App Label: A3_03_Navigation
 
 ```kotlin
 @Serializable
@@ -301,24 +302,24 @@ data class PersonKey(
 ```
 
 **Text:**
-- **PeopleKey**: Root des Backstacks, keine Parameter → data object
-- **PersonKey**: ein Ziel für zwei Fälle
+- PeopleKey: Root des Backstacks, keine Parameter → data object
+- PersonKey: ein Ziel für zwei Fälle
   - personId = null → Create (neue Person)
   - personId = "…" → Detail (vorhandene Person bearbeiten)
-- **entryId**: unterscheidet Besuche (Visits)
+- entryId: unterscheidet Besuche (Visits)
   - dieselbe Person zweimal geöffnet → zwei verschiedene Keys
   - Guard vergleicht den vollständigen Key inkl. entryId
   - Callback eines alten Visits wirkt nicht auf einen neuen Visit
-- **@Serializable**: Backstack wird gespeichert → alle Keys serialisierbar
+- @Serializable: Backstack wird gespeichert → alle Keys serialisierbar
 
-**Kernaussage:** Ein NavKey beschreibt Ziel und Parameter. Die entryId macht jeden Besuch eindeutig.
+> **Kernaussage:** Ein NavKey beschreibt Ziel und Parameter. Die entryId macht jeden Besuch eines PersonKey eindeutig.
+
 
 ---
 
 ## Folie 12 – SingleNavDisplay (Code)
 
-**Titel:** 3.5 Navigation – Shared: SingleNavDisplay
-**Label:** Shared
+**Titel:** 3.5 Navigation – Shared: SingleNavDisplay Label: Shared
 
 ```kotlin
 @Composable
@@ -358,7 +359,8 @@ fun SingleNavDisplay(
   - entryProvider → welcher Screen zu welchem Key gehört
 - Alles andere festgelegt in Shared
 
-**Kernaussage:** SingleNavDisplay ist ein vorkonfiguriertes NavDisplay. Die App übergibt nur noch vier Dinge.
+> **Kernaussage:** SingleNavDisplay ist ein vorkonfiguriertes NavDisplay. Die App übergibt vier erforderliche Parameter und optional einen Modifier.
+
 
 ---
 
@@ -367,28 +369,29 @@ fun SingleNavDisplay(
 **Titel:** 3.5 Navigation – Shared: Was SingleNavDisplay übernimmt
 
 **Text:**
-- **NavDisplay** (bekannt aus Folie 180)
-  - beobachtet backStack, zeigt obersten Eintrag
-- **Decorators**: ergänzen jeden Entry um Infrastruktur
+- NavDisplay (bekannt aus Folie 180)
+  - beobachtet backStack; in diesem Single-Backstack-Beispiel wird der oberste Entry dargestellt (während Übergängen ggf. mehrere)
+- Decorators: ergänzen jeden Entry um Infrastruktur
   - SaveableStateHolder → rememberSaveable-Zustand je Entry
   - ViewModelStore → eigene ViewModels je Entry, z. B. PersonViewModel je Visit
   - Entry wird entfernt → ViewModel wird freigegeben (onCleared)
-- **onBack**
+- onBack
   - System Back → Navigator (onSystemBack)
-  - Navigator liefert false (Root) → Activity beenden
-- **Animationen** aus NavigationAnimations (Folien 226–229)
+  - Am Root: NavDisplay hat keine Vorgängerszene → Back geht an Android → reguläres Activity-Back
+  - activity?.finish() nur als Fallback, falls onBack am Root doch aufgerufen wird und der Navigator false liefert
+- Animationen aus NavigationAnimations (Folien 226–229)
   - Forward: transitionSpec
   - Back: popTransitionSpec abhängig von popReason (SAVE / CANCEL)
   - Predictive Back: predictivePopTransitionSpec
 
-**Kernaussage:** Decorators, Back-Verhalten und Animationen sind in allen Apps gleich und deshalb in Shared festgelegt.
+> **Kernaussage:** Decorators, Back-Verhalten und Animationen sind in allen Apps gleich und deshalb in Shared festgelegt.
+
 
 ---
 
 ## Folie 14 – AppNavigation (1): State und Navigator
 
-**Titel:** 3.5 Navigation – Shared: AppNavigation (1)
-**Label:** A3_03_Navigation
+**Titel:** 3.5 Navigation – Shared: AppNavigation (1) Label: A3_03_Navigation
 
 ```kotlin
 @Composable
@@ -398,11 +401,12 @@ fun AppNavigation() {
    val navigator = remember(navigationState) {
       SingleNavigator(navigationState)
    }
-   // Das Listen-ViewModel liegt oberhalb der Entries.
+   // Das Listen-ViewModel liegt oberhalb der Entries und überdauert
+   // einzelne Editor-Visits.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel
-   // zwischen Liste und Editor erhalten.
+   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
+   // und Editor erhalten.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -418,14 +422,14 @@ fun AppNavigation() {
 - App behält: PeopleViewModel, SnackbarHostState, SnackbarController
 - logStack("initial") → Logcat zeigt Start- bzw. wiederhergestellten Backstack
 
-**Kernaussage:** Zwei Zeilen erzeugen die komplette Navigationstechnik. Fachliche Objekte bleiben in der App.
+> **Kernaussage:** Zwei Initialisierungen erzeugen State und Navigator. Fachliche Objekte bleiben in der App.
+
 
 ---
 
 ## Folie 15 – AppNavigation (2): entryProvider
 
-**Titel:** 3.5 Navigation – Shared: AppNavigation (2)
-**Label:** A3_03_Navigation
+**Titel:** 3.5 Navigation – Shared: AppNavigation (2) Label: A3_03_Navigation
 
 ```kotlin
    val provider = entryProvider<NavKey> {
@@ -467,17 +471,17 @@ fun AppNavigation() {
 - entry<PeopleKey> / entry<PersonKey>: Zuordnung NavKey → Adapter
 - Jeder Entry übergibt seinen eigenen key als from → Guard im Navigator
 - PersonViewModel mit personId aus dem Key, im ViewModelStore des Entries
-- isActiveDestination: nur der sichtbare Adapter zeigt seinen SnackbarHost
+- isActiveDestination: nur der aktive Adapter zeigt seinen SnackbarHost
 - Adapter kennen den Navigator nicht, nur Callbacks (onNavigateTo, onNavigateBack)
 
-**Kernaussage:** Der entryProvider verbindet NavKeys mit Adaptern und Adapter-Callbacks mit dem Navigator.
+> **Kernaussage:** Der entryProvider verbindet NavKeys mit Adaptern und Adapter-Callbacks mit dem Navigator.
+
 
 ---
 
 ## Folie 16 – AppNavigation (3): Display und BackReason
 
-**Titel:** 3.5 Navigation – Shared: AppNavigation (3)
-**Label:** A3_03_Navigation
+**Titel:** 3.5 Navigation – Shared: AppNavigation (3) Label: A3_03_Navigation
 
 ```kotlin
    SingleNavDisplay(
@@ -496,22 +500,22 @@ private fun BackReason.toPopReason(): PopReason = when (this) {
 
 **Text:**
 - SingleNavDisplay: State, System Back, Animationsdauer, entryProvider
-- **Warum zwei Enums?**
+- Warum zwei Enums?
   - BackReason: gehört zum Feature Person (PersonEffect.NavigateBack)
   - PopReason: gehört zu Shared, wählt nur die Animation
   - Shared darf keine Feature-Typen kennen → sonst Abhängigkeit Shared → App
 - Übersetzung an genau einer Stelle: AppNavigation
 
-**Kernaussage:** Fachliche Typen werden an der Grenze zu Shared in technische Typen übersetzt.
+> **Kernaussage:** Fachliche Typen werden an der Grenze zu Shared in technische Typen übersetzt.
+
 
 ---
 
 ## Folie 17 – Ohne und mit Navigator
 
-**Titel:** 3.5 Navigation – Shared: Was der Navigator der App abnimmt
-**Label:** A3_03_Navigation
+**Titel:** 3.5 Navigation – Shared: Was der Navigator der App abnimmt Label: A3_03_Navigation
 
-**Links (ohne Navigator, jede App müsste es selbst schreiben):**
+Links (ohne Navigator, jede App müsste es selbst schreiben):
 ```kotlin
 onNavigateTo = { personId ->
    if (backStack.lastOrNull() == key)
@@ -526,7 +530,7 @@ onNavigateBack = { reason ->
 },
 ```
 
-**Rechts (mit SingleNavigator):**
+Rechts (mit SingleNavigator):
 ```kotlin
 onNavigateTo = { personId ->
    navigator.navigateTo(
@@ -547,16 +551,16 @@ onNavigateBack = { reason ->
 - Rechts: nur Absender, Ziel bzw. Grund
 - Fehlerquelle links: einen Guard vergessen → Doppelnavigation
 
-**Kernaussage:** Die App sagt, *was* passieren soll. Shared entscheidet, *ob* und *wie*.
+> **Kernaussage:** Die App sagt, was passieren soll. Shared entscheidet, ob und wie.
+
 
 ---
 
 ## Folie 18 – Programmlauf Forward
 
-**Titel:** 3.5 Navigation – Shared: Programmlauf PeopleScreen → PersonScreen
-**Label:** A3_03_Navigation
+**Titel:** 3.5 Navigation – Shared: Programmlauf PeopleScreen → PersonScreen Label: A3_03_Navigation
 
-```
+```text
 PeopleScreen          Klick auf PersonCard (Event)
    ↓
 PeopleAdapter         PeopleIntent.Detail(personId)
@@ -565,7 +569,7 @@ PeopleViewModel       PeopleEffect.NavigateTo(personId)
    ↓
 PeopleAdapter         EffectHandler → onNavigateTo(personId)
    ↓
-AppNavigation         navigator.navigateTo(from = PeopleKey, PersonKey(personId))
+AppNavigation         navigator.navigateTo(from = PeopleKey, destination = PersonKey(personId = personId))
    ↓
 SingleNavigator       Guard: PeopleKey aktiv? → add()
    ↓
@@ -574,46 +578,48 @@ SingleNavDisplay      Backstack geändert → Rekomposition, transitionSpec
 
 **Text:**
 - Event → Intent → Effect: wie in 3.4 EffectHandling
-- Navigation ist ein Effect: ViewModel sagt *wohin*, nicht *wie*
+- Navigation ist ein Effect: ViewModel sagt wohin, nicht wie
 - Neu: AppNavigation ruft den Navigator, nicht mehr den Backstack direkt
 - Ergebnis: Backstack [PeopleKey, PersonKey(id)]
 
-**Kernaussage:** Das ViewModel kennt weder Backstack noch Navigator. Es meldet nur den Wunsch als Effect.
+> **Kernaussage:** Das ViewModel kennt weder Backstack noch Navigator. Es meldet nur den Wunsch als Effect.
+
 
 ---
 
 ## Folie 19 – Programmlauf Back
 
-**Titel:** 3.5 Navigation – Shared: Programmlauf PersonScreen → PeopleScreen
-**Label:** A3_03_Navigation
+**Titel:** 3.5 Navigation – Shared: Programmlauf PersonScreen → PeopleScreen Label: A3_03_Navigation
 
-**Speichern / Abbrechen (fachliches Back):**
-```
+```text
+Speichern / Abbrechen (fachliches Back):
 PersonViewModel   PersonEffect.NavigateBack(BackReason.Save | Cancel)
    ↓
 PersonAdapter     onNavigateBack(reason)
    ↓
-AppNavigation     navigator.navigateBack(from = PersonKey, reason.toPopReason())
+AppNavigation     navigator.navigateBack(from = key, reason = reason.toPopReason())
    ↓
 SingleNavigator   Guard → popReason setzen → remove()
    ↓
 SingleNavDisplay  popTransitionSpec(SAVE | CANCEL)
-```
-
-**System Back / Predictive Back:**
-```
+System Back / Predictive Back:
 NavDisplay.onBack → navigator.onSystemBack()
    → navigateBack(oberster Key, CANCEL)
-   → false am Root → activity.finish()
+   → am Root: Back geht an Android (reguläres Activity-Back),
+     finish() nur als Fallback
 ```
 
 **Text:**
 - Save: erst speichern, dann Effect NavigateBack(Save) → Save-Animation
 - Cancel / System Back: Cancel-Animation
 - PersonKey wird entfernt → ViewModelStore des Entries → PersonViewModel freigegeben
-- Am Root: Navigator lehnt ab → App wird beendet
+- Am Root: Navigator lehnt den Pop ab, NavDisplay gibt Back an Android ab → reguläres Activity-Back; finish() nur als Fallback
 
-**Kernaussage:** Fachliches Back und System Back enden beide im Navigator. Nur der PopReason unterscheidet die Animation.
+> **Kernaussage:** Fachliches Back und System Back enden beide im Navigator. Nur der PopReason unterscheidet die Animation.
+
+
+**Sprechernotiz:** Ab A4_01/A5_01 fängt der Editor System Back selbst ab (`NavigationBackHandler` → `PersonIntent.Cancel`), damit Discard der Bildsession vor dem Pop abgeschlossen wird. Der Weg führt dann über `NavigateBack(Cancel)` und `navigateBack()`, nicht über `NavDisplay.onBack`. In A3_03 ohne Bildsession schließt System Back direkt über `NavDisplay.onBack` → `onSystemBack()`.
+
 
 ---
 
@@ -623,12 +629,29 @@ NavDisplay.onBack → navigator.onSystemBack()
 
 **Text:**
 - Navigationstechnik einmal in Shared, Navigationsziele in der App
-- **State** hält – **Navigator** ändert – **Display** zeigt
+- State hält – Navigator ändert – Display zeigt
 - Backstack von außen nur lesbar → Änderungen nur über den Navigator
 - Jeder Navigationswunsch nennt seinen Absender (from) → nur der aktive Visit navigiert
-- entryId macht jeden Besuch eindeutig
+- entryId macht jeden PersonKey-Visit eindeutig
 - Feature-Typen (BackReason) → Shared-Typen (PopReason) in AppNavigation
 - ViewModel meldet Navigation als Effect, kennt keinen Navigator
 - Später: dieselbe Navigation in A5_01 (Room) und A5_10 (Retrofit) → unabhängig von der Datenquelle
+Ausblick: Bottom Navigation mit mehreren Backstacks: gleiches Prinzip mit MultiNavigationState, MultiNavigator, MultiNavDisplay.
 
-**Ausblick:** Bottom Navigation mit mehreren Backstacks: gleiches Prinzip mit MultiNavigationState, MultiNavigator, MultiNavDisplay.
+### Lernziele
+
+Nach diesem Abschnitt können Studierende:
+
+- die Verantwortlichkeiten von AppNavigation, State, Navigator und Display erklären;
+- einen Single-Backstack über typisierte NavKeys konfigurieren;
+- Guard, Root-Schutz und Visit-Identität anhand eines Beispiels erläutern;
+- fachliche Navigationseffekte über Adapter und Callbacks mit dem Navigator verbinden;
+- Forward-, Back- und Predictive-Back-Verhalten unterscheiden.
+
+### Redaktionelle Prüfpunkte vor Freigabe
+
+- Code mit A3_03_Navigation abgleichen, sobald die Umstellung auf Shared abgeschlossen ist.
+- Verhalten am Root (Activity-Back, finish()-Fallback) und Predictive Back mit der eingesetzten Navigation-3-Version testen.
+- Prüfen, wann Entry-ViewModels nach Übergangsanimationen freigegeben werden.
+- Einordnung und Foliennummern der PowerPoint nach Einfügen des erweiterten Blocks aktualisieren.
+- Terminologie: Entry = Backstack-Eintrag, Visit = konkreter Besuch, Guard = Zulässigkeitsprüfung; aktiv ist der oberste Entry.
