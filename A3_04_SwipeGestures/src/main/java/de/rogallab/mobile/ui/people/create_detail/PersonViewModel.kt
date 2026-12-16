@@ -68,8 +68,8 @@ class PersonViewModel(
       when (intent) {
          is PersonIntent.FirstNameChange -> updatePerson { it.copy(firstName = intent.firstName) }
          is PersonIntent.LastNameChange -> updatePerson { it.copy(lastName = intent.lastName) }
-         is PersonIntent.EmailChange -> updatePerson { it.copy(email = intent.email.toNullableInput()) }
-         is PersonIntent.PhoneChange -> updatePerson { it.copy(phone = intent.phone.toNullableInput()) }
+         is PersonIntent.EmailChange -> updatePerson { it.copy(email = intent.email) }
+         is PersonIntent.PhoneChange -> updatePerson { it.copy(phone = intent.phone) }
          PersonIntent.RetryLoad -> load(checkNotNull(id))
          PersonIntent.Save -> save(current)
          PersonIntent.Cancel -> {

@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -81,5 +82,49 @@ class PersonViewModelNormalizationTest {
 
          advanceUntilIdle()
          assertEquals(snapshot, repository.created.single())
+      }
+
+   @Test
+   fun inputChanges_keepRawText() {
+      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+
+      // Typed character by character: "Anna " and "0511 " keep their space.
+      for (name in listOf("Anna Lena", "Meyer Schmidt")) {
+         for (length in 0..name.length) {
+            val input = name.take(length)
+            viewModel.onIntent(PersonIntent.FirstNameChange(input))
+            viewModel.onIntent(PersonIntent.LastNameChange(input))
+            assertEquals(input, viewModel.stateFlow.value.person.firstName)
+            assertEquals(input, viewModel.stateFlow.value.person.lastName)
+         }
+      }
+
+      val phone = "0511 123"
+      for (length in 0..phone.length) {
+         val input = phone.take(length)
+         viewModel.onIntent(PersonIntent.PhoneChange(input))
+         assertEquals(input, viewModel.stateFlow.value.person.phone)
+      }
+
+      viewModel.onIntent(PersonIntent.EmailChange("ada@example.org "))
+      assertEquals("ada@example.org ", viewModel.stateFlow.value.person.email)
+   }
+
+   @Test
+   fun save_mapsBlankOptionalInputToNull() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+         viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
+         viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
+         viewModel.onIntent(PersonIntent.EmailChange("  "))
+         viewModel.onIntent(PersonIntent.PhoneChange(""))
+
+         viewModel.onIntent(PersonIntent.Save)
+         advanceUntilIdle()
+
+         assertNull(viewModel.stateFlow.value.person.email)
+         assertNull(viewModel.stateFlow.value.person.phone)
+         assertNull(repository.created.single().email)
+         assertNull(repository.created.single().phone)
       }
 }

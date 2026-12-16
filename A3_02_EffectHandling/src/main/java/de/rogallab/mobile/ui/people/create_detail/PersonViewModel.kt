@@ -141,13 +141,13 @@ class PersonViewModel(
 
    private fun changeEmail(email: String) {
       _stateFlow.update { state ->
-         state.copy(person = state.person.copy(email = email.toNullableInput()))
+         state.copy(person = state.person.copy(email = email))
       }
    }
 
    private fun changePhone(phone: String) {
       _stateFlow.update { state ->
-         state.copy(person = state.person.copy(phone = phone.toNullableInput()))
+         state.copy(person = state.person.copy(phone = phone))
       }
    }
 
