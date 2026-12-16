@@ -74,7 +74,7 @@ class PersonViewModel(
          // Der Picker hat die Datei schon gespeichert und geprüft.
          is PersonIntent.CameraImageTaken ->
             updateForm { it.copy(imagePath = intent.imagePath) }
-         is PersonIntent.ImageFailed -> showError(intent.message)
+         is PersonIntent.ImageFailed -> effectsOut.launchShowError(intent.message)
          PersonIntent.RemoveImage -> updateForm { it.copy(imagePath = null) }
          PersonIntent.RetryLoad -> load(checkNotNull(id))
          PersonIntent.Save -> save(current)
@@ -145,7 +145,7 @@ class PersonViewModel(
       val form = current.form.normalized()
       updateForm { form }
       validator.validatePerson(form)?.let { error ->
-         showError(error)
+         effectsOut.launchShowError(error)
          return
       }
       // Der Write verwendet genau diesen geprüften Snapshot.
@@ -165,12 +165,6 @@ class PersonViewModel(
             setMode(EditorMode.Ready)
             effectsOut.showError(R.string.error_person_save, it)
          }
-      }
-   }
-
-   private fun showError(message: String) {
-      viewModelScope.launch {
-         if (!isFinished) effectsOut.showError(message)
       }
    }
 

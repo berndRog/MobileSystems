@@ -195,7 +195,7 @@ als Persistierungsfehler übersetzt.
 Die Verzeichnisse und Pakete der Pilot-App bleiben erhalten.
 Die folgenden 14 Dateien enthalten den vollständigen Entwurf.
 AP 11.7k hat die Codeblöcke mit den überarbeiteten Kommentaren
-abgeglichen. Die Kotlin-Tokens entsprechen weiterhin `fcd95d1c`.
+abgeglichen. Die Kotlin-Tokens entsprechen `fcd95d1c` mit Ausnahme der Änderungen am PersonViewModel aus AP 11.7m.
 `PersonForm`, `PersonLoadFailure`, `PersonInputMapping`,
 `PersonValidator`, `PersonDto`, `AppDatabase`, `SeedDatabase`,
 `PersonReadModel`, `IPersonReadModel`, Listenmodelle,
@@ -385,7 +385,7 @@ class PersonViewModel(
          // Der Picker hat die Datei schon gespeichert und geprüft.
          is PersonIntent.CameraImageTaken ->
             updateForm { it.copy(imagePath = intent.imagePath) }
-         is PersonIntent.ImageFailed -> showError(intent.message)
+         is PersonIntent.ImageFailed -> effectsOut.launchShowError(intent.message)
          PersonIntent.RemoveImage -> updateForm { it.copy(imagePath = null) }
          PersonIntent.RetryLoad -> load(checkNotNull(id))
          PersonIntent.Save -> save(current)
@@ -456,7 +456,7 @@ class PersonViewModel(
       val form = current.form.normalized()
       updateForm { form }
       validator.validatePerson(form)?.let { error ->
-         showError(error)
+         effectsOut.launchShowError(error)
          return
       }
       // Der Write verwendet genau diesen geprüften Snapshot.
@@ -476,12 +476,6 @@ class PersonViewModel(
             setMode(EditorMode.Ready)
             effectsOut.showError(R.string.error_person_save, it)
          }
-      }
-   }
-
-   private fun showError(message: String) {
-      viewModelScope.launch {
-         if (!isFinished) effectsOut.showError(message)
       }
    }
 
@@ -1719,7 +1713,7 @@ REST-Delays.
 
 ## 12. Quantitativer Vergleich
 
-Der implementierte Stand aus AP 11.6 umfasst im gleichen Messumfang 1.011 Kotlin-Codezeilen. Die beiden Fehlerlogs aus AP 11.7a ergänzen drei Codezeilen einschließlich Import. Damit umfasst der Pilot 1.014 Codezeilen, 362 weniger als V1 (26,3 %). Der PersonViewModel umfasst 148, der PeopleViewModel 92 Codezeilen. Die nachfolgenden Tabellen dokumentieren den früheren Entwurf.
+Der implementierte Stand aus AP 11.6 umfasst im gleichen Messumfang 1.011 Kotlin-Codezeilen. Die beiden Fehlerlogs aus AP 11.7a ergänzen drei Codezeilen einschließlich Import. Damit umfasst der Pilot 1.014 Codezeilen, 362 weniger als V1 (26,3 %). Der PersonViewModel umfasst 148, der PeopleViewModel 92 Codezeilen. In AP 11.7m entfallen fünf Codezeilen durch den direkten Aufruf von `launchShowError()`. Neu gemessen mit KotlinLexer 2.5.0 umfasst der PersonViewModel 143 und der App-Messumfang 1.009 Kotlin-Codezeilen. Gegenüber V1 sind das im App-Messumfang 367 Zeilen weniger (26,7 %). Die nachfolgenden Tabellen dokumentieren den früheren Entwurf.
 
 KotlinLexer 2.5.0 misst in allen drei Fassungen dieselben Pfade.
 Eine physische Zeile zählt, wenn sie einen Kotlin-Token außerhalb

@@ -1,6 +1,6 @@
 # Folientexte – 5.1.2 Room: Result, EditorMode und Use Cases
 
-> **Arbeitsstand:** Entwurf aus AP 11.7k für Android-5, Folien 58–63. Die PowerPoint-Datei ist noch nicht geändert. Alle Kotlin-Ausschnitte stammen aus A5_01_PeopleRoom3 nach AP 11.7k. Die Kotlin-Tokens entsprechen `fcd95d1c`. Auslassungen sind mit `...` markiert.
+> **Arbeitsstand:** Entwurf aus AP 11.7k für Android-5, Folien 58–63. Die PowerPoint-Datei ist noch nicht geändert. Alle Kotlin-Ausschnitte stammen aus A5_01_PeopleRoom3 nach AP 11.7k. Die Kotlin-Tokens entsprechen `fcd95d1c` mit einer Ausnahme. Seit AP 11.7m ruft `save()` bei einem Validierungsfehler `effectsOut.launchShowError(error)` auf. Auslassungen sind mit `...` markiert.
 
 Der Entwurf ersetzt den bisherigen Weg „`onSuccess`/`onFailure` wird zu `getOrThrow`“. Der aktuelle Code verarbeitet ein Result direkt.
 
@@ -207,7 +207,7 @@ private fun save(current: PersonUiState) {
    val form = current.form.normalized()
    updateForm { form }
    validator.validatePerson(form)?.let { error ->
-      showError(error)
+      effectsOut.launchShowError(error)
       return
    }
    // Der Write verwendet genau diesen geprüften Snapshot.
