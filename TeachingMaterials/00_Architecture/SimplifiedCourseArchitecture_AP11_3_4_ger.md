@@ -1660,7 +1660,7 @@ Testreferenzen zu prüfen.
 | --- | --- | --- |
 | Shared | Result, privater Storage, Picker, Bildanzeige, Session-APIs, Effects, Navigation | Storage, Picker, Effects und Navigation bleiben. Erst nach Umstellung aller aktiven Nutzer können Session-Dateien und die Session-Factory aus dem Storage-Modul entfallen. |
 | A3_03_Navigation | ImageFileStorage und Storage-Modul für statische Beispielbilder | Bildpfade und Navigation bleiben. Keine Editor-Session zu migrieren. |
-| A3_04_SwipeGestures | Statische Bildbereitstellung und vorhandene Navigation | Das Swipe-Lernziel und die statischen Beispielbilder bleiben. |
+| A3_04_SwipeGestures | Single Navigation aus Shared, feste Beispielbilder | Seit AP 11.11 umgesetzt. Der Editor hat vier Modi, `ImportingImage` fehlt. Swipe und Rückfrage bleiben das Lernziel. |
 | A3_05_SwipeDeleteUndo | Statische Bildbereitstellung und eigenes Undo-Lernziel | Undo und der Erhalt statischer Bilder bleiben eigenständige Lernziele. |
 | A4_01_ImagePicker | Single Navigation, Storage und Picker ohne Session | Seit AP 11.10 umgesetzt. Der Editor stimmt mit A5_01 überein. Datenbank und DAO kommen weiter aus Shared. |
 | A4_02_CameraXPermissions | Privater Storage, MediaStore und CameraX-Lifecycle | Eigenständiges Permissions-/CameraX-Beispiel. Die Session-Schnittstelle erscheint als Import, kein aktiver Editor-Session-Aufruf wurde gefunden. Capture und Export bleiben. |

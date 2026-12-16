@@ -41,8 +41,8 @@ class PersonViewModel(
       _tag = "<-PersonViewModel",
    )
 
-   // Ohne id legt der Editor eine neue Person an (Create).
-   // Mit id ändert er eine vorhandene Person (Update).
+   // Ohne id legt der Editor eine neue Person an (Create). Mit id ändert er
+   // eine vorhandene Person (Update).
    private val state = MutableStateFlow(
       PersonUiState(
          person = if (id == null) Person() else Person(id = id),
@@ -51,8 +51,8 @@ class PersonViewModel(
    )
    val stateFlow = state.asStateFlow()
 
-   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen.
-   // Der Guard sperrt in dieser Zeit weitere Intents.
+   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen. Der Guard
+   // sperrt in dieser Zeit weitere Intents.
    private var isFinished = false
 
    init {
@@ -60,8 +60,8 @@ class PersonViewModel(
       if (id != null) load(id)
    }
 
-   // onIntent ist der einzige Eingang für Aktionen der UI.
-   // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
+   // onIntent ist der einzige Eingang für Aktionen der UI. Jeder erlaubte
+   // Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
       val current = state.value
       if (isFinished || !allows(intent, current)) return
@@ -90,8 +90,8 @@ class PersonViewModel(
       else -> current.mode == EditorMode.Ready
    }
 
-   // load überträgt die gespeicherte Person in das Formular.
-   // Auch Retry verwendet diese Funktion.
+   // load überträgt die gespeicherte Person in das Formular. Auch Retry
+   // verwendet diese Funktion.
    private fun load(id: String) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
@@ -112,9 +112,7 @@ class PersonViewModel(
       }
    }
 
-   // Die Galerie liefert nur eine Content-URI auf ein fremdes Bild.
-   // Der Storage kopiert es deshalb in das private Verzeichnis der App.
-   // Das Formular erhält den Pfad dieser Kopie.
+   // Create legt eine neue Person an. Update ändert die vorhandene Person.
    private fun save(current: PersonUiState) {
       val person = current.person.normalized()
       updatePerson { person }
@@ -122,7 +120,6 @@ class PersonViewModel(
          effectsOut.launchShowError(error)
          return
       }
-      // Der Write verwendet genau diesen geprüften Snapshot.
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       setMode(EditorMode.Saving)
 
@@ -157,17 +154,29 @@ class PersonViewModel(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen Intent.
+ * allows prüft an einer Stelle, ob der EditorMode ihn erlaubt. Danach ändert
+ * das ViewModel den UiState, und Compose zeichnet den Screen neu.
  *
- * Ladefehler bleiben im UiState sichtbar. Fehler einzelner Aktionen kommen
- * als einmalige Effects an. Die Cancellation beendet eine Coroutine.
+ * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören die Person,
+ * der Modus und ein Ladefehler.
  *
- * Der EditorMode legt fest, welche Intents zulässig sind. Der Guard
- * isFinished bleibt bis zum Entfernen des Entry im Backstack gesetzt.
- * Saved und Cancelled lösen die Rücknavigation aus.
+ * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das
+ * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt eine
+ * Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
+ * erscheint dort die Erfolgsmeldung.
  *
- * Lernziele:
- * - Sie können dauerhaften UiState und einmalige Effects unterscheiden.
- * - Sie können Intents anhand des EditorMode verarbeiten.
- * - Sie können erwartbare Fehler über Result behandeln.
+ * Das Repository liefert ein Result. onSuccess und onFailure behandeln beide
+ * Fälle direkt am Aufruf. Cancellation ist kein Fehler. Sie beendet die
+ * Coroutine und erreicht keinen der beiden Zweige.
+ *
+ * Save läuft in einer festen Reihenfolge: aufbereiten, prüfen, sperren,
+ * schreiben. Nur ein Erfolg schließt den Editor. Nach einem Fehler bleiben die
+ * Eingaben erhalten.
+ *
+ * Lernziele
+ * - Sie können Intents, UiState, Effects und Result in einem ViewModel
+ *   verbinden.
+ * - Sie können erlaubte Aktionen aus einem Modus ableiten.
  */

@@ -19,7 +19,9 @@ class PersonRepository(
    override fun observeAll(): Flow<Result<List<Person>>> =
       _personDao.observeAll()
          .map { dtos -> Result.success(dtos.map(PersonDto::toPerson)) }
+         // Ein Fehler beendet den Flow. Retry startet eine neue Beobachtung.
          .catch { throwable ->
+            // Ein Abbruch der Coroutine ist kein Lesefehler.
             if (throwable is CancellationException) throw throwable
             emit(Result.failure(throwable))
          }
@@ -44,8 +46,22 @@ class PersonRepository(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Repository ist die Grenze zwischen Domain und Room. Nach außen arbeitet
+ * es mit Person, nach innen mit PersonDto. ViewModels kennen dadurch weder SQL
+ * noch Tabellen.
  *
- * - Die Repository-Schnittstelle liefert dieselben Result-Werte wie in A3_03.
- * - CancellationException beendet Coroutines und wird nicht zum Ladefehler.
+ * An dieser Grenze wird aus einer Exception ein Result. Bei einzelnen Zugriffen
+ * übernimmt das resultOf, beim Flow der Operator catch. Der Vertrag steht im
+ * Interface. Deshalb brauchen die ViewModels kein try und kein catch.
+ *
+ * observeAll liefert einen Flow. Room sendet nach jedem Write eine neue Liste.
+ * Die anderen Funktionen laufen einmal und liefern ein einzelnes Ergebnis.
+ *
+ * Das DAO kommt fertig aus Shared. Seine Writes liefern keine Zahl der
+ * betroffenen Zeilen. Ein Update ohne Treffer fällt hier deshalb nicht auf.
+ *
+ * Lernziele
+ * - Sie können Fehler an der Grenze zu Room in ein Result umwandeln.
+ * - Sie können die Aufgabe eines Repository beschreiben.
  */

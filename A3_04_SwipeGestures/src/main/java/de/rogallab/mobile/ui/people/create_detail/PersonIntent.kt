@@ -9,9 +9,3 @@ sealed interface PersonIntent {
    data object Cancel : PersonIntent
    data object RetryLoad : PersonIntent
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - RetryLoad startet nach einem Repository-Ladefehler einen neuen Versuch.
- */

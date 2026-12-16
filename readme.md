@@ -27,7 +27,7 @@ The projects build on one another. Each step adds one main concept to the previo
 - `A3_01_Material`: add a Material form, mapping, and validation.
 - `A3_02_EffectHandling`: separate persistent UI state from one-time messages and errors.
 - `A3_03_Navigation`: route navigation effects through Navigation 3.
-- `A3_04_SwipeGestures`: distinguish swipe-to-open from swipe-to-confirm-delete.
+- `A3_04_SwipeGestures`: swipe to open a person or to delete it after a question.
 - `A3_05_SwipeDeleteUndo`: add immediate visual removal, delayed deletion, undo, and restoration.
 - `A4_01_ImagePicker`: take images from gallery and camera and store their path with the person.
 - `A5_01_PeopleRoom3`: persist people in Room 3 behind a repository.
@@ -81,7 +81,7 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 - `A3_01_Material`: mapping, validation, and basic ViewModel state.
 - `A3_02_EffectHandling`: one-time `ShowMessage` and `ShowError` effects.
 - `A3_03_Navigation`: navigation and back effects plus load failures. The app uses Material 3 `SnackbarHostState` directly, so it has no separate snackbar coordinator test.
-- `A3_04_SwipeGestures`: ViewModel confirmation behavior and instrumented swipes in both directions.
+- `A3_04_SwipeGestures`: both swipe gestures, deletion with a question, editor, repository, and navigation.
 - `A3_05_SwipeDeleteUndo`: ViewModel undo and restoration plus instrumented swipe and restored-list behavior.
 - `A4_01_ImagePicker`: form, editor, image import, repository, delete confirmation, and navigation.
 - `A5_01_PeopleRoom3`: DAO, repository, editor, image import, list, and navigation.

@@ -41,8 +41,6 @@ fun appModule(): Module = module {
       )
    }
 
-   // Beide verwenden dasselbe DAO. Das ReadModel beobachtet die Liste, das
-   // Repository lädt und schreibt einzelne Personen.
    Alog.i(tag, "single    -> PersonRepository: IPersonRepository")
    single<IPersonRepository> {
       PersonRepository(
@@ -81,12 +79,12 @@ fun appModule(): Module = module {
 /*
  * Didaktik
  * Dieses Modul verbindet die Klassen der App. Datenbank, DAO und Bildspeicher
- * fehlen hier. Sie kommen aus den Modulen von Shared, die MainApplication
- * lädt. Mit get fragt Koin nach dem passenden Typ.
+ * fehlen hier. Sie kommen aus den Modulen von Shared, die MainApplication lädt.
+ * Mit get fragt Koin nach dem passenden Typ.
  *
  * single erzeugt ein Objekt für die ganze App. viewModel bindet ein ViewModel
- * an seinen Besitzer. Die Liste behält deshalb ihr ViewModel. Der Editor
- * erhält bei jedem Visit ein neues.
+ * an seinen Besitzer. Die Liste behält deshalb ihr ViewModel. Der Editor erhält
+ * bei jedem Visit ein neues.
  *
  * Lernziele
  * - Sie können Klassen der App mit Klassen aus Shared über Koin verbinden.

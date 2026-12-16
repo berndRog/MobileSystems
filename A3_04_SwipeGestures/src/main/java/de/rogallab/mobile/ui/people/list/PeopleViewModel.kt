@@ -92,6 +92,7 @@ class PeopleViewModel(
             .onFailure { effectsOut.showError(R.string.error_person_remove, it) }
       }
    }
+
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findPerson(id: String): Person? {
       val item = state.value.people.find { it.id == id }
@@ -101,32 +102,23 @@ class PeopleViewModel(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die Liste ist reaktiv. Das ViewModel beobachtet einen Flow aus dem
+ * Repository. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
+ * Änderungen aus dem Editor.
  *
- * - PeopleUiState beschreibt den dauerhaften Zustand der Personenliste.
- *   Änderungen verwenden konsequent state: PeopleUiState als Lambda-Parameter.
+ * Eine Wischgeste kommt hier als Intent an. Detail öffnet die Person.
+ * RequestRemove fragt über einen Effect nach. Erst ConfirmRemove löscht.
+ * Dazwischen entscheidet der Nutzer in der Snackbar.
  *
- * - Ein Listen-Ladefehler bleibt im State sichtbar. Erst RetryLoad startet
- *   einen neuen Collector; erfolgreiche Room-Emissionen aktualisieren die Liste.
- * - Fehler einzelner Benutzeraktionen bleiben einmalige ShowError-Effects.
+ * confirmRemove entfernt die Person nicht selbst aus dem UiState. Es löscht nur
+ * die Zeile in Room. Room bleibt damit die einzige maßgebliche Datenquelle.
  *
- * - Create und Detail erzeugen NavigateTo für den Navigation-3-Backstack.
- * - Swipe-to-Delete erzeugt ConfirmRemove; erst die Snackbar-Aktion löst
- *   ConfirmRemove als Intent und damit das Löschen im Repository aus.
+ * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar. Retry
+ * startet eine neue Beobachtung.
  *
- * - EffectDispatcher übernimmt Aktionsmeldungen und deren Fehlerlogging wie
- *   in A3_02. Ladefehler bleiben lokal aufgelöster UiState.
- *   Die Effects transportieren weiterhin fertige Strings.
- *
- * - launchEmit startet die Navigation aus der Intent-Verarbeitung. Innerhalb
- *   laufender Operationen werden Effects suspendierend und ohne zusätzliche
- *   Versand-Coroutine gesendet. Der Delegate und die UI-Consumer bleiben gleich.
- *
- * Lernziele:
- *
- * - Gemeinsame Effect-Infrastruktur in mehreren ViewModels einsetzen.
- * - Dauerhafte Ladefehler von einmaligen Aktionsfehlern unterscheiden.
- * - Navigation als einmaligen Effect an den Backstack weitergeben.
- * - Fachliche Bestätigungs-/Undo-Effects von allgemeinen Meldungen unterscheiden.
- * - Bestehende Coroutine-Lebensdauern beim vereinheitlichten Versand erhalten.
+ * Lernziele
+ * - Sie können eine Geste als Intent verarbeiten.
+ * - Sie können eine Rückfrage vor dem Löschen umsetzen.
+ * - Sie können einen Flow aus Room mit einem UiState verbinden.
  */

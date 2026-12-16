@@ -27,7 +27,7 @@ Die Projekte bauen aufeinander auf. Jeder Schritt ergänzt einen fachlichen Schw
 - `A3_01_Material`: ein Material-Formular, Mapping und Validierung ergänzen.
 - `A3_02_EffectHandling`: dauerhaften UI-Zustand von einmaligen Meldungen und Fehlern trennen.
 - `A3_03_Navigation`: Navigation-Effects über Navigation 3 ausführen.
-- `A3_04_SwipeGestures`: Wischen zum Öffnen von Wischen mit Löschbestätigung unterscheiden.
+- `A3_04_SwipeGestures`: Personen durch Wischen öffnen oder nach einer Rückfrage löschen.
 - `A3_05_SwipeDeleteUndo`: sofortiges visuelles Entfernen, verzögertes Löschen, Undo und Wiederherstellung ergänzen.
 - `A4_01_ImagePicker`: Bilder aus Galerie und Kamera übernehmen und ihren Pfad mit der Person speichern.
 - `A5_01_PeopleRoom3`: Personen mit Room 3 hinter einem Repository speichern.
@@ -81,7 +81,7 @@ Die Tests verwenden die üblichen Android-Source-Sets: `src/test/java` für loka
 - `A3_01_Material`: Mapping, Validierung und grundlegender ViewModel-Zustand.
 - `A3_02_EffectHandling`: einmalige `ShowMessage`- und `ShowError`-Effects.
 - `A3_03_Navigation`: Navigation- und Back-Effects sowie Ladefehler. Die App verwendet Material 3 `SnackbarHostState` direkt und hat keinen eigenen Snackbar-Coordinator-Test.
-- `A3_04_SwipeGestures`: Bestätigungsverhalten im ViewModel und instrumentierte Swipe-Tests in beide Richtungen.
+- `A3_04_SwipeGestures`: beide Wischgesten, Löschen mit Rückfrage, Editor, Repository und Navigation.
 - `A3_05_SwipeDeleteUndo`: Undo und Wiederherstellung im ViewModel sowie instrumentierte Swipe- und Listen-Tests.
 - `A4_01_ImagePicker`: Formular, Editor, Bildimport, Repository, Löschbestätigung und Navigation.
 - `A5_01_PeopleRoom3`: DAO, Repository, Editor, Bildimport, Liste und Navigation.

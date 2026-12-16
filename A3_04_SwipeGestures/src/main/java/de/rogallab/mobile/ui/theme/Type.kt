@@ -5,14 +5,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import de.rogallab.mobile.R
 
-// a certificate is required to use Google Fonts
+// Der auskommentierte Code zeigt eigene Schriften und Textstile.
+// AppTheme verwendet die Standardschrift von Material 3.
+// Google Fonts braucht zusätzlich eine Datei mit Zertifikaten.
 //val provider = GoogleFont.Provider(
 //   providerAuthority = "com.google.android.gms.fonts",
 //   providerPackage = "com.google.android.gms",
 //   certificates = R.array.com_google_android_gms_fonts_certs
 //)
 
-// GoogleFont Roboto
+// Schriftfamilie Roboto aus Google Fonts
 //val bodyFontFamily = FontFamily(
 //   Font(
 //      googleFont = GoogleFont("Roboto"),
@@ -27,7 +29,7 @@ import de.rogallab.mobile.R
 //   )
 //)
 
-// Default Material 3 typography values
+// baseline ist die Grundlage für die Beispiele darunter.
 val baseline = Typography()
 
 //val AppTypography = Typography(

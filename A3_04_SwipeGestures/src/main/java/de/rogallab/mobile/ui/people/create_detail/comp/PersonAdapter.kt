@@ -70,9 +70,6 @@ fun PersonAdapter(
       }
    }
 
-   // Die Picker liegen außerhalb des PersonScreen. So bleiben ihre Launcher
-   // bei jedem Moduswechsel registriert.
-   // Ein Ergebnis während Loading verwirft das ViewModel.
    val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready
    val failure = state.loadFailure
 
@@ -109,8 +106,8 @@ fun PersonAdapter(
          }
       },
    ) { padding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
-      // zweites Mal einrechnet.
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
       PersonScreen(
          state = state,
          isActiveDestination = isActiveDestination,
@@ -118,28 +115,26 @@ fun PersonAdapter(
          actionsEnabled = actionsEnabled,
          onIntent = viewModel::onIntent,
 
-
          modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
       )
    }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter steht zwischen ViewModel und Screen. Er sammelt den UiState und
+ * gibt ihn an den PersonScreen weiter. Eingaben gehen als Intents zurück an das
+ * ViewModel. So bleibt der Datenfluss in beide Richtungen sichtbar.
  *
- * - Der Adapter verarbeitet zwei Datenrichtungen unabhängig voneinander:
- *   State zum Screen und einmalige Effects zur übergeordneten UI.
+ * Einmalige Ereignisse meldet das ViewModel als Effects, zum Beispiel Saved
+ * oder Cancelled. Der Adapter navigiert nicht selbst. Er ruft nur die Callbacks
+ * von AppNavigation auf.
  *
- * - ShowError reicht der Adapter an den SnackbarController weiter.
- *   Saved und Cancelled meldet er an AppNavigation.
+ * Jeder Screen besitzt sein eigenes Scaffold. Deshalb liegen TopAppBar und
+ * SnackbarHost hier und nicht in AppNavigation. Während einer Animation sind
+ * zwei Entries sichtbar. Nur der aktive Entry zeigt dann Meldungen.
  *
- * - Im Formular erzeugen Toolbar-Pfeil und Save-Button PersonIntent.Save;
- *   der Cancel-Button erzeugt PersonIntent.Cancel. Bei einem Ladefehler führt
- *   der Toolbar-Pfeil zurück. Der Fehlerzustand bietet je nach Ursache einen
- *   Rückweg oder Retry. Während Save läuft, bleiben die Aktionen gesperrt.
- *
- * Lernziele:
- *
- * - State, Intent und Effect in einem Adapter verbinden.
- * - Meldungen und Navigation als getrennte Effect-Arten behandeln.
+ * Lernziele
+ * - Sie können die Aufgaben von ViewModel, Adapter und Screen unterscheiden.
+ * - Sie können begründen, warum der Adapter nicht selbst navigiert.
  */

@@ -1,66 +1,133 @@
 # A3_04_SwipeGestures
 
+English | [Deutsch](readme304_ger.md)
+
 ## Purpose and prerequisites
 
-This module extends **A3_03_Navigation** with horizontal swipe gestures on the person list. `PeopleScreen` wraps each `PersonCard` in the reusable **`SwipeCard` from `Shared`**. One direction opens the existing person in the form (`PersonAdapter`/`PersonScreen`); the other requests deletion through a confirmation Snackbar.
+This project adds two swipe gestures to the list of people. Swiping right opens a person. Swiping left asks whether the person should be deleted. It builds on [A3_03_Navigation](../A3_03_Navigation/readme303.md).
 
-Students should understand Material 3 components, `LazyColumn`, state hoisting, and the Intent–ViewModel–Effect–adapter flow, including Navigation 3 and Snackbar output.
+Shared provides ready-made infrastructure: `SwipeCard`, database with DAO, effect transport, `resultOf` and navigation.
+
+Prerequisites are `LazyColumn`, state hoisting, MVI with UiState and effects, and Navigation 3 and Snackbar.
 
 ## Learning objectives
 
-After studying the module, students should be able to:
+- You can add gestures to the rows of a list with `SwipeCard`.
+- You can translate a gesture into an intent through a callback.
+- You can implement a question before a deletion.
+- You can explain why deleting needs two intents.
+- You can explain why a `LazyColumn` needs stable keys.
+- You can derive the allowed actions from an `EditorMode`.
 
-- Use Material 3 `SwipeToDismissBox` through a reusable `SwipeCard` and supply the concrete `Card` content as a composable lambda.
-- Map `StartToEnd` to Detail and `EndToStart` to a delete request.
-- Separate gesture recognition, UI callbacks, intents, ViewModel effects, and repository operations.
-- Explain why requesting deletion and confirming deletion are separate steps.
-- Provide feedback during a swipe using direction-dependent colors and icons.
-- Explain swipe-state reset, current callbacks across recompositions, stable list keys, and `Modifier.animateItem()`.
+## Components
 
-## Concrete gesture and effect flow
+| Component | Responsibility |
+| --- | --- |
+| `SwipeCard` (Shared) | Recognizes the gesture and shows color and icon |
+| `PeopleScreen` | Shows progress, error or list and reports gestures through callbacks |
+| `PersonCard` | Shows one person |
+| `PeopleAdapter` | Turns callbacks into intents and forwards effects |
+| `PeopleViewModel` | Observes the list, asks and deletes |
+| `PersonAdapter`, `PersonScreen` | Show the editor |
+| `PersonViewModel` | Controls loading, input, Save and Cancel |
+| `PersonValidator` | Returns `null` or an error message |
+| `PersonRepository` | Observes the list, loads and writes single people |
+| `SeedDatabase`, `Seed` | Fill an empty database at app start |
+| `AppNavigation` | Connects navigation, ViewModels and Snackbar |
 
-| Gesture | Intent sent through `PeopleAdapter` | Effect emitted by `PeopleViewModel` | UI result |
+List and editor use the same class `Person`. The images are fixed sample images.
+
+## Two gestures
+
+| Gesture | Direction | Intent | Result |
 | --- | --- | --- | --- |
-| `StartToEnd` | `Detail(personId)` | `NavigateTo(personId)` | `AppNavigation` opens `PersonKey(personId)` |
-| `EndToStart` | `RequestRemove(personId)` | `ConfirmRemove(message, actionLabel, personId)` | An action Snackbar asks for confirmation |
+| Swipe right | `StartToEnd` | `Detail(personId)` | The editor opens |
+| Swipe left | `EndToStart` | `RequestRemove(personId)` | A Snackbar asks |
 
-For deletion, the full sequence is:
+Every gesture takes the same route:
 
-**Swipe → `RequestRemove` intent → `ConfirmRemove` effect → Snackbar action → `ConfirmRemove` intent → repository deletion → updated list**
+`SwipeCard` → callback in `PeopleScreen` → intent in `PeopleAdapter` → `PeopleViewModel`
 
-`PeopleAdapter` forwards the confirmation effect to `onConfirmRemove`. In `AppNavigation`, `SnackbarController.showAction()` displays the request. Only selecting its action sends `PeopleIntent.ConfirmRemove(personId)` back to the ViewModel. Dismissing the Snackbar or letting it time out leaves the person unchanged.
+Each station knows only its neighbors. `SwipeCard` knows nothing about people. `PeopleScreen` knows nothing about navigation or the database.
 
-After successful deletion, the ViewModel emits `ShowMessage`; a failure emits `ShowError`. The repository's observed list supplies the new UI state. The swipe alone does not delete the person or remove them optimistically from the list.
+## SwipeCard
 
-## Didactic approach
+`SwipeCard` adds the gestures to any content. The caller passes the content as a lambda, here the `PersonCard`.
 
-Introduce gestures as another input path into the existing architecture. Navigation and Snackbar handling from A3_03 remain in use. `PeopleScreen` receives values and callbacks; it has no repository or navigation dependency. Creating a new person remains a separate FAB action.
+During the swipe, color and icon show what is going to happen. After the gesture the card snaps back. Only then does it call the callback. The row therefore stays until the person has really been deleted.
 
-`SwipeCard` encapsulates gesture mechanics without knowing `Person`. Its `content` lambda supplies `PersonCard`; localized content descriptions come from the caller. This makes the distinction between reusable interaction and application-specific content concrete.
+## Deleting with a question
 
-The background follows `dismissDirection`: Detail uses `primaryContainer` with an Edit icon, deletion uses `errorContainer` with a Delete icon. Students can distinguish feedback during movement from the action after a completed swipe.
+1. Swiping left sends `RequestRemove`.
+2. The ViewModel sends the effect `ConfirmRemove` with text and id.
+3. `AppNavigation` shows a Snackbar with an action.
+4. The action sends the intent `ConfirmRemove`.
+5. The repository deletes the person.
+6. Room emits a new list. `animateItem()` shows the change as a movement.
 
-Before invoking the callback, `SwipeCard` resets its state with `snapTo(Settled)`. `remember` keeps the dismiss handler stable, while `rememberUpdatedState` supplies current callbacks. In `LazyColumn`, person IDs identify entries across list changes; `animateItem()` animates removal and movement after the repository updates the list.
+If the Snackbar disappears without the action, the person remains. The ViewModel never removes the person from the UiState itself. Room remains the single source of truth.
 
-## Generalized effect handling
+## Editor
 
-As in A3_02, each ViewModel uses an `EffectDispatcher` with its existing `EffectDelegate`. `launchShowError` and `launchEmit` start delivery outside a coroutine; `showError`, `showMessage`, and `emit` use the coroutine already running. The save confirmation is sent before back navigation. The completion handler only resets `isSaving`, including cancellation; it starts no coroutine.
+| Mode | Meaning | Allowed actions |
+| --- | --- | --- |
+| `Loading` | The person is being loaded | Cancel |
+| `LoadFailed` | The person is missing or loading failed | Cancel, and Retry for `Failed` |
+| `Ready` | The form is ready | All except Retry |
+| `Saving` | Room is storing the person | None |
 
-The dispatcher resolves ordinary message resources and logs their failures. Persistent load failures remain in UiState. The typed delete confirmation keeps its text and action label in the ViewModel; only delivery uses `emit`. Cancellation produces no user message.
+`allows()` checks these rules in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
 
-## Suggested learning path
+**Save:** normalize the person → validate → repository → DAO. After a success the ViewModel sends `Saved`. After an error the input is kept.
 
-1. **Observe both directions:** Compare the revealed colors/icons and the resulting Detail screen or confirmation Snackbar.
-2. **Trace Detail:** Follow the callback from `SwipeCard` through `PeopleScreen`, `PeopleAdapter`, and `PeopleViewModel` to the navigation effect.
-3. **Compare confirmation outcomes:** Request deletion, dismiss the Snackbar, then request again and confirm. Explain exactly when repository deletion occurs.
-4. **Inspect implementation and tests:** Relate state reset and callbacks to `SwipeCardTest`. Read `PeopleViewModelSwipeTest` for confirmation without deletion, successful deletion, and a failed deletion that keeps the person.
+**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. System Back triggers the same intent.
 
-A suitable learning outcome is a sequence sketch separating delete request, confirmation effect, confirmation intent, repository result, and list update.
+The arrow in the TopAppBar saves. After a load failure it cancels.
 
-## Position in the learning sequence
+## Effects and navigation
 
-**A3_01:** Material UI and reusable input → **A3_02:** message/error effects → **A3_03:** navigation effects and back stack → **A3_04:** gestures and confirmed deletion.
+| Effect | `AppNavigation` |
+| --- | --- |
+| `NavigateTo(personId)` | Opens the editor, without an id for a new person |
+| `ConfirmRemove(…)` | Snackbar with action |
+| `Saved(fullName)` | `navigateBack(…, PopReason.SAVE)`, then a Snackbar |
+| `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
+| `ShowMessage`, `ShowError` | Snackbar |
 
-A3_04 confirms before deleting. A3_05 introduces visual removal with Undo, delayed repository commit, and restoration after failure.
+The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md) (in German) explain more.
 
-Source basis: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A3_04_SwipeGestures), including `SwipeCard` and Snackbar infrastructure in `Shared`.
+## Deliberately accepted limitations
+
+- **Unsaved input is lost** if Android stops the process. The back stack is restored, the form is not.
+- **Image files remain** when you delete a person.
+- **An update without a match goes unnoticed.** The DAO from Shared does not report how many rows it changed.
+- **Sample data returns.** If you delete all people, the next start fills the database again.
+- **Artificial delays** make loading and saving visible. `AppTiming` defines them, and unit tests set them to zero.
+
+## Tests
+
+| Area | Content |
+| --- | --- |
+| Course tests | Both swipe gestures, list, deletion, loading and normalizing the input, navigation |
+| `validation` packages | Failures while loading, saving and deleting, cancellation, retry, System Back and state restoration |
+
+`SwipeCourseTest` checks which intent each gesture triggers. Shared tests the technical part of `SwipeCard`.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
+```
+
+## Learning path
+
+1. Swipe in both directions. Watch color, icon and card.
+2. Trace swiping right from `SwipeCard` to the open editor.
+3. Swipe left and let the Snackbar disappear. What has happened, and what has not?
+4. Confirm the deletion. At which point does the row disappear, and who triggers it?
+5. Explain why `RequestRemove` and `ConfirmRemove` are two intents.
+6. Use `SwipeCard` with a different card. What do you have to change?
+7. Read `SwipeCourseTest` and `PeopleDeleteCourseTest`. Which part of the flow does each one cover?
+
+## Continue with A3_05
+
+[A3_05_SwipeDeleteUndo](../A3_05_SwipeDeleteUndo/readme305.md) deletes without asking and offers Undo afterwards. Compare both ways from the user's point of view.

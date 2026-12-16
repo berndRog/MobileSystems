@@ -66,6 +66,7 @@ private fun PeopleList(
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleScreen"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
@@ -75,13 +76,16 @@ private fun PeopleList(
    ) {
       items(
          items = people,
+         // Mit der ID erkennt Compose eine Zeile auch nach neuer Sortierung.
          key = { person: Person -> person.id },
       ) { person ->
 
+         // Wischen nach rechts öffnet die Person. Wischen nach links fragt vor
+         // dem Löschen nach.
          SwipeCard(
             onDetail = { onDetail(person.id) },
             onDelete = { onDelete(person.id) },
-            detailContentDescription = stringResource(R.string.person_detail), //detailContentDescription,
+            detailContentDescription = stringResource(R.string.person_detail),
             deleteContentDescription = stringResource(R.string.action_delete),
             modifier = Modifier.animateItem(),
          ) {
@@ -98,36 +102,21 @@ private fun PeopleList(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * SwipeCard kommt aus Shared. Sie erkennt die Geste und zeigt während des
+ * Wischens Farbe und Symbol. Was die Geste bedeutet, weiß sie nicht. Den Inhalt
+ * der Karte erhält sie als Lambda. Deshalb passt sie auch zu anderen Listen.
  *
- * - A3_04 ergänzt die PersonCard in der LazyColumn um die gemeinsame SwipeCard
- *   aus Shared. Die konkrete PersonCard wird als content-Lambda übergeben.
+ * Der Screen gibt beide Gesten nur über Callbacks weiter. Er löscht nichts. Die
+ * Karte springt nach der Geste zurück. Die Zeile verschwindet erst, wenn Room
+ * eine neue Liste liefert. animateItem zeigt diese Änderung als Bewegung.
  *
- *      StartToEnd -> onDetail
- *      EndToStart -> onDelete
+ * LazyColumn erzeugt nur die sichtbaren Zeilen. Auch lange Listen bleiben
+ * dadurch flüssig. Die ID dient als stabiler Key. Compose erkennt damit eine
+ * Zeile wieder, wenn sich die Liste ändert.
  *
- * - Ein Tap auf PersonCard und ein Swipe von StartToEnd öffnen beide denselben
- *   PersonScreen im Modus Detail. Das Anlegen einer neuen Person bleibt davon
- *   getrennt und wird ausschließlich über den FAB ausgelöst.
- *
- * - Die LazyColumn verwendet stabile Person-IDs als Keys. Dadurch kann Compose
- *   Listeneinträge auch nach Änderungen der Repository-Liste eindeutig
- *   zuordnen.
- *
- * - Modifier.animateItem() animiert das Entfernen und Verschieben der
- *   Listeneinträge, wenn observeAll() nach einem erfolgreichen Delete eine neue
- *   Liste liefert.
- *
- * - PeopleScreen bleibt stateless bezüglich der fachlichen Daten. Er erkennt
- *   weder Repository noch Navigation und reicht nur die resultierenden Gesten
- *   über Callback-Funktionen nach außen weiter.
- *
- * - Undo und das gezielte Scrollen zu einem wiederhergestellten Eintrag sind
- *   noch nicht Bestandteil dieses Schritts. Sie folgen erst in A3_05.
- *
- * Lernziele:
- *
- * - Eine gemeinsame Swipe-Komponente mit einem fachlichen content-Lambda nutzen.
- * - Stabile Keys und animateItem() bei dynamischen LazyColumn-Inhalten einsetzen.
- * - UI-Geste und fachliche Aktion über Callback-Funktionen entkoppeln.
+ * Lernziele
+ * - Sie können Zeilen einer Liste mit SwipeCard um Gesten ergänzen.
+ * - Sie können eine Geste als Callback weitergeben.
+ * - Sie können begründen, wozu eine LazyColumn stabile Keys braucht.
  */

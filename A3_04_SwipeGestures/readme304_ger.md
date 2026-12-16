@@ -1,64 +1,133 @@
 # A3_04_SwipeGestures
 
-## Zielsetzung und Voraussetzungen
+[English](readme304.md) | Deutsch
 
-Dieses Projekt erweitert **A3_03_Navigation** um horizontale Wischgesten in der Personenliste. `PeopleScreen` bettet jede `PersonCard` in die wiederverwendbare `SwipeCard` aus `Shared` ein. Eine Richtung öffnet eine vorhandene Person im Detailformular, die andere fordert über eine Snackbar eine Löschbestätigung an.
+## Ziel und Voraussetzungen
 
-Vorausgesetzt werden Material 3, `LazyColumn`, State Hoisting und der Ablauf von Intent über ViewModel und Effect bis zum Adapter, einschließlich Navigation 3 und Snackbar-Ausgabe.
+Das Projekt ergänzt die Personenliste um zwei Wischgesten. Wischen nach rechts öffnet eine Person. Wischen nach links fragt, ob sie gelöscht werden soll. Es baut auf [A3_03_Navigation](../A3_03_Navigation/readme303_ger.md) auf.
+
+Shared stellt fertige Infrastruktur bereit: `SwipeCard`, Datenbank mit DAO, Effect-Versand, `resultOf` und Navigation.
+
+Vorausgesetzt werden `LazyColumn`, State Hoisting, MVI mit UiState und Effects sowie Navigation 3 und Snackbar.
 
 ## Lernziele
 
-Nach der Bearbeitung können Studierende:
+- Sie können Zeilen einer Liste mit `SwipeCard` um Gesten ergänzen.
+- Sie können eine Geste über einen Callback in einen Intent übersetzen.
+- Sie können eine Rückfrage vor dem Löschen umsetzen.
+- Sie können begründen, warum Löschen zwei Intents braucht.
+- Sie können erklären, wozu eine `LazyColumn` stabile Keys braucht.
+- Sie können aus einem `EditorMode` ableiten, welche Aktionen erlaubt sind.
 
-- Material 3 `SwipeToDismissBox` über `SwipeCard` nutzen und den konkreten Karteninhalt als Composable-Lambda übergeben.
-- `StartToEnd` dem Öffnen der Details und `EndToStart` einer Löschanfrage zuordnen.
-- Gestenerkennung, UI-Callbacks, Intents, ViewModel-Effects und Repository-Zugriffe trennen.
-- Erklären, warum Löschanfrage und Löschbestätigung zwei verschiedene Schritte sind.
-- Richtungsabhängige Farben und Symbole als Rückmeldung während der Geste einsetzen.
-- Das Zurücksetzen des Swipe-Zustands, aktuelle Callbacks nach Rekomposition sowie stabile Listen-Keys und `Modifier.animateItem()` erklären.
+## Komponenten
 
-## Konkreter Gesten- und Effect-Ablauf
+| Komponente | Aufgabe |
+| --- | --- |
+| `SwipeCard` (Shared) | Erkennt die Geste und zeigt Farbe und Symbol |
+| `PeopleScreen` | Zeigt Ladeanzeige, Fehler oder Liste und meldet Gesten über Callbacks |
+| `PersonCard` | Zeigt eine Person |
+| `PeopleAdapter` | Macht aus Callbacks Intents und gibt Effects weiter |
+| `PeopleViewModel` | Beobachtet die Liste, fragt nach und löscht |
+| `PersonAdapter`, `PersonScreen` | Zeigen den Editor |
+| `PersonViewModel` | Steuert Laden, Eingabe, Save und Cancel |
+| `PersonValidator` | Liefert `null` oder eine Fehlermeldung |
+| `PersonRepository` | Beobachtet die Liste, lädt und schreibt einzelne Personen |
+| `SeedDatabase`, `Seed` | Füllen eine leere Datenbank beim Start |
+| `AppNavigation` | Verbindet Navigation, ViewModels und Snackbar |
 
-| Geste | Intent aus `PeopleAdapter` | Effect aus `PeopleViewModel` | Ergebnis in der UI |
+Liste und Editor verwenden dieselbe Klasse `Person`. Die Bilder sind feste Beispielbilder.
+
+## Zwei Gesten
+
+| Geste | Richtung | Intent | Folge |
 | --- | --- | --- | --- |
-| `StartToEnd` | `Detail(personId)` | `NavigateTo(personId)` | `AppNavigation` öffnet `PersonKey(personId)` |
-| `EndToStart` | `RequestRemove(personId)` | `ConfirmRemove(message, actionLabel, personId)` | Eine Action-Snackbar fragt nach Bestätigung |
+| Wischen nach rechts | `StartToEnd` | `Detail(personId)` | Der Editor öffnet sich |
+| Wischen nach links | `EndToStart` | `RequestRemove(personId)` | Eine Snackbar fragt nach |
 
-Beim Löschen lautet die vollständige Abfolge:
+Der Weg einer Geste ist immer derselbe:
 
-**Swipe → `RequestRemove`-Intent → `ConfirmRemove`-Effect → Snackbar-Aktion → `ConfirmRemove`-Intent → Repository-Löschung → aktualisierte Liste**
+`SwipeCard` → Callback in `PeopleScreen` → Intent in `PeopleAdapter` → `PeopleViewModel`
 
-`PeopleAdapter` leitet den Bestätigungs-Effect an `onConfirmRemove` weiter. `AppNavigation` zeigt mit `SnackbarController.showAction()` die Anfrage. Erst die Aktion der Snackbar sendet `PeopleIntent.ConfirmRemove(personId)` an das ViewModel zurück. Wird die Snackbar geschlossen oder läuft sie ab, bleibt die Person erhalten.
+Jede Station kennt nur ihre Nachbarn. `SwipeCard` weiß nichts von Personen. `PeopleScreen` weiß nichts von Navigation oder Datenbank.
 
-Nach erfolgreichem Löschen gibt das ViewModel `ShowMessage` aus, bei einem Fehler `ShowError`. Die beobachtete Repository-Liste liefert den neuen UI-Zustand. Der Swipe allein löscht die Person nicht und entfernt sie auch nicht vorläufig aus der Liste.
+## SwipeCard
 
-## Didaktischer Ansatz
+`SwipeCard` ergänzt einen beliebigen Inhalt um die Gesten. Den Inhalt übergibt der Aufrufer als Lambda, hier die `PersonCard`.
 
-Die Geste ist ein weiterer Eingabeweg in die vorhandene Architektur. Navigation und Snackbar-Verarbeitung aus A3_03 bleiben erhalten. `PeopleScreen` bekommt Werte und Callbacks und kennt weder Repository noch Navigation. Neue Personen werden weiterhin über den FAB angelegt.
+Während des Wischens zeigen Farbe und Symbol, was geschehen wird. Nach der Geste springt die Karte zurück. Erst dann ruft sie den Callback auf. Die Zeile bleibt also stehen, bis die Person wirklich gelöscht ist.
 
-`SwipeCard` kapselt die Gestenmechanik, ohne `Person` zu kennen. Ihr `content`-Lambda liefert die `PersonCard`; lokalisierte Inhaltsbeschreibungen kommen vom Aufrufer. So bleiben wiederverwendbare Interaktion und anwendungsspezifischer Inhalt getrennt.
+## Löschen mit Rückfrage
 
-Der Hintergrund richtet sich nach `dismissDirection`: Die Detailrichtung nutzt `primaryContainer` mit Edit-Symbol, die Löschrichtung `errorContainer` mit Delete-Symbol. Die visuelle Rückmeldung während des Wischens ist von der Aktion nach Abschluss der Geste zu unterscheiden.
+1. Wischen nach links sendet `RequestRemove`.
+2. Das ViewModel sendet den Effect `ConfirmRemove` mit Text und ID.
+3. `AppNavigation` zeigt eine Snackbar mit Aktion.
+4. Die Aktion sendet den Intent `ConfirmRemove`.
+5. Das Repository löscht die Person.
+6. Room sendet eine neue Liste. `animateItem()` zeigt die Änderung als Bewegung.
 
-Vor dem Callback setzt `SwipeCard` ihren Zustand mit `snapTo(Settled)` zurück. `remember` hält den Dismiss-Handler stabil, während `rememberUpdatedState` aktuelle Callbacks bereitstellt. Personen-IDs identifizieren Einträge in der `LazyColumn`; `animateItem()` animiert Änderungen nach dem Repository-Update.
+Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten. Das ViewModel entfernt die Person nie selbst aus dem UiState. Room bleibt die einzige maßgebliche Datenquelle.
 
-## Generalisierte Effect-Verarbeitung
+## Editor
 
-Wie in A3_02 verwendet jedes ViewModel einen `EffectDispatcher` mit seinem bestehenden `EffectDelegate`. `launchShowError` und `launchEmit` starten den Versand außerhalb einer Coroutine; `showError`, `showMessage` und `emit` werden innerhalb der bereits laufenden Coroutine verwendet. Die Speicherbestätigung wird vor der Rücknavigation gesendet. Der Completion-Handler setzt ausschließlich `isSaving` zurück, auch bei Cancellation; er startet keine Coroutine.
+| Modus | Bedeutung | Erlaubte Aktionen |
+| --- | --- | --- |
+| `Loading` | Die Person wird geladen | Cancel |
+| `LoadFailed` | Die Person fehlt oder das Laden ist gescheitert | Cancel, bei `Failed` auch Retry |
+| `Ready` | Das Formular ist bereit | Alle außer Retry |
+| `Saving` | Room speichert die Person | Keine |
 
-Ressourcen für einfache Meldungen und deren Fehlerlogging übernimmt der Dispatcher. Dauerhafte Ladefehler bleiben im UiState. Text und Aktionslabel der typisierten Löschbestätigung bleiben im ViewModel; nur deren Versand erfolgt über `emit`. Cancellation erzeugt keine Benutzermeldung.
+`allows()` prüft diese Regeln an einer Stelle. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
 
-## Vorgeschlagener Lernpfad
+**Save:** Person aufbereiten → prüfen → Repository → DAO. Nach einem Erfolg sendet das ViewModel `Saved`. Bei einem Fehler bleiben die Eingaben erhalten.
 
-1. Beide Wischrichtungen ausprobieren und Farben, Symbole, Detailansicht und Bestätigungs-Snackbar vergleichen.
-2. Den Detail-Callback von `SwipeCard` über `PeopleScreen`, `PeopleAdapter` und `PeopleViewModel` bis zum Navigation-Effect verfolgen.
-3. Die Löschanfrage einmal verwerfen und einmal bestätigen. Den Zeitpunkt der Repository-Löschung bestimmen.
-4. `SwipeCardTest` für Gesten und Zustandsreset sowie `PeopleViewModelSwipeTest` für Bestätigung, erfolgreiche und fehlgeschlagene Löschung lesen.
+**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back löst denselben Intent aus.
 
-Als Lernnachweis eignet sich eine Ablaufskizze, die Löschanfrage, Bestätigungs-Effect, Bestätigungs-Intent, Repository-Ergebnis und Listenaktualisierung trennt.
+Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
 
-## Position in der Lernfolge
+## Effects und Navigation
 
-**A3_01:** Material-Oberfläche und Eingaben → **A3_02:** Nachrichten- und Fehler-Effects → **A3_03:** Navigation und Backstack → **A3_04:** Gesten und bestätigtes Löschen.
+| Effect | `AppNavigation` |
+| --- | --- |
+| `NavigateTo(personId)` | Öffnet den Editor, ohne ID für eine neue Person |
+| `ConfirmRemove(…)` | Snackbar mit Aktion |
+| `Saved(fullName)` | `navigateBack(…, PopReason.SAVE)`, danach Snackbar |
+| `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
+| `ShowMessage`, `ShowError` | Snackbar |
 
-A3_04 bestätigt vor dem Löschen. A3_05 ergänzt sofortiges visuelles Entfernen mit Undo, verzögertem Repository-Commit und Wiederherstellung bei Fehlern.
+Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md).
+
+## Bewusst akzeptierte Einschränkungen
+
+- **Ungespeicherte Eingaben gehen verloren,** wenn Android den Prozess beendet. Der Backstack wird wiederhergestellt, das Formular nicht.
+- **Bilddateien bleiben liegen,** wenn Sie eine Person löschen.
+- **Ein Update ohne Treffer fällt nicht auf.** Das DAO aus Shared meldet nicht, wie viele Zeilen es geändert hat.
+- **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
+- **Künstliche Wartezeiten** machen Laden und Speichern sichtbar. `AppTiming` legt sie fest, Unit-Tests setzen sie auf null.
+
+## Tests
+
+| Bereich | Inhalt |
+| --- | --- |
+| Kurstests | Beide Wischgesten, Liste, Löschen, Laden und Aufbereiten der Eingaben, Navigation |
+| `validation`-Pakete | Fehlerfälle beim Laden, Speichern und Löschen, Cancellation, Retry, System Back und State Restoration |
+
+`SwipeCourseTest` prüft, welchen Intent jede Geste auslöst. Die Technik von `SwipeCard` selbst prüft Shared.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
+```
+
+## Lernpfad
+
+1. Wischen Sie in beide Richtungen. Beobachten Sie Farbe, Symbol und Karte.
+2. Verfolgen Sie Wischen nach rechts von `SwipeCard` bis zum geöffneten Editor.
+3. Wischen Sie nach links und lassen Sie die Snackbar verschwinden. Was ist passiert, und was nicht?
+4. Bestätigen Sie das Löschen. An welcher Stelle verschwindet die Zeile, und wer löst das aus?
+5. Erklären Sie, warum `RequestRemove` und `ConfirmRemove` zwei Intents sind.
+6. Verwenden Sie `SwipeCard` mit einer anderen Karte. Was müssen Sie ändern?
+7. Lesen Sie `SwipeCourseTest` und `PeopleDeleteCourseTest`. Welcher Teil des Ablaufs ist jeweils abgesichert?
+
+## Weiter mit A3_05
+
+[A3_05_SwipeDeleteUndo](../A3_05_SwipeDeleteUndo/readme305_ger.md) löscht ohne Rückfrage und bietet danach Undo an. Vergleichen Sie beide Wege aus Sicht des Nutzers.

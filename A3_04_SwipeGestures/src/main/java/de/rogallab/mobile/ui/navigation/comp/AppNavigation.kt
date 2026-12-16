@@ -118,16 +118,26 @@ fun AppNavigation() {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
  *
- * AppNavigation ordnet die NavKeys den Adaptern zu. Der SingleNavigator
- * prüft die Quelle jeder Navigation. Die Adapter zeigen die Snackbar nur
- * am aktiven Ziel. Der SnackbarController bleibt beim Wechsel erhalten.
+ * Der Editor meldet Saved oder Cancelled. Das sind fachliche Ergebnisse.
+ * Shared kennt nur den PopReason, und dieser wählt die Animation.
+ * AppNavigation übersetzt zwischen beiden Welten. Deshalb bleibt Shared
+ * unabhängig von der App.
  *
- * ConfirmRemove zeigt eine Action-Snackbar. Erst ihre Aktion bestätigt
- * die Löschung. Saved und Cancelled erhalten verschiedene PopReasons.
+ * Jeder Callback nennt mit key seinen Absender. Der Navigator führt ihn nur
+ * aus, wenn dieser Visit noch aktiv ist. Ein doppelter Klick oder ein später
+ * Effect bleibt so ohne Folgen.
  *
- * Lernziele:
- * - Sie können fachliche Effects mit Navigation und Snackbar verbinden.
- * - Sie können gemeinsame Navigation für lokale NavKeys verwenden.
+ * Die Lebensdauer folgt der Position im Code. Das ViewModel der Liste liegt
+ * oberhalb der Entries und bleibt erhalten. Das ViewModel des Editors gehört
+ * zu seinem Entry und endet mit ihm.
+ *
+ * Lernziele
+ * - Sie können fachliche Effects mit der technischen Navigation verbinden.
+ * - Sie können einen Callback an seinen Visit binden.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
  */

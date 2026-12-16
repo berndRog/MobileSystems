@@ -110,8 +110,8 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
-      // zweites Mal einrechnet.
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
       PeopleScreen(
@@ -125,33 +125,20 @@ fun PeopleAdapter(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter verbindet PeopleViewModel und PeopleScreen. Er sammelt den
+ * UiState und gibt ihn an den Screen weiter. Aus den Callbacks des Screens
+ * macht er Intents. Wischen zum Löschen wird so zu RequestRemove.
  *
- * - Der PeopleAdapter verbindet PeopleViewModel und PeopleScreen.
+ * Der UiState wird nur gesammelt, solange die App sichtbar ist. Das spart
+ * Arbeit im Hintergrund. Das ViewModel beobachtet Room trotzdem weiter. Beim
+ * Zurückkehren ist die Liste deshalb sofort aktuell.
  *
- * - Dauerhafter State wird mit collectAsStateWithLifecycle() beobachtet.
- *   Einmalige Effects werden getrennt mit dem generischen EffectHandler
- *   gesammelt.
- * - Ladeanzeige, dauerhafter Ladefehler mit Retry und Liste sind drei
- *   getrennte Darstellungen desselben State.
+ * Das Scaffold ordnet TopAppBar, FAB und Snackbar an. Es hält die Abstände
+ * zwischen ihnen selbst ein. Der Adapter gibt nur das innerPadding an den
+ * Inhalt weiter.
  *
- * - Der Adapter übersetzt feature-spezifische Effects in einfache Callbacks:
- *
- *      ShowMessage   -> onMessage()
- *      ShowError     -> onError()
- *      ConfirmRemove -> onConfirmRemove()
- *      NavigateTo    -> onNavigateTo()
- *
- * - Der Adapter kennt weder die konkrete Darstellung einer Snackbar noch
- *   die Backstack-Operationen von AppNavigation.
- *
- * - Die Bestätigung erfolgt in AppNavigation über eine Action-Snackbar.
- *   Undo wird erst in A3_05 ergänzt.
- *
- * Lernziele:
- *
- * - State und Effects getrennt verarbeiten.
- * - Funktionen als Parameter zur Entkopplung von UI-Schichten einsetzen.
- * - Einen generischen EffectHandler für unterschiedliche Features verwenden.
- * - Löschbestätigung und Navigation über Callbacks weitergeben.
+ * Lernziele
+ * - Sie können UiState, Effects und Scaffold in einem Adapter verbinden.
+ * - Sie können erklären, wozu collectAsStateWithLifecycle dient.
  */

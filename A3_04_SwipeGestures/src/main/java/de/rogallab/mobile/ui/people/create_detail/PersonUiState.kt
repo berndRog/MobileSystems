@@ -8,12 +8,6 @@ data class PersonUiState(
    val person: Person = Person(),
    val isNew: Boolean = true,
    val mode: EditorMode = EditorMode.Ready,
+   // Nur LoadFailed setzt diesen Wert.
    val loadFailure: PersonLoadFailure? = null,
 )
-
-/*
- * Didaktik und Lernziele
- *
- * - Saving beschreibt einen laufenden Speichervorgang im UiState.
- * - LoadFailed hält die Ursache bis zum nächsten Ladeversuch sichtbar.
- */

@@ -1004,7 +1004,7 @@ fun AppBottomNavigation(
 
 ## AppNavigation: A5_01_PeopleRoom3
 
-A5_01 übersetzt die Abschluss-Effects `Saved` und `Cancelled` direkt in einen `PopReason`. Seit AP 11.10 verwendet A4_01 dieselbe Datei. [A4_01-AppNavigation](../../A4_01_ImagePicker/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt) · [A4_01-NavigationKeys](../../A4_01_ImagePicker/src/main/java/de/rogallab/mobile/ui/navigation/NavigationKeys.kt)
+A5_01 übersetzt die Abschluss-Effects `Saved` und `Cancelled` direkt in einen `PopReason`. A4_01 verwendet dieselbe Datei, A3_04 ebenfalls. [A4_01-AppNavigation](../../A4_01_ImagePicker/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt) · [A4_01-NavigationKeys](../../A4_01_ImagePicker/src/main/java/de/rogallab/mobile/ui/navigation/NavigationKeys.kt)
 
 Projekt: A5_01_PeopleRoom3
 Pfad: [A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)

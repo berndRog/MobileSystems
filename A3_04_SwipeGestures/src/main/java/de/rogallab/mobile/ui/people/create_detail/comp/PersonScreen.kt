@@ -189,20 +189,18 @@ private fun PersonFields(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Screen ist reine Darstellung. Er erhält den UiState und zeichnet ihn.
+ * Eingaben meldet er als Intents. Eigene Formularwerte hält er nicht. Dieses
+ * Muster heißt State Hoisting.
  *
- * - Der Toolbar-Pfeil liegt im PersonAdapter und löst Save aus.
- *   Der zustandslose Screen kennt keinen Navigation-3-Back-Stack.
+ * Der EditorMode entscheidet, was sichtbar ist: Fortschritt, Fehlertext oder
+ * Formular. Weil immer genau ein Modus gilt, genügt ein when.
  *
- * - Save und Cancel bleiben während eines laufenden Speichervorgangs gesperrt.
- *   Der Saved-Effect meldet AppNavigation den Abschluss.
+ * Deaktivierte Buttons helfen dem Nutzer. Sie ersetzen aber keine Prüfung. Über
+ * einen Intent entscheidet immer das ViewModel.
  *
- * - Damit bleibt die Richtung erhalten:
- *
- *      UI-Aktion -> Intent -> ViewModel -> Effect -> Navigation
- *
- * Lernziele:
- *
- * - Benutzeraktionen und laufende Operationen im zustandslosen Screen abbilden.
- * - UI-Ereignisse nicht direkt mit Navigation koppeln.
+ * Lernziele
+ * - Sie können die Darstellung aus einem Modus ableiten.
+ * - Sie können einen Screen ohne eigenen fachlichen Zustand aufbauen.
  */
