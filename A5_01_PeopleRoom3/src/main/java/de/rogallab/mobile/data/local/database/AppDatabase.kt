@@ -6,11 +6,6 @@ import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.IPersonDao
 import de.rogallab.mobile.data.local.dtos.PersonDto
 
-/**
- * Definiert das Room-Schema der Anwendung und stellt den Person-DAO bereit.
- * Room erzeugt die Implementierung. Koin konfiguriert Treiber,
- * Abfragekontext und Erstellungs-Callback.
- */
 @Database(
    entities = [PersonDto::class],
    version = Globals.databaseVersion,
@@ -21,11 +16,11 @@ abstract class AppDatabase : RoomDatabase() {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Room erzeugt die Implementierungen von AppDatabase und IPersonDao beim
+ * Kompilieren mit KSP. Das Schema liegt in diesem Projekt. So ist die ganze
+ * Room-Schicht an einer Stelle sichtbar.
  *
- * - AppDatabase gehört bewusst zu A5_01 und nicht zu Shared. Das Beispiel zeigt
- *   damit die vollständige Room-Schicht innerhalb eines konkreten Projekts.
- *
- * - Room erzeugt die konkrete Implementierung von AppDatabase und IPersonDao
- *   zur Compile-Zeit über KSP.
+ * Lernziele
+ * - Sie können Entity, DAO und Datenbank der Room-Schicht zuordnen.
  */

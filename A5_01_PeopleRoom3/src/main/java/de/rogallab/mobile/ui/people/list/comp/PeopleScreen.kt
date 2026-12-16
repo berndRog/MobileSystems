@@ -15,10 +15,6 @@ import de.rogallab.mobile.domain.readmodels.PersonListItem
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.SwipeCard
 
-/**
- * Zeigt PersonListItem-Projektionen an und meldet Listenaktionen mit der
- * jeweiligen ID. Ladeanzeige und Fehlerdarstellung liegen beim Adapter.
- */
 @Composable
 fun PeopleScreen(
    people: List<PersonListItem>,
@@ -27,6 +23,7 @@ fun PeopleScreen(
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleScreen"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
@@ -39,8 +36,7 @@ fun PeopleScreen(
    ) {
       items(
          items = people,
-         // Der stabile Key erhält die Identität einer Zeile
-         // auch nach einer geänderten Sortierung.
+         // Mit der ID erkennt Compose eine Zeile auch nach neuer Sortierung.
          key = { person: PersonListItem -> person.id },
       ) { person ->
 
@@ -64,13 +60,16 @@ fun PeopleScreen(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * LazyColumn erzeugt nur die sichtbaren Zeilen. Auch lange Listen bleiben
+ * dadurch flüssig. Die ID dient als stabiler Key. Compose erkennt damit eine
+ * Zeile wieder, wenn sich die Sortierung ändert.
  *
- * - LazyColumn zeigt PersonListItem-Projektionen; stabile IDs erhalten die
- *   Identität der Zeilen bei Änderungen und neuer Sortierung.
- * - SwipeCard meldet Aktionen, entfernt aber keinen Datensatz.
- * - Der Adapter erzeugt daraus Intents. Das ViewModel fordert eine Bestätigung
- *   an, die der Host als Action-Snackbar darstellt.
- * - Nur deren Action sendet ConfirmRemove; ohne Bestätigung
- *    bleibt die Liste bestehen.
+ * SwipeCard meldet nur die Geste. Sie löscht nichts. Der Screen gibt die ID
+ * der Person über einen Callback weiter. Die Zeile verschwindet erst, wenn
+ * Room eine neue Liste liefert.
+ *
+ * Lernziele
+ * - Sie können eine LazyColumn mit stabilen Keys aufbauen.
+ * - Sie können eine Geste als Callback weitergeben.
  */

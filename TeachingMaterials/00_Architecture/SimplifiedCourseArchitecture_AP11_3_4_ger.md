@@ -194,6 +194,8 @@ als Persistierungsfehler übersetzt.
 
 Die Verzeichnisse und Pakete der Pilot-App bleiben erhalten.
 Die folgenden 14 Dateien enthalten den vollständigen Entwurf.
+AP 11.7k hat die Codeblöcke mit den überarbeiteten Kommentaren
+abgeglichen. Die Kotlin-Tokens entsprechen weiterhin `fcd95d1c`.
 `PersonForm`, `PersonLoadFailure`, `PersonInputMapping`,
 `PersonValidator`, `PersonDto`, `AppDatabase`, `SeedDatabase`,
 `PersonReadModel`, `IPersonReadModel`, Listenmodelle,
@@ -217,6 +219,26 @@ enum class EditorMode {
    ImportingImage,
    Saving,
 }
+
+/*
+ * Didaktik
+ * Ein Editor durchläuft wenige, klar getrennte Zustände. Früher beschrieben
+ * mehrere Flags wie isLoading und isSaving diesen Ablauf. Flags erlauben aber
+ * auch sinnlose Kombinationen. Der Editor könnte dann gleichzeitig laden und
+ * speichern.
+ *
+ * Eine Enum hat immer genau einen Wert. Unzulässige Kombinationen gibt es
+ * dadurch nicht mehr. Der Modus bestimmt die Darstellung im Screen und die
+ * erlaubten Intents im ViewModel.
+ *
+ * Einen Modus für das Schließen gibt es nicht. Der Screen zeigt bis zum Ende
+ * der Animation den letzten Modus. Weitere Intents sperrt das ViewModel mit
+ * isFinished.
+ *
+ * Lernziele
+ * - Sie können den Ablauf eines Editors als Zustandsautomat beschreiben.
+ * - Sie können begründen, warum eine Enum besser passt als mehrere Flags.
+ */
 ~~~
 
 ### `PersonUiState.kt`
@@ -234,6 +256,7 @@ data class PersonUiState(
    val form: PersonForm = PersonForm(),
    val isNew: Boolean = true,
    val mode: EditorMode = EditorMode.Ready,
+   // Nur LoadFailed setzt diesen Wert.
    val loadFailure: PersonLoadFailure? = null,
 )
 ~~~
@@ -273,6 +296,8 @@ package de.rogallab.mobile.ui.people.create_detail
 
 sealed interface PersonEffect {
    data class ShowError(val message: String) : PersonEffect
+   // Saved und Cancelled beenden den Visit. AppNavigation wählt dazu den
+   // passenden PopReason.
    data class Saved(val fullName: String) : PersonEffect
    data object Cancelled : PersonEffect
 }
@@ -313,8 +338,12 @@ class PersonViewModel(
    private val validator: PersonValidator,
    effectDelegate: EffectDelegate<PersonEffect>,
    private val timing: AppTiming,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<PersonEffect> by effectDelegate {
+
    private val id = personId?.toNullableInput()
+
    private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -322,6 +351,9 @@ class PersonViewModel(
       _errorEffect = { PersonEffect.ShowError(it) },
       _tag = "<-PersonViewModel",
    )
+
+   // Ohne id legt der Editor eine neue Person an (Create).
+   // Mit id ändert er eine vorhandene Person (Update).
    private val state = MutableStateFlow(
       PersonUiState(
          form = if (id == null) PersonForm() else PersonForm(id = id),
@@ -330,13 +362,17 @@ class PersonViewModel(
    )
    val stateFlow = state.asStateFlow()
 
-   // Bis zum Ende der Exit-Animation kann der Entry noch Intents senden.
+   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen.
+   // Der Guard sperrt in dieser Zeit weitere Intents.
    private var isFinished = false
 
    init {
+      // Nur beim Update lädt der Editor zuerst die Person aus Room.
       if (id != null) load(id)
    }
 
+   // onIntent ist der einzige Eingang für Aktionen der UI.
+   // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
       val current = state.value
       if (isFinished || !allows(intent, current)) return
@@ -346,6 +382,7 @@ class PersonViewModel(
          is PersonIntent.EmailChange -> updateForm { it.copy(email = intent.email) }
          is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
          is PersonIntent.GalleryImageSelected -> importImage(intent.sourceUri)
+         // Der Picker hat die Datei schon gespeichert und geprüft.
          is PersonIntent.CameraImageTaken ->
             updateForm { it.copy(imagePath = intent.imagePath) }
          is PersonIntent.ImageFailed -> showError(intent.message)
@@ -359,6 +396,7 @@ class PersonViewModel(
       }
    }
 
+   // Der EditorMode bestimmt, welche Intents erlaubt sind.
    private fun allows(
       intent: PersonIntent,
       current: PersonUiState,
@@ -374,7 +412,10 @@ class PersonViewModel(
       else -> current.mode == EditorMode.Ready
    }
 
+   // load überträgt die gespeicherte Person in das Formular.
+   // Auch Retry verwendet diese Funktion.
    private fun load(id: String) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
       viewModelScope.launch {
          delay(timing.delayRead)
@@ -393,18 +434,24 @@ class PersonViewModel(
       }
    }
 
+   // Die Galerie liefert nur eine Content-URI auf ein fremdes Bild.
+   // Der Storage kopiert es deshalb in das private Verzeichnis der App.
+   // Das Formular erhält den Pfad dieser Kopie.
    private fun importImage(uri: Uri) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       setMode(EditorMode.ImportingImage)
       viewModelScope.launch {
          storage.copyImageToAppStorage(uri)
             .onSuccess { path -> updateForm { it.copy(imagePath = path) } }
             .onFailure {
+               // Nach Cancel soll kein Fehler mehr auf der Liste erscheinen.
                if (!isFinished) effectsOut.showError(SharedR.string.error_image_save, it)
             }
          setMode(EditorMode.Ready)
       }
    }
 
+   // Create legt eine neue Person an. Update ändert die vorhandene Person.
    private fun save(current: PersonUiState) {
       val form = current.form.normalized()
       updateForm { form }
@@ -412,14 +459,18 @@ class PersonViewModel(
          showError(error)
          return
       }
+      // Der Write verwendet genau diesen geprüften Snapshot.
       val person = form.toPerson()
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       setMode(EditorMode.Saving)
+
       viewModelScope.launch {
          delay(timing.delayWrite)
          val result = if (current.isNew) repository.create(person)
             else repository.update(person)
          result.onSuccess {
             isFinished = true
+            // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
             effectsOut.emit(PersonEffect.Saved(person.fullName))
          }.onFailure {
             setMode(EditorMode.Ready)
@@ -443,18 +494,42 @@ class PersonViewModel(
    }
 
    private fun failLoad(failure: PersonLoadFailure) {
-      // Der Modus und der zugehörige Fehler erscheinen im selben UiState.
+      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
+      // Zwischenstand.
       state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
    }
 }
 
 /*
  * Didaktik
- * Der Editor hält den Bildpfad im Formular. Save schreibt einen Snapshot.
- * Cancel beendet den Visit. Room und die vorhandenen Dateien bleiben gleich.
+ * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen
+ * Intent. allows prüft an einer Stelle, ob der EditorMode ihn erlaubt. Danach
+ * ändert das ViewModel den UiState, und Compose zeichnet den Screen neu.
+ *
+ * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,
+ * Modus und Ladefehler.
+ *
+ * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das
+ * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt
+ * eine Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
+ * erscheint dort die Erfolgsmeldung.
+ *
+ * Repository und Storage liefern ein Result. onSuccess und onFailure
+ * behandeln beide Fälle direkt am Aufruf. Cancellation ist kein Fehler. Sie
+ * beendet die Coroutine und erreicht keinen der beiden Zweige.
+ *
+ * Save läuft in einer festen Reihenfolge: aufbereiten, prüfen, sperren,
+ * schreiben. Nur ein Erfolg schließt den Editor. Nach einem Fehler bleibt das
+ * Formular erhalten.
+ *
+ * Das Formular hält nur den Bildpfad. Erst Save schreibt ihn in Room. Cancel
+ * ändert weder Room noch vorhandene Dateien. Nicht mehr verwendete
+ * Bilddateien bleiben liegen. Das nimmt dieses Projekt bewusst in Kauf.
  *
  * Lernziele
- * - Sie können Intents mit einem UiState und einem Result verarbeiten.
+ * - Sie können Intents, UiState, Effects und Result in einem ViewModel
+ *   verbinden.
+ * - Sie können erlaubte Aktionen aus einem Modus ableiten.
  * - Sie können den gespeicherten Bildpfad vom Lebenslauf der Datei trennen.
  */
 ~~~
@@ -469,9 +544,10 @@ package de.rogallab.mobile.domain.repositories
 
 import de.rogallab.mobile.domain.entities.Person
 
-// Fehler liegen im Result. Cancellation wird als Exception weitergeworfen.
+// Erwartbare Fehler liefert das Repository als Result.failure. Eine
+// CancellationException wirft es weiter.
 interface IPersonRepository {
-   // Ein erfolgreicher Abruf mit null bedeutet, dass die Person fehlt.
+   // Success mit null bedeutet: Room kennt diese ID nicht.
    suspend fun findById(id: String): Result<Person?>
    suspend fun create(person: Person): Result<Unit>
    suspend fun update(person: Person): Result<Unit>
@@ -497,6 +573,8 @@ import de.rogallab.mobile.shared.data.local.checkInserted
 import de.rogallab.mobile.shared.data.local.checkUpdated
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
+// resultOf liefert Fehler als Result.failure und wirft Cancellation weiter.
+// Die check-Funktionen erkennen einen Write ohne Wirkung.
 class PersonRepository(
    private val _personDao: IPersonDao,
 ) : IPersonRepository {
@@ -521,10 +599,26 @@ class PersonRepository(
 
 /*
  * Didaktik
- * Room speichert nur den Pfad. Die Datei bleibt im privaten Verzeichnis.
+ * Das Repository ist die Grenze zwischen Domain und Room. Nach außen arbeitet
+ * es mit Person, nach innen mit PersonDto. ViewModels kennen dadurch weder
+ * SQL noch Tabellen.
+ *
+ * An dieser Grenze wird aus einer Exception ein Result. resultOf übernimmt
+ * die Umwandlung. Der Vertrag steht im Interface. Deshalb brauchen die
+ * ViewModels kein try und kein catch.
+ *
+ * Room meldet auch dann keinen Fehler, wenn ein Update keine Zeile trifft.
+ * Die check-Funktionen prüfen deshalb die Zahl der Zeilen. Ohne sie würde die
+ * App einen Erfolg melden, obwohl nichts gespeichert ist.
+ *
+ * Ein lokaler Write braucht nur einen Aufruf des DAO. Das ViewModel verwendet
+ * das Repository deshalb ohne Use Case. Ein Use Case lohnt sich erst, wenn
+ * mehrere Schritte zusammengehören.
  *
  * Lernziele
- * - Sie können Einzelzugriffe von einer reaktiven Listenabfrage trennen.
+ * - Sie können Fehler an der Grenze zu Room in ein Result umwandeln.
+ * - Sie können die Aufgabe eines Repository beschreiben.
+ * - Sie können begründen, wann ein Use Case entfallen darf.
  */
 ~~~
 
@@ -546,12 +640,14 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface IPersonDao {
+   // Room sendet nach jedem Write eine neue Liste.
    @Query("SELECT * FROM Person ORDER BY lastName, firstName")
    fun observeAll(): Flow<List<PersonDto>>
 
    @Query("SELECT * FROM Person WHERE id = :personId LIMIT 1")
    suspend fun findById(personId: String): PersonDto?
 
+   // ABORT schützt eine vorhandene Person mit derselben ID.
    @Insert(onConflict = OnConflictStrategy.ABORT)
    suspend fun insert(personDto: PersonDto): Long
 
@@ -567,6 +663,24 @@ interface IPersonDao {
    @Query("SELECT COUNT(*) FROM Person")
    suspend fun count(): Int
 }
+
+/*
+ * Didaktik
+ * Das DAO beschreibt den Zugriff auf die Tabelle. Room erzeugt die
+ * Implementierung und prüft das SQL schon beim Kompilieren.
+ *
+ * Es gibt zwei Arten von Zugriffen. observeAll liefert einen Flow und damit
+ * immer wieder neue Listen. Eine suspendierende Funktion liefert genau ein
+ * Ergebnis. Für eine sichtbare Liste passt der Flow, für das Laden einer
+ * Person der Einzelzugriff.
+ *
+ * update und deleteById geben die Zahl der betroffenen Zeilen zurück. Das
+ * Repository erkennt daran, ob ein Write gewirkt hat.
+ *
+ * Lernziele
+ * - Sie können für eine Abfrage zwischen Flow und suspend wählen.
+ * - Sie können das Ergebnis eines Write auswerten.
+ */
 ~~~
 
 ### `PeopleViewModel.kt`
@@ -603,6 +717,8 @@ class PeopleViewModel(
    private val strings: IStringProvider,
    effectDelegate: EffectDelegate<PeopleEffect>,
    private val timing: AppTiming,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
    private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
@@ -632,6 +748,7 @@ class PeopleViewModel(
    }
 
    private fun observePeople() {
+      // Retry beendet zuerst die alte Beobachtung.
       observation?.cancel()
       state.update { it.copy(isLoading = true, loadFailure = null) }
       observation = viewModelScope.launch {
@@ -668,6 +785,7 @@ class PeopleViewModel(
             .onFailure { effectsOut.showError(R.string.error_person_remove, it) }
       }
    }
+   // Die Liste kann sich seit der Geste geändert haben.
    private fun findPerson(id: String): PersonListItem? {
       val item = state.value.listItems.find { it.id == id }
       if (item == null) effectsOut.launchShowMessage(R.string.error_person_not_found)
@@ -677,11 +795,26 @@ class PeopleViewModel(
 
 /*
  * Didaktik
- * Room liefert nach einem Write neue Listeneinträge. Das ViewModel braucht
- * dafür keine zweite Liste und lädt Bilder beim Löschen nicht erneut.
+ * Die Liste ist reaktiv. Das ViewModel beobachtet einen Flow aus dem
+ * ReadModel. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
+ * Änderungen aus dem Editor.
+ *
+ * Deshalb entfernt confirmRemove die Person nicht selbst aus dem UiState. Es
+ * löscht nur die Zeile in Room. Room bleibt damit die einzige maßgebliche
+ * Datenquelle.
+ *
+ * Löschen braucht zwei Intents. RequestRemove fragt über einen Effect nach.
+ * Erst ConfirmRemove löscht. Dazwischen entscheidet der Nutzer in der
+ * Snackbar.
+ *
+ * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar.
+ * Retry startet eine neue Beobachtung.
  *
  * Lernziele
- * - Sie können einen Room-Flow mit einem UiState verbinden.
+ * - Sie können einen Flow aus Room mit einem UiState verbinden.
+ * - Sie können begründen, warum die Liste nach einem Write nicht neu geladen
+ *   wird.
+ * - Sie können eine Rückfrage vor dem Löschen umsetzen.
  */
 ~~~
 
@@ -755,7 +888,8 @@ fun PersonAdapter(
    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
    val pickerError = stringResource(SharedR.string.error_image_save)
 
-   // Der Handler fängt Back auch während eines Write ab.
+   // Der Handler bleibt beim Speichern aktiv. Sonst würde Back den Visit vor
+   // dem Ende des Write schließen.
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
       isBackEnabled = isActiveDestination && lifecycle.isAtLeast(Lifecycle.State.RESUMED),
@@ -769,7 +903,9 @@ fun PersonAdapter(
       }
    }
 
-   // Auch bei Loading bleibt der Launcher für gespeicherte Ergebnisse bereit.
+   // Die Picker liegen außerhalb des PersonScreen. So bleiben ihre Launcher
+   // bei jedem Moduswechsel registriert.
+   // Ein Ergebnis während Loading verwirft das ViewModel.
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it)) },
    ) { gallery ->
@@ -781,6 +917,7 @@ fun PersonAdapter(
          val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready &&
             !camera.isBusy
          val failure = state.loadFailure
+
          Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
             containerColor = MaterialTheme.colorScheme.surface,
@@ -814,7 +951,8 @@ fun PersonAdapter(
                }
             },
          ) { padding ->
-            // Der Inhalt soll die Insets nicht erneut einrechnen.
+            // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
+            // zweites Mal einrechnet.
             PersonScreen(
                state = state,
                isActiveDestination = isActiveDestination,
@@ -829,6 +967,31 @@ fun PersonAdapter(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Der Adapter steht zwischen ViewModel und Screen. Er sammelt den UiState und
+ * gibt ihn an den PersonScreen weiter. Eingaben gehen als Intents zurück an
+ * das ViewModel. So bleibt der Datenfluss in beide Richtungen sichtbar.
+ *
+ * Der Adapter bündelt außerdem die Technik, die Android vorgibt. Galerie und
+ * Kamera sind eigene Activities. Ihre Ergebnisse kommen später über einen
+ * Callback an. Der Adapter macht daraus Intents. Das ViewModel braucht
+ * deshalb keine Kenntnis von Activities.
+ *
+ * Einmalige Ereignisse meldet das ViewModel als Effects, zum Beispiel Saved
+ * oder Cancelled. Der Adapter navigiert nicht selbst. Er ruft nur die
+ * Callbacks von AppNavigation auf.
+ *
+ * Jeder Screen besitzt sein eigenes Scaffold. Deshalb liegen TopAppBar und
+ * SnackbarHost hier und nicht in AppNavigation. Während einer Animation sind
+ * zwei Entries sichtbar. Nur der aktive Entry zeigt dann Meldungen.
+ *
+ * Lernziele
+ * - Sie können die Aufgaben von ViewModel, Adapter und Screen unterscheiden.
+ * - Sie können Ergebnisse von Galerie und Kamera als Intents weitergeben.
+ * - Sie können begründen, warum der Adapter nicht selbst navigiert.
+ */
 ~~~
 
 ### `PersonScreen.kt`
@@ -942,6 +1105,8 @@ fun PersonScreen(
             )
             if (state.mode == EditorMode.Saving) {
                Box(
+                  // Das leere clickable fängt Berührungen während des
+                  // Speicherns ab.
                   modifier = Modifier.matchParentSize()
                      .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
                      .clickable(
@@ -1037,6 +1202,23 @@ private fun PersonFields(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Der Screen ist reine Darstellung. Er erhält den UiState und zeichnet ihn.
+ * Eingaben meldet er als Intents. Eigene Formularwerte hält er nicht. Dieses
+ * Muster heißt State Hoisting.
+ *
+ * Der EditorMode entscheidet, was sichtbar ist: Fortschritt, Fehlertext oder
+ * Formular. Weil immer genau ein Modus gilt, genügt ein when.
+ *
+ * Deaktivierte Buttons helfen dem Nutzer. Sie ersetzen aber keine Prüfung.
+ * Über einen Intent entscheidet immer das ViewModel.
+ *
+ * Lernziele
+ * - Sie können die Darstellung aus einem Modus ableiten.
+ * - Sie können einen Screen ohne eigenen fachlichen Zustand aufbauen.
+ */
 ~~~
 
 ### `AppNavigation.kt`
@@ -1081,12 +1263,12 @@ fun AppNavigation() {
       SingleNavigator(navigationState)
    }
 
-   // Das Listen-ViewModel liegt oberhalb der Entries und überdauert
-   // einzelne Editor-Visits.
+   // Das ViewModel der Liste liegt oberhalb der Entries. So bleibt es während
+   // eines Editor-Visits erhalten.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
-   // und Editor erhalten.
+   // Liste und Editor teilen diesen Zustand. Eine Meldung übersteht so den
+   // Wechsel zwischen beiden.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -1104,6 +1286,7 @@ fun AppNavigation() {
             isActiveDestination = navigationState.isActive(key),
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
+            // Erst die Aktion der Snackbar sendet ConfirmRemove.
             onConfirmRemove = { message, actionLabel, personId ->
                snackbarController.showAction(
                   message = message,
@@ -1125,8 +1308,8 @@ fun AppNavigation() {
       }
 
       entry<PersonKey> { key ->
-         // Jeder Editor-Visit erhält sein ViewModel aus dem
-         // ViewModelStore seines Entry.
+         // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
+         // erhält deshalb ein eigenes ViewModel.
          val personViewModel = koinViewModel<PersonViewModel> {
             parametersOf(key.personId)
          }
@@ -1136,7 +1319,9 @@ fun AppNavigation() {
             snackbarHostState = snackbarHostState,
             isActiveDestination = navigationState.isActive(key),
             onSaved = { fullName ->
-               // Der aktive Visit entscheidet, ob die Meldung noch gilt.
+               // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+               // false.
+               // Dann erscheint auch keine Meldung.
                if (navigator.navigateBack(from = key, reason = PopReason.SAVE)) {
                   snackbarController.showMessage(
                      strings.getString(R.string.message_person_saved, fullName),
@@ -1160,6 +1345,31 @@ fun AppNavigation() {
       entryProvider = provider,
    )
 }
+
+/*
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
+ *
+ * Der Editor meldet Saved oder Cancelled. Das sind fachliche Ergebnisse.
+ * Shared kennt nur den PopReason, und dieser wählt die Animation.
+ * AppNavigation übersetzt zwischen beiden Welten. Deshalb bleibt Shared
+ * unabhängig von der App.
+ *
+ * Jeder Callback nennt mit key seinen Absender. Der Navigator führt ihn nur
+ * aus, wenn dieser Visit noch aktiv ist. Ein doppelter Klick oder ein später
+ * Effect bleibt so ohne Folgen.
+ *
+ * Die Lebensdauer folgt der Position im Code. Das ViewModel der Liste liegt
+ * oberhalb der Entries und bleibt erhalten. Das ViewModel des Editors gehört
+ * zu seinem Entry und endet mit ihm.
+ *
+ * Lernziele
+ * - Sie können fachliche Effects mit der technischen Navigation verbinden.
+ * - Sie können einen Callback an seinen Visit binden.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
+ */
 ~~~
 
 ### `Seed.kt`
@@ -1183,8 +1393,7 @@ class Seed(
    private val _imageFileStorage: IImageFileStorage,
 ) {
 
-   // Feste IDs und ein fest initialisierter Zufallsgenerator machen
-   // die Beispieldaten reproduzierbar.
+   // Feste IDs und Random(0) erzeugen immer dieselben Beispieldaten.
    suspend fun createPersonDtos(): List<PersonDto> {
 
       val personDtos = mutableListOf<PersonDto>()
@@ -1218,7 +1427,6 @@ class Seed(
          val firstName = firstNames[index]
          val lastName = lastNames[index]
 
-         // Die verfügbaren E-Mail-Anbieter wechseln in fester Reihenfolge.
          val provider = emailProvider[index % emailProvider.size]
          val email = sanitizeEmailInput(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
@@ -1232,10 +1440,9 @@ class Seed(
          val uuidString = String.format(
             Locale.ROOT, "%02d000000-0000-0000-0000-000000000000", index + 1)
 
-         // Die Bilddatei wird separat gespeichert.
-         // Die Zeile enthält nur den Pfad.
-         // Scheitert das Speichern, bricht die Erzeugung vor dem Einfügen
-         // einer ungültigen Referenz ab.
+         // Room speichert nur den Pfad. getOrThrow beendet den Seed bei einem
+         // Fehler.
+         // So entsteht keine Person mit einem ungültigen Bildpfad.
          val imagePath = _imageFileStorage.saveDrawableToAppStorage(
             drawableResId = drawableId,
             fileName = uuidString,
@@ -1308,6 +1515,8 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    single { AppTiming() }
    single<CoroutineContext>(named("dispatcherIo")) { dispatcherIo }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
+      // Room erwartet einen CoroutineContext. Das ReadModel braucht daraus
+      // nur den Dispatcher.
       requireNotNull(get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor]
          as? CoroutineDispatcher)
    }
@@ -1329,6 +1538,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
       )
    }
    single { PersonValidator(context = androidContext()) }
+   // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
@@ -1706,7 +1916,7 @@ bleibt in allen Schritten erhalten.
 
 AP 11.6a ergänzte die Kurstests. AP 11.7 prüfte Result,
 Cancellation, Room-Referenzen und System Back im echten Host.
-AP 11.7k übernimmt die sprachliche Konsolidierung. PeopleApi,
+AP 11.7k hat Kommentare, READMEs und Lehrmaterialien konsolidiert. PeopleApi,
 A5_10 und UsedCars folgen in den vorgesehenen Arbeitspaketen.
 
 AP 11.7a hat den Debug-Build und alle drei Testsuiten erneut ausgeführt.

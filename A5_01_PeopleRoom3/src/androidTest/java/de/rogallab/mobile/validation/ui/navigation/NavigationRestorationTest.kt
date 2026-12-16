@@ -15,6 +15,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// Checks saveable state restoration with the real keys of the app.
+// This is not a complete process death test.
 @RunWith(AndroidJUnit4::class)
 class NavigationRestorationTest {
    @get:Rule val compose = createComposeRule()
@@ -51,7 +53,7 @@ class NavigationRestorationTest {
          assertFalse(state.isActive(PeopleKey))
          assertFalse(state.isActive(covered))
          assertTrue(state.isActive(current))
-         // Nach State Restoration beginnt PopReason wieder mit CANCEL.
+         // After state restoration, PopReason starts with CANCEL again.
          assertEquals(PopReason.CANCEL, state.popReason)
          assertFalse(navigator.navigateBack(from = old, reason = PopReason.SAVE))
          assertFalse(navigator.navigateBack(from = covered, reason = PopReason.SAVE))
@@ -65,13 +67,3 @@ class NavigationRestorationTest {
       }
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * StateRestorationTester speichert und rekonstruiert den Zustand
- * der tatsächlichen Factory mit rememberNavBackStack.
- * Der Test übergibt keine vorrestaurierte Liste an einen Konstruktor.
- * Er prüft Besuchsidentität und Guards nach Wiederherstellung. Dies ist
- * Saveable-State-Restore, kein vollständiger Android-Process-Death-Test.
- */

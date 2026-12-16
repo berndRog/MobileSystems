@@ -10,12 +10,14 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface IPersonDao {
+   // Room sendet nach jedem Write eine neue Liste.
    @Query("SELECT * FROM Person ORDER BY lastName, firstName")
    fun observeAll(): Flow<List<PersonDto>>
 
    @Query("SELECT * FROM Person WHERE id = :personId LIMIT 1")
    suspend fun findById(personId: String): PersonDto?
 
+   // ABORT schützt eine vorhandene Person mit derselben ID.
    @Insert(onConflict = OnConflictStrategy.ABORT)
    suspend fun insert(personDto: PersonDto): Long
 
@@ -31,3 +33,21 @@ interface IPersonDao {
    @Query("SELECT COUNT(*) FROM Person")
    suspend fun count(): Int
 }
+
+/*
+ * Didaktik
+ * Das DAO beschreibt den Zugriff auf die Tabelle. Room erzeugt die
+ * Implementierung und prüft das SQL schon beim Kompilieren.
+ *
+ * Es gibt zwei Arten von Zugriffen. observeAll liefert einen Flow und damit
+ * immer wieder neue Listen. Eine suspendierende Funktion liefert genau ein
+ * Ergebnis. Für eine sichtbare Liste passt der Flow, für das Laden einer
+ * Person der Einzelzugriff.
+ *
+ * update und deleteById geben die Zahl der betroffenen Zeilen zurück. Das
+ * Repository erkennt daran, ob ein Write gewirkt hat.
+ *
+ * Lernziele
+ * - Sie können für eine Abfrage zwischen Flow und suspend wählen.
+ * - Sie können das Ergebnis eines Write auswerten.
+ */

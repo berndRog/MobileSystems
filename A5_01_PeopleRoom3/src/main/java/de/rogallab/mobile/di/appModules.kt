@@ -32,6 +32,8 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    single { AppTiming() }
    single<CoroutineContext>(named("dispatcherIo")) { dispatcherIo }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
+      // Room erwartet einen CoroutineContext. Das ReadModel braucht daraus
+      // nur den Dispatcher.
       requireNotNull(get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor]
          as? CoroutineDispatcher)
    }
@@ -53,6 +55,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
       )
    }
    single { PersonValidator(context = androidContext()) }
+   // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),

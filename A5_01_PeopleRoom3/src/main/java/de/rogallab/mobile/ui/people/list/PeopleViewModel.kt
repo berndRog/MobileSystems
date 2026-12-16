@@ -26,6 +26,8 @@ class PeopleViewModel(
    private val strings: IStringProvider,
    effectDelegate: EffectDelegate<PeopleEffect>,
    private val timing: AppTiming,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
    private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
@@ -55,6 +57,7 @@ class PeopleViewModel(
    }
 
    private fun observePeople() {
+      // Retry beendet zuerst die alte Beobachtung.
       observation?.cancel()
       state.update { it.copy(isLoading = true, loadFailure = null) }
       observation = viewModelScope.launch {
@@ -91,6 +94,7 @@ class PeopleViewModel(
             .onFailure { effectsOut.showError(R.string.error_person_remove, it) }
       }
    }
+   // Die Liste kann sich seit der Geste geändert haben.
    private fun findPerson(id: String): PersonListItem? {
       val item = state.value.listItems.find { it.id == id }
       if (item == null) effectsOut.launchShowMessage(R.string.error_person_not_found)
@@ -100,9 +104,24 @@ class PeopleViewModel(
 
 /*
  * Didaktik
- * Room liefert nach einem Write neue Listeneinträge. Das ViewModel braucht
- * dafür keine zweite Liste und lädt Bilder beim Löschen nicht erneut.
+ * Die Liste ist reaktiv. Das ViewModel beobachtet einen Flow aus dem
+ * ReadModel. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
+ * Änderungen aus dem Editor.
+ *
+ * Deshalb entfernt confirmRemove die Person nicht selbst aus dem UiState. Es
+ * löscht nur die Zeile in Room. Room bleibt damit die einzige maßgebliche
+ * Datenquelle.
+ *
+ * Löschen braucht zwei Intents. RequestRemove fragt über einen Effect nach.
+ * Erst ConfirmRemove löscht. Dazwischen entscheidet der Nutzer in der
+ * Snackbar.
+ *
+ * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar.
+ * Retry startet eine neue Beobachtung.
  *
  * Lernziele
- * - Sie können einen Room-Flow mit einem UiState verbinden.
+ * - Sie können einen Flow aus Room mit einem UiState verbinden.
+ * - Sie können begründen, warum die Liste nach einem Write nicht neu geladen
+ *   wird.
+ * - Sie können eine Rückfrage vor dem Löschen umsetzen.
  */

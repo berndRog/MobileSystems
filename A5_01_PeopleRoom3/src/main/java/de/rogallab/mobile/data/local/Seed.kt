@@ -13,8 +13,7 @@ class Seed(
    private val _imageFileStorage: IImageFileStorage,
 ) {
 
-   // Feste IDs und ein fest initialisierter Zufallsgenerator machen
-   // die Beispieldaten reproduzierbar.
+   // Feste IDs und Random(0) erzeugen immer dieselben Beispieldaten.
    suspend fun createPersonDtos(): List<PersonDto> {
 
       val personDtos = mutableListOf<PersonDto>()
@@ -48,7 +47,6 @@ class Seed(
          val firstName = firstNames[index]
          val lastName = lastNames[index]
 
-         // Die verfügbaren E-Mail-Anbieter wechseln in fester Reihenfolge.
          val provider = emailProvider[index % emailProvider.size]
          val email = sanitizeEmailInput(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
@@ -62,10 +60,9 @@ class Seed(
          val uuidString = String.format(
             Locale.ROOT, "%02d000000-0000-0000-0000-000000000000", index + 1)
 
-         // Die Bilddatei wird separat gespeichert.
-         // Die Zeile enthält nur den Pfad.
-         // Scheitert das Speichern, bricht die Erzeugung vor dem Einfügen
-         // einer ungültigen Referenz ab.
+         // Room speichert nur den Pfad. getOrThrow beendet den Seed bei einem
+         // Fehler.
+         // So entsteht keine Person mit einem ungültigen Bildpfad.
          val imagePath = _imageFileStorage.saveDrawableToAppStorage(
             drawableResId = drawableId,
             fileName = uuidString,

@@ -1,170 +1,160 @@
 # A5_01_PeopleRoom3
 
-## Zielsetzung und Voraussetzungen
+## Ziel und Voraussetzungen
 
-Dieses Lehrprojekt persistiert Personen lokal mit Room 3. Liste und Editor zeigen unidirektionalen Datenfluss, getrennte Anzeige- und Formularmodelle, Bildbearbeitung und typisierte Effects. Die Persistenzimplementierung gehört zum Modul; Shared liefert Bildspeicher, Bildsession-Koordination, Effect-Transport und Hilfen für die Präsentation.
+Das Projekt speichert Personen lokal mit Room 3. Eine Liste zeigt alle Personen. Ein Editor legt Personen an und ändert sie. Beide Screens folgen dem Muster MVI mit unidirektionalem Datenfluss.
 
-Vorausgesetzt werden Kotlin-Data-Classes und Nullability, SQL-Grundlagen, Coroutines und Flow, State Hoisting in Compose sowie Constructor Injection mit Koin.
+Die Persistenz liegt vollständig in diesem Projekt. Shared stellt fertige Infrastruktur bereit: Bildspeicher, Picker, Effect-Versand, `resultOf` und Navigation.
+
+Vorausgesetzt werden Data Classes und Nullability in Kotlin, Grundlagen in SQL, Coroutines und Flow, State Hoisting in Compose sowie Constructor Injection mit Koin.
 
 ## Lernziele
 
-Studierende können:
+- Sie können Entity, DAO und Datenbank mit Room definieren.
+- Sie können Formular, Entity, DTO und Listenwert unterscheiden.
+- Sie können eine Aktion vom Intent bis zum neuen UiState verfolgen.
+- Sie können ein `Result` mit `onSuccess` und `onFailure` verarbeiten.
+- Sie können aus einem `EditorMode` ableiten, welche Aktionen erlaubt sind.
+- Sie können dauerhafte Zustände von einmaligen Effects unterscheiden.
+- Sie können den gespeicherten Bildpfad vom Lebenslauf der Datei trennen.
 
-- Room-Entity und DAO definieren und den über KSP erzeugten Datenbankzugriff erklären.
-- Editierbare Eingaben, Domain-Entitäten, persistente Zeilen und Anzeigeprojektionen unterscheiden.
-- Eine Benutzeraktion über Intent, ViewModel, UiState und Compose verfolgen.
-- Persistente Ladefehler von einmaligen Meldungs- und Navigationseffects unterscheiden.
-- Normalisierung, Validierung und einen unveränderlichen Save-Snapshot erklären.
-- Datenbankpersistenz mit einer separat verwalteten Bildsession koordinieren.
-- Abhängigkeitslebensdauern und die gemeinsame Session eines Editors und seiner Use Cases nachvollziehen.
+## Komponenten
 
-## Komponenten und Modellgrenzen
-
-| Komponente | Verantwortung |
+| Komponente | Aufgabe |
 | --- | --- |
-| `MainApplication` | Startet Koin und öffnet Room asynchron |
-| `di/appModules.kt` | Verbindet Datenbank, DAO, Ports, Use Cases und ViewModels |
-| `PersonForm` | Hält editierbare Rohtexte und die aktuelle Bildauswahl |
-| `PersonValidator` | Liefert null bei gültiger Eingabe oder einen lokalisierten Fehlertext |
-| `Person` | Domain-Entität für Repository-Operationen und Use Cases |
-| `PersonDto` | Room-annotierte Darstellung einer Tabellenzeile |
-| `PersonListItem` | Anzeigewerte für die Liste |
-| `PersonRepository` | Mappt Domain/DTO, schreibt und lädt einzelne Personen |
-| `PersonReadModel` | Projiziert beobachtete Zeilen direkt auf Listenelemente |
-| `PersonViewModel` | Koordiniert Formular, Save/Cancel und Bildaktionen |
-| `PeopleViewModel` | Beobachtet Listenelemente, wiederholt Laden und fordert bestätigtes Löschen an |
-| Adapter und Screens | Verbinden Feature-Zustand und Aktionen mit Darstellung und Host-Callbacks |
-| `AppNavigation` | Verbindet Navigationszustand, Operationen, ViewModels und gemeinsamen Snackbar-Zustand/Controller |
+| `MainApplication` | Startet Koin und öffnet Room im Hintergrund |
+| `di/appModules.kt` | Verbindet Datenbank, DAO, Repository, ReadModel und ViewModels |
+| `di/effectModule.kt` | Liefert jedem ViewModel einen eigenen `EffectDelegate` |
+| `PersonForm` | Hält Eingaben und den aktuellen Bildpfad |
+| `PersonValidator` | Liefert `null` oder eine Fehlermeldung |
+| `Person` | Entity der Domain |
+| `PersonDto` | Zeile der Tabelle `Person` |
+| `PersonListItem` | Werte für die Liste |
+| `PersonRepository` | Lädt und schreibt einzelne Personen |
+| `PersonReadModel` | Beobachtet die Liste als Flow |
+| `PersonViewModel` | Steuert Laden, Eingabe, Bildimport, Save und Cancel |
+| `PeopleViewModel` | Beobachtet die Liste und löscht nach einer Bestätigung |
+| Adapter und Screens | Verbinden ViewModel, Android-Technik und Darstellung |
+| `AppNavigation` | Verbindet Navigation, ViewModels und Snackbar |
 
-Die Modelle bilden explizite Grenzen und sind nicht beliebig austauschbar. `PersonInputMapping.kt` mappt Form und Domain; `data/mapping/mappings.kt` mappt DTO, Domain und Projektion. Mapping allein stellt keine Gültigkeit her.
+Die ViewModels verwenden Repository und ReadModel direkt. Ein lokaler Write braucht nur einen Aufruf des DAO. Deshalb gibt es hier keine Use Cases. Ein Use Case lohnt sich, wenn mehrere fachliche Schritte zusammengehören, zum Beispiel Bild-Upload und Speichern über eine REST-API.
 
-## Room-Schema und Operationsverträge
-
-`PersonDto` definiert `@Entity(tableName = "Person")`:
+## Room
 
 | Spalte | Kotlin-Typ | Bedeutung |
 | --- | --- | --- |
-| `id` | `String` | Identität über Primary Key |
-| `firstName`, `lastName` | `String` | Erforderliche Namenswerte |
-| `email`, `phone` | `String?` | Optionale Kontaktwerte |
-| `imagePath` | `String?` | Referenz auf eine separat gespeicherte App-Bilddatei |
+| `id` | `String` | Primary Key |
+| `firstName`, `lastName` | `String` | Name |
+| `email`, `phone` | `String?` | Optionale Kontaktdaten |
+| `imagePath` | `String?` | Pfad zu einer Bilddatei im privaten Verzeichnis |
 
-`AppDatabase` registriert diese Entity und stellt `IPersonDao` bereit. Koin konfiguriert `people51.db`, Schemaversion 1, `BundledSQLiteDriver`, Query-Coroutine-Kontext und Erstellungs-Callback. Room erzeugt Datenbank- und DAO-Implementierungen über KSP.
+Room erzeugt die Implementierungen von `AppDatabase` und `IPersonDao` beim Kompilieren mit KSP. Koin konfiguriert die Datenbank `people51.db` mit Version 1.
 
-Das DAO sortiert Beobachtungen nach Nachname und Vorname. Inserts verwenden `OnConflictStrategy.ABORT`; Update und Delete liefern die Anzahl betroffener Zeilen. Das Repository prüft Schreibergebnisse und überführt Operationsfehler mit `resultOf()` in `Result.failure`. Cancellation wird weitergeworfen.
+- `observeAll()` liefert einen Flow. Room sendet nach jedem Write eine neue, sortierte Liste.
+- `insert()` verwendet `OnConflictStrategy.ABORT`. So überschreibt ein Create keine vorhandene Person.
+- `update()` und `deleteById()` liefern die Zahl der betroffenen Zeilen. Das Repository prüft diese Zahl.
 
-`Result.success(null)` bei `findById()` bedeutet, dass die Zeile fehlt, und unterscheidet sich von einem fehlgeschlagenen Zugriff. Reaktive Listenbeobachtung gehört zu `IPersonReadModel`, nicht zum schreibenden Repository-Port.
+`SeedDatabase.onCreate()` legt die Beispieldaten an. Room ruft diese Funktion nur beim Anlegen der Datenbank auf. Eine später geleerte Tabelle bleibt leer. Schema und Beispieldaten entstehen in einer Transaktion. Die Bilddateien gehören nicht dazu.
 
-## Eingabe, Save und Beobachtung
+## Result und Cancellation
 
-**Eingabe:** TextField-Callback → Adapter → Änderungs-Intent → ViewModel → aktualisierte Form im UiState → Darstellung.
+| Ergebnis | Bedeutung |
+| --- | --- |
+| `Result.success(person)` | Room hat die Person gefunden |
+| `Result.success(null)` | Room kennt diese ID nicht |
+| `Result.failure(…)` | Der Zugriff ist gescheitert |
 
-Eingabe-Handler erhalten Rohwerte einschließlich führender und nachgestellter Leerzeichen sowie des Doppelnamen-Zwischenstands `"Anna "`. Feldvalidierung liefert Hinweise, ohne diese Werte umzuschreiben.
+Das Repository wandelt erwartbare Fehler mit `resultOf` in `Result.failure` um. Eine `CancellationException` wirft es weiter. Das ViewModel verarbeitet beide Fälle direkt mit `onSuccess` und `onFailure`. Es braucht dafür kein `try` und kein `catch`.
 
-**Save:** Form normalisieren → normalisierte Form im UiState übernehmen → validieren → Domain-Snapshot bilden → Create-/Update-Use-Case → Repository → DTO-Mapping → DAO → Room → Bildsession-Commit.
+## Editor
 
-Nur eine gültige Form wird zur Persistierung gemappt. Leere optionale Kontaktfelder werden null; die Normalisierung entfernt äußere Namensleerzeichen und erhält innere. Die Schreiboperation verwendet ihren erfassten Snapshot statt den Editorzustand erneut zu lesen.
+Der `EditorMode` beschreibt, was der Editor gerade tut.
 
-**Beobachten:** Room-Invalidierung → DAO-Flow → ReadModel-Projektion → `Flow<Result<List<PersonListItem>>>` → `PeopleViewModel` → UiState → Adapter → Liste.
+| Modus | Bedeutung | Erlaubte Aktionen |
+| --- | --- | --- |
+| `Loading` | Die Person wird geladen | Cancel |
+| `LoadFailed` | Die Person fehlt oder das Laden ist gescheitert | Cancel, bei `Failed` auch Retry |
+| `Ready` | Das Formular ist bereit | Alle außer Retry |
+| `ImportingImage` | Ein Galeriebild wird kopiert | Texteingabe, Cancel |
+| `Saving` | Room speichert die Person | Keine |
 
-Das ReadModel besitzt keinen separaten Bestand. `map` projiziert Zeilen, `flowOn` wählt den Dispatcher der vorgelagerten Verarbeitung, und `catch` liefert ein Fehlerergebnis unter Wahrung von Cancellation. Stabile Listen-IDs erhalten die Zeilenidentität bei einer durch Namensänderung beeinflussten Sortierung.
+`allows()` prüft diese Regeln an einer Stelle. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
 
-## Ladeergebnisse und Retry
+**Laden:** `load()` liest die Person über das Repository. Das Formular erscheint erst nach einem Erfolg. `NotFound` und `Failed` bleiben als Fehler im UiState sichtbar.
 
-Der Listenadapter stellt Laden, persistenten Fehler oder Listeninhalt dar. Retry setzt den Ladeguard synchron, wartet mit `cancelAndJoin()` auf den vorherigen Collector und beginnt eine neue Beobachtung. Ladefehler erzeugen keine zusätzliche Fehler-Snackbar.
+**Eingabe:** Das Formular hält Rohwerte. Auch `"Anna "` bleibt während der Eingabe erhalten. Die Felder zeigen Hinweise, ändern den Text aber nicht.
 
-Der Editor unterscheidet `NotFound` und `Failed`. Bei fehlender Person wird Verlassen angeboten; bei technischem Ladefehler das erneute Laden derselben ID. Create startet mit leerem Formular ohne Einzelabfrage einer Person.
+**Save:** Formular aufbereiten → prüfen → Person als Snapshot bilden → Repository → DAO. Nach einem Erfolg sendet das ViewModel `Saved`. Bei einem Fehler wird der Editor wieder `Ready`, und das Formular bleibt erhalten.
 
-`collectAsStateWithLifecycle()` steuert die State-Collection des Adapters und beendet nicht automatisch jede ViewModel-Arbeit. `EffectHandler` sammelt separat über `LaunchedEffect`, solange er komponiert ist. Coroutine-Cancellation ist Kontrollfluss und kein Benutzerfehler.
+**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back löst denselben Intent aus. Während `Saving` fängt der Adapter Back ab.
 
-## Bilder und Abhängigkeitslebensdauern
+Nach `Saved` oder `Cancelled` nimmt das ViewModel keine Intents mehr an. Das ist nötig, weil der Entry bis zum Ende der Exit-Animation bestehen bleibt.
 
-Bilddateien liegen im App-Speicher; Room speichert ihre Pfade. Jeder Editor löst eine `IImageEdit`-Session auf. Delegate und beide parametrisierten Save-Use-Case-Factories erhalten über `parametersOf(imageEdit)` dieselbe Instanz. Unterschiedliche Editorinstanzen erhalten getrennte Sessions. Personen verwenden `REPLACE` mit maximal einem Bild.
+## Bilder
 
-Galerie- und Kamera-Handler liefern Ergebnisse an das ViewModel. `ImageEditDelegate` koordiniert Import, Übernahme und Auswahllimit; die Session unterscheidet originale und aktuell ausgewählte Pfade. Ungenutzte neue Bilder können bei Replace oder Remove sofort bereinigt werden. Persistierte Originale sind bis zum Commit nach erfolgreichem Save geschützt. Cancel verwirft neue Sessiondateien und erhält Originale.
+Room speichert nur den Bildpfad. Die Datei liegt im privaten Verzeichnis der App.
 
-Der Delete-Use-Case erhält eine ID, lädt die aktuelle Person nach, löscht ihre Zeile und versucht anschließend die Bildbereinigung. Gewöhnliche Cleanup-Fehler werden protokolliert; Cancellation wird weitergegeben. Room-Transaktionen und lokale Dateioperationen sind getrennte Ressourcen und keine gemeinsame atomare Operation.
+| Aktion | Folge im Formular | Folge für Dateien |
+| --- | --- | --- |
+| Galerie | Neuer Pfad nach dem Kopieren | Eine neue Datei entsteht |
+| Kamera | Neuer Pfad nach der Aufnahme | Der Picker hat die Datei schon angelegt |
+| Bild entfernen | Pfad wird `null` | Die Datei bleibt liegen |
+| Save | Room übernimmt den aktuellen Pfad | Keine Änderung |
+| Cancel | Room behält den alten Pfad | Keine Änderung |
 
-Picker-Handler bleiben komponiert, wenn Lade- oder Fehlerdarstellungen das Formular ersetzen oder eine Save-Darstellung es überlagert. Kameravorbereitung und ViewModel-Bildarbeit bilden den gemeinsamen Bild-Busy-Zustand. UI-Sperren ergänzen die Save-, Bild- und Closing-Guards des ViewModels.
+## Liste
 
-Koin-Singletons teilen Datenbank-/DAO-Dienste und Feature-Ports. Factories liefern Use Cases und qualifizierte EffectDelegates. Navigation-Entry-ViewModelStores begrenzen Editorzustände unabhängig von der Singleton-Infrastruktur. Der injizierte IO-Kontext dient Room; sein Dispatcher dient der ReadModel-Verarbeitung. `AppTiming` liefert in Tests überschreibbare Lehrwartezeiten.
+Der Flow aus Room läuft über das ReadModel zum `PeopleViewModel`. Nach einem Write zeigt die Liste die Änderung ohne weiteren Aufruf. Bei einem Lesefehler endet der Flow. Retry beendet die alte Beobachtung und startet eine neue.
 
-## Effects, Löschbestätigung und Navigation
+**Löschen:** Wischen → `RequestRemove` → Effect `ConfirmRemove` → Snackbar mit Aktion → Intent `ConfirmRemove` → `repository.remove(id)`. Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten. Die Zeile verschwindet erst, wenn Room die neue Liste sendet.
 
-**Effect:** ViewModel → EffectDelegate → EffectHandler im Adapter → Host-Callback → Navigation oder Snackbar.
+## Effects und Navigation
 
-EffectDispatcher löst Strings über `IStringProvider` auf und protokolliert übergebene Ursachen. Er besitzt keinen persistenten Ladezustand. Suspendierende Methoden arbeiten in der aufrufenden Coroutine; nur launch-Präfix-Methoden starten eine neue. Save sendet Bestätigung und Navigationsanforderung sequenziell; Versand bestätigt noch keine abgeschlossene UI-Verarbeitung.
+| Effect des Editors | `AppNavigation` |
+| --- | --- |
+| `Saved(fullName)` | `navigateBack(…, PopReason.SAVE)`, danach Snackbar |
+| `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
+| `ShowError(message)` | Snackbar, solange der Visit aktiv ist |
 
-**Bestätigtes Löschen:** Swipe → RequestRemove → ConfirmRemove-Effect → Adapter → Action-Snackbar des Hosts → Action-Callback → ConfirmRemove-Intent → Delete-Use-Case. Ablauf oder Dismiss lässt die Zeile unverändert. Die Liste ändert sich über die folgende Room-Beobachtung statt durch vorzeitiges Entfernen.
+`Saved` und `Cancelled` beschreiben das fachliche Ende. `PopReason` gehört zu Shared und wählt nur die Animation. Die Übersetzung steht in `AppNavigation`.
 
-Fehler-Snackbars sind zeitlich begrenzt und früher schließbar; sie verlangen keine Bestätigung. AppNavigation merkt sich einen gemeinsamen SnackbarHostState und einen SnackbarController oberhalb von NavDisplay. Dessen CoroutineScope überlebt Navigationswechsel. Die aktuelle Meldung und wartende showSnackbar-Aufrufe bleiben deshalb erhalten.
+`NavigationKeys.kt` enthält die Ziele `PeopleKey` und `PersonKey`. Jeder Visit eines `PersonKey` hat eine eigene `entryId`. So kann ein alter Callback keinen neuen Visit schließen. State, Navigator und Display kommen aus Shared.
 
-Jeder Adapter besitzt das Scaffold seines Screens: TopAppBar, SnackbarHost und bei People den FAB-Slot. Der EntryProvider in AppNavigation reicht den gemeinsamen Zustand weiter und fragt SingleNavigationState.isActive erst im komponierten Entry-Inhalt ab. Die Methode vergleicht den vollständigen Key-Wert einschließlich personId und serialisierter entryId mit dem aktuellen Backstack-Ende. Dieser Zugriff auf Navigation 3s SnapshotStateList bleibt reaktiv; es wird kein Boolean beim Erzeugen des Providers eingefroren. Verschiedene PersonKey-Werte werden unterschieden; wiederhergestellte wertgleiche Keys bezeichnen weiterhin denselben Navigation-3-Content. Nur der aktive Eintrag komponiert einen SnackbarHost, auch wenn während einer Animation mehrere Adapter leben. Predictive Back behält den bisherigen Host bis zum tatsächlichen Pop; ein Gestenabbruch ändert den Besitzer nicht.
+Jeder Adapter besitzt sein Scaffold mit TopAppBar und SnackbarHost. Nur der aktive Entry zeigt einen SnackbarHost. Der gemeinsame Zustand liegt in `AppNavigation`. Eine Meldung übersteht deshalb den Wechsel zwischen Editor und Liste.
 
-Material 3s SnackbarHost startet seinen Timeout beim Eintritt in die Composition in einem LaunchedEffect. Beim Wechsel zu einem anderen Host beginnt die volle Anzeigedauer einer bereits aktiven Meldung erneut. Wiederholte Navigation kann sie daher verlängern. Das wird für dieses Beispiel akzeptiert. Meldung, Action-Continuation und Queue bleiben im SnackbarHostState; eine eigene Restzeitberechnung, globale Screen-Layoutverwaltung oder Nachrichtenqueue ist nicht erforderlich.
+Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md).
 
-Das Scaffold kennt die Komponenten, die es tatsächlich anordnet. PeopleAdapter überlässt den Abstand zwischen FAB und Snackbar dem Scaffold. PersonAdapter verwendet imePadding am gesamten Scaffold, damit Snackbar und scrollbares Formular oberhalb der Tastatur bleiben. Beide Adapter wenden innerPadding einmal an und konsumieren es; TopAppBar nutzt ihre standardmäßigen System-Inset-Abstände. AppNavigation enthält weder Scaffold noch FAB-Größen, IME-Arithmetik oder manuelle Snackbar-Abstände. Ein Scaffold ist ein Layout-Container und keine Architekturgrenze.
+## Bewusst akzeptierte Einschränkungen
 
-```text
-AppNavigation: SingleNavigationState + SingleNavigator + gemeinsamer Snackbar-State/Controller
-└─ SingleNavDisplay → NavDisplay + Entry-Decorators
-   ├─ PeopleAdapter: Scaffold → TopAppBar, aktiver SnackbarHost, FAB, Content
-   └─ PersonAdapter: Scaffold + IME → TopAppBar, aktiver SnackbarHost, Content/Overlay
+Das Projekt ist ein Lehrbeispiel. Es verzichtet auf zusätzlichen Code für seltene Fälle mit harmloser Folge.
+
+- **Bilddateien bleiben liegen.** Das gilt nach Cancel, nach dem Ersetzen oder Entfernen eines Bildes und nach dem Löschen einer Person. In einer echten App müssen Fotos gelöschter Personen entfernt werden.
+- **Ein Kameraergebnis kann verloren gehen.** Beendet Android die App während der Aufnahme, lädt der Editor die Person danach neu. Ein Ergebnis während `Loading` verwirft er ohne Meldung.
+- **Ungespeicherte Eingaben gehen verloren,** wenn Android den Prozess beendet. Der Backstack wird wiederhergestellt, das Formular nicht.
+- **Ein auslaufender Editor** kann seinen UiState noch kurz ändern. Er schreibt aber nichts mehr und sendet keine Meldung.
+- **Künstliche Wartezeiten** machen Laden und Speichern sichtbar. `AppTiming` legt sie fest, Unit-Tests setzen sie auf null.
+
+## Tests
+
+| Bereich | Inhalt |
+| --- | --- |
+| Kurstests | Mapping, Validierung, DAO, Repository, ViewModel, Compose, Bildimport und Navigation |
+| `validation`-Pakete | Fehlerfälle, Cancellation, Seed, Löschbestätigung, System Back und State Restoration |
+
+Kurstests sind kurz und eignen sich zum Nachbauen. Validierungstests sichern die Musterlösung ab.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
 ```
 
-System-Back im Editor fordert Cancel an und respektiert dessen Guards. Der Toolbar-Pfeil fordert bei verfügbarem Formular Save an, bei Ladefehler Cancel. `NavDisplay.onBack` ist ein Backstack-Fallback und führt selbst keinen Bildsession-Discard aus. Save-/Cancel-Effects bestimmen die Pop-Animation. Serialisierbare NavKeys beschreiben Ziele; Decorators ordnen sicherbaren Zustand und ViewModels den Einträgen zu.
+## Lernpfad
 
-## Initialisierung und Fehlergrenzen
-
-`SeedDatabase.onCreate(connection)` läuft bei erstmaliger Datenbankerstellung, nicht bei jedem Öffnen oder einer vorhandenen leeren Tabelle. Es verwendet Rooms bereitgestellte Verbindung, gebundene SQL-Parameter und explizite SQL-NULL-Werte statt eines rekursiv öffnenden DAO-Zugriffs. Schema, Seed-Zeilen und Datenbankversion gehören zur Erzeugungstransaktion. Bilddateiseiteneffekte gehören nicht zu dieser SQL-Transaktion.
-
-`MainApplication` öffnet eine Reader-Verbindung in einem anwendungsweiten IO-Scope, um die Erstellung anzustoßen. `resultOf()` liefert Operationsfehler und reicht Cancellation weiter; das `onFailure` der Anwendung protokolliert. Ein späterer DAO-Zugriff kann erneut versuchen, die Datenbank zu öffnen.
-
-## Tests und Lernpfad
-
-Vorhandene Tests behandeln Form-Mapping, Repository-/DAO-Ergebnisverträge, ReadModel-Projektion, Use Cases, Bildsessions, Koordination, Retry, Cancellation, Navigation und Ressourcen. Seed-Tests unterscheiden Ersterstellung vom Wiederöffnen einer absichtlich geleerten Datenbank. Unit-Tests mit Fake-DAO sind von Tests echter Room-Abfragen zu unterscheiden; Galerie-/Navigations-Instrumentierung prüft Android-Integration.
-
-1. Die vier Modelle lesen und Erzeuger sowie Verbraucher zuordnen.
-2. Eine Namensänderung vom TextField bis zum UiState einschließlich `"Anna "` verfolgen.
-3. Save über Normalisierung, Validierung, Mapping und Persistierung nachvollziehen.
-4. Die neue Listensortierung nach erfolgreichem Update beobachten.
-5. Eine gemeinsame Editor-Bildsession durch Commit und Discard verfolgen.
-6. Swipe-Bestätigung über die Snackbar-Action bis vor die Löschung verfolgen.
-7. Retry, Cancellation und die unterschiedlichen Lebensdauern von Activity, ViewModel, Collection und Anwendungsarbeit erklären.
-8. Am Erstellungs-Callback begründen, warum eine geleerte Datenbank beim Wiederöffnen leer bleibt.
-
-Historischer Quellcodeverweis, keine Spezifikation der aktuellen Implementierung: [MobileSystems, Revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A5_01_PeopleRoom3).
-
-## Gemeinsame Single-Backstack-Navigation – AP 7b.2
-
-In der Anwendung verbleiben ausschließlich:
-
-```text
-ui/navigation/
-├── NavigationKeys.kt
-└── comp/
-    └── AppNavigation.kt
-```
-
-Shared besitzt BackStackOperations, NavigationAnimations und PopReason sowie die getrennte Single-Variante:
-
-```text
-shared/ui/navigation/single/
-├── SingleNavigationState.kt
-├── SingleNavigator.kt
-└── SingleNavDisplay.kt
-```
-
-AppNavigation übergibt PeopleKey an rememberSingleNavigationState und die AppTiming-Animationsdauer ausdrücklich an SingleNavDisplay. Der technische Code kennt weder konkrete Keys noch Koin, Room, Retrofit oder fachliche ViewModels. Es gibt keine lokalen technischen Kopien oder Wrapper.
-
-SingleNavigationState stellt eine stabile, unveränderbare und reaktive Backstack-Ansicht bereit. Mutation und PopReason-Setter bleiben Shared-intern. SingleNavigator prüft beim Callback-Aufruf den vollständigen Visit-Key. Verdeckte, entfernte oder alte Besuche dürfen weder pushen noch schließen. Ein abgewiesener Pop ändert auch den PopReason nicht. System Back liefert am Root false; das bestehende Activity-Exit-Verhalten bleibt erhalten.
-
-SingleNavDisplay erhält SaveableStateHolder- und ViewModelStore-Decorators an einer dauerhaften Kompositionsstelle. Verdeckte Entries behalten Formular- und Scrollzustände sowie ViewModelStores. Erst ein endgültiger Pop räumt den Store auf; ein erneuter Besuch derselben Fach-ID hat eine neue entryId und ein frisches ViewModel. Save-/Cancel-Transitionen und Predictive Back bleiben unverändert.
-
-Das Listen-ViewModel lebt oberhalb der Entries, das Detail-ViewModel innerhalb seines dekorierten Entries. Fachliches Closing und Busy-Guards bleiben bei den Features. Gemeinsamer SnackbarHostState und langlebiger Controller bleiben in AppNavigation, lokale Scaffolds, FAB und IME bei den Adaptern. Nur der aktive Visit komponiert einen SnackbarHost.
-
-Die technischen Tests liegen in Shared: SingleNavigationStateTest, SingleNavigatorTest, SingleNavDisplayTest und SingleNavigationRestorationTest sowie BackStackOperationsTest. NavigationRestorationTest bleibt zusätzlich in dieser Anwendung und prüft mit echten PeopleKey/PersonKey die öffentliche Shared-Factory, vollständige Besuchshistorie und Guards über die Modulgrenze. Das ist Saveable-State-Restore, kein vollständiger Process-Death-Nachweis. AppNavigationTest und fachliche Effect-, Save-/Cancel-, Snackbar-, Geometrie- und Gestenprüfungen bleiben app-spezifisch.
-
-[Implementierung, aktuelle Modulprüfungen und Bilanz](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b2.md).
-
-Navigations-Abnahme AP 7b.4: 13 technische Shared-Dateien, je zwei lokale Integrationsdateien pro Referenzanwendung. Technische Tests liegen in Shared; echte App-Key-Restoration, fachliche Pfade und Layout-/Gestenfälle bleiben lokal. Aktuelle Laufzahlen und offene Befunde: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).
+1. Ordnen Sie `PersonForm`, `Person`, `PersonDto` und `PersonListItem` ihren Schichten zu.
+2. Verfolgen Sie eine Namensänderung vom Textfeld bis zum UiState.
+3. Verfolgen Sie `load()` mit Person, mit `null` und mit einem Fehler.
+4. Verfolgen Sie `save()` vom Formular bis zur neuen Liste.
+5. Erklären Sie, warum ein zweiter Klick auf Save nichts schreibt.
+6. Wechseln Sie ein Bild und brechen Sie ab. Prüfen Sie Room und das Bildverzeichnis.
+7. Verfolgen Sie das Löschen vom Wischen bis zur neuen Liste.
+8. Erklären Sie, warum eine geleerte Datenbank nach einem Neustart leer bleibt.

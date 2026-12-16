@@ -19,23 +19,15 @@ import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
-/**
- * Startet Koin und stößt das erste Öffnen der Room-Datenbank an.
- * Die ViewModels erhalten ihre Abhängigkeiten über Koin.
- */
 class MainApplication : Application() {
-   // Der Scope für das Öffnen der Datenbank überdauert einzelne Screens.
-   // SupervisorJob verhindert, dass der Fehler eines Jobs andere Jobs
-   // im selben Scope abbricht.
+   // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
+   // Jobs, wenn ein Job scheitert.
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
       super.onCreate()
       Alog.set(true, true, true, true, false)
-      // Die Module stellen Datenzugriffe, Effects
-      // und Hilfsdienste aus Shared bereit.
-      // Koin erzeugt auch den Editor mit seinen beim Aufruf übergebenen
-      // Parametern erst bei Bedarf.
+      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(this@MainApplication)
@@ -45,15 +37,15 @@ class MainApplication : Application() {
          modules(imageStorageModule(Globals.imageDirectoryName))
       }
       appScope.launch {
-         // Room wird im IO-Scope geöffnet. Ein früher DAO-Zugriff wartet
-         // gegebenenfalls auf die Initialisierung.
+         // Das frühe Öffnen legt bei einer neuen Datenbank die Beispieldaten
+         // an. Der Main Thread bleibt dabei frei.
          resultOf(
             block = {
                get<AppDatabase>().useReaderConnection { }
             }
          ).onFailure { throwable ->
-            // Hier wird der von resultOf zurückgegebene
-            // Initialisierungsfehler protokolliert.
+            // Die App läuft weiter. Ein späterer Zugriff kann die Datenbank
+            // erneut öffnen.
             Alog.e("<-MainApplication", "Database initialization failed; opening can be retried", throwable)
          }
       }
@@ -61,10 +53,19 @@ class MainApplication : Application() {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * MainApplication ist der erste eigene Code der App. Sie startet Koin mit den
+ * Modulen der App und von Shared. Danach kann jede Klasse ihre Abhängigkeiten
+ * über den Konstruktor erhalten.
  *
- * MainApplication verbindet die technischen Module am Anwendungseinstieg. Das
- * asynchrone Öffnen stößt bei einer neuen Datenbank auch das Seeding an. Ein
- * Fehler wird hier protokolliert; spätere DAO-Zugriffe können erneut öffnen.
- * Application-Scope und ViewModel-Scope haben unterschiedliche Lebensdauern.
+ * Das Öffnen der Datenbank kann beim ersten Start länger dauern. Es läuft
+ * deshalb im Hintergrund. Die Oberfläche bleibt dabei bedienbar.
+ *
+ * Der Scope der Application lebt so lange wie der Prozess. Ein viewModelScope
+ * endet mit seinem ViewModel. Arbeit für die ganze App gehört deshalb in den
+ * Application-Scope.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer App mit Koin erklären.
+ * - Sie können Application-Scope und viewModelScope unterscheiden.
  */

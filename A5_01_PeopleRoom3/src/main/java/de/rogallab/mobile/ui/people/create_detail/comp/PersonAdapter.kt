@@ -62,7 +62,8 @@ fun PersonAdapter(
    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
    val pickerError = stringResource(SharedR.string.error_image_save)
 
-   // Der Handler fängt Back auch während eines Write ab.
+   // Der Handler bleibt beim Speichern aktiv. Sonst würde Back den Visit vor
+   // dem Ende des Write schließen.
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
       isBackEnabled = isActiveDestination && lifecycle.isAtLeast(Lifecycle.State.RESUMED),
@@ -76,7 +77,9 @@ fun PersonAdapter(
       }
    }
 
-   // Auch bei Loading bleibt der Launcher für gespeicherte Ergebnisse bereit.
+   // Die Picker liegen außerhalb des PersonScreen. So bleiben ihre Launcher
+   // bei jedem Moduswechsel registriert.
+   // Ein Ergebnis während Loading verwirft das ViewModel.
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it)) },
    ) { gallery ->
@@ -88,6 +91,7 @@ fun PersonAdapter(
          val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready &&
             !camera.isBusy
          val failure = state.loadFailure
+
          Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
             containerColor = MaterialTheme.colorScheme.surface,
@@ -121,7 +125,8 @@ fun PersonAdapter(
                }
             },
          ) { padding ->
-            // Der Inhalt soll die Insets nicht erneut einrechnen.
+            // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
+            // zweites Mal einrechnet.
             PersonScreen(
                state = state,
                isActiveDestination = isActiveDestination,
@@ -136,3 +141,28 @@ fun PersonAdapter(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Der Adapter steht zwischen ViewModel und Screen. Er sammelt den UiState und
+ * gibt ihn an den PersonScreen weiter. Eingaben gehen als Intents zurück an
+ * das ViewModel. So bleibt der Datenfluss in beide Richtungen sichtbar.
+ *
+ * Der Adapter bündelt außerdem die Technik, die Android vorgibt. Galerie und
+ * Kamera sind eigene Activities. Ihre Ergebnisse kommen später über einen
+ * Callback an. Der Adapter macht daraus Intents. Das ViewModel braucht
+ * deshalb keine Kenntnis von Activities.
+ *
+ * Einmalige Ereignisse meldet das ViewModel als Effects, zum Beispiel Saved
+ * oder Cancelled. Der Adapter navigiert nicht selbst. Er ruft nur die
+ * Callbacks von AppNavigation auf.
+ *
+ * Jeder Screen besitzt sein eigenes Scaffold. Deshalb liegen TopAppBar und
+ * SnackbarHost hier und nicht in AppNavigation. Während einer Animation sind
+ * zwei Entries sichtbar. Nur der aktive Entry zeigt dann Meldungen.
+ *
+ * Lernziele
+ * - Sie können die Aufgaben von ViewModel, Adapter und Screen unterscheiden.
+ * - Sie können Ergebnisse von Galerie und Kamera als Intents weitergeben.
+ * - Sie können begründen, warum der Adapter nicht selbst navigiert.
+ */

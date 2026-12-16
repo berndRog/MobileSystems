@@ -61,13 +61,13 @@ class AppNavigationTest {
    }
 
    @org.junit.Before fun setUp() {
-      // Der Test ersetzt Repository und Lehrkonfiguration
-      // vor dem Aufbau der UI.
+      // The test replaces the repository and the teaching delays
+      // before it builds the UI.
       loadKoinModules(testModule)
       compose.setContent {
          rootView = LocalView.current
-         // Die Snackbar-Dauer bleibt hier unabhängig
-         // von den Bedienungshilfen des Geräts.
+         // The snackbar duration must not depend
+         // on the accessibility settings of the device.
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme { AppNavigation() }
          }
@@ -92,8 +92,8 @@ class AppNavigationTest {
       openCreate()
       compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
       compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
-      // Bei geöffneter Tastatur muss die Formularaktion im verbleibenden
-      // Viewport erreichbar sein.
+      // The form action must stay reachable in the remaining viewport
+      // while the keyboard is open.
       compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true).performScrollTo().performClick()
 
       val message = context.getString(R.string.message_person_saved, "Ada Lovelace")

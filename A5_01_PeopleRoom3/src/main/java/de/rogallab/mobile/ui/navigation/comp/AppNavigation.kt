@@ -34,12 +34,12 @@ fun AppNavigation() {
       SingleNavigator(navigationState)
    }
 
-   // Das Listen-ViewModel liegt oberhalb der Entries und überdauert
-   // einzelne Editor-Visits.
+   // Das ViewModel der Liste liegt oberhalb der Entries. So bleibt es während
+   // eines Editor-Visits erhalten.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
-   // und Editor erhalten.
+   // Liste und Editor teilen diesen Zustand. Eine Meldung übersteht so den
+   // Wechsel zwischen beiden.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -57,6 +57,7 @@ fun AppNavigation() {
             isActiveDestination = navigationState.isActive(key),
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
+            // Erst die Aktion der Snackbar sendet ConfirmRemove.
             onConfirmRemove = { message, actionLabel, personId ->
                snackbarController.showAction(
                   message = message,
@@ -78,8 +79,8 @@ fun AppNavigation() {
       }
 
       entry<PersonKey> { key ->
-         // Jeder Editor-Visit erhält sein ViewModel aus dem
-         // ViewModelStore seines Entry.
+         // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
+         // erhält deshalb ein eigenes ViewModel.
          val personViewModel = koinViewModel<PersonViewModel> {
             parametersOf(key.personId)
          }
@@ -89,7 +90,9 @@ fun AppNavigation() {
             snackbarHostState = snackbarHostState,
             isActiveDestination = navigationState.isActive(key),
             onSaved = { fullName ->
-               // Der aktive Visit entscheidet, ob die Meldung noch gilt.
+               // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+               // false.
+               // Dann erscheint auch keine Meldung.
                if (navigator.navigateBack(from = key, reason = PopReason.SAVE)) {
                   snackbarController.showMessage(
                      strings.getString(R.string.message_person_saved, fullName),
@@ -113,3 +116,28 @@ fun AppNavigation() {
       entryProvider = provider,
    )
 }
+
+/*
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
+ *
+ * Der Editor meldet Saved oder Cancelled. Das sind fachliche Ergebnisse.
+ * Shared kennt nur den PopReason, und dieser wählt die Animation.
+ * AppNavigation übersetzt zwischen beiden Welten. Deshalb bleibt Shared
+ * unabhängig von der App.
+ *
+ * Jeder Callback nennt mit key seinen Absender. Der Navigator führt ihn nur
+ * aus, wenn dieser Visit noch aktiv ist. Ein doppelter Klick oder ein später
+ * Effect bleibt so ohne Folgen.
+ *
+ * Die Lebensdauer folgt der Position im Code. Das ViewModel der Liste liegt
+ * oberhalb der Entries und bleibt erhalten. Das ViewModel des Editors gehört
+ * zu seinem Entry und endet mit ihm.
+ *
+ * Lernziele
+ * - Sie können fachliche Effects mit der technischen Navigation verbinden.
+ * - Sie können einen Callback an seinen Visit binden.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
+ */

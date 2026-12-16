@@ -111,7 +111,7 @@ TestKeys prüfen technische Regeln. Sie ersetzen nicht Restoration mit konkreten
 
 ### Folie 5 – Closing vor Navigation
 
-Validierung, Save/Cancel und Bildsession-Abschluss laufen beim Feature. Der Navigator prüft anschließend den Callback und verändert den Stack. PopReason steuert ausschließlich die Darstellung.
+Validierung und Save/Cancel laufen beim Feature. In A5_01 sendet das ViewModel dafür den Effect Saved oder Cancelled an den Adapter. Eine Bildsession gibt es dort nicht. Andere Projekte schließen vorher noch ihre Bildsession ab. Der Navigator prüft anschließend den Callback und verändert den Stack. PopReason steuert ausschließlich die Darstellung.
 
 ### Folie 6 – Kleine öffentliche API, klare interne Mutation
 

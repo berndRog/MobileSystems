@@ -1,13 +1,13 @@
 # Folientexte – 3.5 Navigation 3 mit Shared – Single-Backstack
 
-> **Arbeitsstand:** Code-Ausschnitte mit Shared und A5_01_PeopleRoom3 abgeglichen (deutsche Kommentare). Abgleich mit A3_03 folgt nach dessen Umstellung. Die SVG-Grafiken (Folie 6 und 10) müssen neben dieser Markdown-Datei liegen.
+> **Arbeitsstand:** Code-Ausschnitte mit Shared und A5_01_PeopleRoom3 abgeglichen (AP 11.7k, deutsche Kommentare). Abgleich mit A3_03 folgt nach dessen Umstellung. Die SVG-Grafiken (Folie 6 und 10) müssen neben dieser Markdown-Datei liegen.
 
 Einordnung in Android-3-UI_Compose_M3_Navigation.pptx:
 - Folien 164–183 (Idee, Konzepte, BackStack, NavKey, entryProvider, NavDisplay) bleiben.
 - Dieser Block ersetzt die Folien 184–190 (AppNavEntryProvider, AppNavigation, BackStackOperations).
 - Folien 191–206 (Programmlauf) bleiben; add()/remove() werden durch navigator.navigateTo()/navigateBack() ersetzt.
 Referenzprojekt: A3_03_Navigation nach der Umstellung auf Shared.
-Die Folien zeigen eine für A3_03 reduzierte Integration auf Basis von A5_01_PeopleRoom3. Seit AP 10.2 verwendet A4_01 dieselben App-Keys und dieselbe AppNavigation wie A5_01. Dort sind auch Swipe-Bestätigung und Bildbearbeitung enthalten. [Stand AP 10.2](SharedNavigationMigration10_2_ger.md)
+Die Folien zeigen eine für A3_03 reduzierte Integration auf Basis von A5_01_PeopleRoom3. In A5_01 sendet das ViewModel nach Speichern oder Abbrechen den Effect Saved oder Cancelled an den Adapter. A3_03 und A4_01 verwenden bis zu ihrer Umstellung noch BackReason. A4_01 schließt vor der Navigation zusätzlich eine Bildsession ab. [Stand AP 10.2](SharedNavigationMigration10_2_ger.md)
 Format je Folie: Titel · Label · Text (Stichpunkte) · Code/Grafik · Kernaussage (eigener Kasten) · ggf. Sprechernotiz.
 
 ---
@@ -50,7 +50,7 @@ Zeile 3.5 im Inhaltsverzeichnis:
 | Backstack ändern (push/pop) | Parameter der Ziele: personId, entryId |
 | Guard: nur der aktive Visit navigiert | entryProvider: NavKey → Adapter/Screen |
 | NavDisplay, Decorators, Animationen | ViewModels, Snackbar, Callbacks |
-| PopReason (SAVE, CANCEL) | BackReason des Features (Save, Cancel) |
+| PopReason (SAVE, CANCEL) | Abschluss-Effects des Features (Saved, Cancelled) |
 
 **Text:**
 - Abhängigkeit nur in eine Richtung: App → Shared
@@ -397,16 +397,17 @@ fun SingleNavDisplay(
 @Composable
 fun AppNavigation() {
    val timing = koinInject<AppTiming>()
+   val strings = koinInject<IStringProvider>()
    val navigationState = rememberSingleNavigationState(startKey = PeopleKey)
    val navigator = remember(navigationState) {
       SingleNavigator(navigationState)
    }
-   // Das Listen-ViewModel liegt oberhalb der Entries und überdauert
-   // einzelne Editor-Visits.
+   // Das ViewModel der Liste liegt oberhalb der Entries. So bleibt es während
+   // eines Editor-Visits erhalten.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
-   // und Editor erhalten.
+   // Liste und Editor teilen diesen Zustand. Eine Meldung übersteht so den
+   // Wechsel zwischen beiden.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -456,12 +457,14 @@ fun AppNavigation() {
             viewModel = personViewModel,
             ...
             isActiveDestination = navigationState.isActive(key),
-            onNavigateBack = { reason ->
-               navigator.navigateBack(
-                  from = key,
-                  reason = reason.toPopReason(),
-               )
+            onSaved = { fullName ->
+               // Siehe Folie 16.
+               ...
             },
+            onCancelled = {
+               navigator.navigateBack(from = key, reason = PopReason.CANCEL)
+            },
+            ...
          )
       }
    }
@@ -472,14 +475,14 @@ fun AppNavigation() {
 - Jeder Entry übergibt seinen eigenen key als from → Guard im Navigator
 - PersonViewModel mit personId aus dem Key, im ViewModelStore des Entries
 - isActiveDestination: nur der aktive Adapter zeigt seinen SnackbarHost
-- Adapter kennen den Navigator nicht, nur Callbacks (onNavigateTo, onNavigateBack)
+- Adapter kennen den Navigator nicht, nur Callbacks (onNavigateTo, onSaved, onCancelled)
 
 > **Kernaussage:** Der entryProvider verbindet NavKeys mit Adaptern und Adapter-Callbacks mit dem Navigator.
 
 
 ---
 
-## Folie 16 – AppNavigation (3): Display und BackReason
+## Folie 16 – AppNavigation (3): Display und Abschluss-Effects
 
 **Titel:** 3.5 Navigation – Shared: AppNavigation (3) Label: A3_03_Navigation
 
@@ -491,22 +494,35 @@ fun AppNavigation() {
       entryProvider = provider,
    )
 }
+```
 
-private fun BackReason.toPopReason(): PopReason = when (this) {
-   BackReason.Save -> PopReason.SAVE
-   BackReason.Cancel -> PopReason.CANCEL
-}
+Ausschnitt aus `entry<PersonKey>`:
+
+```kotlin
+onSaved = { fullName ->
+   // Ist dieser Visit nicht mehr aktiv, liefert navigateBack false.
+   // Dann erscheint auch keine Meldung.
+   if (navigator.navigateBack(from = key, reason = PopReason.SAVE)) {
+      snackbarController.showMessage(
+         strings.getString(R.string.message_person_saved, fullName),
+      )
+   }
+},
+onCancelled = {
+   navigator.navigateBack(from = key, reason = PopReason.CANCEL)
+},
 ```
 
 **Text:**
 - SingleNavDisplay: State, System Back, Animationsdauer, entryProvider
-- Warum zwei Enums?
-  - BackReason: gehört zum Feature Person (PersonEffect.NavigateBack)
-  - PopReason: gehört zu Shared, wählt nur die Animation
-  - Shared darf keine Feature-Typen kennen → sonst Abhängigkeit Shared → App
+- Saved und Cancelled: fachliche Abschluss-Effects des Editors (PersonEffect)
+  - Saved bringt den Namen für die Meldung mit
+- PopReason: gehört zu Shared, wählt nur die Animation
+- Shared darf keine Feature-Typen kennen → sonst Abhängigkeit Shared → App
 - Übersetzung an genau einer Stelle: AppNavigation
+- navigateBack liefert true → erst dann erscheint die Meldung auf der Liste
 
-> **Kernaussage:** Fachliche Typen werden an der Grenze zu Shared in technische Typen übersetzt.
+> **Kernaussage:** Das ViewModel sendet Saved oder Cancelled als Effect. AppNavigation übersetzt ihn in einen PopReason und navigiert zurück.
 
 
 ---
@@ -521,10 +537,10 @@ onNavigateTo = { personId ->
    if (backStack.lastOrNull() == key)
       backStack.add(PersonKey(personId))
 },
-onNavigateBack = { reason ->
+onCancelled = {
    if (backStack.lastOrNull() == key &&
        backStack.size > 1) {
-      currentPopReason = reason.toPopReason()
+      currentPopReason = PopReason.CANCEL
       backStack.removeLastOrNull()
    }
 },
@@ -538,10 +554,10 @@ onNavigateTo = { personId ->
       destination = PersonKey(personId),
    )
 },
-onNavigateBack = { reason ->
+onCancelled = {
    navigator.navigateBack(
       from = key,
-      reason = reason.toPopReason(),
+      reason = PopReason.CANCEL,
    )
 },
 ```
@@ -593,16 +609,22 @@ SingleNavDisplay      Backstack geändert → Rekomposition, transitionSpec
 
 ```text
 Speichern / Abbrechen (fachliches Back):
-PersonViewModel   PersonEffect.NavigateBack(BackReason.Save | Cancel)
+PersonViewModel   PersonEffect.Saved(fullName)  |  PersonEffect.Cancelled
    ↓
-PersonAdapter     onNavigateBack(reason)
+PersonAdapter     EffectHandler → onSaved(fullName)  |  onCancelled()
    ↓
-AppNavigation     navigator.navigateBack(from = key, reason = reason.toPopReason())
+AppNavigation     navigateBack(from = key, reason = PopReason.SAVE  |  PopReason.CANCEL)
    ↓
-SingleNavigator   Guard → popReason setzen → remove()
+SingleNavigator   Guard → popReason setzen → remove() → true
    ↓
-SingleNavDisplay  popTransitionSpec(SAVE | CANCEL)
-System Back / Predictive Back:
+SingleNavDisplay  popTransitionSpec(SAVE  |  CANCEL)
+AppNavigation     nach Saved und true: Snackbar „gespeichert“
+
+System Back im Editor:
+NavigationBackHandler (PersonAdapter) → PersonIntent.Cancel
+   → weiter wie Abbrechen, während Saving ohne Wirkung
+
+System Back ohne eigenen Handler, z. B. auf der Liste:
 NavDisplay.onBack → navigator.onSystemBack()
    → navigateBack(oberster Key, CANCEL)
    → am Root: Back geht an Android (reguläres Activity-Back),
@@ -610,15 +632,16 @@ NavDisplay.onBack → navigator.onSystemBack()
 ```
 
 **Text:**
-- Save: erst speichern, dann Effect NavigateBack(Save) → Save-Animation
-- Cancel / System Back: Cancel-Animation
+- Save: erst speichern, dann Effect Saved → Save-Animation und Meldung
+- Cancel / System Back: Effect Cancelled → Cancel-Animation, Room bleibt unverändert
+- Schlägt Save fehl: ShowError statt Saved → der Editor bleibt offen
 - PersonKey wird entfernt → ViewModelStore des Entries → PersonViewModel freigegeben
 - Am Root: Navigator lehnt den Pop ab, NavDisplay gibt Back an Android ab → reguläres Activity-Back; finish() nur als Fallback
 
 > **Kernaussage:** Fachliches Back und System Back enden beide im Navigator. Nur der PopReason unterscheidet die Animation.
 
 
-**Sprechernotiz:** Ab A4_01/A5_01 fängt der Editor System Back selbst ab (`NavigationBackHandler` → `PersonIntent.Cancel`), damit Discard der Bildsession vor dem Pop abgeschlossen wird. Der Weg führt dann über `NavigateBack(Cancel)` und `navigateBack()`, nicht über `NavDisplay.onBack`. In A3_03 ohne Bildsession schließt System Back direkt über `NavDisplay.onBack` → `onSystemBack()`.
+**Sprechernotiz:** In A5_01 fängt der Editor System Back selbst ab (`NavigationBackHandler` → `PersonIntent.Cancel`). So kann Back den Visit nicht schließen, solange Room noch schreibt. Der Weg führt über `Cancelled` und `navigateBack()`, nicht über `NavDisplay.onBack`. A4_01 verwendet noch die frühere Fassung mit Bildsession. In A3_03 schließt System Back direkt über `NavDisplay.onBack` → `onSystemBack()`, außer während des Speicherns.
 
 
 ---
@@ -633,7 +656,7 @@ NavDisplay.onBack → navigator.onSystemBack()
 - Backstack von außen nur lesbar → Änderungen nur über den Navigator
 - Jeder Navigationswunsch nennt seinen Absender (from) → nur der aktive Visit navigiert
 - entryId macht jeden PersonKey-Visit eindeutig
-- Feature-Typen (BackReason) → Shared-Typen (PopReason) in AppNavigation
+- Abschluss-Effects (Saved, Cancelled) → PopReason (SAVE, CANCEL) in AppNavigation
 - ViewModel meldet Navigation als Effect, kennt keinen Navigator
 - Später: dieselbe Navigation in A5_01 (Room) und A5_10 (Retrofit) → unabhängig von der Datenquelle
 Ausblick: Bottom Navigation mit mehreren Backstacks: gleiches Prinzip mit MultiNavigationState, MultiNavigator, MultiNavDisplay.

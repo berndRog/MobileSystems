@@ -27,8 +27,12 @@ class PersonViewModel(
    private val validator: PersonValidator,
    effectDelegate: EffectDelegate<PersonEffect>,
    private val timing: AppTiming,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<PersonEffect> by effectDelegate {
+
    private val id = personId?.toNullableInput()
+
    private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -36,6 +40,9 @@ class PersonViewModel(
       _errorEffect = { PersonEffect.ShowError(it) },
       _tag = "<-PersonViewModel",
    )
+
+   // Ohne id legt der Editor eine neue Person an (Create).
+   // Mit id ändert er eine vorhandene Person (Update).
    private val state = MutableStateFlow(
       PersonUiState(
          form = if (id == null) PersonForm() else PersonForm(id = id),
@@ -44,13 +51,17 @@ class PersonViewModel(
    )
    val stateFlow = state.asStateFlow()
 
-   // Bis zum Ende der Exit-Animation kann der Entry noch Intents senden.
+   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen.
+   // Der Guard sperrt in dieser Zeit weitere Intents.
    private var isFinished = false
 
    init {
+      // Nur beim Update lädt der Editor zuerst die Person aus Room.
       if (id != null) load(id)
    }
 
+   // onIntent ist der einzige Eingang für Aktionen der UI.
+   // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
       val current = state.value
       if (isFinished || !allows(intent, current)) return
@@ -60,6 +71,7 @@ class PersonViewModel(
          is PersonIntent.EmailChange -> updateForm { it.copy(email = intent.email) }
          is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
          is PersonIntent.GalleryImageSelected -> importImage(intent.sourceUri)
+         // Der Picker hat die Datei schon gespeichert und geprüft.
          is PersonIntent.CameraImageTaken ->
             updateForm { it.copy(imagePath = intent.imagePath) }
          is PersonIntent.ImageFailed -> showError(intent.message)
@@ -73,6 +85,7 @@ class PersonViewModel(
       }
    }
 
+   // Der EditorMode bestimmt, welche Intents erlaubt sind.
    private fun allows(
       intent: PersonIntent,
       current: PersonUiState,
@@ -88,7 +101,10 @@ class PersonViewModel(
       else -> current.mode == EditorMode.Ready
    }
 
+   // load überträgt die gespeicherte Person in das Formular.
+   // Auch Retry verwendet diese Funktion.
    private fun load(id: String) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
       viewModelScope.launch {
          delay(timing.delayRead)
@@ -107,18 +123,24 @@ class PersonViewModel(
       }
    }
 
+   // Die Galerie liefert nur eine Content-URI auf ein fremdes Bild.
+   // Der Storage kopiert es deshalb in das private Verzeichnis der App.
+   // Das Formular erhält den Pfad dieser Kopie.
    private fun importImage(uri: Uri) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       setMode(EditorMode.ImportingImage)
       viewModelScope.launch {
          storage.copyImageToAppStorage(uri)
             .onSuccess { path -> updateForm { it.copy(imagePath = path) } }
             .onFailure {
+               // Nach Cancel soll kein Fehler mehr auf der Liste erscheinen.
                if (!isFinished) effectsOut.showError(SharedR.string.error_image_save, it)
             }
          setMode(EditorMode.Ready)
       }
    }
 
+   // Create legt eine neue Person an. Update ändert die vorhandene Person.
    private fun save(current: PersonUiState) {
       val form = current.form.normalized()
       updateForm { form }
@@ -126,14 +148,18 @@ class PersonViewModel(
          showError(error)
          return
       }
+      // Der Write verwendet genau diesen geprüften Snapshot.
       val person = form.toPerson()
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       setMode(EditorMode.Saving)
+
       viewModelScope.launch {
          delay(timing.delayWrite)
          val result = if (current.isNew) repository.create(person)
             else repository.update(person)
          result.onSuccess {
             isFinished = true
+            // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
             effectsOut.emit(PersonEffect.Saved(person.fullName))
          }.onFailure {
             setMode(EditorMode.Ready)
@@ -157,17 +183,41 @@ class PersonViewModel(
    }
 
    private fun failLoad(failure: PersonLoadFailure) {
-      // Der Modus und der zugehörige Fehler erscheinen im selben UiState.
+      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
+      // Zwischenstand.
       state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
    }
 }
 
 /*
  * Didaktik
- * Der Editor hält den Bildpfad im Formular. Save schreibt einen Snapshot.
- * Cancel beendet den Visit. Room und die vorhandenen Dateien bleiben gleich.
+ * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen
+ * Intent. allows prüft an einer Stelle, ob der EditorMode ihn erlaubt. Danach
+ * ändert das ViewModel den UiState, und Compose zeichnet den Screen neu.
+ *
+ * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,
+ * Modus und Ladefehler.
+ *
+ * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das
+ * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt
+ * eine Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
+ * erscheint dort die Erfolgsmeldung.
+ *
+ * Repository und Storage liefern ein Result. onSuccess und onFailure
+ * behandeln beide Fälle direkt am Aufruf. Cancellation ist kein Fehler. Sie
+ * beendet die Coroutine und erreicht keinen der beiden Zweige.
+ *
+ * Save läuft in einer festen Reihenfolge: aufbereiten, prüfen, sperren,
+ * schreiben. Nur ein Erfolg schließt den Editor. Nach einem Fehler bleibt das
+ * Formular erhalten.
+ *
+ * Das Formular hält nur den Bildpfad. Erst Save schreibt ihn in Room. Cancel
+ * ändert weder Room noch vorhandene Dateien. Nicht mehr verwendete
+ * Bilddateien bleiben liegen. Das nimmt dieses Projekt bewusst in Kauf.
  *
  * Lernziele
- * - Sie können Intents mit einem UiState und einem Result verarbeiten.
+ * - Sie können Intents, UiState, Effects und Result in einem ViewModel
+ *   verbinden.
+ * - Sie können erlaubte Aktionen aus einem Modus ableiten.
  * - Sie können den gespeicherten Bildpfad vom Lebenslauf der Datei trennen.
  */

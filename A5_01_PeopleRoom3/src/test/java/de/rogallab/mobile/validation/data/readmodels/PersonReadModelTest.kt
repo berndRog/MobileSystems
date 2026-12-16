@@ -34,7 +34,7 @@ class PersonReadModelTest {
       imagePath = "/images/ada.jpg",
    )
    private val grace = PersonDto("p2", "Grace", "Hopper", null, null, null)
-   // Die erwartete Projektion wird unabhängig vom produktiven Mapper aufgebaut.
+   // The expected projection does not use the production mapper.
    private val adaItem = PersonListItem("p1", "Ada Lovelace", "ada@example.org", "+44 1234", "/images/ada.jpg")
    private val graceItem = PersonListItem("p2", "Grace Hopper", null, null, null)
 
@@ -64,8 +64,8 @@ class PersonReadModelTest {
          val actual = awaitItem().exceptionOrNull()
          assertTrue(actual is IllegalStateException)
          assertEquals(failure.message, actual?.message)
-         // Coroutine Stack Trace Recovery kann eine neue Exception erzeugen
-         // und das Original als Ursache erhalten.
+         // Coroutine stack trace recovery may create a new exception
+         // and keep the original one as its cause.
          assertTrue(actual === failure || actual?.cause === failure)
          awaitComplete()
       }

@@ -133,7 +133,7 @@ sequenceDiagram
       participant D as Display
    end
    F->>F: Save oder Cancel fachlich verarbeiten
-   F-->>A: Closing-Effect nach Abschluss
+   F-->>A: Abschluss-Effect, in A5_01 Saved oder Cancelled
    A->>N: navigateBack mit Visit und ggf. Owner
    N->>N: Aktivität / Owner / Root prüfen
    alt akzeptiert

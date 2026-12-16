@@ -3,10 +3,6 @@ package de.rogallab.mobile.data.local.dtos
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
-/**
- * Bildet eine Tabellenzeile ab. Optionale Kontakt- und Bildangaben können
- * fehlen. imagePath verweist auf eine separat gespeicherte Bilddatei.
- */
 @Entity(tableName = "Person")
 data class PersonDto(
    @PrimaryKey
@@ -15,15 +11,15 @@ data class PersonDto(
    val lastName: String,
    val email: String?,
    val phone: String?,
+   // Room speichert nur den Pfad. Die Datei liegt im privaten Verzeichnis.
    val imagePath: String?,
 )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * PersonDto beschreibt eine Zeile der Tabelle Person. Die Annotationen von
+ * Room bleiben so außerhalb der Entity Person.
  *
- * - PersonDto ist das persistente Room-Modell. Die Room-Annotationen bleiben
- *   damit aus der Domain-Entity Person heraus.
- *
- * - Repository und Mapping bilden die Grenze zwischen Persistenz- und
- *   Domain-Schicht.
+ * Lernziele
+ * - Sie können ein DTO von einer Entity der Domain unterscheiden.
  */

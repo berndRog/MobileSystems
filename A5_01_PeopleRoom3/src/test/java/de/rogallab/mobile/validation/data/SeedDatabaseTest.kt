@@ -19,8 +19,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.UUID
 
-// Der Test öffnet dieselbe Datei erneut und prüft, dass Room onCreate
-// dabei nicht wiederholt.
+// The test opens the same file again.
+// Room must not repeat onCreate.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SeedDatabaseTest {

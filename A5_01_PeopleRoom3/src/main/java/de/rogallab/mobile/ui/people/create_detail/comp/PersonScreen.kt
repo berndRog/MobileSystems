@@ -103,6 +103,8 @@ fun PersonScreen(
             )
             if (state.mode == EditorMode.Saving) {
                Box(
+                  // Das leere clickable fängt Berührungen während des
+                  // Speicherns ab.
                   modifier = Modifier.matchParentSize()
                      .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
                      .clickable(
@@ -198,3 +200,20 @@ private fun PersonFields(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Der Screen ist reine Darstellung. Er erhält den UiState und zeichnet ihn.
+ * Eingaben meldet er als Intents. Eigene Formularwerte hält er nicht. Dieses
+ * Muster heißt State Hoisting.
+ *
+ * Der EditorMode entscheidet, was sichtbar ist: Fortschritt, Fehlertext oder
+ * Formular. Weil immer genau ein Modus gilt, genügt ein when.
+ *
+ * Deaktivierte Buttons helfen dem Nutzer. Sie ersetzen aber keine Prüfung.
+ * Über einen Intent entscheidet immer das ViewModel.
+ *
+ * Lernziele
+ * - Sie können die Darstellung aus einem Modus ableiten.
+ * - Sie können einen Screen ohne eigenen fachlichen Zustand aufbauen.
+ */
