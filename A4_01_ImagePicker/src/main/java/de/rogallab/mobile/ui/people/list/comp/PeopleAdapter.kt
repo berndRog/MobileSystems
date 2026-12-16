@@ -42,11 +42,6 @@ import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
-/**
- * Verbindet den Listen-UiState und die typisierten Effects mit Screen
- * und Host-Callbacks. AppNavigation hält Navigation und Snackbar-Zustand.
- * Der Adapter legt das Scaffold für die Liste fest.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleAdapter(
@@ -60,24 +55,22 @@ fun PeopleAdapter(
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleAdapter"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Lifecycle steuert, wann der Adapter den UiState sammelt.
-   // Der Job für die Room-Beobachtung gehört weiterhin zum ViewModel.
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
+   // ViewModel beobachtet Room unabhängig davon.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
-   // EffectHandler sammelt Effects, solange er komponiert ist.
-   // Der Adapter gibt Meldungs- und Navigationsanforderungen
-   // an den Host weiter.
+   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
+   // Effects über Callbacks weiter.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
          is PeopleEffect.ShowError -> onError(peopleEffect.message)
-         // Der Host zeigt die Bestätigung an. Nur die Snackbar-Aktion
-         // sendet ConfirmRemove zurück.
          is PeopleEffect.ConfirmRemove -> onConfirmRemove(
             peopleEffect.message,
             peopleEffect.actionLabel,
@@ -125,6 +118,8 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
+      // zweites Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
       if (peopleUiState.isLoading) {
@@ -154,18 +149,20 @@ fun PeopleAdapter(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter verbindet PeopleViewModel und PeopleScreen. Er sammelt den
+ * UiState und wählt zwischen Ladeanzeige, Fehlertext und Liste. Aktionen des
+ * Screens gibt er als Intents weiter.
  *
- * AppNavigation besitzt SnackbarHostState, Controller und dessen
- * CoroutineScope. Der Adapter besitzt das Screen-Scaffold mit TopAppBar
- * und SnackbarHost sowie FAB. Nur der aktive Navigationseintrag komponiert
- * einen Host für den gemeinsamen Zustand. Material 3 koordiniert FAB-Position
- * und Snackbar-Abstand. innerPadding wird einmal angewendet und konsumiert;
- * manuelle Abstandsformeln entfallen. Loading und LoadFailure bleiben
- * dauerhafte UiState-Darstellungen; Retry ist ein Intent.
-
- * Effects übergeben Meldungen und Navigation an Host-Callbacks.
- * Der Screen rendert Zustand und meldet Aktionen zurück,
- * ohne Snackbar- oder Navigationsverwaltung. Ein Scaffold
- * ist ein Layout-Container und keine Architekturgrenze.
+ * Der UiState wird nur gesammelt, solange die App sichtbar ist. Das spart
+ * Arbeit im Hintergrund. Das ViewModel beobachtet Room trotzdem weiter. Beim
+ * Zurückkehren ist die Liste deshalb sofort aktuell.
+ *
+ * Das Scaffold ordnet TopAppBar, FAB und Snackbar an. Es hält die Abstände
+ * zwischen ihnen selbst ein. Der Adapter gibt nur das innerPadding an den
+ * Inhalt weiter.
+ *
+ * Lernziele
+ * - Sie können UiState, Effects und Scaffold in einem Adapter verbinden.
+ * - Sie können erklären, wozu collectAsStateWithLifecycle dient.
  */

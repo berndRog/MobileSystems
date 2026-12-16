@@ -1,60 +1,145 @@
 # A4_01_ImagePicker
 
-A4_01 baut in der didaktischen Reihenfolge auf A3_04_SwipeGestures auf. Die Liste bietet Swipe-to-Detail und bestätigtes Löschen. Im Editor lassen sich Personenbilder aus der Galerie importieren, mit der Kamera aufnehmen, ersetzen und aus der Auswahl entfernen. A3_05 vertieft das Rückgängigmachen von Löschungen als eigenes Lernprojekt.
+[English](readme401.md) | Deutsch
+
+## Ziel und Voraussetzungen
+
+Das Projekt ergänzt Personen um ein Bild. Das Bild kommt aus der Galerie oder von der Kamera. Es baut auf [A3_04_SwipeGestures](../A3_04_SwipeGestures/readme304_ger.md) auf.
+
+Shared stellt fertige Infrastruktur bereit: Datenbank mit DAO, Bildspeicher, Picker, Effect-Versand, `resultOf` und Navigation.
+
+Vorausgesetzt werden A3_04, MVI mit UiState und Effects sowie Coroutines und Flow.
 
 ## Lernziele
 
-- Den Photo Picker und die externe Kamera über Activity-Result-Handler anbinden.
-- Galerie-Content-URI, FileProvider-URI und privaten Bildpfad unterscheiden.
-- Textfelder in `PersonForm` bearbeiten und den validierten Snapshot als `Person` speichern.
-- Reaktive Listenprojektion und einzelne Schreiboperationen den richtigen Verträgen zuordnen.
-- Erklären, wann eine Editor-Session Originale und ungespeicherte Ersatzbilder bereinigt.
-- Navigationseffekte, Sichtbarkeit der Snackbar und die Lebensdauer eines Editor-Visits nachvollziehen.
+- Sie können Galerie und Kamera über Shared einbinden.
+- Sie können Content-URI, FileProvider-URI und privaten Bildpfad unterscheiden.
+- Sie können begründen, warum die App ein Galeriebild kopiert.
+- Sie können ein Ergebnis aus einer anderen App als Intent verarbeiten.
+- Sie können aus einem `EditorMode` ableiten, welche Aktionen erlaubt sind.
+- Sie können den gespeicherten Bildpfad vom Lebenslauf der Datei trennen.
 
-## Galerie, Kamera und Editor-Session
+## Komponenten
 
-| Quelle | Shared-Handler | Übergabe an das ViewModel |
-| --- | --- | --- |
-| Galerie | `GalleryPickerHandlerSingle` startet `PickVisualMedia` für ein Bild | `GalleryImageSelected` übergibt die Content-URI. `ImageEditDelegate` importiert sie in den privaten Speicher. |
-| Kamera | `CameraPickerHandler` bereitet eine Datei vor, startet `TakePicture` mit der FileProvider-URI und bestätigt die Aufnahme | `CameraImageTaken` übergibt den privaten Pfad. Bei Abbruch versucht der Handler, die vorläufige Datei zu löschen. |
-
-`PersonAdapter` verbindet beide Handler mit den Intents. `PersonScreen` rendert Werte und gibt Aktionen über Callbacks nach oben. Der `ImageEditDelegate` liefert die neue Auswahl an das ViewModel. Der aktuelle Pfad liegt in `PersonUiState.form.imagePath`. `ImageRenderer` zeigt das Bild oder ein Platzhalter-Icon.
-
-Pro Editor-Visit erzeugt Koin eine `IImageEdit`-Instanz für den Delegate und die beiden Save-Use-Cases. Die Session verwendet `ImageSelectionMode.REPLACE` und höchstens ein Bild. Beim Ersetzen oder Entfernen können überholte Dateien aus derselben Bearbeitung sofort bereinigt werden. Originale bleiben bis zum erfolgreichen Schreiben erhalten. Cancel verwirft neu hinzugekommene Dateien und fordert anschließend den Rücksprung an. Busy- und Closing-Guards schützen laufende Operationen. Abgewiesene Kameraergebnisse werden dem Delegate zur Bereinigung übergeben.
-
-## Formular, Liste und Anwendungsoperationen
-
-`PersonForm` hält Eingabewerte für Compose. Beim Speichern normalisiert das ViewModel die Texte und validiert das Formular. `toPerson()` bildet den geprüften Snapshot auf die Domain ab. Optionale leere Kontaktwerte werden zu `null`. Bildpfade bleiben bei der Textnormalisierung unverändert.
-
-`IPersonReadModel.observeListItems()` liefert `Flow<Result<List<PersonListItem>>>`. Das ReadModel bildet die Zeilen des Shared-DAO direkt auf die Listenprojektion ab. Nach einem Ladefehler beendet sich die Beobachtung. Retry wartet auf den Abschluss der bisherigen Collection. Das Repository stellt den Einzelabruf sowie Anlegen, Ändern und Löschen bereit. Beide Verträge verwenden dieselbe injizierte DAO-Instanz.
-
-| Use Case | Reihenfolge |
+| Komponente | Aufgabe |
 | --- | --- |
-| `PersonUcCreate` | Person anlegen, danach Bildauswahl übernehmen. |
-| `PersonUcUpdate` | Person ändern, danach Bildauswahl übernehmen. |
-| `PersonUcDelete` | Person anhand der ID erneut laden, Löschaufruf ausführen, anschließend den aktuellen Bildpfad bereinigen. |
+| `GalleryPickerHandlerSingle` (Shared) | Öffnet die Galerie und liefert die Content-URI eines Bildes |
+| `CameraPickerHandler` (Shared) | Bereitet eine Datei vor, startet die Kamera und prüft das Ergebnis |
+| `IImageFileStorage` (Shared) | Kopiert, prüft und löscht Bilddateien im privaten Verzeichnis |
+| `ImageRenderer` (Shared) | Zeigt ein Bild oder einen Platzhalter |
+| `PersonAdapter` | Verbindet Picker, ViewModel und Screen |
+| `PersonViewModel` | Steuert Laden, Eingabe, Bildimport, Save und Cancel |
+| `PersonForm` | Hält Eingaben und den aktuellen Bildpfad |
+| `PeopleViewModel` | Beobachtet die Liste und löscht nach einer Bestätigung |
+| `PersonRepository`, `PersonReadModel` | Schreiben einzelne Personen und beobachten die Liste |
+| `SeedDatabase`, `Seed` | Füllen eine leere Datenbank beim Start |
+| `AppNavigation` | Verbindet Navigation, ViewModels und Snackbar |
 
-Ein fehlgeschlagener Schreibaufruf lässt die Bildauswahl für Retry oder Cancel verfügbar. Beim Löschen bleiben gewöhnliche Fehler der nachgelagerten Dateibereinigung im Log. `CancellationException` wird weitergegeben. Der `EffectDispatcher` gibt Meldungen und Navigationsanforderungen aus. Der Ladefehler bleibt als Zustand sichtbar. Bei Save wird die Erfolgsmeldung vor dem Rücksprung gesendet.
+Das ViewModel verwendet Repository und Bildspeicher direkt. Use Cases gibt es hier nicht, denn Speichern besteht aus einem Write.
 
-## Navigation und Snackbar
+## Drei Adressen für ein Bild
 
-`AppNavigation` verbindet `rememberSingleNavigationState`, `SingleNavigator` und `SingleNavDisplay` mit den lokalen App-Keys. `PeopleKey` ist der Root Entry. `PersonKey.personId` bestimmt die zu ladende Person. Für Create ist sie `null`. Die serialisierte `entryId` unterscheidet mehrere Besuche derselben Person. Der Navigator prüft den vollständigen Quell-Key. Wertgleiche wiederhergestellte Keys bezeichnen denselben Visit.
+| Adresse | Beispiel | Wer verwendet sie? |
+| --- | --- | --- |
+| Content-URI der Galerie | `content://media/…` | Die App liest damit das gewählte Bild. Der Zugriff gilt nur vorübergehend. |
+| FileProvider-URI | `content://….fileprovider/…` | Die Kamera-App schreibt damit in eine private Datei dieser App. |
+| Privater Bildpfad | `/data/user/0/…/people41/….jpg` | Formular, Datenbank und Anzeige dieser App |
 
-Das Listen-ViewModel und der gemeinsame Snackbar-Zustand werden oberhalb von `SingleNavDisplay` bezogen. Der jeweilige Entry besitzt seinen Editor-ViewModelStore. Lokale Scaffolds ordnen Toolbar, FAB und Snackbar an. Nur der aktive Entry zeigt den SnackbarHost. Ein Hostwechsel kann den Timeout der bereits sichtbaren Meldung erneut starten. Die Löschaktion wird ausschließlich nach Bestätigung der Snackbar ausgeführt.
+In der Datenbank steht immer nur der private Bildpfad.
 
-Der Toolbar-Pfeil sendet bei geladenem Formular Save und bei Ladefehler Cancel. System Back im Editor verarbeitet Cancel einschließlich Discard. Der Abbruch einer Predictive-Back-Geste lässt den Editor geöffnet. Der fachliche Abschluss liefert `PopReason.SAVE` oder `PopReason.CANCEL`. Die Restoration-Tests prüfen die serialisierten App-Keys und deren Visit-Identität.
+## Bild aus der Galerie
 
-## Übergang zu A5_01_PeopleRoom3
+1. Der Nutzer wählt ein Bild im Photo Picker.
+2. Der Adapter sendet `GalleryImageSelected` mit der Content-URI.
+3. Das ViewModel wechselt in den Modus `ImportingImage`.
+4. `copyImageToAppStorage()` kopiert das Bild in das private Verzeichnis.
+5. Das Formular erhält den Pfad der Kopie, und der Editor ist wieder `Ready`.
 
-Navigation, MVI, Formular, Liste und Bildverarbeitung folgen derselben Architektur. A4_01 verwendet `AppDatabasePerson`, `IPersonDao`, `PersonDto` und `databaseModulePerson` aus Shared. Person, Mapping, Repository, ReadModel und Seeding liegen in der App. Die Datei `people41.db` und das private Bildverzeichnis `people41` gehören zu A4_01.
+Die Kopie ist nötig, weil die App später vielleicht nicht mehr auf das Original zugreifen darf. Außerdem kann der Nutzer das Original löschen. Wählt er kein Bild, sendet der Adapter keinen Intent.
 
-Die Listenreihenfolge stammt von der Shared-Abfrage nach Vornamen. Die Shared-DAO-Schreibmethoden liefern `Unit`. Ein erfolgreiches Result bestätigt den Abschluss des DAO-Aufrufs. A5_01 konfiguriert Room selbst und kann die Zahl betroffener Zeilen prüfen. Das lokale A4-Seeding füllt eine leere Shared-Datenbank beim App-Start.
+## Bild von der Kamera
 
-## Übungen
+1. Der Handler legt zuerst eine leere private Datei an.
+2. Die Kamera-App erhält die FileProvider-URI dieser Datei und schreibt das Foto hinein.
+3. Android meldet nur, ob die Aufnahme geklappt hat.
+4. Der Handler prüft, ob die Datei existiert und nicht leer ist.
+5. Der Adapter sendet `CameraImageTaken` mit dem privaten Pfad. Eine Kopie ist nicht nötig.
 
-1. Zwei Fotos nacheinander importieren, abbrechen und erklären, welche Dateien übrig bleiben.
-2. Dieselbe Person erneut öffnen und ihre `personId` mit der `entryId` beider Besuche vergleichen.
-3. Löschbestätigung einmal schließen und einmal bestätigen. Die Änderungen in der Listenprojektion vergleichen.
-4. In den Use-Case- und Android-Tests den Galerieimport, die Bildbereinigung bei System Back und die Restoration der App-Keys nachvollziehen.
+Bei einem Abbruch löscht der Handler die vorbereitete Datei. Für beide Wege braucht die App keine Berechtigung im Manifest. Die Aufnahme macht eine andere App. Eine Kamera in der eigenen App zeigt [A4_02_CameraXPermissions](../A4_02_CameraXPermissions).
 
-[AppNavigation](src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt) · [PersonViewModel](src/main/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModel.kt) · [PersonReadModel](src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt) · [AP 10.2](../TeachingMaterials/03_Navigation3/SharedNavigationMigration10_2_ger.md)
+## Editor
+
+| Modus | Bedeutung | Erlaubte Aktionen |
+| --- | --- | --- |
+| `Loading` | Die Person wird geladen | Cancel |
+| `LoadFailed` | Die Person fehlt oder das Laden ist gescheitert | Cancel, bei `Failed` auch Retry |
+| `Ready` | Das Formular ist bereit | Alle außer Retry |
+| `ImportingImage` | Ein Galeriebild wird kopiert | Texteingabe, Cancel |
+| `Saving` | Room speichert die Person | Keine |
+
+`allows()` prüft diese Regeln an einer Stelle. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
+
+**Save:** Formular aufbereiten → prüfen → Person bilden → Repository → DAO. Nach einem Erfolg sendet das ViewModel `Saved`. Bei einem Fehler bleibt das Formular erhalten.
+
+**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back löst denselben Intent aus.
+
+Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
+
+## Was passiert mit den Dateien?
+
+| Aktion | Folge im Formular | Folge für Dateien |
+| --- | --- | --- |
+| Galerie | Neuer Pfad nach dem Kopieren | Eine neue Datei entsteht |
+| Kamera | Neuer Pfad nach der Aufnahme | Der Picker hat die Datei schon angelegt |
+| Bild entfernen | Pfad wird `null` | Die Datei bleibt liegen |
+| Save | Room übernimmt den aktuellen Pfad | Keine Änderung |
+| Cancel | Room behält den alten Pfad | Keine Änderung |
+
+## Liste, Effects und Navigation
+
+Das ReadModel beobachtet die Datenbank als Flow. Nach jedem Write zeigt die Liste die Änderung ohne weiteren Aufruf. Bei einem Lesefehler endet der Flow. Retry startet eine neue Beobachtung.
+
+**Löschen:** Wischen → `RequestRemove` → Snackbar mit Aktion → `ConfirmRemove` → `repository.remove(id)`. Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten.
+
+| Effect des Editors | `AppNavigation` |
+| --- | --- |
+| `Saved(fullName)` | `navigateBack(…, PopReason.SAVE)`, danach Snackbar |
+| `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
+| `ShowError(message)` | Snackbar, solange der Visit aktiv ist |
+
+Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md).
+
+## Bewusst akzeptierte Einschränkungen
+
+- **Bilddateien bleiben liegen.** Das gilt nach Cancel, nach dem Ersetzen oder Entfernen eines Bildes und nach dem Löschen einer Person. In einer echten App müssen Fotos gelöschter Personen entfernt werden.
+- **Ein Kameraergebnis kann verloren gehen.** Beendet Android die App während der Aufnahme, lädt der Editor die Person danach neu. Ein Ergebnis während `Loading` verwirft er ohne Meldung.
+- **Ungespeicherte Eingaben gehen verloren,** wenn Android den Prozess beendet.
+- **Ein Update ohne Treffer fällt nicht auf.** Das DAO aus Shared meldet nicht, wie viele Zeilen es geändert hat.
+- **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
+- **Künstliche Wartezeiten** machen Laden und Speichern sichtbar. `AppTiming` legt sie fest, Unit-Tests setzen sie auf null.
+
+## Tests
+
+| Bereich | Inhalt |
+| --- | --- |
+| Kurstests | Formular, Editor, Compose, Bildimport aus der Galerie und Navigation |
+| `validation`-Pakete | Repository, ReadModel, doppeltes Save, gescheiterter Import, Löschbestätigung, System Back und State Restoration |
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
+```
+
+## Lernpfad
+
+1. Verfolgen Sie ein Galeriebild vom Picker bis zum Pfad im Formular.
+2. Verfolgen Sie ein Kamerabild. An welcher Stelle entsteht die Datei?
+3. Erklären Sie, warum nur das Galeriebild kopiert wird.
+4. Drücken Sie Save, während ein Bild kopiert wird. Was verhindert das Speichern?
+5. Wechseln Sie ein Bild und brechen Sie ab. Prüfen Sie Liste und Bildverzeichnis `people41`.
+6. Brechen Sie eine Aufnahme in der Kamera-App ab. Welche Datei verschwindet?
+7. Verfolgen Sie das Löschen vom Wischen bis zur neuen Liste.
+
+## Weiter mit A5_01
+
+[A5_01_PeopleRoom3](../A5_01_PeopleRoom3/readme501_ger.md) verwendet denselben Editor und dieselbe Navigation. Neu ist dort die Persistenz: Entity, DAO und Datenbank gehören zum Projekt.

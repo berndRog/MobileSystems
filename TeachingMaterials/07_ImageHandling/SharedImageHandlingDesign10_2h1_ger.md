@@ -1,5 +1,7 @@
 # AP 10.2h.1 – Konkreter Codevergleich zur Bildverarbeitung
 
+> Historischer Stand. A4_01, A5_01 und A5_10 verwenden seit AP 11.6 bis 11.10 keine Bildsession mehr. Den aktuellen Ablauf beschreibt die [Anleitung zu A4_01](../../A4_01_ImagePicker/readme401_ger.md).
+
 ## 1. Ausgangssituation
 
 Arbeitsbranch `develop/navigation3`, HEAD `a9162bdc`. AP 10.2 liegt weiterhin mit vorbestehenden Arbeitsbaumänderungen vor. Der Ausgangsabgleich erfasst 76 geänderte, fehlende oder unversionierte Pfade außerhalb von `PPT_Folien/`. AP 10.1, AP 10.2 und AP 10.2h gehören zum Vergleichsbestand. [Analyse AP 10.2h](SharedImageHandlingAnalysis10_2h_ger.md) · [AGENTS.md](../../AGENTS.md)

@@ -7,7 +7,7 @@ Einordnung in Android-3-UI_Compose_M3_Navigation.pptx:
 - Dieser Block ersetzt die Folien 184–190 (AppNavEntryProvider, AppNavigation, BackStackOperations).
 - Folien 191–206 (Programmlauf) bleiben; add()/remove() werden durch navigator.navigateTo()/navigateBack() ersetzt.
 Referenzprojekt: A3_03_Navigation nach der Umstellung auf Shared.
-Die Folien zeigen eine für A3_03 reduzierte Integration auf Basis von A5_01_PeopleRoom3. In A5_01 sendet das ViewModel nach Speichern oder Abbrechen den Effect Saved oder Cancelled an den Adapter. A3_03 und A4_01 verwenden bis zu ihrer Umstellung noch BackReason. A4_01 schließt vor der Navigation zusätzlich eine Bildsession ab. [Stand AP 10.2](SharedNavigationMigration10_2_ger.md)
+Die Folien zeigen eine für A3_03 reduzierte Integration auf Basis von A5_01_PeopleRoom3. In A5_01 sendet das ViewModel nach Speichern oder Abbrechen den Effect Saved oder Cancelled an den Adapter. A4_01 verwendet denselben Code. A3_03 verwendet bis zu seiner Umstellung noch BackReason. [Stand AP 10.2](SharedNavigationMigration10_2_ger.md)
 Format je Folie: Titel · Label · Text (Stichpunkte) · Code/Grafik · Kernaussage (eigener Kasten) · ggf. Sprechernotiz.
 
 ---
@@ -641,7 +641,7 @@ NavDisplay.onBack → navigator.onSystemBack()
 > **Kernaussage:** Fachliches Back und System Back enden beide im Navigator. Nur der PopReason unterscheidet die Animation.
 
 
-**Sprechernotiz:** In A5_01 fängt der Editor System Back selbst ab (`NavigationBackHandler` → `PersonIntent.Cancel`). So kann Back den Visit nicht schließen, solange Room noch schreibt. Der Weg führt über `Cancelled` und `navigateBack()`, nicht über `NavDisplay.onBack`. A4_01 verwendet noch die frühere Fassung mit Bildsession. In A3_03 schließt System Back direkt über `NavDisplay.onBack` → `onSystemBack()`, außer während des Speicherns.
+**Sprechernotiz:** In A5_01 fängt der Editor System Back selbst ab (`NavigationBackHandler` → `PersonIntent.Cancel`). So kann Back den Visit nicht schließen, solange Room noch schreibt. Der Weg führt über `Cancelled` und `navigateBack()`, nicht über `NavDisplay.onBack`. A4_01 verhält sich genauso. In A3_03 schließt System Back direkt über `NavDisplay.onBack` → `onSystemBack()`, außer während des Speicherns.
 
 
 ---

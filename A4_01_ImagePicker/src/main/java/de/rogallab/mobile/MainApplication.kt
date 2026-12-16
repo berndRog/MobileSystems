@@ -20,6 +20,8 @@ import org.koin.core.logger.Level
 
 class MainApplication : Application() {
 
+   // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
+   // Jobs, wenn ein Job scheitert.
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
@@ -34,6 +36,7 @@ class MainApplication : Application() {
       )
 
       Alog.i(TAG, "onCreate(): startKoin{...}")
+      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(androidContext = this@MainApplication)
@@ -45,7 +48,8 @@ class MainApplication : Application() {
       }
 
       val seedDatabase: SeedDatabase = get()
-      // Das lokale Seeding verwendet die beim App-Start registrierte Room-DB.
+      // Eine leere Datenbank erhält die Beispieldaten. Der Main Thread bleibt
+      // dabei frei.
       appScope.launch {
          seedDatabase.seedPerson()
       }
@@ -55,3 +59,26 @@ class MainApplication : Application() {
       private const val TAG = "<-MainApplication"
    }
 }
+
+/*
+ * Didaktik
+ * MainApplication ist der erste eigene Code der App. Sie startet Koin mit den
+ * Modulen der App und von Shared. Danach kann jede Klasse ihre Abhängigkeiten
+ * über den Konstruktor erhalten.
+ *
+ * Datenbank und Bildspeicher kommen als fertige Module aus Shared. Die App
+ * legt nur den Namen der Datenbank und das Bildverzeichnis fest.
+ *
+ * Die Beispieldaten entstehen beim Start im Hintergrund. Beim ersten Start
+ * ist die Liste zuerst leer. Sie füllt sich, sobald Room die neuen Personen
+ * meldet.
+ *
+ * Der Scope der Application lebt so lange wie der Prozess. Ein viewModelScope
+ * endet mit seinem ViewModel. Arbeit für die ganze App gehört deshalb in den
+ * Application-Scope.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer App mit Koin erklären.
+ * - Sie können Application-Scope und viewModelScope unterscheiden.
+ * - Sie können fertige Module aus einer Library einbinden.
+ */

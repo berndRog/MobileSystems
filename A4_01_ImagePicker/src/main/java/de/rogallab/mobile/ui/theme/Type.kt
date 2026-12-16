@@ -5,11 +5,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import de.rogallab.mobile.R
 
-// Die Beispiele darunter zeigen alternative Schriftfamilien und Textstile.
-// Sie sind auskommentiert. AppTheme verwendet
-// die Material-3-Standardtypografie.
-// Für herunterladbare Schriftarten benötigt der Google Fonts Provider
-// eine Zertifikatskonfiguration.
+// Der auskommentierte Code zeigt eigene Schriften und Textstile.
+// AppTheme verwendet die Standardschrift von Material 3.
+// Google Fonts braucht zusätzlich eine Datei mit Zertifikaten.
 //val provider = GoogleFont.Provider(
 //   providerAuthority = "com.google.android.gms.fonts",
 //   providerPackage = "com.google.android.gms",
@@ -31,8 +29,7 @@ import de.rogallab.mobile.R
 //   )
 //)
 
-// baseline verwendet die Standardtypografie von Material 3.
-// AppTheme übergibt derzeit keine eigene Typography-Instanz.
+// baseline ist die Grundlage für die Beispiele darunter.
 val baseline = Typography()
 
 //val AppTypography = Typography(
@@ -177,13 +174,4 @@ val Typography = Typography(
    )
 )
 
- */
-
-/*
- * Didaktik und Lernziele
- *
- * Die Datei enthält eine aktive Material-3-Baseline und auskommentierte
- * Varianten für Schriftfamilien und Textstile. AppTheme verwendet keine dieser
- * angepassten Varianten. Beispiele für Erweiterungen sind vom tatsächlich
- * ausgeführten Theme-Verhalten zu unterscheiden.
  */

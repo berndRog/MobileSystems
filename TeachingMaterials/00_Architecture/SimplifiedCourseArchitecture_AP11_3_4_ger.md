@@ -1637,8 +1637,8 @@ Entry-Decorator hält das Person-ViewModel pro Visit.
 
 | Komponente | Bisherige Verantwortung | V2-Entscheidung | Verbleibende Verbraucher |
 | --- | --- | --- | --- |
-| `IImageEdit`, `ImageEdit` | Originale, veränderte Auswahl, Commit und Discard | Entfallen in A5_01. Nach Migration aller Verbraucher entfernbar. | A4_01, A5_02 und A5_13. In A4_02 ist nur ein Import sichtbar. |
-| `IImageEditDelegate`, `ImageEditDelegate` | Import und technische Ablehnung mit Session-Ownership | Im Pilot direkter Storage. Shared übergangsweise beibehalten. | A4_01, A5_02, A5_13. |
+| `IImageEdit`, `ImageEdit` | Originale, veränderte Auswahl, Commit und Discard | Entfallen in A5_01. Nach Migration aller Verbraucher entfernbar. | A5_02 und A5_13. In A4_02 ist nur ein Import sichtbar. |
+| `IImageEditDelegate`, `ImageEditDelegate` | Import und technische Ablehnung mit Session-Ownership | Im Pilot direkter Storage. Shared übergangsweise beibehalten. | A5_02, A5_13. |
 | `ImageChange`, `ImageSelectionMode` | Auswahl-Result und Append/Replace | Für People entfällt der Sessionvertrag. Mehrbild-Listen werden später im Car-Formular geführt. | Dieselben Session-Verbraucher. A5_02 und A5_13 setzen Multi-Image ein. |
 | `PersonUcCreate`, `PersonUcUpdate`, `PersonUcDelete` | Write plus Session-Commit bzw. Reload und Datei-Löschen | Lokale Klassen und drei Factory-Bindings in A5_01 entfallen. | Gleichnamige Implementierungen anderer Apps bleiben eigenständig. A5_10 hat seit AP 11.9 den Koordinator `PersonUcSave`. |
 | Session-Fabrik und Delegate beim Editor-Start | Pro Visit eine eigene temporäre Dateiauswahl | Im Pilot keine Auflösung und keine lokalen Bindings. Übergangs-Factory in Shared bestehen lassen. | Session-Apps gemäß Tabelle. |
@@ -1662,7 +1662,7 @@ Testreferenzen zu prüfen.
 | A3_03_Navigation | ImageFileStorage und Storage-Modul für statische Beispielbilder | Bildpfade und Navigation bleiben. Keine Editor-Session zu migrieren. |
 | A3_04_SwipeGestures | Statische Bildbereitstellung und vorhandene Navigation | Das Swipe-Lernziel und die statischen Beispielbilder bleiben. |
 | A3_05_SwipeDeleteUndo | Statische Bildbereitstellung und eigenes Undo-Lernziel | Undo und der Erhalt statischer Bilder bleiben eigenständige Lernziele. |
-| A4_01_ImagePicker | Single Navigation, Storage, Gallery/Camera und Session | Editor später auf Option C umstellen. Shared-Room-Wiring bleibt eine eigene Persistenzvariante. |
+| A4_01_ImagePicker | Single Navigation, Storage und Picker ohne Session | Seit AP 11.10 umgesetzt. Der Editor stimmt mit A5_01 überein. Datenbank und DAO kommen weiter aus Shared. |
 | A4_02_CameraXPermissions | Privater Storage, MediaStore und CameraX-Lifecycle | Eigenständiges Permissions-/CameraX-Beispiel. Die Session-Schnittstelle erscheint als Import, kein aktiver Editor-Session-Aufruf wurde gefunden. Capture und Export bleiben. |
 | A5_01_PeopleRoom3 | Single Navigation, Room, Picker und Session | Pilot. Room speichert die aktuelle Bildreferenz. Storage und Picker ohne Session. |
 | A5_02_UsedCarsRoom3 | Multiple Navigation, Einzel- und Mehrfachpicker, Session für Personen/Autos | Pfadlisten und Reihenfolge erhalten. ReadModels und Fachregeln für Probefahrten bleiben. |
@@ -1935,7 +1935,8 @@ bleibt in allen Schritten erhalten.
 AP 11.6a ergänzte die Kurstests. AP 11.7 prüfte Result,
 Cancellation, Room-Referenzen und System Back im echten Host.
 AP 11.7k hat Kommentare, READMEs und Lehrmaterialien konsolidiert. AP 11.8
-hat die PeopleApi umgestellt, AP 11.9 A5_10. UsedCars folgt in AP 11.10.
+hat die PeopleApi umgestellt, AP 11.9 A5_10
+und AP 11.10 A4_01. UsedCars folgt später.
 
 AP 11.7a hat den Debug-Build und alle drei Testsuiten erneut ausgeführt.
 Bestanden sind 36 Pilot-Unit-Tests, 13 Pilot-Android-Tests auf dem Pixel_10

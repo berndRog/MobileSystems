@@ -279,7 +279,7 @@ flowchart LR
 
 > **Kernaussage:** Ein Use Case lohnt sich, wenn es etwas zu koordinieren gibt. Eine Schicht ohne eigene Aufgabe macht den Code nur länger.
 
-**Sprechernotiz:** A4_01 enthält derzeit noch Use Cases für das Speichern mit Bildsession. Dort koordinieren sie Datenbank und Dateien. In A5_01 entfällt diese Aufgabe. A5_10 zeigt den REST-Ablauf in [PersonUcSave](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/usecases/PersonUcSave.kt).
+**Sprechernotiz:** A4_01 und A5_01 speichern ohne Use Case, denn ein Write genügt. A5_10 zeigt den REST-Ablauf in [PersonUcSave](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/usecases/PersonUcSave.kt).
 
 ---
 

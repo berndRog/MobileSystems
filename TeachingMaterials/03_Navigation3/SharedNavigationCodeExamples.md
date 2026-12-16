@@ -1004,7 +1004,7 @@ fun AppBottomNavigation(
 
 ## AppNavigation: A5_01_PeopleRoom3
 
-A5_01 übersetzt die Abschluss-Effects `Saved` und `Cancelled` direkt in einen `PopReason`. `BackReason` entfällt hier. A4_01 verwendet bis zur eigenen Umstellung weiterhin die frühere Fassung mit `BackReason` und Bildsession (SHA-256 `f0d137b158937abf3a7b9fa07b4b9cb14c2cd3a95ad99597d65281881653e48e`). Die NavigationKeys beider Projekte haben dieselben Kotlin-Tokens und unterscheiden sich seit AP 11.7k nur in den Kommentaren. [A4_01-AppNavigation](../../A4_01_ImagePicker/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt) · [A4_01-NavigationKeys](../../A4_01_ImagePicker/src/main/java/de/rogallab/mobile/ui/navigation/NavigationKeys.kt)
+A5_01 übersetzt die Abschluss-Effects `Saved` und `Cancelled` direkt in einen `PopReason`. Seit AP 11.10 verwendet A4_01 dieselbe Datei. [A4_01-AppNavigation](../../A4_01_ImagePicker/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt) · [A4_01-NavigationKeys](../../A4_01_ImagePicker/src/main/java/de/rogallab/mobile/ui/navigation/NavigationKeys.kt)
 
 Projekt: A5_01_PeopleRoom3
 Pfad: [A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)

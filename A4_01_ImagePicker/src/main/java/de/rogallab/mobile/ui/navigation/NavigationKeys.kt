@@ -4,26 +4,32 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
-/** Serialisierbarer Key für den Root Entry des Single-Backstacks. */
 @Serializable
 data object PeopleKey : NavKey
 
-/**
- * Key für einen Editor-Visit. Ohne Personen-ID öffnet er
- * das Formular zum Anlegen.
- */
+// Ohne personId öffnet der Key ein leeres Formular.
 @Serializable
 data class PersonKey(
    val personId: String? = null,
-   // entryId unterscheidet Visits derselben Person und bleibt
-   // bei State Restoration erhalten.
+   // entryId unterscheidet zwei Visits derselben Person. State Restoration
+   // stellt sie wieder her.
    val entryId: String = UUID.randomUUID().toString(),
 ) : NavKey
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Navigation 3 beschreibt jedes Ziel mit einem Key. Der Backstack ist eine
+ * Liste solcher Keys. Ein Key enthält nur die Werte, die das Ziel bestimmen.
+ * Das Formular gehört zum ViewModel und nicht in den Key.
  *
- * NavKeys enthalten nur die zur Zielbestimmung nötigen Werte. Serialisierung
- * ermöglicht das Sichern des Backstacks; Formular und Bildsession gehören
- * zum ViewModel des jeweiligen Eintrags statt in den Navigationsschlüssel.
+ * Die Keys sind serialisierbar. Android kann den Backstack dadurch sichern
+ * und später wiederherstellen.
+ *
+ * Dieselbe Person kann zweimal nacheinander geöffnet werden. Die personId ist
+ * dann gleich, die entryId nicht. So wirkt ein alter Callback nie auf den
+ * neuen Visit.
+ *
+ * Lernziele
+ * - Sie können Navigationsziele als serialisierbare Keys beschreiben.
+ * - Sie können erklären, warum jeder Visit eine eigene ID braucht.
  */

@@ -1,5 +1,7 @@
 # AP 10.2h – Zentralisierung der Bildverarbeitung
 
+> Historischer Stand. A4_01, A5_01 und A5_10 verwenden seit AP 11.6 bis 11.10 keine Bildsession mehr. Den aktuellen Ablauf beschreibt die [Anleitung zu A4_01](../../A4_01_ImagePicker/readme401_ger.md).
+
 ## 1. Ausgangssituation und Git-Stand
 
 Beginn auf `develop/navigation3` bei `a9162bdc3f961960bda99b9ded592b5273903988`, laut Git gleichauf mit `origin/develop/navigation3`. Die Migration AP 10.2 liegt als vorbestehende Arbeitsbaumänderung vor. `git diff --stat` meldete 59 versionierte geänderte Dateien, 1.454 eingefügte und 1.913 entfernte Zeilen. Der Ausgangsabgleich erfasste zusätzlich die unversionierten AP-Dateien und beide Berichte. Er verwendet SHA-256 für 75 geänderte, fehlende oder unversionierte Pfade außerhalb von `PPT_Folien/` sowie für Status, Index-Diff und Arbeitsbaum-Diff. Bei entfernten Dateien wird der Status „fehlend“ erfasst. [AGENTS.md](../../AGENTS.md) · [Analyse AP 10.1](../03_Navigation3/SharedNavigationMigrationAnalysis10_1_ger.md) · [Abnahme AP 10.2](../03_Navigation3/SharedNavigationMigration10_2_ger.md)

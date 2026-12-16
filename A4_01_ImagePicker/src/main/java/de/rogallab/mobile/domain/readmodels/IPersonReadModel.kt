@@ -2,17 +2,24 @@ package de.rogallab.mobile.domain.readmodels
 
 import kotlinx.coroutines.flow.Flow
 
-/** Liefert sortierte Listenprojektionen und Ladefehler über einen Flow. */
 interface IPersonReadModel {
-   // Room liefert neue Listenwerte. Der Aufrufer entscheidet
-   // über die Fehlerdarstellung.
+   // Ein Lesefehler kommt als Result.failure im Flow an.
    fun observeListItems(): Flow<Result<List<PersonListItem>>>
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Interface gehört zur Domain, die Implementierung zu Room. Das
+ * PeopleViewModel kennt nur das Interface. Im Test ersetzt ein Fake die
+ * Datenbank.
  *
- * Das ReadModel liefert genau die Daten für die Personenliste.
- * Flow beschreibt mehrere Ergebnisse über die Zeit; Result beschreibt Erfolg
- * oder Fehler eines Ergebnisses. Schreiboperationen gehören zum Repository.
+ * Der Rückgabetyp verbindet zwei Ideen. Der Flow beschreibt mehrere
+ * Ergebnisse über die Zeit. Das Result beschreibt Erfolg oder Fehler eines
+ * einzelnen Ergebnisses.
+ *
+ * Einzelabruf und Write gehören zum Repository.
+ *
+ * Lernziele
+ * - Sie können die Aufgaben von ReadModel und Repository trennen.
+ * - Sie können den Typ Flow<Result<List<T>>> erklären.
  */

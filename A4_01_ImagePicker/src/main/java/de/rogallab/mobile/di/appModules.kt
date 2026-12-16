@@ -47,8 +47,8 @@ fun appModule(dispatcherIo: CoroutineDispatcher = Dispatchers.IO): Module = modu
       )
    }
 
-   // ReadModel und Repository stellen Beobachtung und Schreiboperationen
-   // über getrennte Verträge bereit.
+   // Beide verwenden dasselbe DAO. Das ReadModel beobachtet die Liste, das
+   // Repository lädt und schreibt einzelne Personen.
    Alog.i(tag, "single    -> PersonReadModel: IPersonReadModel")
    single<IPersonReadModel> {
       PersonReadModel(
@@ -93,3 +93,18 @@ fun appModule(dispatcherIo: CoroutineDispatcher = Dispatchers.IO): Module = modu
       )
    }
 }
+
+/*
+ * Didaktik
+ * Dieses Modul verbindet die Klassen der App. Datenbank, DAO und Bildspeicher
+ * fehlen hier. Sie kommen aus den Modulen von Shared, die MainApplication
+ * lädt. Mit get fragt Koin nach dem passenden Typ.
+ *
+ * single erzeugt ein Objekt für die ganze App. viewModel bindet ein ViewModel
+ * an seinen Besitzer. Die Liste behält deshalb ihr ViewModel. Der Editor
+ * erhält bei jedem Visit ein neues.
+ *
+ * Lernziele
+ * - Sie können Klassen der App mit Klassen aus Shared über Koin verbinden.
+ * - Sie können single und viewModel unterscheiden.
+ */

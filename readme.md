@@ -29,7 +29,7 @@ The projects build on one another. Each step adds one main concept to the previo
 - `A3_03_Navigation`: route navigation effects through Navigation 3.
 - `A3_04_SwipeGestures`: distinguish swipe-to-open from swipe-to-confirm-delete.
 - `A3_05_SwipeDeleteUndo`: add immediate visual removal, delayed deletion, undo, and restoration.
-- `A4_01_ImagePicker`: select images and manage temporary or replaced files through save outcomes.
+- `A4_01_ImagePicker`: take images from gallery and camera and store their path with the person.
 - `A5_01_PeopleRoom3`: persist people in Room 3 behind a repository.
 - `A5_02_UsedCarsRoom3`: model sellers, cars, and test drives with Room relationships.
 - `A5_10_PeopleRetrofit`: store people and images on a server; upload the image first, then save the person.
@@ -61,7 +61,7 @@ Each app project and the `Shared` library have an English and a German guide. Fo
 | `A3_03_Navigation` | Navigation 3 and navigation effects | [English](A3_03_Navigation/readme303.md) · [Deutsch](A3_03_Navigation/readme303_ger.md) |
 | `A3_04_SwipeGestures` | Swipe actions and delete confirmation | [English](A3_04_SwipeGestures/readme304.md) · [Deutsch](A3_04_SwipeGestures/readme304_ger.md) |
 | `A3_05_SwipeDeleteUndo` | Visual removal and undo | [English](A3_05_SwipeDeleteUndo/readme305.md) · [Deutsch](A3_05_SwipeDeleteUndo/readme305_ger.md) |
-| `A4_01_ImagePicker` | Image selection and file lifecycle | [English](A4_01_ImagePicker/readme401.md) · [Deutsch](A4_01_ImagePicker/readme401_ger.md) |
+| `A4_01_ImagePicker` | Images from gallery and camera | [English](A4_01_ImagePicker/readme401.md) · [Deutsch](A4_01_ImagePicker/readme401_ger.md) |
 | `A5_01_PeopleRoom3` | People stored in Room 3 | [English](A5_01_PeopleRoom3/readme501.md) · [Deutsch](A5_01_PeopleRoom3/readme501_ger.md) |
 | `A5_02_UsedCarsRoom3` | Sellers, cars, and test drives with Room relationships | [English](A5_02_UsedCarsRoom3/readme502.md) · [Deutsch](A5_02_UsedCarsRoom3/readme502_ger.md) |
 | `A5_10_PeopleRetrofit` | People stored through the PeopleApi with image upload | [English](A5_10_PeopleRetrofit/readme510.md) · [Deutsch](A5_10_PeopleRetrofit/readme510_ger.md) |
@@ -83,8 +83,8 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 - `A3_03_Navigation`: navigation and back effects plus load failures. The app uses Material 3 `SnackbarHostState` directly, so it has no separate snackbar coordinator test.
 - `A3_04_SwipeGestures`: ViewModel confirmation behavior and instrumented swipes in both directions.
 - `A3_05_SwipeDeleteUndo`: ViewModel undo and restoration plus instrumented swipe and restored-list behavior.
-- `A4_01_ImagePicker`: image and use-case behavior around successful and failed saves, plus navigation and swipe tests.
-- `A5_01_PeopleRoom3`: repository, use-case, image, ViewModel, and swipe behavior.
+- `A4_01_ImagePicker`: form, editor, image import, repository, delete confirmation, and navigation.
+- `A5_01_PeopleRoom3`: DAO, repository, editor, image import, list, and navigation.
 - `A5_02_UsedCarsRoom3`: Room DAO and relationship tests, converters, repository behavior, and deletion flows.
 - `A5_10_PeopleRetrofit`: order of image upload and save, requests sent to the API, repository, list, editor, and UI behavior.
 - `A5_11_NewsApiRetrofit`: REST read model, local article repository, three feature ViewModels and Koin wiring; Android tests include effects and an opt-in live API contract.

@@ -1,45 +1,145 @@
 # A4_01_ImagePicker
 
-A4_01 builds on A3_04_SwipeGestures. The list retains swipe-to-detail and deletion with snackbar confirmation. The editor adds gallery import, camera capture, image replacement and removal. A3_05 teaches undo as a separate exercise.
+English | [Deutsch](readme401_ger.md)
+
+## Purpose and prerequisites
+
+This project adds an image to each person. The image comes from the gallery or the camera. It builds on [A3_04_SwipeGestures](../A3_04_SwipeGestures/readme304.md).
+
+Shared provides ready-made infrastructure: database with DAO, image storage, pickers, effect transport, `resultOf` and navigation.
+
+Prerequisites are A3_04, MVI with UiState and effects, and coroutines and Flow.
 
 ## Learning objectives
 
-- Connect the Photo Picker and the external camera through Activity Result handlers.
-- Distinguish a gallery content URI, a FileProvider URI and a private file path.
-- Edit raw values in `PersonForm` and save a validated `Person` snapshot.
-- Follow the reactive list projection and the repository write operations.
-- Explain when an editor session cleans up originals and unsaved replacements.
-- Trace a navigation effect from the ViewModel to the app navigator.
+- You can integrate gallery and camera through Shared.
+- You can distinguish content URI, FileProvider URI and private image path.
+- You can explain why the app copies a gallery image.
+- You can handle a result from another app as an intent.
+- You can derive the allowed actions from an `EditorMode`.
+- You can separate the stored image path from the lifetime of the file.
 
-## Image acquisition and the editor session
+## Components
 
-| Source | Shared handler | Editor input |
+| Component | Responsibility |
+| --- | --- |
+| `GalleryPickerHandlerSingle` (Shared) | Opens the gallery and returns the content URI of one image |
+| `CameraPickerHandler` (Shared) | Prepares a file, starts the camera and checks the result |
+| `IImageFileStorage` (Shared) | Copies, checks and deletes image files in private storage |
+| `ImageRenderer` (Shared) | Shows an image or a placeholder |
+| `PersonAdapter` | Connects pickers, ViewModel and screen |
+| `PersonViewModel` | Controls loading, input, image import, Save and Cancel |
+| `PersonForm` | Holds the input and the current image path |
+| `PeopleViewModel` | Observes the list and deletes after confirmation |
+| `PersonRepository`, `PersonReadModel` | Write single people and observe the list |
+| `SeedDatabase`, `Seed` | Fill an empty database at app start |
+| `AppNavigation` | Connects navigation, ViewModels and Snackbar |
+
+The ViewModel uses the repository and the image storage directly. There are no use cases here, because saving is a single write.
+
+## Three addresses for one image
+
+| Address | Example | Who uses it? |
 | --- | --- | --- |
-| Gallery | `GalleryPickerHandlerSingle` starts `PickVisualMedia` for one image | `GalleryImageSelected` carries a content URI. The delegate imports it into private storage. |
-| Camera | `CameraPickerHandler` prepares a file, launches `TakePicture` with a FileProvider URI and confirms capture | `CameraImageTaken` carries the private path. The handler attempts to remove the temporary file if capture is cancelled. |
+| Content URI of the gallery | `content://media/…` | The app reads the selected image with it. Access is only temporary. |
+| FileProvider URI | `content://….fileprovider/…` | The camera app writes to a private file of this app with it. |
+| Private image path | `/data/user/0/…/people41/….jpg` | Form, database and image display of this app |
 
-`PersonAdapter` connects the handlers to intents. `PersonScreen` receives values and callbacks. The delegate returns changes to the ViewModel, which stores the selected path in `PersonUiState.form.imagePath`. The renderer shows the image or a placeholder.
+The database always contains only the private image path.
 
-Koin provides one `IImageEdit` per editor visit, shared by the delegate and both save use cases. Replacement and removal can clean up unused files from the same visit immediately. Create and update persist the person before committing the new selection. Cancel discards unsaved files before emitting its navigation effect. Busy and closing guards protect in-progress operations and rejected camera results go through the delegate for cleanup.
+## Image from the gallery
 
-## Form, list and persistence
+1. The user selects an image in the photo picker.
+2. The adapter sends `GalleryImageSelected` with the content URI.
+3. The ViewModel changes to the mode `ImportingImage`.
+4. `copyImageToAppStorage()` copies the image to private storage.
+5. The form receives the path of the copy, and the editor is `Ready` again.
 
-The ViewModel keeps text input in `PersonForm`. Save normalizes and validates a snapshot and maps it to `Person`. Blank optional contacts become `null`. Text normalization preserves image paths.
+The copy is needed because the app may lose access to the original later. The user can also delete the original. If no image is selected, the adapter sends no intent.
 
-`IPersonReadModel.observeListItems()` exposes a reactive `Flow<Result<List<PersonListItem>>>`. Its source is the Shared Room DAO. Retry waits for the previous collection to finish. The repository provides lookup, create, update and remove through the same injected DAO. The delete use case loads the current person by ID, calls the repository and then attempts image cleanup.
+## Image from the camera
 
-Ordinary cleanup failures after a completed delete are logged. Cancellation propagates. The ViewModels send messages and navigation requests through the effect dispatcher, while persistent load failures stay in UI state.
+1. The handler first creates an empty private file.
+2. The camera app receives the FileProvider URI of this file and writes the photo to it.
+3. Android reports only whether the capture succeeded.
+4. The handler checks that the file exists and is not empty.
+5. The adapter sends `CameraImageTaken` with the private path. No copy is needed.
 
-## Navigation and snackbars
+If the capture is canceled, the handler deletes the prepared file. Neither way needs a permission in the manifest, because another app takes the photo. [A4_02_CameraXPermissions](../A4_02_CameraXPermissions) shows a camera inside the app.
 
-`AppNavigation` uses Shared's `rememberSingleNavigationState`, `SingleNavigator` and `SingleNavDisplay`. The list is the root. A `PersonKey` contains the nullable person ID and the serialized ID of that visit. The navigator uses value equality when checking the key supplied by a callback.
+## Editor
 
-The list ViewModel and shared snackbar state live above the display. Each editor visit owns its ViewModel. Each adapter manages its own scaffold and the active entry renders the snackbar. Only the confirmation action triggers deletion. A completed system back in the editor discards the session. Cancelling the predictive gesture keeps the editor and its session active. Restoration tests verify serialized app keys and visit identity.
+| Mode | Meaning | Allowed actions |
+| --- | --- | --- |
+| `Loading` | The person is being loaded | Cancel |
+| `LoadFailed` | The person is missing or loading failed | Cancel, and Retry for `Failed` |
+| `Ready` | The form is ready | All except Retry |
+| `ImportingImage` | A gallery image is being copied | Text input, Cancel |
+| `Saving` | Room is storing the person | None |
 
-## Transition to A5_01_PeopleRoom3
+`allows()` checks these rules in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
 
-Both projects use the same navigation, MVI, form and image-editing concepts. A4_01 uses Shared's `AppDatabasePerson`, `IPersonDao`, `PersonDto` and `databaseModulePerson`. The domain entity, mapping, repository, read model and seeding live in A4_01. Its database and private image directory remain `people41.db` and `people41`.
+**Save:** normalize the form → validate → build the person → repository → DAO. After a success the ViewModel sends `Saved`. After an error the form is kept.
 
-Shared orders the list by first name and defines writes that return `Unit`. A successful result represents a completed DAO call. A5_01 declares its own Room stack and can check affected rows. A4_01 seeds an empty database during app startup.
+**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. System Back triggers the same intent.
 
-[AppNavigation](src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt) · [PersonViewModel](src/main/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModel.kt) · [AP 10.2](../TeachingMaterials/03_Navigation3/SharedNavigationMigration10_2_ger.md)
+The arrow in the TopAppBar saves. After a load failure it cancels.
+
+## What happens to the files?
+
+| Action | Effect on the form | Effect on files |
+| --- | --- | --- |
+| Gallery | New path after copying | A new file is created |
+| Camera | New path after the capture | The picker has already created the file |
+| Remove image | Path becomes `null` | The file remains |
+| Save | Room takes the current path | No change |
+| Cancel | Room keeps the old path | No change |
+
+## List, effects and navigation
+
+The read model observes the database as a Flow. After every write the list shows the change without another call. A read error ends the Flow. Retry starts a new observation.
+
+**Delete:** swipe → `RequestRemove` → Snackbar with action → `ConfirmRemove` → `repository.remove(id)`. If the Snackbar disappears without the action, the person remains.
+
+| Editor effect | `AppNavigation` |
+| --- | --- |
+| `Saved(fullName)` | `navigateBack(…, PopReason.SAVE)`, then a Snackbar |
+| `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
+| `ShowError(message)` | Snackbar while the visit is active |
+
+The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md) (in German) explain more.
+
+## Deliberately accepted limitations
+
+- **Image files remain.** This applies after Cancel, after replacing or removing an image, and after deleting a person. A real app must remove the photos of deleted people.
+- **A camera result can be lost.** If Android stops the app during a capture, the editor reloads the person afterwards. It drops a result that arrives during `Loading` without a message.
+- **Unsaved input is lost** if Android stops the process.
+- **An update without a match goes unnoticed.** The DAO from Shared does not report how many rows it changed.
+- **Sample data returns.** If you delete all people, the next start fills the database again.
+- **Artificial delays** make loading and saving visible. `AppTiming` defines them, and unit tests set them to zero.
+
+## Tests
+
+| Area | Content |
+| --- | --- |
+| Course tests | Form, editor, Compose, gallery import and navigation |
+| `validation` packages | Repository, read model, repeated Save, failed import, delete confirmation, System Back and state restoration |
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
+```
+
+## Learning path
+
+1. Trace a gallery image from the picker to the path in the form.
+2. Trace a camera image. At which point is the file created?
+3. Explain why only the gallery image is copied.
+4. Press Save while an image is being copied. What prevents the write?
+5. Change an image and cancel. Check the list and the image directory `people41`.
+6. Cancel a capture in the camera app. Which file disappears?
+7. Trace a deletion from the swipe to the new list.
+
+## Continue with A5_01
+
+[A5_01_PeopleRoom3](../A5_01_PeopleRoom3/readme501.md) uses the same editor and the same navigation. The new topic there is persistence: entity, DAO and database belong to the project.

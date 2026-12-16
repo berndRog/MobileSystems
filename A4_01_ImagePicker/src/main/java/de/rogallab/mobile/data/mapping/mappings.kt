@@ -4,7 +4,6 @@ import de.rogallab.mobile.shared.data.local.dtos.PersonDto
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 
-/** Überträgt Werte aus der Room-Zeile in die Domain-Entität. */
 fun PersonDto.toPerson(): Person =
    Person(
       id = id,
@@ -15,7 +14,6 @@ fun PersonDto.toPerson(): Person =
       imagePath = imagePath,
    )
 
-/** Überträgt die Werte der Domain-Entität in das Room-DTO. */
 fun Person.toPersonDto(): PersonDto =
    PersonDto(
       id = id,
@@ -26,7 +24,6 @@ fun Person.toPersonDto(): PersonDto =
       imagePath = imagePath,
    )
 
-/** Erzeugt die Listenprojektion direkt aus der Tabellenzeile. */
 fun PersonDto.toPersonListItem(): PersonListItem =
    PersonListItem(
       id = id,
@@ -37,10 +34,16 @@ fun PersonDto.toPersonListItem(): PersonListItem =
    )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Jede Schicht verwendet ihr eigenes Modell. PersonDto passt zur Tabelle und
+ * gehört hier zu Shared. Person gehört zur Domain der App und PersonListItem
+ * zur Liste. Das Mapping verbindet die Modelle.
  *
- * DTO, Domain und Listenprojektion haben unterschiedliche Aufgaben.
- * Die expliziten Extension-Funktionen zeigen die jeweilige Modellgrenze.
- * Diese Mapper kopieren Werte; sie führen weder Validierung
- * noch Dateioperationen aus.
+ * Der Preis dafür ist etwas zusätzlicher Code. Extension Functions halten ihn
+ * klein und gut lesbar. Das Mapping kopiert nur Werte. Es prüft keine
+ * Eingaben und greift auf keine Dateien zu.
+ *
+ * Lernziele
+ * - Sie können Daten zwischen den Schichten mit Extension Functions abbilden.
+ * - Sie können den Nutzen getrennter Modelle begründen.
  */
