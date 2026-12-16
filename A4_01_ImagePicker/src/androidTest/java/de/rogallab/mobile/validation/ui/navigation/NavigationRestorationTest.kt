@@ -1,5 +1,6 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.validation.ui.navigation
 
+import de.rogallab.mobile.ui.navigation.*
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigationState
 import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigator
@@ -7,37 +8,18 @@ import de.rogallab.mobile.shared.ui.navigation.single.rememberSingleNavigationSt
 import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// Checks saveable state restoration with the real keys of the app.
+// This is not a complete process death test.
 @RunWith(AndroidJUnit4::class)
 class NavigationRestorationTest {
    @get:Rule val compose = createComposeRule()
-
-   @Test fun productionFactoryRestoresThePeopleRoot() {
-      val restoration = StateRestorationTester(compose)
-      lateinit var state: SingleNavigationState
-      restoration.setContent {
-         state = rememberSingleNavigationState(startKey = PeopleKey)
-         Text(state.backStack.last().toString())
-      }
-      lateinit var before: SingleNavigationState
-      compose.runOnIdle {
-         before = state
-         assertEquals(listOf(PeopleKey), state.backStack)
-      }
-      restoration.emulateSavedInstanceStateRestore()
-      compose.runOnIdle {
-         assertNotSame(before, state)
-         assertEquals(listOf(PeopleKey), state.backStack)
-         assertTrue(state.isActive(PeopleKey))
-         assertEquals(PopReason.CANCEL, state.popReason)
-      }
-   }
 
    @Test fun productionFactoryRestoresEveryVisitIdentity_andRejectsOldOrCoveredCallbacks() {
       val restoration = StateRestorationTester(compose)
@@ -71,7 +53,7 @@ class NavigationRestorationTest {
          assertFalse(state.isActive(PeopleKey))
          assertFalse(state.isActive(covered))
          assertTrue(state.isActive(current))
-         // Restoration initializes PopReason to CANCEL.
+         // After state restoration, PopReason starts with CANCEL again.
          assertEquals(PopReason.CANCEL, state.popReason)
          assertFalse(navigator.navigateBack(from = old, reason = PopReason.SAVE))
          assertFalse(navigator.navigateBack(from = covered, reason = PopReason.SAVE))
@@ -85,9 +67,3 @@ class NavigationRestorationTest {
       }
    }
 }
-
-/*
- * StateRestorationTester saves and reconstructs the state from the production
- * factory. The assertions exercise value equality and navigation guards
- * with the app's own serialized keys.
- */

@@ -7,10 +7,7 @@ import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.data.local.IPersonDao
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
-/**
- * Verwendet den Shared-DAO für Einzelabruf und Schreiboperationen.
- * Die Schreibmethoden des DAO liefern Unit.
- */
+// Der Shared-DAO liefert Unit. resultOf übersetzt Fehler in Result.failure.
 class PersonRepository(
    private val _personDao: IPersonDao,
 ) : IPersonRepository {
@@ -23,6 +20,11 @@ class PersonRepository(
    override suspend fun update(person: Person): Result<Unit> =
       resultOf(block = { _personDao.update(person.toPersonDto()) })
 
-   override suspend fun remove(person: Person): Result<Unit> =
-      resultOf(block = { _personDao.delete(person.toPersonDto()) })
+   override suspend fun remove(id: String): Result<Unit> =
+      resultOf(block = {
+         // Room löscht über den Primärschlüssel des DTO.
+         val dto = _personDao.findById(id)
+            ?: throw NoSuchElementException("Person $id not found")
+         _personDao.delete(dto)
+      })
 }

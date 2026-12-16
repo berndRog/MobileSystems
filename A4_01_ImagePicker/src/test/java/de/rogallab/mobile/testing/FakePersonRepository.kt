@@ -2,18 +2,8 @@ package de.rogallab.mobile.testing
 
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.readmodels.IPersonReadModel
-import de.rogallab.mobile.domain.readmodels.PersonListItem
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 
-class FakePersonRepository(
-   people: List<Person> = emptyList(),
-) : IPersonRepository, IPersonReadModel {
-
-   val peopleFlow = MutableStateFlow(Result.success(people))
-
+class FakePersonRepository : IPersonRepository {
    var findResult: Result<Person?> = Result.success(null)
    var createResult: Result<Unit> = Result.success(Unit)
    var updateResult: Result<Unit> = Result.success(Unit)
@@ -21,10 +11,7 @@ class FakePersonRepository(
 
    val created = mutableListOf<Person>()
    val updated = mutableListOf<Person>()
-   val removed = mutableListOf<Person>()
-
-   override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
-      peopleFlow.map { result -> result.map { people -> people.map(Person::toListItem) } }
+   val removed = mutableListOf<String>()
 
    override suspend fun findById(id: String): Result<Person?> = findResult
 
@@ -38,15 +25,10 @@ class FakePersonRepository(
       return updateResult
    }
 
-   override suspend fun remove(person: Person): Result<Unit> {
+   override suspend fun remove(id: String): Result<Unit> {
       if (removeResult.isSuccess) {
-         removed += person
-         val people = peopleFlow.value.getOrDefault(emptyList())
-         peopleFlow.value = Result.success(people.filterNot { it.id == person.id })
+         removed += id
       }
       return removeResult
    }
 }
-
-internal fun Person.toListItem(): PersonListItem =
-   PersonListItem(id, fullName, email, phone, imagePath)

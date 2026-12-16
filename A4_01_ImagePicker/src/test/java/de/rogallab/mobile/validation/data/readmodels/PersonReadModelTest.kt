@@ -1,5 +1,6 @@
-package de.rogallab.mobile.data.readmodels
+package de.rogallab.mobile.validation.data.readmodels
 
+import de.rogallab.mobile.data.readmodels.PersonReadModel
 import app.cash.turbine.test
 import de.rogallab.mobile.shared.data.local.IPersonDao
 import de.rogallab.mobile.shared.data.local.dtos.PersonDto
@@ -186,7 +187,7 @@ class PersonReadModelTest {
                assertEquals(emptyList<PersonListItem>(), awaitItem().getOrThrow())
                repository.create(ada.toPerson()).getOrThrow()
                assertEquals(listOf(adaItem), awaitItem().getOrThrow())
-               repository.remove(ada.toPerson()).getOrThrow()
+               repository.remove(ada.id).getOrThrow()
                assertEquals(emptyList<PersonListItem>(), awaitItem().getOrThrow())
                cancelAndIgnoreRemainingEvents()
             }

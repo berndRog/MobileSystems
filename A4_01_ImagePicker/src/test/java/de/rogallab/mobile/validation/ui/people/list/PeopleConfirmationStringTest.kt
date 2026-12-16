@@ -1,5 +1,11 @@
-package de.rogallab.mobile.ui.people.list
+package de.rogallab.mobile.validation.ui.people.list
 
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+import de.rogallab.mobile.ui.people.list.PeopleEffect
+import de.rogallab.mobile.ui.people.list.PeopleIntent
+import kotlinx.coroutines.flow.flowOf
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
@@ -8,10 +14,8 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.usecases.PersonUcDelete
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.testing.FakeImageFileStorage
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,13 +48,17 @@ class PeopleConfirmationStringTest {
             }
             // Use Android resources and the real provider, not a formatting fake.
             val context = application.createConfigurationContext(configuration)
-            val repository = FakePersonRepository(listOf(person))
+            val repository = FakePersonRepository()
             val viewModel = PeopleViewModel(
-               _readModel = repository,
-               _personUcDelete = PersonUcDelete(repository, FakeImageFileStorage()),
-               _stringProvider = StringProvider(context),
-               _effectDelegate = EffectDelegate(),
-               _timing = AppTiming(delayRead = 0, delayWrite = 0),
+               readModel = object : IPersonReadModel {
+                  override fun observeListItems() = flowOf(
+                     Result.success(listOf(PersonListItem(person.id, person.fullName, null, null, null))),
+                  )
+               },
+               repository = repository,
+               strings = StringProvider(context),
+               effectDelegate = EffectDelegate(),
+               timing = AppTiming(delayRead = 0, delayWrite = 0),
             )
             val store = ViewModelStore().also { it.put("people", viewModel) }
             try {
@@ -63,7 +71,8 @@ class PeopleConfirmationStringTest {
                   assertEquals(person.id, confirmation.personId)
                   expectNoEvents()
                }
-            } finally {
+            }
+            finally {
                store.clear()
             }
          }

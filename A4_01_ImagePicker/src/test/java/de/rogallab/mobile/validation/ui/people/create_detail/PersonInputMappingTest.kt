@@ -1,5 +1,6 @@
-package de.rogallab.mobile.ui.people.create_detail
+package de.rogallab.mobile.validation.ui.people.create_detail
 
+import de.rogallab.mobile.ui.people.create_detail.*
 import de.rogallab.mobile.domain.entities.Person
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
