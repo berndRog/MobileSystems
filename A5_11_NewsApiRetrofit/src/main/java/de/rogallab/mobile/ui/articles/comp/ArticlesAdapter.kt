@@ -47,8 +47,11 @@ fun ArticlesAdapter(
       when (effect) {
          is ArticlesEffect.ShowMessage -> onMessage(effect.message)
          is ArticlesEffect.ShowError -> onError(effect.message)
-         is ArticlesEffect.ConfirmRemove ->
-            onConfirmRemove(effect.message, effect.actionLabel, effect.url )
+         is ArticlesEffect.ConfirmRemove -> onConfirmRemove(
+            effect.message,
+            effect.actionLabel,
+            effect.url,
+         )
          is ArticlesEffect.NavigateToArticle -> onNavigateToArticle(effect.article)
       }
    }
