@@ -1,5 +1,7 @@
 package de.rogallab.mobile.shared.ui.navigation.single
 
+import android.app.Activity
+import androidx.activity.compose.LocalActivity
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,7 +27,9 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.test.espresso.Espresso.pressBackUnconditionally
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +41,7 @@ import org.junit.runner.RunWith
 class SingleNavDisplayTest {
    @get:Rule val compose = createComposeRule()
 
+   private lateinit var activity: Activity
    private lateinit var state: SingleNavigationState
    private lateinit var navigator: SingleNavigator
    private val probes = mutableMapOf<NavKey, Probe>()
@@ -58,6 +63,7 @@ class SingleNavDisplayTest {
 
    private fun show() {
       compose.setContent {
+         activity = checkNotNull(LocalActivity.current)
          state = rememberSingleNavigationState(startKey = RootKey)
          navigator = remember(state) { SingleNavigator(state) }
          SingleNavDisplay(
@@ -106,6 +112,18 @@ class SingleNavDisplayTest {
    private fun change(action: () -> Unit) {
       compose.runOnIdle(action)
       compose.waitForIdle()
+   }
+
+   @Test fun systemBackAtRootFinishesActivityAndKeepsRoot() {
+      show()
+
+      pressBackUnconditionally()
+      val instrumentation = InstrumentationRegistry.getInstrumentation()
+      instrumentation.waitForIdleSync()
+      instrumentation.runOnMainSync {
+         assertTrue(activity.isFinishing || activity.isDestroyed)
+         assertEquals(listOf(RootKey), state.backStack)
+      }
    }
 
    @Test fun listKeepsItsViewModelStoreSaveableStateAndScrollAcrossDetailVisits() {

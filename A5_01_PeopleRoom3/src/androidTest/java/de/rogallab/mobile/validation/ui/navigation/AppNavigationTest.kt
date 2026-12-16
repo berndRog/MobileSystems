@@ -1,12 +1,9 @@
 package de.rogallab.mobile.validation.ui.navigation
 
-import android.view.View
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalAccessibilityManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -49,7 +46,6 @@ import org.koin.dsl.module
 @RunWith(AndroidJUnit4::class)
 class AppNavigationTest {
    @get:Rule val compose = createComposeRule()
-   private lateinit var rootView: View
 
    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
    private val repository = RecordingRepository()
@@ -65,7 +61,6 @@ class AppNavigationTest {
       // before it builds the UI.
       loadKoinModules(testModule)
       compose.setContent {
-         rootView = LocalView.current
          // The snackbar duration must not depend
          // on the accessibility settings of the device.
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
@@ -77,15 +72,6 @@ class AppNavigationTest {
 
    @org.junit.After fun tearDown() {
       unloadKoinModules(testModule)
-   }
-
-   @Test fun systemBackAtRootExitsWithoutRemovingTheListRoot() {
-      val activity = generateSequence(rootView.context) {
-         (it as? android.content.ContextWrapper)?.baseContext
-      }.filterIsInstance<android.app.Activity>().first()
-      Espresso.pressBackUnconditionally()
-      InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-      assertTrue(activity.isFinishing || activity.isDestroyed)
    }
 
    @Test fun successfulSaveReturnsToListAndSnackbarSurvivesDestinationChange() {

@@ -1818,8 +1818,8 @@ abschließenden Anpassungen aus AP 11.6.
 
 ## 13. Teststrategie für A5_01
 
-AP 11.7a umfasst 19 Kurstests (16 Unit, 3 Android) und 30 Validierungstests
-(20 Unit, 10 Android). Die Kurstests zeigen Formular-Mapping, Validierung,
+Nach AP 11.7s umfasst A5_01 19 Kurstests (16 Unit, 3 Android) und
+24 Validierungstests (18 Unit, 6 Android). Die Kurstests zeigen Formular-Mapping, Validierung,
 Room-Zugriffe, Result-Verarbeitung, Bildimport, Compose und Navigation.
 `createThenCancelReturnsToList` prüft an der App-Navigation die Rückkehr
 zur Liste und die unveränderte Anzahl der Room-Datensätze.
@@ -1834,17 +1834,40 @@ bleibt als eigenständige Prüfung des Löschfehlers erhalten.
 
 AP 11.7a entfernt 32 redundante Tests oder Tests harmloser Grenzfälle.
 Die vollständige Zuordnung steht im [Prüfbericht AP 11.7](TechnicalReview_AP11_7_ger.md).
-Diese sechs Prüfziele bleiben bis zur erfolgreichen Ausführung ihrer
-Shared-Nachfolger in AP 11.7s im Pilot:
+AP 11.7s verlagert sechs Prüfziele. Die Shared-Nachfolger bestanden,
+bevor die zugehörigen Prüfungen aus A5_01 entfernt wurden.
 
-| Test in A5_01 | Vertrag für Shared |
+| Bisheriger Test in A5_01 | Shared-Nachfolger |
 | --- | --- |
-| `updateAndRemove_unexpectedRowCounts_returnFailures` | `checkUpdated` und `checkDeleted` prüfen die Zahl betroffener Zeilen. |
-| `create_invalidRowId_returnsFailure` | `checkInserted` weist eine ungültige Zeilen-ID zurück. |
-| `systemBackAtRootExitsWithoutRemovingTheListRoot` | `SingleNavDisplay` lässt Back am Root an die Activity weitergehen. |
-| `swipeStartToEnd_callsDetail` | `SwipeCard` meldet die Detailgeste. |
-| `swipeEndToStart_callsDelete` | `SwipeCard` meldet die Löschgeste. |
-| `restoredAnimatedItem_doesNotDeleteAgainWithoutNewSwipe` | `SwipeCard` meldet nach Wiederherstellung kein zweites Löschen ohne neue Geste. |
+| `updateAndRemove_unexpectedRowCounts_returnFailures` | `CheckDataRowsTest.checkUpdatedAndCheckDeletedRequireExactlyOneRow` |
+| `create_invalidRowId_returnsFailure` | `CheckDataRowsTest.checkInsertedAcceptsRowIdAndRejectsFailedInsert` |
+| `systemBackAtRootExitsWithoutRemovingTheListRoot` | `SingleNavDisplayTest.systemBackAtRootFinishesActivityAndKeepsRoot` |
+| `swipeStartToEnd_callsDetail` | `SwipeCardTest.swipeStartToEnd_callsDetail` |
+| `swipeEndToStart_callsDelete` | `SwipeCardTest.swipeEndToStart_callsDelete` |
+| `restoredAnimatedItem_doesNotDeleteAgainWithoutNewSwipe` | `SwipeCardTest.restoredAnimatedItem_doesNotDeleteAgainWithoutNewSwipe` |
+
+Die Repository-Tests in A5_01 prüfen weiterhin erfolgreiche Writes,
+DAO-Fehler als `Result.failure`, Cancellation und fehlende Datensätze.
+Der technische Vertrag der Row-Checks wird direkt in Shared geprüft.
+
+`ResultOfTest` prüft vier Verträge direkt:
+
+- `returnsSuccessForSuccessfulOperation` prüft den Wert in `Result.success`.
+- `returnsFailureForExpectedException` prüft die ursprüngliche Fehlerursache.
+- `propagatesCancellationException` prüft, dass dieselbe Exception weiterläuft.
+- `mapsExceptionToResultFailure` prüft die Eingabe des Mappers und die
+  gemappte Fehlerursache.
+
+Der Debug-Build war erfolgreich. Alle vier Suites wurden erneut ausgeführt.
+Die XML-Berichte weisen keine Fehler und keine übersprungenen Tests aus.
+Die Android-Tests liefen auf dem Pixel_10.
+
+| Testsuite | Vor AP 11.7s | Bestanden nach AP 11.7s |
+| --- | ---: | ---: |
+| Shared Unit | 203 | 209 |
+| Shared Android | 55 | 59 |
+| A5_01 Unit | 36 | 34 |
+| A5_01 Android | 13 | 9 |
 
 ## 14. Didaktische Bewertung
 

@@ -41,20 +41,6 @@ class PersonRepositoryTest {
    }
 
    @Test
-   fun updateAndRemove_unexpectedRowCounts_returnFailures() = runTest {
-      val person = Person(id = "missing")
-      for (rows in listOf(-1, 0, 2)) {
-         val dao = object : IPersonDao by FakePersonDao() {
-            override suspend fun update(personDto: PersonDto): Int = rows
-            override suspend fun deleteById(personId: String): Int = rows
-         }
-         val repository = PersonRepository(dao)
-         assertTrue(repository.update(person).exceptionOrNull() is IllegalStateException)
-         assertTrue(repository.remove(person.id).exceptionOrNull() is IllegalStateException)
-      }
-   }
-
-   @Test
    fun writeOperations_rethrowCancellation() = runTest {
       val cancellation = CancellationException("write cancelled")
       val dao = FakePersonDao().apply {
@@ -78,15 +64,6 @@ class PersonRepositoryTest {
             assertSame(cancellation, cancelled)
          }
       }
-   }
-
-   @Test
-   fun create_invalidRowId_returnsFailure() = runTest {
-      val person = Person(id = "p1")
-      val dao = object : IPersonDao by FakePersonDao() {
-         override suspend fun insert(personDto: PersonDto): Long = -1L
-      }
-      assertTrue(PersonRepository(dao).create(person).exceptionOrNull() is IllegalStateException)
    }
 
    @Test

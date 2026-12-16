@@ -1,6 +1,5 @@
-package de.rogallab.mobile.validation.ui.people.list.comp
+package de.rogallab.mobile.shared.ui.components
 
-import de.rogallab.mobile.ui.people.list.comp.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +16,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
-import de.rogallab.mobile.shared.ui.components.SwipeCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -42,14 +40,14 @@ class SwipeCardTest {
                modifier = Modifier
                   .fillMaxWidth()
                   .height(80.dp)
-                  .testTag("personSwipe"),
+                  .testTag("cardSwipe"),
             ) {
                Box(modifier = Modifier.fillMaxSize())
             }
          }
       }
 
-      composeRule.onNodeWithTag("personSwipe")
+      composeRule.onNodeWithTag("cardSwipe")
          .performTouchInput { swipeRight() }
       composeRule.waitForIdle()
 
@@ -70,14 +68,14 @@ class SwipeCardTest {
                modifier = Modifier
                   .fillMaxWidth()
                   .height(80.dp)
-                  .testTag("personSwipe"),
+                  .testTag("cardSwipe"),
             ) {
                Box(modifier = Modifier.fillMaxSize())
             }
          }
       }
 
-      composeRule.onNodeWithTag("personSwipe")
+      composeRule.onNodeWithTag("cardSwipe")
          .performTouchInput { swipeLeft() }
       composeRule.waitForIdle()
 
@@ -86,7 +84,7 @@ class SwipeCardTest {
 
    @Test
    fun restoredAnimatedItem_doesNotDeleteAgainWithoutNewSwipe() {
-      val visibleIds = mutableStateOf(listOf("p1", "p2"))
+      val visibleIds = mutableStateOf(listOf("first", "second"))
       var deleteCount = 0
 
       composeRule.setContent {
@@ -108,7 +106,7 @@ class SwipeCardTest {
                         .animateItem()
                         .fillMaxWidth()
                         .height(80.dp)
-                        .testTag("personSwipe_$id"),
+                        .testTag("cardSwipe_$id"),
                   ) {
                      Box(modifier = Modifier.fillMaxSize())
                   }
@@ -117,14 +115,14 @@ class SwipeCardTest {
          }
       }
 
-      composeRule.onNodeWithTag("personSwipe_p1")
+      composeRule.onNodeWithTag("cardSwipe_first")
          .performTouchInput { swipeLeft() }
       composeRule.waitForIdle()
       assertEquals(1, deleteCount)
 
       // Undo restores the item with the same LazyColumn key.
       composeRule.runOnIdle {
-         visibleIds.value = listOf("p1", "p2")
+         visibleIds.value = listOf("first", "second")
       }
       composeRule.waitForIdle()
 
@@ -133,7 +131,7 @@ class SwipeCardTest {
       assertEquals(1, deleteCount)
 
       // A new swipe triggers the delete action again.
-      composeRule.onNodeWithTag("personSwipe_p1")
+      composeRule.onNodeWithTag("cardSwipe_first")
          .performTouchInput { swipeLeft() }
       composeRule.waitForIdle()
       assertEquals(2, deleteCount)
