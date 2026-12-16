@@ -1,16 +1,27 @@
 package de.rogallab.mobile.ui.people.create_detail.comp
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -27,52 +39,104 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.shared.ui.images.ImageSelection
+import de.rogallab.mobile.ui.people.create_detail.EditorMode
+import de.rogallab.mobile.ui.people.create_detail.PersonForm
+import de.rogallab.mobile.ui.people.create_detail.PersonIntent
+import de.rogallab.mobile.ui.people.create_detail.PersonLoadFailure
+import de.rogallab.mobile.ui.people.create_detail.PersonUiState
 import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import org.koin.compose.koinInject
 
-/**
- * Zeigt Formularwerte an und meldet Eingaben, Bildaktionen, Save und Cancel
- * über Callbacks. Der Validator liefert Hinweise für einzelne Felder.
- * Das ViewModel führt vor Save die abschließende Normalisierung und Validierung
- * des Formulars durch.
- */
 @Composable
 fun PersonScreen(
-   isNew: Boolean,
-   isLoading: Boolean,
-   isSaving: Boolean,
-   isEditingImages: Boolean = false,
-   isClosing: Boolean = false,
-   firstName: String = "",
-   onFirstNameChange: (String) -> Unit = {},
-   lastName: String = "",
-   onLastNameChange: (String) -> Unit = {},
-   email: String? = "",
-   onEmailChange: (String) -> Unit = {},
-   phone: String? = "",
-   onPhoneChange: (String) -> Unit = {},
-   imagePath: String? = null,
-   imageActionsEnabled: Boolean = true,
-   onSelectPhoto: () -> Unit = {},
-   onTakePhoto: () -> Unit = {},
-   onRemovePhoto: () -> Unit = {},
-   onSave: () -> Unit = {},
-   onCancel: () -> Unit = {},
+   state: PersonUiState,
+   isActiveDestination: Boolean,
+   cameraBusy: Boolean,
+   actionsEnabled: Boolean,
+   onIntent: (PersonIntent) -> Unit,
+   onSelectPhoto: () -> Unit,
+   onTakePhoto: () -> Unit,
    modifier: Modifier = Modifier,
+) {
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
+   val nComp = remember { mutableIntStateOf(1) }
+   SideEffect { Alog.c("<-PersonScreen", "Composition #${nComp.intValue++}") }
+
+   val failure = state.loadFailure
+   Box(modifier = modifier) {
+      when (state.mode) {
+         EditorMode.Loading -> CircularProgressIndicator(
+            modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
+         )
+         EditorMode.LoadFailed -> {
+            checkNotNull(failure)
+            Column(
+               modifier = Modifier.align(Alignment.Center).padding(24.dp),
+               horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+               Text(
+                  text = failure.message,
+                  style = MaterialTheme.typography.bodyLarge,
+                  fontWeight = FontWeight.Bold,
+                  modifier = Modifier.padding(bottom = 16.dp),
+               )
+               val retry = failure is PersonLoadFailure.Failed
+               Button(
+                  enabled = isActiveDestination,
+                  onClick = { onIntent(if (retry) PersonIntent.RetryLoad else PersonIntent.Cancel) },
+               ) {
+                  Text(stringResource(if (retry) R.string.action_retry else R.string.action_back))
+               }
+            }
+         }
+         else -> {
+            PersonFields(
+               form = state.form,
+               actionsEnabled = actionsEnabled,
+               canCancel = isActiveDestination && state.mode != EditorMode.Saving,
+               importing = state.mode == EditorMode.ImportingImage || cameraBusy,
+               onIntent = onIntent,
+               onSelectPhoto = onSelectPhoto,
+               onTakePhoto = onTakePhoto,
+               modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+                  .verticalScroll(rememberScrollState()),
+            )
+            if (state.mode == EditorMode.Saving) {
+               Box(
+                  modifier = Modifier.matchParentSize()
+                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
+                     .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                     ),
+                  contentAlignment = Alignment.TopCenter,
+               ) {
+                  CircularProgressIndicator(modifier = Modifier.size(64.dp))
+               }
+            }
+         }
+      }
+   }
+}
+
+@Composable
+private fun PersonFields(
+   form: PersonForm,
+   actionsEnabled: Boolean,
+   canCancel: Boolean,
+   importing: Boolean,
+   onIntent: (PersonIntent) -> Unit,
+   onSelectPhoto: () -> Unit,
+   onTakePhoto: () -> Unit,
+   modifier: Modifier,
    validator: PersonValidator = koinInject(),
 ) {
-   val tag = "<-PersonScreen"
-   val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
-
-   // Der Save-Button prüft hier nur, ob beide Namen eingegeben wurden.
-   val enableSave = firstName.isNotEmpty() && lastName.isNotEmpty()
-
    Column(modifier = modifier) {
-      if (isEditingImages) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+      if (importing) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
       InputValueString(
-         value = firstName,
-         onValueChange = onFirstNameChange,
+         value = form.firstName,
+         onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
          label = stringResource(R.string.firstname),
          leadingIcon = Icons.Default.AccountCircle,
          validate = validator::validateFirstName,
@@ -80,8 +144,8 @@ fun PersonScreen(
          imeAction = ImeAction.Next,
       )
       InputValueString(
-         value = lastName,
-         onValueChange = onLastNameChange,
+         value = form.lastName,
+         onValueChange = { onIntent(PersonIntent.LastNameChange(it)) },
          label = stringResource(R.string.lastname),
          leadingIcon = Icons.Default.Person,
          validate = validator::validateLastName,
@@ -89,8 +153,8 @@ fun PersonScreen(
          imeAction = ImeAction.Next,
       )
       InputValueString(
-         value = email.orEmpty(),
-         onValueChange = onEmailChange,
+         value = form.email.orEmpty(),
+         onValueChange = { onIntent(PersonIntent.EmailChange(it)) },
          label = stringResource(R.string.email),
          leadingIcon = Icons.Default.Email,
          validate = validator::validateEmail,
@@ -98,60 +162,39 @@ fun PersonScreen(
          imeAction = ImeAction.Next,
       )
       InputValueString(
-         value = phone.orEmpty(),
-         onValueChange = onPhoneChange,
+         value = form.phone.orEmpty(),
+         onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
          label = stringResource(R.string.phone),
          leadingIcon = Icons.Default.Phone,
          validate = validator::validatePhone,
          keyboardType = KeyboardType.Phone,
          imeAction = ImeAction.Done,
       )
-
-      // Zeigt den ausgewählten Bildpfad und reicht
-      // Bildaktionen an den Adapter weiter.
       ImageSelection(
-         fullName = "$firstName $lastName".trim(),
-         imagePath = imagePath,
-         imageActionsEnabled = imageActionsEnabled && !isClosing &&
-            !isLoading && !isSaving && !isEditingImages,
+         fullName = "${form.firstName} ${form.lastName}".trim(),
+         imagePath = form.imagePath,
+         imageActionsEnabled = actionsEnabled,
          height = 200.dp,
          onSelectPhoto = onSelectPhoto,
          onTakePhoto = onTakePhoto,
-         onRemovePhoto = onRemovePhoto,
+         onRemovePhoto = { onIntent(PersonIntent.RemoveImage) },
       )
-
       Row(
          modifier = Modifier.fillMaxWidth(),
-         horizontalArrangement = Arrangement.spacedBy(
-            40.dp,
-            Alignment.CenterHorizontally,
-         ),
+         horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
       ) {
          OutlinedButton(
-            onClick = onCancel,
-            enabled = !isClosing && !isSaving && !isEditingImages,
+            onClick = { onIntent(PersonIntent.Cancel) },
+            enabled = canCancel,
          ) {
-            Text(text = stringResource(R.string.action_cancel))
+            Text(stringResource(R.string.action_cancel))
          }
          Button(
-            onClick = onSave,
-            enabled = enableSave && !isClosing && !isLoading &&
-               !isSaving && !isEditingImages,
+            onClick = { onIntent(PersonIntent.Save) },
+            enabled = actionsEnabled && form.firstName.isNotEmpty() && form.lastName.isNotEmpty(),
          ) {
-            Text(text = stringResource(R.string.action_save))
+            Text(stringResource(R.string.action_save))
          }
       }
-
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * PersonScreen zeigt Werte und Feldhinweise, ohne einen eigenen Formularbestand
- * zu führen. Callbacks geben Rohwerte und Aktionen an den Adapter zurück.
- * Die Feldprüfung liefert frühe Hinweise; die abschließende Prüfung erfolgt
- * bei Save. Fortschritt und Buttons nutzen die abgeleiteten Statuswerte.
- * Während Closing bleiben die Textfelder sichtbar und unverändert.
- * Persistenz, Dateiverwaltung und Navigation gehören nicht zum Screen.
- */

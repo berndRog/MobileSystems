@@ -6,35 +6,30 @@ import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.images.ImageFileFormat
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 import de.rogallab.mobile.shared.domain.utilities.sanitizePhoneInput
-import org.koin.core.component.KoinComponent
 import java.util.Locale
 import kotlin.random.Random
 
-/**
- * Erzeugt Beispieldatensätze und legt ihre Bilder separat im App-Speicher ab.
- * SeedDatabase ruft diese Funktion bei der Datenbankerstellung auf.
- */
 class Seed(
-   private val _imageFileStorage: IImageFileStorage
-) : KoinComponent {
+   private val _imageFileStorage: IImageFileStorage,
+) {
 
    // Feste IDs und ein fest initialisierter Zufallsgenerator machen
    // die Beispieldaten reproduzierbar.
    suspend fun createPersonDtos(): List<PersonDto> {
 
-      var personDtos: MutableList<PersonDto> = mutableListOf<PersonDto>()
+      val personDtos = mutableListOf<PersonDto>()
 
-      val firstNames = mutableListOf(
+      val firstNames = listOf(
          "Arne", "Berta", "Cord", "Dagmar", "Ernst", "Frieda", "Günter", "Hanna",
          "Ingo", "Johanna", "Klaus", "Luise", "Martin", "Nadja", "Otto", "Patrizia",
          "Quirin", "Rebecca", "Stefan", "Tanja", "Uwe", "Veronika", "Walter", "Xenia",
          "Yannick", "Zwantje")
-      val lastNames = mutableListOf(
+      val lastNames = listOf(
          "Arndt", "Bauer", "Conrad", "Diehl", "Engel", "Fischer", "Graf", "Hoffmann",
          "Imhoff", "Jung", "Klein", "Lang", "Meier", "Neumann", "Olbrich", "Peters",
          "Quart", "Richter", "Schmidt", "Thormann", "Ulrich", "Vogel", "Wagner", "Xander",
          "Yakov", "Zander")
-      val emailProvider = mutableListOf("gmail.com", "icloud.com", "outlook.com",
+      val emailProvider = listOf("gmail.com", "icloud.com", "outlook.com",
          "t-online.de", "gmx.de", "freenet.de", "mailbox.org", "posteo.de", "yahoo.com", "web.de")
       val random = Random(0)
 
@@ -59,7 +54,7 @@ class Seed(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
                "${lastName.lowercase(locale = Locale.ROOT)}@$provider")
 
-         val phone: String = sanitizePhoneInput(
+         val phone = sanitizePhoneInput(
             "0${random.nextInt(1234, 9999)} " +
                "${random.nextInt(100, 999)}-" +
                "${random.nextInt(10, 9999)}")
@@ -76,11 +71,7 @@ class Seed(
             fileName = uuidString,
             format = ImageFileFormat.Jpeg,
             quality = 90,
-         ).getOrElse { throwable ->
-            val message = throwable.localizedMessage
-               ?: "Failed to create seed image: $uuidString"
-            throw throwable
-         }
+         ).getOrThrow()
 
          val person = PersonDto(
             id = uuidString,
@@ -93,16 +84,15 @@ class Seed(
          personDtos.add(person)
       }
 
-      return personDtos as List<PersonDto>
+      return personDtos
    }
 
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Feste Personen-IDs und Dateinamen machen die Beispielbilder reproduzierbar.
  *
- * Seed erzeugt nachvollziehbare Beispieldaten und Bildreferenzen.
- * Der Zeitpunkt der Initialisierung gehört dem Room-Erstellungs-Callback.
- * Datenbankzeilen und Bilddateien sind unterschiedliche Speicherressourcen:
- * die SQL-Transaktion erfasst keine lokalen Dateioperationen.
+ * Lernziele
+ * - Sie können einer Beispielperson dauerhaft eine Bilddatei zuordnen.
  */

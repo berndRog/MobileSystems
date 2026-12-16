@@ -1,0 +1,259 @@
+package de.rogallab.mobile.validation.ui.navigation
+
+import android.view.View
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.onNodeWithContentDescription
+import kotlinx.coroutines.CompletableDeferred
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import kotlinx.coroutines.flow.map
+import de.rogallab.mobile.ui.navigation.comp.AppNavigation
+import de.rogallab.mobile.ui.theme.AppTheme
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.loadKoinModules
+import org.koin.core.context.unloadKoinModules
+import org.koin.dsl.module
+
+@RunWith(AndroidJUnit4::class)
+class AppNavigationTest {
+   @get:Rule val compose = createComposeRule()
+   private lateinit var rootView: View
+
+   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val repository = RecordingRepository()
+   private val testModule = module {
+      single<IPersonRepository> { repository }
+      single<IPersonReadModel> { repository }
+      single { AppTiming(delayRead = 0, delayWrite = 0,
+         animationDuration = 10) }
+   }
+
+   @org.junit.Before fun setUp() {
+      // Der Test ersetzt Repository und Lehrkonfiguration
+      // vor dem Aufbau der UI.
+      loadKoinModules(testModule)
+      compose.setContent {
+         rootView = LocalView.current
+         // Die Snackbar-Dauer bleibt hier unabhängig
+         // von den Bedienungshilfen des Geräts.
+         CompositionLocalProvider(LocalAccessibilityManager provides null) {
+            AppTheme { AppNavigation() }
+         }
+      }
+      awaitList()
+   }
+
+   @org.junit.After fun tearDown() {
+      unloadKoinModules(testModule)
+   }
+
+   @Test fun systemBackAtRootExitsWithoutRemovingTheListRoot() {
+      val activity = generateSequence(rootView.context) {
+         (it as? android.content.ContextWrapper)?.baseContext
+      }.filterIsInstance<android.app.Activity>().first()
+      Espresso.pressBackUnconditionally()
+      InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+      assertTrue(activity.isFinishing || activity.isDestroyed)
+   }
+
+   @Test fun successfulSaveReturnsToListAndSnackbarSurvivesDestinationChange() {
+      openCreate()
+      compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
+      compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
+      // Bei geöffneter Tastatur muss die Formularaktion im verbleibenden
+      // Viewport erreichbar sein.
+      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true).performScrollTo().performClick()
+
+      val message = context.getString(R.string.message_person_saved, "Ada Lovelace")
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText(context.getString(R.string.people_list)).fetchSemanticsNodes().isNotEmpty() &&
+            compose.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText(context.getString(R.string.people_list)).assertIsDisplayed()
+      compose.onNodeWithText(message).assertIsDisplayed()
+      compose.onNodeWithText("Ada Lovelace").assertIsDisplayed()
+      assertSnackbarAboveListFab(message)
+      compose.runOnIdle { assertEquals("Ada Lovelace", repository.created.single().fullName) }
+   }
+
+   @Test fun systemBackReturnsFromPersonToList() {
+      openCreate()
+      Espresso.pressBack()
+      awaitList()
+      compose.onNodeWithText("Test Person").assertIsDisplayed()
+      compose.runOnIdle { assertEquals(0, repository.created.size) }
+   }
+
+   @Test fun loadingAndFailureStayBelowTheToolbar_andRetryRestoresTheForm() {
+      val gate = CompletableDeferred<Result<Person?>>()
+      compose.runOnIdle { repository.findGate = gate }
+      compose.onNodeWithText("Test Person").performClick()
+      val title = context.getString(R.string.person_detail)
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText(title).assertIsDisplayed()
+      val progress = compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+      assertTrue(progress.getUnclippedBoundsInRoot().top >=
+         compose.onNodeWithText(title).getUnclippedBoundsInRoot().bottom)
+
+      compose.runOnIdle { gate.complete(Result.failure(IllegalStateException("Controlled load failure"))) }
+      val failure = context.getString(R.string.error_person_load)
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText(failure).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText(failure).assertIsDisplayed()
+      compose.onNodeWithText(title).assertIsDisplayed()
+      compose.runOnIdle { repository.findGate = null }
+      compose.onNodeWithText(context.getString(R.string.action_retry)).performClick()
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText("Test", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText("Test", useUnmergedTree = true).assertIsDisplayed()
+      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+         .performScrollTo().performClick()
+      awaitList()
+   }
+
+   @Test fun savingOverlayKeepsTheToolbarVisible_andBlocksCancelAndBack() {
+      val gate = CompletableDeferred<Result<Unit>>()
+      compose.runOnIdle { repository.createGate = gate }
+      openCreate()
+      compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
+      compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
+      Espresso.closeSoftKeyboard()
+      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+         .performScrollTo().performClick()
+      compose.waitUntil(15_000) { repository.createStarted }
+
+      val title = context.getString(R.string.person_create)
+      compose.onNodeWithText(title).assertIsDisplayed()
+      compose.onNodeWithContentDescription(context.getString(R.string.action_save)).assertIsNotEnabled()
+      compose.onNodeWithText(context.getString(R.string.action_cancel))
+         .assertIsNotEnabled()
+      val progress = compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+      assertTrue(progress.getUnclippedBoundsInRoot().top >=
+         compose.onNodeWithText(title).getUnclippedBoundsInRoot().bottom)
+      Espresso.pressBack()
+      compose.onNodeWithText(title).assertIsDisplayed()
+      compose.runOnIdle { gate.complete(Result.success(Unit)) }
+      awaitList()
+      compose.runOnIdle { assertEquals(1, repository.created.size) }
+   }
+
+   @Test fun actionSnackbarSurvivesPushAndPop_andConfirmsOnlyOnce() {
+      compose.onNodeWithText("Test Person").performTouchInput { swipeLeft() }
+      val message = context.getString(R.string.message_person_remove_confirm, "Test Person")
+      awaitMessage(message)
+      openCreate()
+      awaitMessage(message)
+      compose.onNodeWithTag("personSnackbarHost:null").assertIsDisplayed()
+      Espresso.pressBack()
+      awaitList()
+      awaitMessage(message)
+      assertSnackbarAboveListFab(message)
+      compose.runOnIdle { assertTrue(repository.removed.isEmpty()) }
+      compose.onNodeWithText(context.getString(R.string.action_confirm)).performClick()
+      compose.waitUntil(15_000) { repository.removed.size == 1 }
+      compose.runOnIdle { assertEquals("test-person", repository.removed.single()) }
+   }
+
+   private fun hostCount(): Int = compose.onAllNodes(
+      SemanticsMatcher("Snackbar host") { node ->
+         val tag = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)
+         tag == "peopleSnackbarHost" || tag?.startsWith("personSnackbarHost:") == true
+      }, useUnmergedTree = true,
+   ).fetchSemanticsNodes().size
+
+   private fun awaitMessage(message: String) {
+      compose.waitUntil(15_000) { compose.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty() }
+      compose.onNodeWithText(message).assertIsDisplayed()
+      assertEquals(1, hostCount())
+   }
+   private fun openCreate() {
+      compose.onNodeWithText(context.getString(R.string.action_create), useUnmergedTree = true).performClick()
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText(context.getString(R.string.person_create)).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText(context.getString(R.string.person_create)).assertIsDisplayed()
+   }
+
+   private fun awaitList() {
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText("Test Person").fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText(context.getString(R.string.people_list)).assertIsDisplayed()
+   }
+
+   private fun assertSnackbarAboveListFab(message: String) {
+      val snackbarBottom = compose.onNodeWithText(message).getUnclippedBoundsInRoot().bottom
+      val fabTop = compose.onNodeWithTag("peopleCreateFab").getUnclippedBoundsInRoot().top
+      assertTrue("Snackbar must remain above the list FAB", snackbarBottom < fabTop)
+   }
+
+   private class RecordingRepository : IPersonRepository, IPersonReadModel {
+      private val initial = Person(firstName = "Test", lastName = "Person", id = "test-person")
+      private val people = MutableStateFlow(Result.success(listOf(initial)))
+      val created = mutableListOf<Person>()
+      val removed = mutableListOf<String>()
+      var findGate: CompletableDeferred<Result<Person?>>? = null
+      var createGate: CompletableDeferred<Result<Unit>>? = null
+      @Volatile var createStarted = false
+
+      override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
+         people.map { result ->
+            result.map { persons ->
+               persons.map { PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath) }
+            }
+         }
+      override suspend fun findById(id: String): Result<Person?> =
+         findGate?.await() ?: Result.success(people.value.getOrThrow().find { it.id == id })
+      override suspend fun create(person: Person): Result<Unit> {
+         createStarted = true
+         val result = createGate?.await() ?: Result.success(Unit)
+         result.onSuccess {
+            created += person
+            people.value = Result.success(people.value.getOrThrow() + person)
+         }
+         return result
+      }
+      override suspend fun update(person: Person): Result<Unit> = Result.success(Unit)
+      override suspend fun remove(id: String): Result<Unit> {
+         removed += id
+         people.value = Result.success(people.value.getOrThrow().filterNot { it.id == id })
+         return Result.success(Unit)
+      }
+   }
+}

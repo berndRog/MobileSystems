@@ -1,6 +1,6 @@
 # AP 11.5a – Konsolidierter Entwurf der vereinfachten Kursarchitektur
 
-**Freigegebene Architekturgrundlage für den Pilot in AP 11.6.**
+**Pilotarchitektur aus AP 11.6. Testkonsolidierung in AP 11.7a.**
 
 ## 1. Zielsetzung und Referenzstand
 
@@ -295,6 +295,7 @@ import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import kotlinx.coroutines.delay
@@ -386,6 +387,7 @@ class PersonViewModel(
                state.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
             }
          }.onFailure {
+            Alog.e("<-PersonViewModel", "Failed to load person", it)
             failLoad(PersonLoadFailure.Failed(strings.getString(R.string.error_person_load)))
          }
       }
@@ -638,6 +640,7 @@ class PeopleViewModel(
             result.onSuccess { items ->
                state.update { it.copy(listItems = items, isLoading = false) }
             }.onFailure {
+               Alog.e("<-PeopleViewModel", "Failed to observe people", it)
                val message = strings.getString(R.string.error_people_observe)
                state.update { it.copy(loadFailure = message, isLoading = false) }
             }
@@ -1506,6 +1509,8 @@ REST-Delays.
 
 ## 12. Quantitativer Vergleich
 
+Der implementierte Stand aus AP 11.6 umfasst im gleichen Messumfang 1.011 Kotlin-Codezeilen. Die beiden Fehlerlogs aus AP 11.7a ergänzen drei Codezeilen einschließlich Import. Damit umfasst der Pilot 1.014 Codezeilen, 362 weniger als V1 (26,3 %). Der PersonViewModel umfasst 148, der PeopleViewModel 92 Codezeilen. Die nachfolgenden Tabellen dokumentieren den früheren Entwurf.
+
 KotlinLexer 2.5.0 misst in allen drei Fassungen dieselben Pfade.
 Eine physische Zeile zählt, wenn sie einen Kotlin-Token außerhalb
 von Whitespace und Kommentaren enthält. Packages, Imports und
@@ -1609,69 +1614,33 @@ abschließenden Anpassungen aus AP 11.6.
 
 ## 13. Teststrategie für A5_01
 
-### Kurstests
+AP 11.7a umfasst 19 Kurstests (16 Unit, 3 Android) und 30 Validierungstests
+(20 Unit, 10 Android). Die Kurstests zeigen Formular-Mapping, Validierung,
+Room-Zugriffe, Result-Verarbeitung, Bildimport, Compose und Navigation.
+`createThenCancelReturnsToList` prüft an der App-Navigation die Rückkehr
+zur Liste und die unveränderte Anzahl der Room-Datensätze.
 
-| Englischer Testname | Testart | Prüfziel | Didaktischer Nutzen |
-| --- | --- | --- | --- |
-| `normalizesNamesBeforeMapping` | Unit | Rohtext bleibt bis zur Normalisierung erhalten. | Formular und Domain unterscheiden. |
-| `mapsBlankContactToNull` | Unit | Optionale Kontakte im Domain-Modell sind null. | Bedeutung von null üben. |
-| `rejectsMissingLastName` | Unit | Der Validator liefert einen Feldfehler. | Eine fachliche Regel isolieren. |
-| `readsMissingPersonAsNull` | Room | Unbekannte ID liefert Success(null). | Einzelabruf und Result unterscheiden. |
-| `createsPersonWithImagePath` | Room | Create speichert Pfad und Formdaten. | Dateiverweis als Spalte erkennen. |
-| `updatesExistingPerson` | Room | Update trifft genau die bestehende Zeile. | Row-Checks verstehen. |
-| `reportsDuplicateIdAsFailure` | Room | Gleiche ID beim zweiten Create ergibt Failure. | Room-Konflikt als Result lesen. |
-| `loadsExistingEditor` | ViewModel | Load setzt Ready mit der geladenen Person. | Result und StateFlow verbinden. |
-| `keepsFormAfterExpectedSaveFailure` | ViewModel | Failure meldet Fehler und gibt Ready frei. | Retryfähigen State beobachten. |
-| `adoptsTheConfirmedCameraPath` | ViewModel | Der Editor übernimmt den bestätigten Pfad ohne eine zweite Kopie. | Technische Aufnahme vom Formular trennen. |
-| `storesOnlyTheImportedPathInTheForm` | ViewModel | Import-Erfolg setzt nur den neuen Pfad. | Speicher- und Formularaufgabe trennen. |
-| `savesTheUpdatedImageReference` | ViewModel | Save sendet genau die neue Referenz an Update. | Snapshot am Write prüfen. |
-| `cancelsWithoutPersisting` | ViewModel | Cancel sendet den Abschluss ohne Repository-Write. | UDF-Abschluss verstehen. |
-| `observesAnUpdatedListItem` | Room/Flow | ReadModel emittiert nach Update neue Projektion. | Reaktive Liste statt Reload. |
-| `keepsRetryVisibleOnLoadFailure` | Compose | Fehlertext und Retry sichtbar. | Darstellung am Modell prüfen. |
-| `forwardsSaveFromTheForm` | Compose | Klick sendet Save an den übergebenen Callback. | Zustandslosen Screen prüfen. |
-| `returnsToListWhenCancelIsPressed` | Navigation | Cancel entfernt nur den aktiven Person-Visit. | Fachlichen Abschluss vom Host trennen. |
+Die Validierungstests liegen in den `validation`-Paketen. Sie decken Seed,
+DAO und Repository-Verträge, Listenprojektion und Retry ab. Im Editor
+prüfen sie den Save-Snapshot, doppelte Writes, Cancel, den laufenden
+Bildimport und den Erhalt der gespeicherten Bildreferenz. Die Android-Tests
+prüfen Save, System Back, Ladefehler mit Retry, Löschbestätigung und
+Restoration mit den echten App-Keys. `failedConfirmRemove_emitsErrorAndKeepsPerson`
+bleibt als eigenständige Prüfung des Löschfehlers erhalten.
 
-### Validierungstests
+AP 11.7a entfernt 32 redundante Tests oder Tests harmloser Grenzfälle.
+Die vollständige Zuordnung steht im [Prüfbericht AP 11.7](TechnicalReview_AP11_7_ger.md).
+Diese sechs Prüfziele bleiben bis zur erfolgreichen Ausführung ihrer
+Shared-Nachfolger in AP 11.7s im Pilot:
 
-Gezielte Fälle liegen in den passenden `validation`-Paketen unter
-`src/test` und `src/androidTest`. Fakes liefern erwartbare Fehler
-als Result und werfen Cancellation. Kontrollierte Gates halten
-echte Operationen an der erforderlichen Grenze.
-
-| Risiko | Vorgeschlagene Prüfungen |
+| Test in A5_01 | Vertrag für Shared |
 | --- | --- |
-| Mehrfach-Write und Import | `runsOnlyOneWriteForRepeatedSave` und `blocksSaveWhileImporting`. Der kontrollierte Write bzw. Import bleibt aktiv, bis alle konkurrierenden Intents gesendet sind. |
-| Write nach Cancel | `cancelBlocksSaveBeforeTheHostHandlesTheEffect`. Nach Cancel weitere Intents senden. Einen Abschluss-Effect und null Writes nachweisen. |
-| System Back | `backDoesNotPopAnEditorDuringWrite`. Am NavHost einen echten Back-Vorgang auslösen. Nach Freigabe des Write-Gates genau einen Pop nachweisen. |
-| Bildreferenzen | `changingImagePreservesExistingFile`, `failedImportKeepsThePreviousReference` und `cancelKeepsThePersistedImageReference`. Die vorhandene Datei bzw. den persistierten Pfad prüfen. |
-| Result und Cancellation | `repositoryPropagatesCancellation` und `readModelCompletesAfterExpectedFailure`. Die Erzeugerschicht prüfen. Retry startet eine neue Room-Collection und zeigt aktualisierte Daten. |
-| Fehlergrenze nach Write | `committedWriteSurvivesNavigationCollectorRemoval`. Den gespeicherten Datensatz, einen einzelnen Write und den ausbleibenden Speicherfehler prüfen. |
-| Zielbindung | `lateCompletionCannotPopAnotherVisit` am NavHost. Die dann aktive Route bleibt erhalten. |
-
-Die Prüfziele konzentrieren sich auf fehlerhafte Writes,
-Datenverlust, Abstürze und reguläre Abläufe. Kurz sichtbare
-Formularänderungen eines auslaufenden Entry und übrig gebliebene
-Dateien sind im Kursbetrieb akzeptiert.
-
-### Zuordnung bisheriger Prüfziele
-
-| Bisheriges Prüfziel | Ort | Anpassung für den Entwurf |
-| --- | --- | --- |
-| Mapping, Validierung, fehlende Person und erwartbare Lade- oder Speicherfehler | Kurstests | Fachvertrag und Darstellung erhalten. |
-| Row-Checks, DAO-Fehler und Cancellation aus Room | Kurs- und Validierungstests | Delete anhand der ID prüfen. Cancellation an der Erzeugergrenze sichern. |
-| Reaktives Room-ReadModel | Kurstest | Projektion nach Write und unveränderte Beobachtung prüfen. |
-| Save-Snapshot, Busy-Zustände und doppelte Saves | Validierung | Gates an Import und Write. Den tatsächlich geschriebenen Snapshot prüfen. |
-| Cancel, spätes Load und späte Picker-Ergebnisse | Validierung | Ein Abschluss ohne nachträglichen Write. Eine späte optische Änderung ist akzeptiert. |
-| Back während Discard | Validierung | Den relevanten Schutz beim laufenden Write im Navigation-Host prüfen. |
-| Commit/Discard der Bildsession aus `PersonUseCasesTest` | Für A5_01 entfällt | Dateierhalt und fachliche Referenzen prüfen. Session-Tests anderer Verbraucher bleiben bestehen. |
-| Vertragswidrige Test-Fakes für Fehler oder Cancellation | Vertragstest an der Erzeugergrenze | Gewöhnliche Fehler als Result und Cancellation als geworfene Exception prüfen. |
-| Vollständige Intent-Matrix | Gezielte Validierung | Busy, Cancel und Save mit wenigen realistischen Intent-Folgen prüfen. |
-| State Restoration und Picker-Result | Validierung | Wiederhergestellte Route lädt den persistierten Stand. Shared behandelt ausstehende Kameraaufnahmen weiter. |
-
-[V1-Koordination](../../A5_01_PeopleRoom3/src/test/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModelCoordinationTest.kt) ·
-[V1-Use-Case-Tests](../../A5_01_PeopleRoom3/src/test/java/de/rogallab/mobile/domain/usecases/PersonUseCasesTest.kt) ·
-[ReadModel-Tests](../../A5_01_PeopleRoom3/src/test/java/de/rogallab/mobile/data/readmodels/PersonReadModelTest.kt) ·
-[V1-Closing-Gerätetests](../../A5_01_PeopleRoom3/src/androidTest/java/de/rogallab/mobile/ui/navigation/PersonEditorClosingTest.kt)
+| `updateAndRemove_unexpectedRowCounts_returnFailures` | `checkUpdated` und `checkDeleted` prüfen die Zahl betroffener Zeilen. |
+| `create_invalidRowId_returnsFailure` | `checkInserted` weist eine ungültige Zeilen-ID zurück. |
+| `systemBackAtRootExitsWithoutRemovingTheListRoot` | `SingleNavDisplay` lässt Back am Root an die Activity weitergehen. |
+| `swipeStartToEnd_callsDetail` | `SwipeCard` meldet die Detailgeste. |
+| `swipeEndToStart_callsDelete` | `SwipeCard` meldet die Löschgeste. |
+| `restoredAnimatedItem_doesNotDeleteAgainWithoutNewSwipe` | `SwipeCard` meldet nach Wiederherstellung kein zweites Löschen ohne neue Geste. |
 
 ## 14. Didaktische Bewertung
 
@@ -1699,11 +1668,18 @@ Effect-Versand und Single Navigation stehen als Infrastruktur bereit.
 | 2 min | Normalisieren, Snapshot, Save und reaktive Liste zusammen ausführen. |
 | 2 min | Cancel und System Back am Adapter verfolgen. Den unveränderten Stand in Room kontrollieren. |
 
+## Bewusst akzeptierte Einschränkungen des Piloten
+
+- Nicht referenzierte Bilddateien bleiben erhalten.
+- Während Loading kann der wiederhergestellte Editor ein Kameraergebnis verwerfen.
+- Nach Process Death stellt der Editor ungespeicherte Formulardaten nicht wieder her.
+- Ein auslaufender Editor kann seinen internen UiState noch kurz verändern.
+
 ## 15. Offene Architekturentscheidungen und Risiken
 
 Für den lokalen Pilot sind die Architekturentscheidungen getroffen.
-Für dessen Abnahme sind Room-, Koin-, Compose- und Navigation-APIs
-gemeinsam im Build und am Gerät zu prüfen. Aus einem abgebrochenen
+Die Builds und Tests von AP 11.7a prüfen den Pilot einschließlich
+der Navigation auf dem Pixel_10. Aus einem abgebrochenen
 Write folgt keine sichere Aussage über den gespeicherten Stand.
 Eine neu geöffnete Ansicht lädt den aktuellen Room-Datensatz.
 
@@ -1728,12 +1704,12 @@ und den Abschluss-Guard einführen. Danach Adapter, Screen und
 AppNavigation gemeinsam anbinden. Das reaktive Room-ReadModel
 bleibt in allen Schritten erhalten.
 
-AP 11.6a ergänzt die Kurstests. AP 11.7 validiert Result,
+AP 11.6a ergänzte die Kurstests. AP 11.7 prüfte Result,
 Cancellation, Room-Referenzen und System Back im echten Host.
 AP 11.7k übernimmt die sprachliche Konsolidierung. PeopleApi,
 A5_10 und UsedCars folgen in den vorgesehenen Arbeitspaketen.
 
-AP 11.5a ändert ausschließlich diesen Entwurf. Die Navigationsfolien
-folgen nach der Pilotimplementierung. Es wurden keine Builds oder
-Tests ausgeführt. Die Entwurfsdateien liegen ausschließlich in
-Markdown vor. Ihre Kompilierbarkeit ist nicht nachgewiesen.
+AP 11.7a hat den Debug-Build und alle drei Testsuiten erneut ausgeführt.
+Bestanden sind 36 Pilot-Unit-Tests, 13 Pilot-Android-Tests auf dem Pixel_10
+und 203 Shared-Unit-Tests. Die XML-Berichte weisen keine Fehler und keine
+übersprungenen Tests aus. Der Pilot liegt Bernd zur endgültigen Freigabe vor.

@@ -1,5 +1,6 @@
-package de.rogallab.mobile.ui.people.list.comp
+package de.rogallab.mobile.validation.ui.people.list.comp
 
+import de.rogallab.mobile.ui.people.list.comp.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth

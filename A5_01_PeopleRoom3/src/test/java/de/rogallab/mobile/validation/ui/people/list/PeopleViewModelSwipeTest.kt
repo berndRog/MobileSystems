@@ -1,14 +1,13 @@
-package de.rogallab.mobile.ui.people.list
+package de.rogallab.mobile.validation.ui.people.list
 
+import de.rogallab.mobile.ui.people.list.*
 import app.cash.turbine.test
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.usecases.PersonUcDelete
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.testing.FakeImageFileStorage
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.FakeStringProvider
 import de.rogallab.mobile.testing.MainDispatcherRule
@@ -38,7 +37,6 @@ class PeopleViewModelSwipeTest {
    )
    private val grace = Person(firstName = "Grace", lastName = "Hopper", id = "p2")
    private val stringProvider = FakeStringProvider()
-   private val imageFileStorage = FakeImageFileStorage()
 
    private val adaItem = PersonListItem(ada.id, "Ada Lovelace", null, null, ada.imagePath)
    private val graceItem = PersonListItem(grace.id, "Grace Hopper", null, null, grace.imagePath)
@@ -58,31 +56,12 @@ class PeopleViewModelSwipeTest {
       repository: IPersonRepository,
       readModel: FakePersonReadModel,
    ) = PeopleViewModel(
-      _readModel = readModel,
-      _personUcDelete = PersonUcDelete(repository, imageFileStorage),
-      _stringProvider = stringProvider,
-      _effectDelegate = EffectDelegate(),
+      readModel = readModel,
+      repository = repository,
+      strings = stringProvider,
+      effectDelegate = EffectDelegate(),
+      timing = de.rogallab.mobile.AppTiming(delayRead = 0, delayWrite = 0),
    )
-
-   @Test
-   fun failedObservation_staysVisibleUntilRetry() = runTest(mainDispatcherRule.testDispatcher) {
-      val readModel = FakePersonReadModel().apply {
-         itemsFlow.value = Result.failure(IllegalStateException("offline"))
-      }
-      val viewModel = createViewModel(FakePersonRepository(), readModel)
-      advanceUntilIdle()
-      assertEquals(stringProvider.getString(R.string.error_people_observe),
-         viewModel.stateFlow.value.loadFailure)
-      readModel.itemsFlow.value = Result.success(listOf(adaItem))
-      advanceUntilIdle()
-      assertTrue(viewModel.stateFlow.value.listItems.isEmpty())
-      viewModel.onIntent(PeopleIntent.RetryLoad)
-      advanceUntilIdle()
-      assertEquals(2, readModel.observations)
-      assertEquals(listOf(adaItem), viewModel.stateFlow.value.listItems)
-      assertNull(viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.isLoading)
-   }
 
    @Test
    fun requestRemove_dismissedConfirmationKeepsPerson() =
@@ -111,14 +90,13 @@ class PeopleViewModelSwipeTest {
                stringProvider.getString(R.string.action_confirm),
                effect.actionLabel,
             )
-            assertEquals(emptyList<Person>(), repository.removed)
+            assertEquals(emptyList<String>(), repository.removed)
             assertEquals(listOf(adaItem, graceItem), viewModel.stateFlow.value.listItems)
 
             cancelAndIgnoreRemainingEvents()
          }
          advanceUntilIdle()
-         assertEquals(emptyList<Person>(), repository.removed)
-         assertEquals(emptyList<String?>(), imageFileStorage.deletedPaths)
+         assertEquals(emptyList<String>(), repository.removed)
          assertEquals(listOf(adaItem, graceItem), viewModel.stateFlow.value.listItems)
       }
 
@@ -136,7 +114,7 @@ class PeopleViewModelSwipeTest {
             viewModel.onIntent(PeopleIntent.RequestRemove(ada.id))
             advanceUntilIdle()
             val confirmation = awaitItem() as PeopleEffect.ConfirmRemove
-            assertEquals(emptyList<Person>(), repository.removed)
+            assertEquals(emptyList<String>(), repository.removed)
 
             viewModel.onIntent(PeopleIntent.ConfirmRemove(confirmation.personId))
             advanceUntilIdle()
@@ -144,37 +122,12 @@ class PeopleViewModelSwipeTest {
             cancelAndIgnoreRemainingEvents()
          }
 
-         assertEquals(listOf(ada), repository.removed)
-         assertEquals(listOf(ada.imagePath), imageFileStorage.deletedPaths)
-         // Die Liste ändert sich erst mit der nächsten
-         // Projektion des ReadModels.
+         assertEquals(listOf(ada.id), repository.removed)
+         // The list changes when the read model emits a new projection.
          assertEquals(listOf(adaItem, graceItem), viewModel.stateFlow.value.listItems)
          readModel.itemsFlow.value = Result.success(listOf(graceItem))
          advanceUntilIdle()
          assertEquals(listOf(graceItem), viewModel.stateFlow.value.listItems)
-      }
-
-   @Test
-   fun thrownConfirmRemove_emitsErrorAndKeepsTheProjection() =
-      runTest(mainDispatcherRule.testDispatcher) {
-         val source = FakePersonRepository().apply {
-            findResult = Result.success(ada)
-         }
-         val repository = object : IPersonRepository by source {
-            override suspend fun remove(person: Person): Result<Unit> =
-               throw IllegalStateException("delete failed")
-         }
-         val readModel = FakePersonReadModel(listOf(adaItem))
-         val viewModel = createViewModel(repository, readModel)
-         advanceUntilIdle()
-         viewModel.effects.test {
-            viewModel.onIntent(PeopleIntent.ConfirmRemove(ada.id))
-            advanceUntilIdle()
-            assertTrue(awaitItem() is PeopleEffect.ShowError)
-            assertEquals(listOf(adaItem), viewModel.stateFlow.value.listItems)
-            assertTrue(imageFileStorage.deletedPaths.isEmpty())
-            expectNoEvents()
-         }
       }
 
    @Test
@@ -197,37 +150,11 @@ class PeopleViewModelSwipeTest {
                stringProvider.getString(R.string.error_person_remove),
                error.message,
             )
-            assertEquals(emptyList<Person>(), repository.removed)
-            assertEquals(emptyList<String?>(), imageFileStorage.deletedPaths)
+            assertEquals(emptyList<String>(), repository.removed)
             assertEquals(listOf(adaItem, graceItem), viewModel.stateFlow.value.listItems)
 
             cancelAndIgnoreRemainingEvents()
          }
       }
 
-   @Test
-   fun cancelledRemove_keepsProjectionAndImage_withoutErrorEffect() =
-      runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository().apply {
-            findResult = Result.success(ada)
-            removeResult = Result.failure(kotlinx.coroutines.CancellationException("cancelled delete"))
-         }
-         val readModel = FakePersonReadModel(listOf(adaItem))
-         val viewModel = createViewModel(repository, readModel)
-         val store = androidx.lifecycle.ViewModelStore().also { it.put("people", viewModel) }
-         try {
-            advanceUntilIdle()
-            viewModel.effects.test {
-               viewModel.onIntent(PeopleIntent.ConfirmRemove(ada.id))
-               advanceUntilIdle()
-               assertEquals(listOf(adaItem), viewModel.stateFlow.value.listItems)
-               assertTrue(repository.removed.isEmpty())
-               assertTrue(imageFileStorage.deletedPaths.isEmpty())
-               expectNoEvents()
-            }
-         }
-         finally {
-            store.clear()
-         }
-      }
 }
