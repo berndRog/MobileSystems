@@ -24,7 +24,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
  * zwischen Verbindungsprüfung und HTTP-Logging.
  * @param baseUrl Basis-URL für Retrofit, aus der standardmäßig auch
  *    die ConnectionPolicy folgt.
- * @param isDebug Aktiviert das Logging von HTTP-Bodies.
+ * @param isDebug Aktiviert das HTTP-Logging auf der Stufe BASIC.
  *    Bekannte Authentifizierungsheader werden im Log maskiert.
  * @param rwTimeout Gemeinsamer Grenzwert in Sekunden
  *    für Lese- und Schreibvorgänge.
@@ -72,8 +72,10 @@ fun networkModule(
          redactHeader("Set-Cookie")
          redactHeader("X-Api-Key")
          level = if (isDebug) {
-//          HttpLoggingInterceptor.Level.HEADERS
-            HttpLoggingInterceptor.Level.BODY
+            // BASIC zeigt Methode, URL, Status und Größe.
+            // BODY zeigt zusätzlich JSON, gibt bei einem Upload
+            // aber auch die Bilddaten aus.
+            HttpLoggingInterceptor.Level.BASIC
          } else {
             HttpLoggingInterceptor.Level.NONE
          }
@@ -147,11 +149,13 @@ fun networkModule(
  * - Zusätzliche projektspezifische Interceptors werden nach der
  *   Verbindungsprüfung und vor dem Logging in denselben Client eingefügt.
  *   Ohne Parameter bleibt das Verhalten der vorhandenen Projekte unverändert.
- * - HttpLoggingInterceptor verwendet BODY bei isDebug=true und sonst NONE.
+ * - HttpLoggingInterceptor verwendet BASIC bei isDebug=true und sonst NONE.
+ *   BASIC hält das Log auch bei Bild-Uploads kurz. Für die Fehlersuche
+ *   kann man vorübergehend HEADERS oder BODY setzen.
  *   Authorization, Cookie, Set-Cookie und X-Api-Key werden unabhängig von der
  *   Stufe maskiert. Übertragene Header bleiben dabei unverändert.
- *   Die Header-Namen bleiben im Log sichtbar. Die Maskierung erfasst weder
- *   URL-Werte noch den Inhalt von Requests und Responses.
+ *   Ab HEADERS bleiben die Header-Namen im Log sichtbar. Die Maskierung
+ *   erfasst weder URL-Werte noch den Inhalt von Requests und Responses.
  * - ConnectionChecker wertet das aktive Netzwerk gemäß ConnectionPolicy aus.
  *   Nur die Policy INTERNET verlangt bestätigten Internetzugang.
  * - ConnectionInterceptor prüft die Verbindung zu Beginn des OkHttp-Aufrufs
