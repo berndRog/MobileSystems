@@ -1,104 +1,46 @@
 package de.rogallab.mobile.data.repositories
 
-import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.shared.data.local.IPersonDao
-import de.rogallab.mobile.shared.data.local.dtos.PersonDto
 import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonDto
+import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.data.local.IPersonDao
+import de.rogallab.mobile.shared.data.local.dtos.PersonDto
+import de.rogallab.mobile.shared.domain.utilities.resultOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import kotlin.collections.map
 import kotlin.coroutines.cancellation.CancellationException
 
+// resultOf liefert Fehler als Result.failure und wirft Cancellation weiter.
 class PersonRepository(
-   private val _personDao: IPersonDao  // ctor injection
+   private val _personDao: IPersonDao,
 ) : IPersonRepository {
-
-   private var _counterObserveAll = 0
-   private var _counterFindById = 0
-
-   override fun observeAll(): Flow<Result<List<Person>>> {
-      // _counterObserveAll++
-      // Alog.d(TAG,"observeAll(), counter=$_counterObserveAll")
-      return _personDao.observeAll()
-         .map { dtos ->
-      //         if (_counterObserveAll == 1)
-      //            throw RuntimeException("Test exception in observeAll()")
-            Result.success(dtos.map(PersonDto::toPerson))
-         }
-         // Flow.catch handles upstream failures, but does not catch exceptions used for
-         // flow cancellation. Therefore, CancellationException propagates normally.
+   override fun observeAll(): Flow<Result<List<Person>>> =
+      _personDao.observeAll()
+         .map { dtos -> Result.success(dtos.map(PersonDto::toPerson)) }
          .catch { throwable ->
+            if (throwable is CancellationException) throw throwable
             emit(Result.failure(throwable))
          }
-   }
 
-   override suspend fun findById(id: String): Result<Person?> {
-      // _counterFindById++
-      // Alog.d(TAG,"findById(), counter=$_counterFindById")
-
-      return try {
-//         if(_counterFindById == 1)
-//            throw RuntimeException("Test exception in findById()")
-//         else if(_counterFindById == 2)
-//            Result.success(null)
-//         else
-         Result.success(_personDao.findById(id)?.toPerson())
-      }
-      // don't handle CancellationException, let it propagate to the caller
-      // viewModelScope will catch it and cancel the coroutine
-      catch (e: CancellationException) {
-         throw e
-      }
-      // handle other exceptions and return a failure result
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
-   }
+   override suspend fun findById(id: String): Result<Person?> =
+      resultOf(block = { _personDao.findById(id)?.toPerson() })
 
    override suspend fun create(person: Person): Result<Unit> =
-      try {
-         //throw RuntimeException("Test exception in create()")
-         Result.success(_personDao.insert(person.toPersonDto()))
-      }
-      catch (e: CancellationException) {
-         throw e
-      }
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
+      resultOf(block = { _personDao.insert(person.toPersonDto()) })
 
    override suspend fun update(person: Person): Result<Unit> =
-      try {
-         //throw RuntimeException("Test exception in update()")
-         Result.success(_personDao.update(person.toPersonDto()))
-      }
-      catch (e: CancellationException) {
-         throw e
-      }
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
+      resultOf(block = { _personDao.update(person.toPersonDto()) })
 
-   override suspend fun remove(person: Person): Result<Unit> =
-      try {
-         //throw RuntimeException("Test exception in remove()")
-         Result.success(_personDao.delete(person.toPersonDto()))
-      }
-      catch (e: CancellationException) {
-         throw e
-      }
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
-
-   companion object {
-      private const val TAG = "<-PersonRepository"
-   }
-
+   override suspend fun remove(id: String): Result<Unit> =
+      resultOf(block = {
+         // Das DAO aus Shared löscht nur ein ganzes DTO. Deshalb liest das
+         // Repository die Zeile zuerst.
+         val dto = _personDao.findById(id)
+            ?: throw NoSuchElementException("Person $id not found")
+         _personDao.delete(dto)
+      })
 }
 
 /*

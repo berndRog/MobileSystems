@@ -1,20 +1,19 @@
 package de.rogallab.mobile.ui.people.create_detail
 
+import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.domain.entities.Person
 
+@Immutable
 data class PersonUiState(
    val person: Person = Person(),
    val isNew: Boolean = true,
-   val isLoading: Boolean = false,
-   val isSaving: Boolean = false,
+   val mode: EditorMode = EditorMode.Ready,
    val loadFailure: PersonLoadFailure? = null,
 )
 
 /*
  * Didaktik und Lernziele
  *
- * - isSaving beschreibt einen laufenden Speichervorgang als sichtbaren UI-State.
- *   Adapter und Navigation können damit dieselbe Entscheidung verwenden.
- * - loadFailure hält einen Ladefehler sichtbar, bis ein neuer Ladeversuch beginnt
- *   oder die Person erfolgreich geladen wurde.
+ * - Saving beschreibt einen laufenden Speichervorgang im UiState.
+ * - LoadFailed hält die Ursache bis zum nächsten Ladeversuch sichtbar.
  */

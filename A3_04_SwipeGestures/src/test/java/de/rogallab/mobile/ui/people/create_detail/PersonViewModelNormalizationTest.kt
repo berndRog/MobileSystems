@@ -8,6 +8,7 @@ import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
 import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.AppTiming
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -44,7 +45,7 @@ class PersonViewModelNormalizationTest {
             id = "person-1",
          )
          repository.findResult = Result.success(original)
-         val viewModel = PersonViewModel("person-1", repository, stringProvider, validator, EffectDelegate())
+         val viewModel = PersonViewModel("person-1", repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
          advanceUntilIdle()
 
          viewModel.onIntent(PersonIntent.Save)
@@ -55,7 +56,7 @@ class PersonViewModelNormalizationTest {
             email = "mueller@example.de",
             phone = "+49123456",
          ), viewModel.stateFlow.value.person)
-         assertFalse(viewModel.stateFlow.value.isSaving)
+         assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
          advanceUntilIdle()
          assertTrue(repository.created.isEmpty())
          assertTrue(repository.updated.isEmpty())
@@ -64,7 +65,7 @@ class PersonViewModelNormalizationTest {
    @Test
    fun validSave_persistsTheNormalizedSnapshotShownInUi() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
          viewModel.onIntent(PersonIntent.LastNameChange("  Lovelace  "))
          viewModel.onIntent(PersonIntent.EmailChange(" müller@example.de! "))
@@ -76,7 +77,7 @@ class PersonViewModelNormalizationTest {
          assertEquals("Lovelace", snapshot.lastName)
          assertEquals("mueller@example.de", snapshot.email)
          assertEquals("+49123456", snapshot.phone)
-         assertTrue(viewModel.stateFlow.value.isSaving)
+         assertTrue(viewModel.stateFlow.value.mode == EditorMode.Saving)
 
          advanceUntilIdle()
          assertEquals(snapshot, repository.created.single())

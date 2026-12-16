@@ -9,5 +9,5 @@ interface IPersonRepository {
 
    suspend fun create(person: Person): Result<Unit>
    suspend fun update(person: Person): Result<Unit>
-   suspend fun remove(person: Person): Result<Unit>
+   suspend fun remove(id: String): Result<Unit>
 }

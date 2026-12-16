@@ -21,81 +21,74 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 fun appModule(): Module = module {
+   val tag = "<-appModule"
 
+   Alog.i(tag, "single    -> AppTiming")
    single { AppTiming() }
 
-    val tag = "<-appModule"
+   Alog.i(tag, "single    -> Seed")
+   single<Seed> {
+      Seed(
+         _imageFileStorage = get<IImageFileStorage>(),
+      )
+   }
+   Alog.i(tag, "single    -> SeedDatabase")
+   single<SeedDatabase> {
+      SeedDatabase(
+         _personDao = get<IPersonDao>(),
+         _database = get<AppDatabasePerson>(),
+         _seed = get<Seed>(),
+      )
+   }
 
-    Alog.i(tag, "single    -> Seed")
-    single<Seed> {
-        Seed(
-           _imageFileStorage = get<IImageFileStorage>()
-        )
-    }
+   // Beide verwenden dasselbe DAO. Das ReadModel beobachtet die Liste, das
+   // Repository lädt und schreibt einzelne Personen.
+   Alog.i(tag, "single    -> PersonRepository: IPersonRepository")
+   single<IPersonRepository> {
+      PersonRepository(
+         _personDao = get<IPersonDao>(),
+      )
+   }
 
-    Alog.i(tag, "single    -> SeedDatabase")
-    single<SeedDatabase> {
-        SeedDatabase(
-           _personDao = get<IPersonDao>(),
-           _database = get<AppDatabasePerson>(),
-           _seed = get<Seed>()
-        )
-    }
+   Alog.i(tag, "single    -> PersonValidator")
+   single<PersonValidator> {
+      PersonValidator(
+         context = androidContext(),
+      )
+   }
 
-    Alog.i(tag, "single    -> PersonRepository: IPersonRepository")
-    single<IPersonRepository> {
-        PersonRepository(
-           _personDao = get<IPersonDao>()
-        )
-    }
-
-    Alog.i(tag, "single    -> PersonValidator")
-    single<PersonValidator> {
-        PersonValidator(
-           context = androidContext(),
-        )
-    }
-
-    Alog.i(tag, "viewModel -> PersonViewModel")
-    viewModel { parameters ->
-        PersonViewModel(
-           personId = parameters.getOrNull<String>(),
-           _repository = get<IPersonRepository>(),
-           _stringProvider = get(),
-           _validator = get<PersonValidator>(),
-           _timing = get(),
-           _effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
-        )
-    }
-
-    Alog.i(tag, "viewModel -> PeopleViewModel")
-    viewModel {
-        PeopleViewModel(
-           _repository = get<IPersonRepository>(),
-           _stringProvider = get(),
-           _timing = get(),
-           _effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
-        )
-    }
-
+   // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
+   viewModel { parameters ->
+      PersonViewModel(
+         personId = parameters.getOrNull<String>(),
+         repository = get(),
+         strings = get(),
+         validator = get(),
+         effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
+         timing = get(),
+      )
+   }
+   viewModel {
+      PeopleViewModel(
+         repository = get(),
+         strings = get(),
+         effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
+         timing = get(),
+      )
+   }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Dieses Modul verbindet die Klassen der App. Datenbank, DAO und Bildspeicher
+ * fehlen hier. Sie kommen aus den Modulen von Shared, die MainApplication
+ * lädt. Mit get fragt Koin nach dem passenden Typ.
  *
- * - A3_04 benötigt gegenüber A3_03 keine zusätzliche zustandsbehaftete
- *   Dependency für die Swipe-Gesten. Die Gestenerkennung liegt in Compose und
- *   das Löschen wird direkt an das Repository delegiert.
+ * single erzeugt ein Objekt für die ganze App. viewModel bindet ein ViewModel
+ * an seinen Besitzer. Die Liste behält deshalb ihr ViewModel. Der Editor
+ * erhält bei jedem Visit ein neues.
  *
- * - PeopleViewModel erhält deshalb weiterhin nur Repository, StringProvider und
- *   EffectDelegate per Constructor Injection.
- *
- * - IVisualRemoval<Person> und VisualRemovalDelegate werden bewusst erst im
- *   nächsten Schritt A3_05_SwipeDeleteUndo eingeführt, wenn temporärer
- *   Löschzustand für Undo verwaltet werden muss.
- *
- * Lernziele:
- *
- * - Nur tatsächlich benötigte Abhängigkeiten in ein ViewModel injizieren.
- * - Neue UI-Interaktion zunächst ohne zusätzliche Architekturkomponente ergänzen.
+ * Lernziele
+ * - Sie können Klassen der App mit Klassen aus Shared über Koin verbinden.
+ * - Sie können single und viewModel unterscheiden.
  */
