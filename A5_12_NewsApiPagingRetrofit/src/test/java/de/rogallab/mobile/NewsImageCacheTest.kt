@@ -43,7 +43,8 @@ class NewsImageCacheTest {
       server.start()
       val factory = MainApplication()
       var loader = factory.newImageLoader(context).newBuilder()
-         // The JVM cannot execute Coil's platform ImageDecoder; retain the production caches/fetcher.
+         // The JVM cannot execute Coil's platform ImageDecoder; retain the
+         // production caches/fetcher.
          .components { add(coil3.decode.BitmapFactoryDecoder.Factory()) }
          .build()
       try {
@@ -59,16 +60,19 @@ class NewsImageCacheTest {
          assertEquals(DataSource.MEMORY_CACHE, (loader.execute(request) as SuccessResult).dataSource)
          assertEquals(1, requests.get())
 
-         // Recreate the loader to prove that disk reuse outlives the memory cache.
+         // Recreate the loader to prove that disk reuse outlives the memory
+         // cache.
          loader.shutdown()
          loader = factory.newImageLoader(context).newBuilder()
-         // The JVM cannot execute Coil's platform ImageDecoder; retain the production caches/fetcher.
+         // The JVM cannot execute Coil's platform ImageDecoder; retain the
+         // production caches/fetcher.
          .components { add(coil3.decode.BitmapFactoryDecoder.Factory()) }
          .build()
          assertEquals(DataSource.DISK, (loader.execute(request) as SuccessResult).dataSource)
          assertEquals(1, requests.get())
 
-         // Bypassing both caches must really fetch again, not merely display quickly.
+         // Bypassing both caches must really fetch again, not merely display
+         // quickly.
          val uncached = request.newBuilder()
             .memoryCachePolicy(CachePolicy.DISABLED)
             .diskCachePolicy(CachePolicy.DISABLED)
@@ -76,7 +80,8 @@ class NewsImageCacheTest {
          assertEquals(DataSource.NETWORK, (loader.execute(uncached) as SuccessResult).dataSource)
          assertEquals(2, requests.get())
 
-         // A stopped origin proves offline disk reuse; explicitly exclude memory.
+         // A stopped origin proves offline disk reuse; explicitly exclude
+         // memory.
          server.stop(0)
          loader.memoryCache?.clear()
          val diskOnly = request.newBuilder()

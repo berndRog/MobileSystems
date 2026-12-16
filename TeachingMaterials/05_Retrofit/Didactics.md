@@ -1,6 +1,6 @@
 # Didaktische Erläuterungen
 
-Stand: A5_10 nach AP 11.9, A5_11 nach Commit `5f3d4b5d`. Der Code zu A5_10 steht in [CodeExamples](CodeExamples.md). Die Abschnitte zu A5_11 verweisen auf das [Projekt](../../A5_11_NewsApiRetrofit/readme511_ger.md).
+Stand: A5_10 nach AP 11.9, A5_11 nach Commit `5f3d4b5d`, A5_12 nach Commit `5ea14bc4`. Der Code zu A5_10 steht in [CodeExamples](CodeExamples.md). Die Abschnitte zu A5_11 verweisen auf das [Projekt](../../A5_11_NewsApiRetrofit/readme511_ger.md).
 
 ## HTTP muss keine Datenbank nachahmen
 
@@ -77,3 +77,21 @@ Die eigene PeopleApi hält sich an einen gemeinsamen Vertrag. Bei einer fremden 
 Der Schlüssel steht in `local.properties` und nicht im Repository. Ein Interceptor setzt ihn in den Header. In der URL hätte er nichts verloren, denn URLs landen leicht in Logs.
 
 Ganz geheim ist er trotzdem nicht. Er steckt in jeder APK. Wer das vermeiden will, braucht einen eigenen Server zwischen App und Dienst.
+
+## A5_12: Wer entscheidet, wann geladen wird?
+
+In A5_11 löst das ViewModel jeden Request selbst aus. In A5_12 schreibt die App nur noch, **wie** eine Seite geladen wird. **Wann** das geschieht, entscheidet Paging anhand der Scrollposition. Die App gibt Kontrolle ab und spart dafür Code für Seitenzähler, Ladezustand und Retry.
+
+## A5_12: Erste Seite und weitere Seiten
+
+Ein Fehler auf Seite 1 und ein Fehler auf Seite 4 sind für den Nutzer verschieden. Bei Seite 1 hat er noch nichts. Der Fehler darf den ganzen Platz einnehmen. Bei Seite 4 hat er schon 60 Treffer. Sie dürfen nicht verschwinden. Paging trennt deshalb `refresh` und `append`, und der Screen zeigt beide an verschiedenen Stellen.
+
+Eine Falle: Paging behält die alten Treffer, bis die neue erste Seite da ist. Nach einer neuen Suche stünden sie unter dem falschen Suchbegriff. Der Screen fragt deshalb zuerst `refresh` ab.
+
+## A5_12: Ein Flow ist nicht immer reaktiv
+
+Room und Paging liefern beide einen Flow. Room sendet, wenn sich Daten ändern. Paging sendet, wenn der Nutzer scrollt. Eine neue Nachricht auf dem Server bemerkt die App in beiden News-Projekten erst bei der nächsten Suche.
+
+## A5_12: Cache oder Datenbank?
+
+Ein Cache spart Zeit und Requests. Sein Inhalt darf jederzeit verschwinden, denn die App kann ihn neu laden. Eine Datenbank speichert, was der Nutzer behalten will. Deshalb liegen Seiten und Bilder im Cache, die gespeicherten Artikel aber in Room.

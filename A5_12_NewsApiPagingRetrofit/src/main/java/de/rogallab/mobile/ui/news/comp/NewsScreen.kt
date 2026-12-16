@@ -78,9 +78,8 @@ fun NewsScreen(
          ),
       )
 
-      // Paging behält die alten Treffer, bis die erste Seite einer neuen
-      // Suche da ist. Der Ladezustand dieser Seite entscheidet deshalb,
-      // ob der Screen die Liste zeigt.
+      // Paging behält die alten Treffer, bis die erste Seite einer neuen Suche
+      // da ist. Deshalb entscheidet refresh, ob der Screen die Liste zeigt.
       val refresh = articles.loadState.refresh
       when {
          // PagingData.empty() sendet keinen LoadState. Vor der ersten Suche
@@ -120,9 +119,11 @@ fun NewsScreen(
                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-               // Index keys tolerate duplicate URLs in a changing,
-               // page-number based API.
+               // Die API kann eine URL doppelt liefern. Ein doppelter Key führt
+               // zum Absturz. Ohne eigenen Key verwendet Compose die Position.
                items(count = articles.itemCount) { index ->
+                  // Dieser Zugriff meldet Paging die Position. So lädt es
+                  // rechtzeitig die nächste Seite.
                   articles[index]?.let { article ->
                      ArticleCard(article = article, onClick = { onIntent(NewsIntent.Detail(article)) })
                   }
@@ -160,11 +161,19 @@ private fun PagingError(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Paging kennt zwei wichtige Ladezustände. refresh gehört zur ersten Seite,
+ * append zu jeder weiteren. Der Nutzer erlebt beide ganz verschieden.
  *
- * Der Screen rendert Suche, Paging-Artikel und LoadState einschließlich Retry.
- * Scaffold, Toolbar, BottomNavigation und Snackbar gehören zum Adapter.
- * Der übergebene Modifier wird einmal am äußeren Layout angewendet.
- * LazyColumn erhält ihren speicherbaren Scrollzustand über den NavEntry-Decorator;
- * cachedIn hält die dazugehörigen Seiten nur während der ViewModel-Lebensdauer.
+ * Bei refresh gibt es noch keine passenden Treffer. Ladeanzeige oder Fehler
+ * stehen deshalb anstelle der Liste. Bei append gibt es schon Treffer. Sie
+ * bleiben sichtbar, und der Zustand steht am Ende der Liste.
+ *
+ * Suchsymbol und Suchtaste der Tastatur lösen dieselbe Funktion aus. Das
+ * Schließen der Tastatur gehört zur UI. Das ViewModel weiß davon nichts.
+ *
+ * Lernziele
+ * - Sie können refresh und append in der Oberfläche unterscheiden.
+ * - Sie können LazyPagingItems in einer LazyColumn anzeigen.
+ * - Sie können einen Fehler beim Nachladen zeigen, ohne Treffer zu verlieren.
  */

@@ -34,7 +34,7 @@ The projects build on one another. Each step adds one main concept to the previo
 - `A5_02_UsedCarsRoom3`: model sellers, cars, and test drives with Room relationships.
 - `A5_10_PeopleRetrofit`: store people and images on a server; upload the image first, then save the person.
 - `A5_11_NewsApiRetrofit`: search news through REST, save articles in Room, two tabs with their own back stacks.
-- `A5_12_NewsApiPagingRetrofit`: use the same REST read boundary with PagingData and Flow instead of a single response.
+- `A5_12_NewsApiPagingRetrofit`: load search results page by page while scrolling and cache images.
 - `A5_13_UsedCarsRetrofit`: move the people, cars, and test-drive model from Room to Retrofit.
 
 The persistence examples form these pairs:
@@ -88,7 +88,7 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 - `A5_02_UsedCarsRoom3`: Room DAO and relationship tests, converters, repository behavior, and deletion flows.
 - `A5_10_PeopleRetrofit`: order of image upload and save, requests sent to the API, repository, list, editor, and UI behavior.
 - `A5_11_NewsApiRetrofit`: search, saved articles, read model, DAO, repository, requests sent to the API, and navigation; on request a test against the real News API.
-- `A5_12_NewsApiPagingRetrofit`: paged loading, refresh and retry with language/sort checks, Coil caching, read model and Koin; Android tests cover effects and the opt-in live API contract.
+- `A5_12_NewsApiPagingRetrofit`: loading, appending and retrying pages, image cache, saved articles, requests sent to the API, and navigation; on request a test against the real News API.
 - `A5_13_UsedCarsRetrofit`: remote mapping, `Instant` serialization, image handling, repository deletion state, test-drive loading and sorting, and list ViewModels; there are currently no `src/androidTest` tests.
 - `Shared`: local tests cover utilities, storage, image editing, `SnackbarController`, `EffectDelegate`, and visual removal. Instrumented tests cover Android-backed storage, database integration, image picking, and Compose components.
 

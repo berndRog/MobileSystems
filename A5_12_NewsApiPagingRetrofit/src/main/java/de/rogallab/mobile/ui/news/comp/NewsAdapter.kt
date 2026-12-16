@@ -37,9 +37,13 @@ fun NewsAdapter(
    onError: (String) -> Unit,
    onNavigateToArticle: (Article) -> Unit,
 ) {
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist.
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+   // LazyPagingItems enthält die geladenen Artikel und den Ladezustand.
    val articles = viewModel.articles.collectAsLazyPagingItems()
 
+   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
+   // Effects über Callbacks weiter.
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is NewsEffect.ShowError -> onError(effect.message)
@@ -48,6 +52,7 @@ fun NewsAdapter(
    }
 
    Scaffold(
+      // imePadding hält BottomNavigation und Snackbar über der Tastatur.
       modifier = Modifier.fillMaxSize().imePadding(),
       topBar = { TopAppBar(title = { Text(stringResource(R.string.news_title)) }) },
       bottomBar = {
@@ -58,15 +63,20 @@ fun NewsAdapter(
          )
       },
       snackbarHost = {
+         // Während einer Animation sind zwei Entries sichtbar. Nur der aktive
+         // zeigt Meldungen.
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("newsSnackbarHost"))
          }
       },
    ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
       NewsScreen(
          state = state,
          articles = articles,
          errorMessage = viewModel::loadErrorMessage,
+         // retry wiederholt nur die Seite, die gescheitert ist.
          onRetry = articles::retry,
          onIntent = viewModel::onIntent,
          modifier = Modifier
@@ -78,12 +88,18 @@ fun NewsAdapter(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter verbindet NewsViewModel und NewsScreen. Er sammelt zwei Ströme:
+ * den UiState und die Seiten von Paging. Effects gibt er an AppNavigation
+ * weiter. Aktionen des Screens gehen als Intents an das ViewModel.
  *
- * AppNavigation besitzt Snackbar-Zustand, Controller-Scope und Tab-Auswahl.
- * Der Adapter besitzt Scaffold, TopAppBar, aktiven Host und BottomNavigation.
- * innerPadding wird einmal angewendet und konsumiert. Der Screen rendert Inhalt.
- * imePadding am gesamten Scaffold hält BottomNavigation, Snackbar und Suchbereich
- * oberhalb der Tastatur. Die BottomNavigation bleibt auch beim Suchen erreichbar.
- * Effects und fachliche ViewModel-Verarbeitung bleiben unverändert.
+ * Retry geht einen anderen Weg. Paging kennt die gescheiterte Seite. Deshalb
+ * ruft der Screen retry direkt an LazyPagingItems auf und nicht am ViewModel.
+ *
+ * Jeder Tab hat sein eigenes Scaffold mit BottomNavigation. Die Artikelansicht
+ * zeigt keine BottomNavigation. Den gewählten Tab verwaltet AppNavigation.
+ *
+ * Lernziele
+ * - Sie können PagingData in Compose als LazyPagingItems sammeln.
+ * - Sie können begründen, warum Retry hier kein Intent ist.
  */

@@ -20,9 +20,10 @@ class ArticlesViewModel(
    private val repository: IArticleRepository,
    private val strings: IStringProvider,
    effectDelegate: EffectDelegate<ArticlesEffect>,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<ArticlesEffect> by effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
    private val effectsOut = EffectDispatcher<ArticlesEffect>(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -56,7 +57,6 @@ class ArticlesViewModel(
       observation?.cancel()
       state.update { it.copy(isLoading = true, loadFailure = null) }
       observation = viewModelScope.launch {
-         // Room emits a new list after every successful save or remove operation.
          repository.observeAll().collect { result ->
             result.onSuccess { articles ->
                state.update { it.copy(articles = articles, isLoading = false) }
@@ -87,7 +87,6 @@ class ArticlesViewModel(
 
    private fun remove(url: String) {
       viewModelScope.launch {
-         // A confirmed delete is one direct repository operation.
          repository.remove(url)
             .onSuccess {
                effectsOut.showMessage(R.string.message_article_deleted)
@@ -100,33 +99,23 @@ class ArticlesViewModel(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die gespeicherten Artikel liegen in Room. Das ViewModel beobachtet sie über
+ * einen Flow. Nach jedem Write sendet Room eine neue Liste. Das gilt auch, wenn
+ * die Artikelansicht im anderen Tab einen Artikel speichert.
  *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
+ * In diesem Projekt stehen beide Wege nebeneinander. NewsViewModel fragt den
+ * Server einmal und erhält eine Antwort. ArticlesViewModel beobachtet Room und
+ * erhält jede Änderung.
  *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
+ * Deshalb entfernt remove den Artikel nicht selbst aus dem UiState. Es löscht
+ * nur die Zeile in Room.
  *
- * - ArticlesViewModel beobachtet die lokal gespeicherten Artikel reaktiv. Nach
- *   Änderungen liefert Room über das Repository automatisch einen neuen Zustand.
+ * Löschen braucht zwei Intents. RequestRemove fragt über einen Effect nach.
+ * Erst ConfirmRemove löscht. Dazwischen entscheidet der Nutzer in der Snackbar.
  *
- * - Die Löschbestätigung ist ein UI-Effect; erst ConfirmRemove führt den
- *   Repository-Zugriff aus. Erfolg und Fehler werden ebenfalls als Effects gemeldet.
- *
- * - Ein ArticleUcRemove würde aktuell nur IArticleRepository.remove(...) ohne
- *   zusätzliche Regel weiterreichen. Deshalb bleibt der direkte Zugriff bewusst
- *   bestehen. Bei Undo, Synchronisation oder zusätzlicher Dateibereinigung wäre
- *   ein Use Case dagegen fachlich begründet.
- *
- * Lernziele:
- *
- * - Einen Room-Flow in beobachtbaren UI-State überführen.
- * - Bestätigung, Zustandsänderung und einmalige Rückmeldung trennen.
- * - Den Einsatz eines Use Cases an zusätzlicher Anwendungslogik festmachen.
+ * Lernziele
+ * - Sie können einen Flow aus Room mit einem UiState verbinden.
+ * - Sie können Beobachten und einmaliges Abrufen vergleichen.
+ * - Sie können eine Rückfrage vor dem Löschen umsetzen.
  */

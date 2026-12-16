@@ -26,6 +26,8 @@ class NewsViewModel(
    private val readModel: INewsReadModel,
    private val strings: IStringProvider,
    effectDelegate: EffectDelegate<NewsEffect>,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<NewsEffect> by effectDelegate {
    private val effectsOut = EffectDispatcher<NewsEffect>(
       _scope = viewModelScope,
@@ -37,24 +39,29 @@ class NewsViewModel(
    private val state = MutableStateFlow(NewsUiState())
    val stateFlow: StateFlow<NewsUiState> = state.asStateFlow()
 
-   // A revision permits an explicit repeat of the same submitted query.
+   // Ein StateFlow meldet denselben Wert nicht zweimal. Mit revision lässt sich
+   // derselbe Text noch einmal suchen.
    private data class SearchQuery(
       val text: String,
       val revision: Long,
    )
    private val query = MutableStateFlow<SearchQuery?>(null)
+   // flatMapLatest beendet die alte Suche, sobald eine neue beginnt. cachedIn
+   // hält die geladenen Seiten, solange das ViewModel lebt.
    val articles: Flow<PagingData<Article>> = query
       .flatMapLatest { search ->
          if (search == null) flowOf(PagingData.empty())
          else readModel.searchPaged(search.text)
       }.cachedIn(viewModelScope)
 
+   // onIntent ist der einzige Eingang für Aktionen der UI.
    fun onIntent(intent: NewsIntent) {
       when (intent) {
          is NewsIntent.SearchTextChanged ->
             state.update { it.copy(searchText = intent.value) }
          NewsIntent.Search -> {
             val text = state.value.searchText.trim()
+            // Ein leerer Suchtext bricht eine laufende Suche nicht ab.
             if (text.isBlank()) effectsOut.launchShowError(R.string.error_search_required)
             else {
                state.update { it.copy(hasSearched = true) }
@@ -65,18 +72,31 @@ class NewsViewModel(
       }
    }
 
-   // LoadState errors are persistent UI feedback, not repeated Snackbar effects.
+   // Für Netzwerkfehler gibt es eigene Texte. Alle anderen Fehler erhalten den
+   // allgemeinen Text.
    fun loadErrorMessage(error: Throwable): String =
       error.userMessageOr(strings.getString(R.string.error_news_load), strings)
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das ViewModel trennt Tippen und Suchen. SearchTextChanged ändert nur den Text
+ * im UiState. Erst Search setzt query und startet damit eine Suche.
  *
- * Eingabetext und abgeschickte Suche sind getrennt. Nur Search startet einen
- * neuen Pager; flatMapLatest beendet den vorherigen Suchdatenstrom. cachedIn
- * erhält geladene Seiten im ViewModel über den Wechsel zur Detailansicht.
- * PagingData enthält Artikel, NewsUiState nur den Formularzustand.
- * LoadState steuert Ladeanzeige und Retry; Navigation bleibt ein Effect.
- * Shared/UI lokalisiert Fehler, technische Ursachen bleiben für Diagnose erhalten.
+ * In A5_11 bricht searchJob.cancel die alte Suche ab. Hier übernimmt
+ * flatMapLatest diese Aufgabe. Beides verhindert, dass alte Treffer die neuen
+ * ersetzen.
+ *
+ * articles steht neben dem UiState und nicht darin. PagingData ist kein
+ * fertiger Wert, sondern ein Strom von Seiten. Compose sammelt ihn getrennt.
+ *
+ * Ohne cachedIn ginge die Liste verloren, sobald der Nutzer einen Artikel
+ * öffnet. Bei der Rückkehr müsste die App alle Seiten neu laden. Nach einem
+ * Ende der App durch Android sind die Seiten trotzdem weg. cachedIn hält sie
+ * nur im Speicher.
+ *
+ * Lernziele
+ * - Sie können eine Suche mit flatMapLatest durch eine neue ersetzen.
+ * - Sie können erklären, wozu cachedIn dient.
+ * - Sie können begründen, warum PagingData nicht im UiState steht.
  */

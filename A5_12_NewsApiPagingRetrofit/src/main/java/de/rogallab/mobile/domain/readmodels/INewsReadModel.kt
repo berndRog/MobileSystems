@@ -5,23 +5,22 @@ import de.rogallab.mobile.domain.entities.Article
 import kotlinx.coroutines.flow.Flow
 
 interface INewsReadModel {
-   // Each collection represents a submitted query; Paging owns page loading and retry.
+   // Ein PagingData steht für eine ganze Suche. Es wächst mit jeder Seite.
+   // Fehler stehen im LoadState, nicht in einem Result.
    fun searchPaged(searchText: String): Flow<PagingData<Article>>
 
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Interface gehört zur Domain, die Implementierung zu Retrofit. Das
+ * ViewModel kennt nur das Interface. Es hängt damit nicht von der News API ab.
  *
- * - Das Interface bildet den Port zwischen ViewModel und entfernter Datenquelle.
- *   Weder Retrofit noch NewsAPI-Datentypen werden in die UI-Schicht weitergegeben.
+ * Die Domain ist hier nicht ganz frei von Technik. PagingData gehört zur
+ * Paging-Library. Ein eigener Typ müsste Seiten, Ladezustand und Retry
+ * nachbauen. Dieser Aufwand lohnt sich nicht.
  *
- * - Die Suche erfolgt ausschließlich über searchPaged als Paging-Datenstrom.
- *   Einzelne Seitenabrufe und Netzwerk-Vertragstests gehören zur PagingSource.
- * - Der Paging-Port verwendet bewusst PagingData; Retrofit-DTOs bleiben verborgen.
- *
- * Lernziele:
- *
- * - Lesende REST-Zugriffe durch einen ReadModel-Port von der UI entkoppeln.
- * - Seitenabrufe und Retry durch Paging statt durch die UI steuern.
+ * Lernziele
+ * - Sie können eine Abhängigkeit durch ein Interface umkehren.
+ * - Sie können eine Ausnahme von einer Architekturregel begründen.
  */

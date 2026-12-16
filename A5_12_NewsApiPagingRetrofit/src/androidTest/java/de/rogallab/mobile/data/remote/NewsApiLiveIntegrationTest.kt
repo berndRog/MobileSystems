@@ -84,7 +84,8 @@ class NewsApiLiveIntegrationTest {
       )
       val result = loadOnce(pagingSource(), label = "configured key")
       val failure = result.exceptionOrNull()
-      // A configured but rejected key is a missing prerequisite, not a passing request.
+      // A configured but rejected key is a missing prerequisite, not a passing
+      // request.
       assumeTrue(
          "Configured NEWS_API_KEY was rejected with HTTP 401; provide a valid key.",
          failure !is HttpRequestException || failure.code != 401,
@@ -96,7 +97,8 @@ class NewsApiLiveIntegrationTest {
       assertEquals(200, receivedStatus)
       assertRequestContract()
       val articles = result.getOrNull().orEmpty()
-      // Check that mapping was exercised, without pinning counts or changing headlines.
+      // Check that mapping was exercised, without pinning counts or changing
+      // headlines.
       assertTrue("No usable articles returned; the live mapping contract was not exercised.", articles.isNotEmpty())
       assertTrue(
          "Every mapped article must have an absolute HTTP(S) URL.",
@@ -126,8 +128,9 @@ class NewsApiLiveIntegrationTest {
       val koin = GlobalContext.get()
       val productionClient = koin.get<OkHttpClient>()
       val expectedKey = if (invalidKey) "invalid-newsapi-live-test-key" else BuildConfig.NEWS_API_KEY
-      // Live requests use real credentials; omit HTTP logging from this test copy.
-      // The production singleton and its chosen logging level stay unchanged.
+      // Live requests use real credentials; omit HTTP logging from this test
+      // copy. The production singleton and its chosen logging level stay
+      // unchanged.
       val builder = productionClient.newBuilder().apply {
          interceptors().removeAll { it is HttpLoggingInterceptor }
          networkInterceptors().removeAll { it is HttpLoggingInterceptor }
@@ -136,15 +139,17 @@ class NewsApiLiveIntegrationTest {
          val index = builder.interceptors().indexOfFirst { it is ApiKeyInterceptor }
          builder.interceptors()[index] = ApiKeyInterceptor(expectedKey)
       }
-      // Keep request behavior and authentication; limit the live response payload.
-      // This client copy never replaces a Koin singleton or changes Globals.pageSize.
+      // Keep request behavior and authentication; limit the live response
+      // payload. This client copy never replaces a Koin singleton or changes
+      // Globals.pageSize.
       builder.interceptors().add(1, Interceptor { chain ->
          val url = chain.request().url.newBuilder().setQueryParameter("pageSize", "1").build()
          chain.proceed(chain.request().newBuilder().url(url).build())
       })
       builder.addInterceptor { chain ->
          val request = chain.request()
-         // Record only safe facts, never headers, credentials, bodies, or raw exceptions.
+         // Record only safe facts, never headers, credentials, bodies, or raw
+         // exceptions.
          headerMatches = request.header("X-Api-Key") == expectedKey
          credentialInUrl = request.url.toString().contains(expectedKey) ||
             request.url.queryParameterNames.any { it.equals("apiKey", ignoreCase = true) }
@@ -169,7 +174,8 @@ class NewsApiLiveIntegrationTest {
       } catch (cancelled: CancellationException) {
          throw cancelled
       } catch (failure: Throwable) {
-         // Do not attach raw exceptions to JUnit output: external details may be sensitive.
+         // Do not attach raw exceptions to JUnit output: external details may
+         // be sensitive.
          throw AssertionError(safeFailure("PagingSource unexpectedly threw", failure))
       }
       InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
@@ -189,27 +195,10 @@ class NewsApiLiveIntegrationTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * This test calls the real News API. It runs only with the instrumentation
+ * argument runNewsApiLiveTests=true, because it needs internet access, a valid
+ * key and free quota.
  *
- * - Unit-Tests prüfen einzelne Regeln mit Fakes. Lokale Netzwerkintegrationstests
- *   prüfen Retrofit und JSON gegen kontrollierte Antworten ohne externen Dienst.
- *   Dieser Live-Test prüft dagegen den tatsächlich verfügbaren NewsAPI-Vertrag.
- * - MainApplication startet die echten Koin-Module einschließlich networkModule.
- *   Die Client-Kopien behalten ConnectionChecker, ConnectionInterceptor, Header-
- *   Authentifizierung und Timeouts sowie den Kotlinx-Converter bei. HTTP-Logging
- *   wird ausschließlich aus diesen Kopien entfernt, unabhängig von der App-Einstellung.
- *   Artikelmenge und beim Negativtest der Authentifizierungsschlüssel werden
- *   lokal geändert. Die produktiven Singletons bleiben unverändert.
- * - ConnectionPolicy.INTERNET verlangt ein aktives, von Android validiertes
- *   Standardnetzwerk; dies garantiert noch keine Erreichbarkeit der NewsAPI.
- * - Ein externer REST-Dienst benötigt gültige Zugangsdaten und freies Kontingent.
- *   Deshalb erfolgt die Ausführung ausschließlich mit explizitem Opt-in.
- * - Ohne Netzwerk oder konfigurierten/gültigen Schlüssel wird begründet
- *   übersprungen. Der Negativtest benötigt keinen gültigen produktiven Schlüssel.
- *   Andere HTTP-Fehler (auch 429), Transport- und JSON-Fehler schlagen fehl.
- * - Zwei Testfälle stellen je einen Aufruf mit pageSize=1 ohne eigene Retry-Schleife.
- *   Headlines und konkrete Ergebnisanzahlen sind keine stabilen Testdaten.
- * - Nur HTTP-Status und Fehlertyp werden berichtet. Schlüssel und Serverbodies
- *   gehören weder in Logcat noch in Testprotokolle. Technische Fehler werden
- *   zentral klassifiziert und erst an der UI-Grenze lokalisiert.
+ * Missing internet or a missing key skips a test. Every other error fails it,
+ * including HTTP 429. The output never contains the key or a server message.
  */

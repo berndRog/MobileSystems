@@ -48,6 +48,7 @@ fun ArticleCard(
          }
       }
       else {
+         // Coil lädt das Bild im Hintergrund über seine URL.
          AsyncImage(
             model = article.imageUrl,
             contentDescription = article.title,
@@ -88,3 +89,15 @@ fun ArticleCard(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Suche und Sammlung zeigen einen Artikel mit derselben Karte. Die Karte kennt
+ * kein ViewModel. Sie erhält den Artikel und meldet einen Klick über onClick.
+ *
+ * Bild, Quelle und Beschreibung können fehlen. Die Karte zeigt nur, was
+ * vorhanden ist. Ohne Bild erscheint ein Symbol.
+ *
+ * Lernziele
+ * - Sie können eine Komponente in mehreren Screens wiederverwenden.
+ */

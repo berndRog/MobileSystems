@@ -12,13 +12,16 @@ import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import kotlinx.coroutines.launch
 
 class ArticleViewModel(
+   // Der Artikel ändert sich während eines Visits nicht. Ein UiState ist
+   // deshalb nicht nötig.
    val article: Article,
    private val repository: IArticleRepository,
    strings: IStringProvider,
    effectDelegate: EffectDelegate<ArticleEffect>,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<ArticleEffect> by effectDelegate {
 
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
    private val effectsOut = EffectDispatcher<ArticleEffect>(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -28,7 +31,6 @@ class ArticleViewModel(
       _tag = "<-ArticleViewModel",
    )
 
-   // Dispatches events from the article screen.
    fun onIntent(intent: ArticleIntent) {
       when (intent) {
          ArticleIntent.Save -> save()
@@ -49,31 +51,15 @@ class ArticleViewModel(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Dieses ViewModel lädt nichts. Die News API kann keinen einzelnen Artikel
+ * liefern. Der ganze Artikel kommt deshalb mit dem ArticleKey. In A5_01 reicht
+ * eine ID, denn dort lädt der Editor die Person aus Room.
  *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
+ * Save schreibt den Artikel in die lokale Sammlung. Die Ansicht bleibt danach
+ * offen. Erfolg und Fehler sind kurze Meldungen und deshalb Effects.
  *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
- *
- * - ArticleViewModel besitzt keinen eigenen veränderlichen UI-State, weil der
- *   ausgewählte Artikel vollständig als Navigationseintrag übergeben wird.
- *
- * - Save delegiert genau einen lokalen Schreibzugriff an IArticleRepository.
- *   Ein eigener Use Case würde derzeit keine zusätzliche fachliche Regel kapseln.
- *
- * - Erfolgs- und Fehlermeldungen sind einmalige Effects und werden nicht als
- *   dauerhafter Zustand im ViewModel gespeichert.
- *
- * Lernziele:
- *
- * - Auch bei Schreibzugriffen zwischen einfacher Delegation und Orchestrierung
- *   mehrerer Schritte unterscheiden.
- * - Rückmeldungen einer Operation über Effects ausgeben.
+ * Lernziele
+ * - Sie können entscheiden, ob ein Key eine ID oder ein ganzes Objekt enthält.
+ * - Sie können erkennen, wann ein ViewModel keinen UiState braucht.
  */

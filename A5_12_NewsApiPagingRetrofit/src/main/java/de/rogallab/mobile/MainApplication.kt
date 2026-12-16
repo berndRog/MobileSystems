@@ -20,20 +20,24 @@ import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
 class MainApplication : Application(), SingletonImageLoader.Factory {
+   // Coil ruft diese Funktion einmal auf. Danach teilen sich alle Bilder der
+   // App diesen ImageLoader.
    override fun newImageLoader(context: Context): ImageLoader =
       ImageLoader.Builder(context)
+         // Der Memory Cache hält fertige Bilder im Arbeitsspeicher.
          .memoryCache {
             MemoryCache.Builder().maxSizePercent(context, 0.20).build()
          }
+         // Der Disk Cache hält Bilddateien bis 100 MiB. Android darf dieses
+         // Verzeichnis leeren.
          .diskCache {
             DiskCache.Builder()
                .directory(context.cacheDir.resolve("news_images").toOkioPath())
                .maxSizeBytes(100L * 1024 * 1024)
                .build()
          }
-         // Logs MEMORY_CACHE / DISK / NETWORK per image in debug builds only.
+         // DebugLogger zeigt in Logcat, woher ein Bild kommt.
          .logger(if (BuildConfig.DEBUG) DebugLogger() else null)
-         // Coil uses its own image client: never send the NewsAPI key to image hosts.
          .build()
 
    override fun onCreate() {
@@ -47,9 +51,12 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
          isComp = false,
       )
 
+      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(this@MainApplication)
+         // Shared stellt Retrofit und OkHttp bereit. Der Interceptor ergänzt
+         // jeden Request um den API-Schlüssel.
          modules(networkModule(
             baseUrl = Globals.baseUrl,
             isDebug = BuildConfig.DEBUG,
@@ -63,20 +70,24 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * MainApplication ist der erste eigene Code der App. Sie startet Koin mit den
+ * Modulen der App und von Shared. Shared liefert Retrofit, OkHttp und Json. Die
+ * App gibt die Basis-URL und den API-Schlüssel vor.
  *
- * - MainApplication startet nur die anwendungsweiten Dienste.
- * - Allgemeine Utilities und IStringProvider kommen aus Shared.
- * - Shared stellt die gemeinsame Netzwerk-Infrastruktur einschließlich Retrofit,
- *   Kotlinx-Json und Fehlerklassifikation bereit. newsapi.org ergibt automatisch
- *   ConnectionPolicy.INTERNET: validiertes Internet über WLAN oder Mobilfunk.
- * - Nur der API-Key-Interceptor ist projektspezifisch. Er ergänzt einen Header;
- *   NewsAPI verwendet denselben Shared-Client und keinen API-Key in der URL.
- *   Der separate Coil-Bildclient übernimmt diesen Authentifizierungsheader nicht.
- * - Room 3, Webservice-Vertrag, ReadModel, lokales Repository und ViewModels bleiben in dieser App.
- * - Ein Coil-Singleton teilt 20 % Memory-Cache und maximal 100 MiB Disk-Cache
- *   zwischen Suchliste und gespeicherten Artikeln. Bilddateien sind ein Cache,
- *   keine garantierte Offline-Kopie; Android darf cacheDir bereinigen.
- * - cachedIn speichert Paging-Seiten im ViewModel; Coil speichert Bilder.
- *   Room speichert ausschließlich die vom Benutzer ausgewählten Artikel.
+ * Eine lange Liste zeigt beim Scrollen dieselben Bilder immer wieder. Ohne
+ * Cache müsste Coil sie jedes Mal neu laden. Coil sucht zuerst im Memory Cache,
+ * dann im Disk Cache und erst zuletzt im Netz.
+ *
+ * Ein Cache ist keine Datenbank. Android und Coil dürfen Bilder jederzeit
+ * entfernen. Die App lädt sie dann neu. Gespeicherte Artikel liegen dagegen in
+ * Room.
+ *
+ * Coil lädt die Bilder über einen eigenen HTTP-Client. Der API-Schlüssel
+ * erreicht die fremden Bildserver deshalb nicht.
+ *
+ * Lernziele
+ * - Sie können einen gemeinsamen ImageLoader für die App einrichten.
+ * - Sie können Memory Cache und Disk Cache unterscheiden.
+ * - Sie können einen Cache von dauerhaft gespeicherten Daten abgrenzen.
  */

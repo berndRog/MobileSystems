@@ -77,6 +77,8 @@ fun ArticlesScreen(
          ) {
             items(
                items = state.articles,
+               // Mit der URL erkennt Compose eine Zeile auch nach einer
+               // Änderung.
                key = { article -> article.url },
             ) { article ->
                SwipeCard(
@@ -95,3 +97,16 @@ fun ArticlesScreen(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Auch dieser Screen unterscheidet laden, Fehler, leere Sammlung und Liste.
+ *
+ * SwipeCard meldet nur die Geste. Sie löscht nichts. Der Screen sendet dafür
+ * RequestRemove. Die Zeile verschwindet erst, wenn Room eine neue Liste
+ * liefert.
+ *
+ * Lernziele
+ * - Sie können eine LazyColumn mit stabilen Keys aufbauen.
+ * - Sie können eine Geste in einen Intent übersetzen.
+ */

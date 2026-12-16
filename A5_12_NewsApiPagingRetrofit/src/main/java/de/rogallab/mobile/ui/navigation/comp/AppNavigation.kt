@@ -28,24 +28,24 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AppNavigation() {
 
-   // Separate state ownership from navigation rules; both live above the destinations.
    val timing = koinInject<AppTiming>()
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // List ViewModels live above the navigation, so they survive tab changes.
-   // NewsViewModel also retains cachedIn pages; navigation never resubmits its query.
+   // Beide ViewModels liegen oberhalb der Entries. Suche und Treffer bleiben so
+   // beim Wechsel des Tabs erhalten.
    val newsViewModel = koinViewModel<NewsViewModel>()
    val articlesViewModel = koinViewModel<ArticlesViewModel>()
 
-   // Common Snackbar state; the controller survives destination and tab changes.
+   // Alle Ziele teilen diesen Zustand. Eine Meldung übersteht so den Wechsel
+   // zwischen ihnen.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
 
-   // Log the initial (or restored) state of every back stack once.
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Bind each provider to its stack owner, including hidden stacks.
+   // Jeder Tab hat einen eigenen Backstack. owner nennt den Tab, zu dem die
+   // Entries gehören.
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -85,6 +85,8 @@ fun AppNavigation() {
                   snackbarController.showAction(
                      message = message,
                      actionLabel = actionLabel,
+                     // Die URL bleibt auch nach einem Wechsel des Tabs
+                     // dieselbe.
                      onAction = { articlesViewModel.onIntent(ArticlesIntent.ConfirmRemove(url)) },
                   )
                },
@@ -101,7 +103,8 @@ fun AppNavigation() {
             )
          }
          entry<ArticleKey> { key ->
-            // Detail ViewModel belongs to this entry (ViewModelStore decorator).
+            // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
+            // erhält deshalb ein eigenes ViewModel.
             val viewModel = koinViewModel<ArticleViewModel> { parametersOf(key.article) }
             ArticleAdapter(
                viewModel = viewModel,
@@ -119,26 +122,26 @@ fun AppNavigation() {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
  *
- * AppNavigation beschreibt nur die App: welche ViewModels, welche Snackbar und
- * welcher Key welchen Adapter zeigt. NavigationEntries dekoriert die Stacks;
- * MultiNavDisplay zeigt die Entries mit Transitionen und System Back an.
- * NavigationState besitzt Stacks, Tab und PopReason, MultiNavigator Operationen und Guards.
- * Der MultiNavigator bleibt hier in der UI-Anbindung;
- * fachliche ViewModels erhalten keine Navigationsabhängigkeit.
+ * Die App hat zwei Tabs mit je einem eigenen Backstack. Öffnet der Nutzer in
+ * der Suche einen Artikel und wechselt den Tab, bleibt der Artikel dort
+ * geöffnet. System Back führt zuerst im gewählten Tab zurück, dann zum ersten
+ * Tab. Erst von dort verlässt er die App.
  *
- * Die Listen-ViewModels leben oberhalb der Navigation. Eine Snackbar-Action behält
- * ihr ursprüngliches ArticlesViewModel und die konkrete Artikel-URL.
- * MultiNavigator prüft Besitzer und Stack-Ende erst beim Callback-Aufruf;
- * ein später Effect eines ausgehenden Tabs verändert keinen der Stacks.
- * ArticleViewModel gehört seinem Entry und wird erst beim Pop entsorgt.
+ * Jeder Callback nennt mit owner und key seinen Absender. Der Navigator führt
+ * ihn nur aus, wenn dieser Visit noch aktiv ist. Ein doppelter Klick oder ein
+ * später Effect bleibt so ohne Folgen.
  *
- * Snackbar-State und Controller-Scope leben oberhalb der Ziele. Nur der aktive
- * Entry komponiert einen Host. Beim Hostwechsel startet dessen Timeout erneut;
- * Nachricht, Queue und Action bleiben erhalten. Layout und IME gehören den Adaptern.
- * News-Save bleibt offen; Back verwendet CANCEL, akzeptierter Save-Pop wäre SAVE.
- * Ein Abbruch von Predictive Back verändert weder Stack noch Pop-Grund.
- * add, remove und logNavigationOperation protokollieren jede Stackänderung und
- * jeden Tabwechsel in Logcat (Tag "<-AppNavigation").
+ * Die Lebensdauer folgt der Position im Code. Die ViewModels der Tabs liegen
+ * oberhalb der Entries und bleiben erhalten. Das ViewModel eines Artikels
+ * gehört zu seinem Entry und endet mit ihm.
+ *
+ * Lernziele
+ * - Sie können zwei Tabs mit eigenen Backstacks einbinden.
+ * - Sie können einen Callback an Tab und Visit binden.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
  */

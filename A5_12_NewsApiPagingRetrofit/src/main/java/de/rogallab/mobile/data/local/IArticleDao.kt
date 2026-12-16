@@ -9,30 +9,31 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface IArticleDao {
-   // Room reruns the query whenever the Article table changes.
+   // Room sendet nach jedem Write eine neue Liste.
    @Query("SELECT * FROM Article ORDER BY publishedAt DESC")
    fun observeAll(): Flow<List<ArticleRoomDto>>
 
-   // Replacing on conflict makes saving the same article idempotent.
+   // Wer einen Artikel noch einmal speichert, ersetzt die vorhandene Zeile.
    @Insert(onConflict = OnConflictStrategy.REPLACE)
    suspend fun save(articleDto: ArticleRoomDto): Long
 
-   // The URL is the primary key and therefore identifies the row to delete.
    @Query("DELETE FROM Article WHERE url = :url")
    suspend fun remove(url: String): Int
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das DAO beschreibt den Zugriff auf die Tabelle. Room erzeugt die
+ * Implementierung und prüft das SQL schon beim Kompilieren.
  *
- * - Das DAO enthält ausschließlich Room-Zugriffe auf ArticleRoomDto. Die sortierte
- *   Abfrage ist als Flow dauerhaft beobachtbar.
+ * Die URL ist der Primary Key. Ein Artikel steht deshalb höchstens einmal in
+ * der Tabelle. Mit REPLACE ist ein zweites Speichern kein Fehler. Bei Personen
+ * in A5_01 schützt ABORT dagegen eine vorhandene Zeile.
  *
- * - OnConflictStrategy.REPLACE erlaubt das erneute Speichern desselben Artikels,
- *   ohne einen zweiten Datensatz anzulegen.
+ * remove gibt die Zahl der gelöschten Zeilen zurück. Das Repository erkennt
+ * daran, ob der Write gewirkt hat.
  *
- * Lernziele:
- *
- * - SQL-Abfragen und Schreiboperationen in einem DAO kapseln.
- * - Reaktive Room-Abfragen und Primärschlüsselverhalten verstehen.
+ * Lernziele
+ * - Sie können für eine Abfrage zwischen Flow und suspend wählen.
+ * - Sie können zwischen REPLACE und ABORT begründet entscheiden.
  */

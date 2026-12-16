@@ -66,9 +66,19 @@ Stand: AP 11.9. Die Texte sind eine Grundlage für neue Folien. Vorhandene Präs
 
 > **Kernaussage:** Eine leere Liste ist kein Fehler. Die Oberfläche muss beides unterscheiden.
 
-## 10 – Lernziele
+## 10 – Seiten nachladen (A5_12)
+
+- Die `PagingSource` lädt eine Seite und nennt die nächste.
+- Der `Pager` entscheidet, wann er sie braucht.
+- `refresh` gehört zur ersten Seite, `append` zu jeder weiteren.
+- `cachedIn` hält die Seiten, solange das ViewModel lebt.
+
+> **Kernaussage:** Ein Fehler beim Nachladen darf die vorhandenen Treffer nicht entfernen.
+
+## 11 – Lernziele
 
 - Sie können Room und REST als Datenquellen vergleichen.
 - Sie können die Reihenfolge von Upload und Speichern begründen.
 - Sie können erklären, wann ein Use Case sinnvoll ist.
 - Sie können ein leeres Ergebnis von einem Fehler unterscheiden.
+- Sie können die erste und jede weitere Seite in der Oberfläche unterscheiden.

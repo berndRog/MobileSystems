@@ -36,4 +36,16 @@ HTTP kennt nur Anfrage und Antwort. Ein Aufruf mit Retrofit liefert genau eine A
 | Room | Keines | Sammlung gespeicherter Artikel |
 | Navigation | Ein Backstack | Zwei Tabs mit eigenem Backstack |
 
+## Drittes Beispiel: Seiten nachladen
+
+[A5_12_NewsApiPagingRetrofit](../../A5_12_NewsApiPagingRetrofit/readme512_ger.md) erweitert A5_11 um Paging 3.
+
+| Thema | A5_11 | A5_12 |
+|---|---|---|
+| Treffer pro Suche | Eine Seite mit 20 | Bis zu fünf Seiten mit je 20 |
+| ReadModel liefert | `Result<List<Article>>` | `Flow<PagingData<Article>>` |
+| Ladezustand und Fehler | `NewsUiState` | `LoadState` von Paging |
+| Alte Suche beenden | `cancel` | `flatMapLatest` |
+| Retry | Sucht noch einmal | Wiederholt die gescheiterte Seite |
+
 Weiter: [Codebeispiele](CodeExamples.md), [Diagramme](Diagrams.md), [Erläuterungen](Didactics.md), [Folientexte](Slides.md), [Quellen](SourceReferences.md), [Vergleich mit Room](../11_ArchitectureComparison/RoomVsRetrofit.md).

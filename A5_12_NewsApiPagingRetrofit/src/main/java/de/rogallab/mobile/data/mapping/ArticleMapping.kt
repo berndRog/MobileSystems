@@ -29,7 +29,7 @@ fun Article.toArticleRoomDto(): ArticleRoomDto =
    )
 
 fun ArticleRemoteDto.toArticleOrNull(): Article? {
-   // Articles without a URL are discarded.
+   // Ohne URL lässt sich ein Artikel weder öffnen noch speichern. Er entfällt.
    val articleUrl = url?.trim().orEmpty()
    if (articleUrl.isBlank()) return null
 
@@ -46,16 +46,20 @@ fun ArticleRemoteDto.toArticleOrNull(): Article? {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Jede Schicht verwendet ihr eigenes Modell. ArticleRemoteDto passt zum JSON,
+ * ArticleRoomDto zur Tabelle und Article zur Domain. Das Mapping verbindet die
+ * drei Modelle.
  *
- * - Die Mapping-Funktionen halten Remote-DTO, Room-DTO und Domain-Entität
- *   voneinander getrennt. Jede Schicht kann ihr eigenes Modell entwickeln.
+ * Daten aus einer fremden API sind oft lückenhaft. Jedes Feld kann fehlen. Das
+ * Mapping räumt deshalb an dieser Grenze auf. Es entfernt Leerzeichen am Rand,
+ * macht aus leeren Texten null und verwirft Artikel ohne URL. Danach braucht
+ * die App diese Fälle nicht mehr zu prüfen.
  *
- * - Daten der externen API werden an der Systemgrenze normalisiert. Optionale
- *   leere Strings werden zu null; Datensätze ohne identifizierende URL entfallen.
+ * Das Mapping aus der Tabelle kopiert nur Werte. Diese Daten sind schon
+ * geprüft.
  *
- * Lernziele:
- *
- * - Modelle unterschiedlicher Schichten explizit ineinander überführen.
- * - Unzuverlässige externe Daten vor Eintritt in die Domain bereinigen.
+ * Lernziele
+ * - Sie können Daten zwischen den Schichten mit Extension Functions abbilden.
+ * - Sie können Daten einer fremden API an einer Stelle bereinigen.
  */

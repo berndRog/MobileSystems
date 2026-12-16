@@ -38,6 +38,8 @@ fun ArticleAdapter(
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
 ) {
+   // AppNavigation hält die Snackbar. Deshalb gibt der Adapter die Meldungen
+   // über Callbacks weiter.
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is ArticleEffect.ShowMessage -> onMessage(effect.message)
@@ -59,11 +61,14 @@ fun ArticleAdapter(
          )
       },
       snackbarHost = {
+         // Während einer Animation sind zwei Entries sichtbar. Nur der aktive
+         // zeigt Meldungen.
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articleSnackbarHost:$entryId"))
          }
       },
       floatingActionButton = {
+         // Ein Artikel aus der Sammlung ist schon gespeichert.
          if (allowSave) {
             FloatingActionButton(
                modifier = Modifier.testTag("articleSaveFab"),
@@ -75,6 +80,8 @@ fun ArticleAdapter(
          }
       },
    ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
       ArticleScreen(
          article = viewModel.article,
          modifier = Modifier
@@ -86,12 +93,13 @@ fun ArticleAdapter(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter stellt TopAppBar, FAB und Snackbar bereit. Das Scaffold hält die
+ * Abstände zwischen ihnen selbst ein.
  *
- * Das Artikel-Scaffold kennt FAB und Snackbar und koordiniert deren Abstand.
- * Es besitzt keine BottomNavigation. Zurück führt zum jeweiligen Herkunfts-Tab.
- * Der gemeinsame Controller-Scope bleibt in AppNavigation und überlebt dieses Ziel.
- * Nur der aktive Besuch komponiert einen Host; identische Artikel können mehrere
- * unabhängige Besuche besitzen. Standard-Inset-Verarbeitung und konsumiertes Padding
- * ersetzen manuelle Abstände. Die WebView bleibt im Screen unverändert eingebunden.
+ * Suche und Sammlung öffnen dieselbe Ansicht. Nur der Button zum Speichern
+ * unterscheidet sich. Darüber entscheidet allowSave aus dem ArticleKey.
+ *
+ * Lernziele
+ * - Sie können einen Screen aus zwei Stellen der App wiederverwenden.
  */

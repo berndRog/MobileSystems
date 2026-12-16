@@ -43,7 +43,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
-// Real ViewModel, Pager, PagingSource and screen; only the HTTP boundary is controlled.
+// Real ViewModel, Pager, PagingSource and screen; only the HTTP boundary is
+// controlled.
 @RunWith(RobolectricTestRunner::class)
 // Keep Paging Compose's static UI context inside this Robolectric sandbox.
 @Config(
@@ -298,7 +299,8 @@ class NewsPagingScreenTest {
    }
 
    private fun awaitPaging(condition: () -> Boolean) {
-      // Paging presents snapshot updates on Main; synchronize Compose before inspecting them.
+      // Paging presents snapshot updates on Main; synchronize Compose before
+      // inspecting them.
       try {
          compose.waitUntil {
             compose.waitForIdle()
@@ -326,13 +328,3 @@ class NewsPagingScreenTest {
    private fun scrollPosition(): Float = compose.onNodeWithTag("newsPagingList")
       .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
 }
-
-/*
- * Didaktik und Lernziele
- *
- * Append-Fehler behalten geladene Seiten; Retry wiederholt nur den fehlgeschlagenen
- * Request derselben Paging-Generation. Request-Zähler sichern diese Grenze ab.
- * Positionsbasierte Keys tolerieren doppelte URLs. Nach Refresh darf dieselbe
- * Position einen anderen Artikel anzeigen; Klicks müssen dessen aktuelle Daten liefern.
- * Der Test prüft echten Compose- und Paging-Zustand, keinen vollständigen Process Death.
- */

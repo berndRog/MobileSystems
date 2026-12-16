@@ -41,7 +41,8 @@ class NewsEffectIntegrationTest {
             val article = Article(url = "https://example.test/article", title = "Controlled article")
             withContext(Dispatchers.Main) { vm.onIntent(NewsIntent.Detail(article)) }
             assertEquals(NewsEffect.NavigateToArticle(article), vm.effects.first())
-            // Paging load errors are localized without an API key or live network.
+            // Paging load errors are localized without an API key or live
+            // network.
             withContext(Dispatchers.Main) {
                vm.onIntent(NewsIntent.SearchTextChanged("Kotlin"))
                vm.onIntent(NewsIntent.Search)

@@ -37,8 +37,12 @@ fun ArticlesAdapter(
    onConfirmRemove: (String, String, String) -> Unit,
    onNavigateToArticle: (Article) -> Unit,
 ) {
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
+   // ViewModel beobachtet Room unabhängig davon.
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
+   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
+   // Effects über Callbacks weiter.
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is ArticlesEffect.ShowMessage -> onMessage(effect.message)
@@ -63,11 +67,15 @@ fun ArticlesAdapter(
          )
       },
       snackbarHost = {
+         // Während einer Animation sind zwei Entries sichtbar. Nur der aktive
+         // zeigt Meldungen.
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articlesSnackbarHost"))
          }
       },
    ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
       ArticlesScreen(
          state = state,
          onIntent = viewModel::onIntent,
@@ -80,11 +88,14 @@ fun ArticlesAdapter(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter verbindet ArticlesViewModel und ArticlesScreen. Er ist genauso
+ * aufgebaut wie der NewsAdapter. Nur imePadding fehlt, denn hier gibt es kein
+ * Textfeld.
  *
- * AppNavigation besitzt Snackbar-Zustand, Controller-Scope und Tab-Auswahl.
- * Der Adapter besitzt Scaffold, TopAppBar, aktiven Host und BottomNavigation.
- * innerPadding wird einmal angewendet und konsumiert. Der Screen rendert Inhalt.
- * Das Scaffold positioniert die Snackbar automatisch oberhalb der BottomNavigation.
- * Effects und fachliche ViewModel-Verarbeitung bleiben unverändert.
+ * Die Rückfrage vor dem Löschen kommt als Effect an. Der Adapter gibt Text,
+ * Beschriftung und URL an AppNavigation weiter. Dort liegt die Snackbar.
+ *
+ * Lernziele
+ * - Sie können UiState, Effects und Scaffold in einem Adapter verbinden.
  */

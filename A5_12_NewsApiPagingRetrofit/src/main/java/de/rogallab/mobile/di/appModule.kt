@@ -30,7 +30,6 @@ import retrofit2.Retrofit
 fun appModule(): Module = module {
 
    single { AppTiming() }
-   // Local persistence -------------------------------------------------------
    single<AppDatabase> {
       Room.databaseBuilder<AppDatabase>(
          context = androidContext(),
@@ -47,8 +46,7 @@ fun appModule(): Module = module {
       ArticleRepository(get<IArticleDao>())
    }
 
-   // Remote news access ------------------------------------------------------
-   // Retrofit and the technical error mapper are provided by Shared.networkModule.
+   // Retrofit kommt aus Shared. create erzeugt die Implementierung.
    single<INewsWebservice> {
       get<Retrofit>().create(INewsWebservice::class.java)
    }
@@ -58,7 +56,6 @@ fun appModule(): Module = module {
          _networkExceptionMapper = get<NetworkExceptionMapper>())
    }
 
-   // Presentation layer ------------------------------------------------------
    viewModel {
       NewsViewModel(
          readModel = get<INewsReadModel>(),
@@ -73,6 +70,8 @@ fun appModule(): Module = module {
          effectDelegate = get<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier),
       )
    }
+   // AppNavigation übergibt den Artikel. Jeder Visit erhält ein eigenes
+   // ViewModel.
    viewModel { parameters ->
       ArticleViewModel(
          article = parameters.get(),
@@ -84,23 +83,16 @@ fun appModule(): Module = module {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Dieses Modul verbindet die Klassen der App. Es zeigt zwei Datenquellen
+ * nebeneinander. Room speichert Artikel auf dem Gerät. Der Webservice sucht
+ * Artikel im Internet.
  *
- * - Das Koin-Modul ist der Composition Root von A5_12 (News Paging). Es verbindet Room für
- *   gespeicherte Artikel mit Webservice und ReadModel für die REST-Suche.
- *   Retrofit, OkHttp, Json und NetworkExceptionMapper kommen aus Shared.
+ * Use Cases fehlen hier. Suchen, Speichern und Löschen bestehen jeweils aus
+ * einem Aufruf. Die ViewModels verwenden Repository und ReadModel deshalb
+ * direkt.
  *
- * - ViewModels erhalten ReadModel- und lokale Repository-Ports, StringProvider und
- *   EffectDelegate. Konkrete DAO-, Retrofit- und OkHttp-Typen bleiben in der
- *   Data-/DI-Schicht.
- *
- * - Use Cases werden bewusst nicht registriert: Jede Aktion delegiert derzeit
- *   an genau einen Lese- oder Schreibport, ohne zusätzliche Anwendungslogik.
- *   Damit zeigt A5_12 (News Paging) zugleich, dass Use Cases kein Selbstzweck sind.
- *
- * Lernziele:
- *
- * - Lokale und entfernte Infrastruktur mit Dependency Injection zusammensetzen.
- * - Abhängigkeiten an Ports statt an konkrete Implementierungen übergeben.
- * - Architekturbausteine nur bei einem erkennbaren Verantwortungsgewinn einsetzen.
+ * Lernziele
+ * - Sie können zwei Datenquellen in einem Koin-Modul verbinden.
+ * - Sie können begründen, wann ein Use Case entfallen darf.
  */

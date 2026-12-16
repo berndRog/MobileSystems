@@ -5,6 +5,7 @@ import androidx.room3.PrimaryKey
 
 @Entity(tableName = "Article")
 data class ArticleRoomDto(
+   // Die News API liefert keine ID. Die URL kennzeichnet einen Artikel.
    @PrimaryKey val url: String,
    val sourceName: String,
    val author: String?,
@@ -16,13 +17,12 @@ data class ArticleRoomDto(
 )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * ArticleRoomDto beschreibt eine Zeile der Tabelle Article. Das Projekt hat
+ * zwei DTOs für einen Artikel. ArticleRemoteDto passt zum JSON der API, dieses
+ * hier zur Tabelle. Beide können sich unabhängig voneinander ändern.
  *
- * - ArticleRoomDto beschreibt die persistierte Room-Tabelle. Die URL dient als
- *   natürlicher Primärschlüssel und verhindert doppelte gespeicherte Artikel.
- *
- * Lernziele:
- *
- * - Ein lokales Persistenzmodell unabhängig vom Domain-Modell definieren.
- * - Einen fachlich geeigneten Primärschlüssel auswählen.
+ * Lernziele
+ * - Sie können ein DTO für Room von einem DTO für REST unterscheiden.
+ * - Sie können einen natürlichen Primary Key erkennen.
  */

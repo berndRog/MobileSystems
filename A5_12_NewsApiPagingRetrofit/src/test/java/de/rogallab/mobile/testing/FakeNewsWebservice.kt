@@ -23,20 +23,10 @@ class FakeNewsWebservice : INewsWebservice {
       sortBy: String,
       language: String,
    ): NewsResponseDto {
-      // Record failed attempts as well, so retry tests can verify every request.
+      // Record failed attempts as well, so retry tests can verify every
+      // request.
       requests += Request(searchText, page, pageSize, sortBy, language)
       failure?.let { throwable -> throw throwable }
       return response
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Der Fake ersetzt den von Retrofit erzeugten Webservice und zeichnet den
- *   vollständigen HTTP-Auftrag auf, ohne Netzwerkzugriff zu benötigen.
- *
- * Lernziele:
- *
- * - ReadModel-Mapping und Request-Parameter isoliert testen.
- */

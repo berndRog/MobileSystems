@@ -1668,7 +1668,7 @@ Testreferenzen zu prüfen.
 | A5_02_UsedCarsRoom3 | Multiple Navigation, Einzel- und Mehrfachpicker, Session für Personen/Autos | Pfadlisten und Reihenfolge erhalten. ReadModels und Fachregeln für Probefahrten bleiben. |
 | A5_10_PeopleRetrofit | Single Navigation, Storage und Picker ohne Session | Seit AP 11.9 umgesetzt. `PersonUcSave` lädt erst das Bild hoch und speichert dann die Person. |
 | A5_11_NewsApiRetrofit | Multiple Navigation, keine Bilddateien | Umgesetzt. Ladefehler stehen im UiState, eine neue Suche ersetzt die laufende. Use Cases fehlen, weil jede Aktion aus einem Schritt besteht. |
-| A5_12_NewsApiPagingRetrofit | Multiple Navigation und Paging, kein produktiver Editor-Session-Verbrauch | Paging bleibt seine eigene Variante. Keine künstliche REST-Verzögerung. |
+| A5_12_NewsApiPagingRetrofit | Multiple Navigation, Paging und Bild-Cache | Umgesetzt. Bis auf Paging und Bild-Cache stimmt der Code mit A5_11 überein. `PagingData` steht bewusst in der Domain. |
 | A5_13_UsedCarsRetrofit | Gallery/Camera, Mehrbild-Picker und Session | Erst alle neuen Bilder hochladen. Geordnete URL-Liste speichern. Spätere Migration eigener Navigation/Editor-Integration bleibt separat. |
 
 Das ReadModel-Prinzip gilt in allen Ausbaustufen. Room liefert

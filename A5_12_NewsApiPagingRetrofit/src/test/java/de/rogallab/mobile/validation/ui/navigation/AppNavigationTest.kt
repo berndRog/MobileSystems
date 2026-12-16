@@ -75,11 +75,10 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * Production Compose navigation on Robolectric. Only the data ports are isolated:
- * real ViewModels, Pager/PagingSource, adapters, Scaffolds and WebView construction.
- * Native WebView rendering, IME/insets and system gestures remain device tests.
- */
+// Production Compose navigation on Robolectric. Only the data ports are
+// isolated: real ViewModels, Pager/PagingSource, adapters, Scaffolds and
+// WebView construction. Native WebView rendering, IME/insets and system
+// gestures remain device tests.
 @RunWith(RobolectricTestRunner::class)
 // Keep Paging Compose's static UI context inside this Robolectric sandbox.
 @Config(
@@ -89,7 +88,8 @@ import java.util.concurrent.atomic.AtomicInteger
 )
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppNavigationTest {
-   // Share one scheduler between ViewModel Main and Compose effects; animations use virtual time.
+   // Share one scheduler between ViewModel Main and Compose effects; animations
+   // use virtual time.
    private val dispatcher = UnconfinedTestDispatcher()
    private val mainDispatcherRule = MainDispatcherRule(dispatcher)
    private val compose = createComposeRule(ComposeUiTestConfig(effectContext = dispatcher))
@@ -321,7 +321,8 @@ class AppNavigationTest {
    }
 
    @Test fun bothOpenArticleStacksRetainTheirVisitsAndModels_withoutRestartingPaging() {
-      // Only this technical harness selects tabs while a detail hides the bottom bar.
+      // Only this technical harness selects tabs while a detail hides the
+      // bottom bar.
       compose.setContent {
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme { StackHarness() }
@@ -421,12 +422,14 @@ class AppNavigationTest {
       }
    }
 
-   // Same adapters and hoisted ViewModels as the app, with private access to technical tab selection.
+   // Same adapters and hoisted ViewModels as the app, with private access to
+   // technical tab selection.
    @Composable
    private fun StackHarness() {
       val timing = koinInject<AppTiming>()
 
-      // Separate state ownership from navigation rules; both live above the destinations.
+      // Separate state ownership from navigation rules; both live above the
+      // destinations.
       val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
       val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
@@ -434,7 +437,8 @@ class AppNavigationTest {
       val newsViewModel = koinViewModel<NewsViewModel>()
       val articlesViewModel = koinViewModel<ArticlesViewModel>()
 
-      // Common Snackbar state; the controller survives destination and tab changes.
+      // Common Snackbar state; the controller survives destination and tab
+      // changes.
       val snackbarHostState = remember { SnackbarHostState() }
       val snackbarController = rememberSnackbarController(snackbarHostState)
 
@@ -502,7 +506,8 @@ class AppNavigationTest {
                )
             }
             entry<ArticleKey> { key ->
-               // Detail ViewModel belongs to this entry (ViewModelStore decorator).
+               // Detail ViewModel belongs to this entry (ViewModelStore
+               // decorator).
                val viewModel = koinViewModel<ArticleViewModel> { parametersOf(key.article) }
                val probe = entryViewModel { EntryProbe() }
                SideEffect {
@@ -610,19 +615,3 @@ class AppNavigationTest {
       assertEquals(1, hostCount())
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * AppNavigationTest ergänzt State- und BottomNavigation-Tests um echte Compose-
- * Navigation auf der JVM: AppNavigation, MultiNavDisplay, Adapter und ViewModels.
- * Nur Datenports sind isoliert; Pager/PagingSource und cachedIn bleiben produktiv.
- * Seiten, Scrollposition und Request-Zähler werden über Ziel- und Tabwechsel geprüft.
- * Ein privater Harness verwendet MultiNavigationState, MultiNavigator und MultiNavDisplay für
- * zwei gleichzeitig offene Detail-Stacks. Entry-Probes prüfen die Freigabe ihrer
- * ViewModelStores, ohne eine öffentliche Test-API in AppNavigation einzuführen.
- * Queue, aktive Hosts und Action-Ziele werden durch UI-Aktionen und Effects geprüft.
- * Koin lebt länger als die Compose-Activity. Keine öffentlichen Testparameter,
- * keine Live-API, keine eigenen Wartepausen. IME/Systemleisten, WebView-Rendering
- * und echte Predictive-Back-Gesten bleiben Aufgabe der Android-Layouttests.
- */

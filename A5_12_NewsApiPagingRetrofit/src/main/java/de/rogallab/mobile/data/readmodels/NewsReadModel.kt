@@ -10,7 +10,6 @@ import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 
-/** Read-only REST access; Article already supplies the fields required by the UI. */
 class NewsReadModel(
    private val _newsWebservice: INewsWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
@@ -20,10 +19,14 @@ class NewsReadModel(
       Pager(
          config = PagingConfig(
             pageSize = Globals.pageSize,
+            // Paging lädt am Anfang sonst drei Seiten auf einmal.
             initialLoadSize = Globals.pageSize,
+            // Fünf Artikel vor dem Ende lädt Paging die nächste Seite.
             prefetchDistance = 5,
             enablePlaceholders = false,
          ),
+         // Eine PagingSource lässt sich nur einmal verwenden. Deshalb erhält
+         // der Pager eine Funktion, die sie erzeugt.
          pagingSourceFactory = {
             NewsPagingSource(
                webservice = _newsWebservice,
@@ -36,24 +39,20 @@ class NewsReadModel(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Pager verbindet drei Dinge: die Konfiguration, die PagingSource und den
+ * Flow für die Oberfläche. Er ruft load auf, sobald der Nutzer sich dem Ende
+ * der Liste nähert.
  *
- * NewsReadModel führt ausschließlich lesende REST-Zugriffe aus. Das vorhandene
- * Webservice-Interface liefert DTOs; Mapping verwirft Datensätze ohne URL und
- * stellt Article für Suche und Detailansicht bereit. Eine zusätzliche ListItem-
- * Klasse hätte hier keine eigene Verantwortung.
+ * Auch hier liest das ReadModel nur. Es braucht kein Repository. In A5_11
+ * liefert eine suspend-Funktion genau ein Ergebnis. Hier kommen die Seiten
+ * nacheinander. Dafür passt ein Flow.
  *
- * Die Query-Defaults des Webservice gelten unverändert: Sprache de und
- * Sortierung publishedAt. Shared maskiert vertrauliche Header unabhängig
- * vom Logging-Level; die übertragenen Header und ConnectionPolicy bleiben gleich.
+ * Der Flow ist trotzdem nicht reaktiv wie in Room. Neue Artikel auf dem Server
+ * meldet niemand. Paging lädt nur, was der Nutzer durch Scrollen anfordert.
  *
- * PagingSource und NetworkExceptionMapper erhalten Fehlerursache und HTTP-Status.
- * Cancellation wird unverändert weitergeworfen. Lokalisierte Meldungen gehören
- * weiterhin an die Präsentationsgrenze; Servertexte werden nicht angezeigt.
- *
- * Anders als A5_10 benötigt die REST-Suche weder Repository noch SnapshotStore.
- * Das lokale ArticleRepository bleibt für Speichern und Löschen in Room erhalten.
- * PagingSource übernimmt die einzelnen Seitenabrufe und LoadResult.Error.
- * Pager konfiguriert feste Seitengrößen; cachedIn bleibt beim ViewModel.
- * Die Suche liefert ausschließlich den Paging-Datenstrom über searchPaged.
+ * Lernziele
+ * - Sie können einen Pager mit fester Seitengröße einrichten.
+ * - Sie können die Aufgaben von Pager und PagingSource unterscheiden.
+ * - Sie können diesen Flow von einem Flow aus Room abgrenzen.
  */

@@ -16,7 +16,8 @@ class FakeNewsReadModel : INewsReadModel {
          object : androidx.paging.PagingSource<Int, Article>() {
             override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Article> =
                try {
-                  // Record each Paging load before returning the configured result.
+                  // Record each Paging load before returning the configured
+                  // result.
                   searchRequests += SearchRequest(searchText, params.key ?: 1)
                   LoadResult.Page(searchResult.getOrThrow(), null, null)
                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
@@ -26,15 +27,3 @@ class FakeNewsReadModel : INewsReadModel {
       }.flow
 
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Der Fake macht Suchparameter und Result kontrollierbar, ohne einen echten
- *   HTTP-Aufruf auszuführen.
- *
- * Lernziele:
- *
- * - ViewModel-Verhalten mit einem ReadModel-Fake getrennt von Retrofit testen.
- * - Aufrufe einer Abhängigkeit über aufgezeichnete Parameter verifizieren.
- */

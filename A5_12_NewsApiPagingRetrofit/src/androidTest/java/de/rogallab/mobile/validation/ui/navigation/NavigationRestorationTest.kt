@@ -83,13 +83,3 @@ class NavigationRestorationTest {
       }
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * Serialisierungstests prüfen das tatsächlich verwendete NavKeySerializer-Format.
- * StateRestorationTester sichert den Saveable State, entfernt die Komposition und
- * stellt sie mit neuen State-Instanzen wieder her, einschließlich beider Stacks.
- * Das ist mehr als ein Konstruktor-Test, aber kein echter Android-Prozesstod.
- * Besuchsidentität und Besitzer-Guards gelten auch nach Wiederherstellung.
- */

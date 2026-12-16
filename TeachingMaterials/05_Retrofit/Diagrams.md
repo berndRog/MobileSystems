@@ -1,6 +1,6 @@
 # Architektur und Abläufe
 
-Stand: AP 11.9. Die Diagramme 1 bis 8 beschreiben den Code von A5_10 in [CodeExamples](CodeExamples.md), 9 und 10 gehören zu A5_11. Blau: UI und Navigation. Rot: Domain. Grün: Data.
+Stand: AP 11.9. Die Diagramme 1 bis 8 beschreiben den Code von A5_10 in [CodeExamples](CodeExamples.md), 9 und 10 gehören zu A5_11, 11 und 12 zu A5_12. Blau: UI und Navigation. Rot: Domain. Grün: Data.
 
 ## 1 – Komponenten
 
@@ -221,4 +221,50 @@ flowchart TD
    G -->|nein| A5[Nichts]
    classDef ui fill:#dbeafe,stroke:#2563eb
    class S,L,F,H,G,A1,A2,A3,A4,A5 ui
+```
+
+## 11 – A5_12: Wie eine Seite geladen wird
+
+```mermaid
+sequenceDiagram
+   participant S as NewsScreen
+   participant V as NewsViewModel
+   participant P as Pager
+   participant Q as NewsPagingSource
+   participant A as News API
+   S->>V: Search
+   V->>P: flatMapLatest startet searchPaged
+   P->>Q: load, key = null
+   Q->>A: GET page=1
+   A-->>Q: 20 Artikel
+   Q-->>P: Page, nextKey = 2
+   P-->>S: refresh fertig, Liste
+   Note over S,P: Der Nutzer scrollt
+   S->>P: Zugriff nahe am Ende
+   P->>Q: load, key = 2
+   Q->>A: GET page=2
+   A-->>Q: Fehler
+   Q-->>P: LoadResult.Error
+   P-->>S: append gescheitert, Liste bleibt
+   S->>P: retry
+   P->>Q: load, key = 2
+```
+
+## 12 – A5_12: Was steht unter dem Suchfeld?
+
+```mermaid
+flowchart TD
+   H{hasSearched?} -->|nein| A0[Nichts]
+   H -->|ja| R{refresh}
+   R -->|Loading| A1[Ladeanzeige]
+   R -->|Error| A2[Fehlertext und Erneut versuchen]
+   R -->|NotLoading| C{Artikel vorhanden?}
+   C -->|nein| A3[Keine Artikel gefunden]
+   C -->|ja| L[Liste]
+   L --> AP{append}
+   AP -->|Loading| E1[Am Ende: Ladeanzeige]
+   AP -->|Error| E2[Am Ende: Fehlertext und Erneut versuchen]
+   AP -->|NotLoading| E3[Am Ende: nichts]
+   classDef ui fill:#dbeafe,stroke:#2563eb
+   class H,R,C,L,AP,A0,A1,A2,A3,E1,E2,E3 ui
 ```

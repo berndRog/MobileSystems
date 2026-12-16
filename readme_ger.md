@@ -34,7 +34,7 @@ Die Projekte bauen aufeinander auf. Jeder Schritt ergänzt einen fachlichen Schw
 - `A5_02_UsedCarsRoom3`: Verkäufer, Autos und Probefahrten mit Room-Beziehungen modellieren.
 - `A5_10_PeopleRetrofit`: Personen und Bilder auf einem Server speichern, erst das Bild hochladen, dann die Person.
 - `A5_11_NewsApiRetrofit`: Nachrichten über REST suchen, Artikel in Room speichern, zwei Tabs mit eigenem Backstack.
-- `A5_12_NewsApiPagingRetrofit`: denselben REST-Lesepfad mit PagingData und Flow statt eines Einzelaufrufs verwenden.
+- `A5_12_NewsApiPagingRetrofit`: Suchergebnisse beim Scrollen in Seiten nachladen, Bilder zwischenspeichern.
 - `A5_13_UsedCarsRetrofit`: das Personen-, Auto- und Probefahrtmodell von Room auf Retrofit umstellen.
 
 Die Persistenzbeispiele bilden folgende Paare:
@@ -88,7 +88,7 @@ Die Tests verwenden die üblichen Android-Source-Sets: `src/test/java` für loka
 - `A5_02_UsedCarsRoom3`: Room-DAO- und Beziehungstests, Converter, Repository-Verhalten und Löschabläufe.
 - `A5_10_PeopleRetrofit`: Reihenfolge von Bild-Upload und Speichern, gesendete Requests, Repository, Liste, Editor und UI-Verhalten.
 - `A5_11_NewsApiRetrofit`: Suche, gespeicherte Artikel, ReadModel, DAO, Repository, gesendete Requests und Navigation; auf Anforderung ein Test gegen die echte News API.
-- `A5_12_NewsApiPagingRetrofit`: Paging-Seiten, Refresh und Retry einschließlich Sprache/Sortierung, Coil-Caches, ReadModel und Koin; Android-Tests prüfen Effects und den optionalen Live-API-Vertrag.
+- `A5_12_NewsApiPagingRetrofit`: Laden, Nachladen und Wiederholen von Seiten, Bild-Cache, gespeicherte Artikel, gesendete Requests und Navigation; auf Anforderung ein Test gegen die echte News API.
 - `A5_13_UsedCarsRetrofit`: Remote-Mapping, `Instant`-Serialisierung, Bildverarbeitung, Repository-Zustand beim Löschen, Laden und Sortieren der Testfahrten sowie Listen-ViewModels; derzeit gibt es keine Tests unter `src/androidTest`.
 - `Shared`: lokale Tests prüfen Hilfsfunktionen, Speicherung, Bildbearbeitung, `SnackbarController`, `EffectDelegate` und visuelles Entfernen. Instrumentierte Tests prüfen Android-Speicherung, Datenbankintegration, Bildauswahl und Compose-Komponenten.
 

@@ -9,7 +9,7 @@ import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import kotlinx.coroutines.CancellationException
 
-/** One instance belongs to one submitted search and one Paging generation. */
+// Jede Suche erhält eine eigene PagingSource.
 class NewsPagingSource(
    private val webservice: INewsWebservice,
    private val searchText: String,
@@ -17,18 +17,24 @@ class NewsPagingSource(
 ) : PagingSource<Int, Article>() {
 
    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Article> {
-      val page = params.key ?: 1  // Refresh: key == null → page 1
+      // Die erste Seite hat noch keinen key.
+      val page = params.key ?: 1
       return try {
-         // Page numbers require a fixed HTTP page size, including refresh loads.
+         // Die Seitengröße bleibt immer gleich. Sonst passen die Seitennummern
+         // der API nicht mehr.
          val response = webservice.getEverything(
             searchText = searchText.trim(),
             page = page,
             pageSize = Globals.pageSize,
          )
+         // Die API kann auch mit HTTP 200 einen Fehler melden.
          check(response.status != "error") { "NewsAPI returned status=error" }
 
+         // Das Mapping verwirft Artikel ohne URL. Für das Ende zählt deshalb
+         // die Antwort vor dem Mapping.
          val rawCount = response.articles.size
-         // Developer-Plan: NewsAPI provides a maximum of 100 results per search
+         // totalResults kann größer sein als die Zahl der Treffer, die der
+         // kostenlose Zugang liefert.
          val available = minOf(response.totalResults, Globals.maxResults)
          val endReached = rawCount == 0 ||
             page * Globals.pageSize >= available
@@ -39,12 +45,14 @@ class NewsPagingSource(
             nextKey = if (endReached) null else page + 1,
          )
       }
+      // Ein Abbruch ist kein Ladefehler.
       catch (exception: CancellationException) { throw exception }
       catch (exception: Exception) {
          LoadResult.Error(exceptionMapper.map(exception))
       }
    }
 
+   // Nach einem Refresh beginnt Paging bei der Seite, die gerade sichtbar war.
    override fun getRefreshKey(state: PagingState<Int, Article>): Int? {
       val anchor = state.anchorPosition ?: return null
       val page = state.closestPageToPosition(anchor) ?: return null
@@ -53,13 +61,21 @@ class NewsPagingSource(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Eine PagingSource lädt genau eine Seite pro Aufruf. Sie nennt dazu die Nummer
+ * der nächsten Seite. Wann eine Seite gebraucht wird, entscheidet Paging. Der
+ * eigene Code enthält deshalb keine Schleife und keinen Zähler.
  *
- * PagingSource übersetzt Seitenanforderungen in denselben Retrofit-Endpunkt
- * wie A5_11. Die Seitengröße bleibt konstant; totalResults und die ungefilterte
- * Antwort bestimmen das Ende. Mapping darf die Seitenzählung nicht verkürzen.
- * LoadResult.Error erhält die klassifizierte Ursache, Cancellation bleibt
- * Kontrollfluss. Lokalisierte Texte werden erst in Shared/UI aufgelöst.
- * Initial Load, Append, Refresh und Retry nutzen denselben Webservice-Vertrag:
- * language = "de" und sortBy = "publishedAt" bleiben für jeden Aufruf erhalten.
+ * nextKey = null bedeutet: Es gibt keine weitere Seite. Die App darf nicht
+ * einfach die Artikel zählen, die sie anzeigt. Das Mapping entfernt manche
+ * davon. Die Liste würde dann zu früh enden.
+ *
+ * load wirft bei einem Fehler keine Exception. Es liefert LoadResult.Error. Die
+ * bereits geladenen Seiten bleiben dadurch erhalten. Nur Cancellation läuft
+ * weiter, denn sie ist kein Fehler.
+ *
+ * Lernziele
+ * - Sie können eine PagingSource für eine API mit Seitennummern schreiben.
+ * - Sie können das Ende der Daten sicher erkennen.
+ * - Sie können Fehler als LoadResult.Error zurückgeben.
  */

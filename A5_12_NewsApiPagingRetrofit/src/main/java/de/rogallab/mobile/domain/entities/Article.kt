@@ -2,6 +2,7 @@ package de.rogallab.mobile.domain.entities
 
 import kotlinx.serialization.Serializable
 
+// Die Navigation speichert den Artikel als Teil des ArticleKey.
 @Serializable
 data class Article(
    val url: String,
@@ -15,16 +16,15 @@ data class Article(
 )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Article ist das fachliche Modell der App. Es kennt weder Room noch Retrofit.
+ * Suche, Sammlung und Ansicht verwenden dasselbe Modell. Die Listen zeigen fast
+ * alle Felder. Ein eigenes Modell für die Liste lohnt sich deshalb nicht.
  *
- * - Article ist das gemeinsame Domain-Modell für entfernte Suchergebnisse,
- *   lokale Speicherung, Navigation und Darstellung.
+ * Nur die URL ist Pflicht. Für andere Felder gibt es Standardwerte, denn die
+ * News API liefert sie nicht immer.
  *
- * - Die Entität enthält weder Retrofit- noch Room-Annotationen. Serializable
- *   wird ausschließlich für die typsichere Navigation benötigt.
- *
- * Lernziele:
- *
- * - Eine technologieunabhängige Domain-Entität verwenden.
- * - Dasselbe fachliche Modell über mehrere technische Schichten führen.
+ * Lernziele
+ * - Sie können eine Entity von DTOs unterscheiden.
+ * - Sie können entscheiden, ob eine Liste ein eigenes Modell braucht.
  */

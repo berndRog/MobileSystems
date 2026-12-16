@@ -10,6 +10,8 @@ import de.rogallab.mobile.ui.theme.AppTheme
 class MainActivity : ComponentActivity() {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
+      // Inhalte dürfen hinter den Systemleisten liegen. Die Scaffolds halten
+      // über Insets den nötigen Abstand.
       enableEdgeToEdge()
 
       setContent {
@@ -19,3 +21,12 @@ class MainActivity : ComponentActivity() {
       }
    }
 }
+
+/*
+ * Didaktik
+ * Die Activity startet Theme und Navigation. Zustand und Datenzugriffe liegen
+ * in den ViewModels.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer Compose-App vom Code der Features trennen.
+ */
