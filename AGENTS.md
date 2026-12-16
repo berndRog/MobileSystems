@@ -71,9 +71,23 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
   Kotlin-Tokens außerhalb von Kommentaren identisch. Technische Direktiven,
   Referenzen, auskommentierter Code und syntaktisch relevante Zeilenumbrüche
   bleiben unverändert. Das gilt auch für Logging-Texte und String-Literale.
-- Bestehende Kommentare werden nur in freigegebenen Sprach-Arbeitspaketen
-  überarbeitet. Bei technischen Änderungen werden nur die Kommentare an den
-  geänderten Stellen angepasst.
+- Im App-Code der Lehrprojekte ist Deutsch die Quelle. Eine englische Fassung
+  wird daraus automatisch erzeugt und nicht von Hand gepflegt. Shared und
+  Tests gehören nicht dazu.
+
+## Zuständigkeit für Kommentare und Dokumentation
+
+Claude im Chat verantwortet Kommentare, READMEs und TeachingMaterials. Die
+Überarbeitung folgt als eigenes Arbeitspaket nach der technischen Abnahme eines
+Projekts. Sie ändert keinen Code. Codeprobleme werden als offene Punkte gemeldet.
+
+Für technische Arbeitspakete von Codex und Claude Code gilt:
+
+- Nur Kommentare anpassen, die durch die eigene Änderung falsch werden.
+- Bei neuem, nicht offensichtlichem Code genügt ein kurzer Kommentar zum Warum.
+- Keine neuen Didaktik-Blöcke schreiben. Vorhandene nur korrigieren, wenn sie
+  durch die Änderung falsch werden.
+- Betroffene Kommentare, READMEs und Lehrmaterialien im Abschlussbericht nennen.
 
 ## Quellcodedokumentation
 
@@ -86,6 +100,13 @@ Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezif
   Wirkung eines im Semester neuen Sprachmittels wie `by`. Das gilt auch für
   weniger offensichtliche Compose- und Android-Details wie
   `consumeWindowInsets`. Triviale Schritte brauchen keinen Kommentar.
+- Ein Kommentar beschreibt den Code des eigenen Projekts. Gleicher Code erhält
+  in allen Projekten denselben Kommentar. Weicht der Code ab, wird der
+  Kommentar angepasst und nicht nur kopiert.
+- Kommentare verweisen nur auf Projekte, die im Kurs vorher behandelt werden.
+  Ausblicke auf spätere Projekte stehen in READMEs und TeachingMaterials.
+- Kommentare beschreiben den aktuellen Stand und keine früheren Fassungen.
+  Nummern von Arbeitspaketen gehören nicht in den Code.
 - Wiederkehrende Muster erhalten an jeder Stelle denselben kurzen Hinweis,
   etwa der Recomposition-Zähler mit `SideEffect`. Unklaren oder überflüssigen
   Code im freigegebenen Umfang korrigieren oder als offenen Punkt melden.
@@ -162,7 +183,7 @@ falsch gespeicherten Daten oder einem Absturz.
 
 ## Lehrmaterialien und Abschluss
 
-Bei Quellcodeänderungen betroffene Lehrmaterialien in TeachingMaterials aktualisieren: vollständige Codebeispiele, Diagramme, didaktische Erläuterungen, Folientexte, Quellenreferenzen, Prüfsummen und Bearbeitungsstatus. Keine veralteten Beispiele als aktuelle Referenz belassen.
+Nach der technischen Abnahme betroffene Lehrmaterialien in TeachingMaterials aktualisieren: vollständige Codebeispiele, Diagramme, didaktische Erläuterungen, Folientexte, Quellenreferenzen, Prüfsummen und Bearbeitungsstatus. Keine veralteten Beispiele als aktuelle Referenz belassen.
 
 Navigationsmaterialien referenzieren die implementierte Shared-Struktur und lokale App-Integration. Die ausführliche themenübergreifende Konsolidierung erfolgt separat im freigegebenen Umfang.
 
