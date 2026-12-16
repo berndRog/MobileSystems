@@ -1,8 +1,6 @@
 package de.rogallab.mobile
 
 object Globals {
-   const val delayRead = 500L
-   const val delayWrite = 500L
    const val animationDuration = 1000
    const val databaseName = "news512paging.db"
    const val databaseVersion = 1

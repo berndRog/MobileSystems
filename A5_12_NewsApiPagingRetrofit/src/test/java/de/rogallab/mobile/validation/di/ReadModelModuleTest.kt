@@ -1,17 +1,19 @@
-package de.rogallab.mobile.di
+package de.rogallab.mobile.validation.di
 
 import android.app.Application
 import androidx.lifecycle.ViewModelStore
 import androidx.paging.testing.asSnapshot
 import androidx.test.core.app.ApplicationProvider
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.local.IArticleDao
 import de.rogallab.mobile.data.readmodels.NewsReadModel
+import de.rogallab.mobile.di.appModule
+import de.rogallab.mobile.di.effectModule
 import de.rogallab.mobile.data.remote.INewsWebservice
-import de.rogallab.mobile.domain.IArticleRepository
+import de.rogallab.mobile.domain.repositories.IArticleRepository
 import de.rogallab.mobile.domain.entities.Article
-import de.rogallab.mobile.domain.INewsReadModel
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.shared.data.network.ConnectionChecker
 import de.rogallab.mobile.shared.data.network.ConnectionPolicy
 import de.rogallab.mobile.shared.di.networkModule
 import de.rogallab.mobile.shared.di.utilitiesModule
@@ -48,16 +50,18 @@ class ReadModelModuleTest {
          modules(
             networkModule(Globals.baseUrl, isDebug = false, connectionPolicy = ConnectionPolicy.NONE),
             appModule(), effectModule(), utilitiesModule(),
-            // Replace only I/O boundaries; exercise the real DI definitions above.
+            // The test replaces the data sources. All other bindings are the
+            // production ones.
             module {
                single<INewsWebservice> { web }
                single<IArticleDao> { FakeArticleDao() }
-               single { AppTiming(delayRead = 0, delayWrite = 0) }
             },
          )
       }
       val store = ViewModelStore()
       try {
+         // newsapi.org needs validated internet access.
+         assertEquals(ConnectionPolicy.INTERNET, ConnectionChecker.policyFor(Globals.baseUrl))
          val readModel = app.koin.get<INewsReadModel>()
          assertTrue(readModel is NewsReadModel)
          assertSame(readModel, app.koin.get<INewsReadModel>())
@@ -70,7 +74,8 @@ class ReadModelModuleTest {
          val detail = app.koin.get<ArticleViewModel> { parametersOf(article) }
          store.put("detail", detail)
          assertEquals(article, detail.article)
-      } finally {
+      }
+      finally {
          store.clear()
          app.close()
       }

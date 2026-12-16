@@ -41,15 +41,3 @@ class FakeArticleDao(
       return previousSize - articlesFlow.value.size
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Der Fake bildet die für das Repository relevanten DAO-Eigenschaften ab:
- *   beobachtbare Daten, Ersetzen beim Speichern und Löschen über die URL.
- *
- * Lernziele:
- *
- * - Repository-Tests ohne Room-Datenbank ausführen.
- * - DAO-Seiteneffekte und Fehler kontrollierbar machen.
- */

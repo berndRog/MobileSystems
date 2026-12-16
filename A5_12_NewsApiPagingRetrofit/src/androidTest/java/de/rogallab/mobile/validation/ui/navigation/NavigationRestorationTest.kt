@@ -1,5 +1,9 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.validation.ui.navigation
 
+import de.rogallab.mobile.ui.navigation.ArticleKey
+import de.rogallab.mobile.ui.navigation.ArticlesKey
+import de.rogallab.mobile.ui.navigation.NewsKey
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
 import de.rogallab.mobile.shared.ui.navigation.multiple.rememberNavKey
 import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey

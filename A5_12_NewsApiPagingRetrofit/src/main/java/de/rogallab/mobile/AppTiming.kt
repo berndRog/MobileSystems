@@ -1,8 +1,6 @@
 package de.rogallab.mobile
 
-/** Artificial delays for demonstrations; tests can supply shorter durations. */
+// Die Animationsdauer gilt unabhängig von der Laufzeit der REST-Requests.
 data class AppTiming(
    val animationDuration: Int = Globals.animationDuration,
-   val delayRead: Long = Globals.delayRead,
-   val delayWrite: Long = Globals.delayWrite,
 )

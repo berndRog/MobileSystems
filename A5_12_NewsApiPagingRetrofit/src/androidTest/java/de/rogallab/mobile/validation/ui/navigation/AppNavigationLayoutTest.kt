@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.validation.ui.navigation
 
 import android.os.SystemClock
 import android.view.InputDevice
@@ -27,13 +27,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.di.articleEffectQualifier
 import de.rogallab.mobile.di.articlesEffectQualifier
 import de.rogallab.mobile.di.newsEffectQualifier
-import de.rogallab.mobile.domain.IArticleRepository
-import de.rogallab.mobile.domain.INewsReadModel
+import de.rogallab.mobile.domain.repositories.IArticleRepository
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.article.ArticleEffect
@@ -122,7 +121,6 @@ class AppNavigationLayoutTest {
             }
          }
       }
-      single { AppTiming(delayRead = 0, delayWrite = 0) }
       factory<EffectDelegate<NewsEffect>>(newsEffectQualifier) { newsEffects }
       factory<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier) { savedEffects }
       factory<EffectDelegate<ArticleEffect>>(articleEffectQualifier) {
@@ -174,26 +172,26 @@ class AppNavigationLayoutTest {
    @Test fun snackbarUsesTheSameScaffoldAsArticleFab_andListBottomNavigation() {
       emitNews(NewsEffect.ShowError("List message"))
       awaitMessage("List message")
-      assertAbove("List message", "bottomNavigationBar")
+      assertAbove(message = "List message", tag = "bottomNavigationBar")
       dismissMessage("List message")
       search()
       openFirst()
       emitArticle(ArticleEffect.ShowError("Article message"))
       awaitMessage("Article message")
-      assertAbove("Article message", "articleSaveFab")
+      assertAbove(message = "Article message", tag = "articleSaveFab")
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       dismissMessage("Article message")
       toolbarBack()
       selectSaved()
       emitSaved(ArticlesEffect.ShowError("Saved list message"))
       awaitMessage("Saved list message")
-      assertAbove("Saved list message", "bottomNavigationBar")
+      assertAbove(message = "Saved list message", tag = "bottomNavigationBar")
    }
 
    @Test fun searchScaffoldKeepsSnackbarAndBottomNavigationAboveIme_withSingleStatusInset() {
+      // Only typing: a search would close the keyboard.
       compose.onNodeWithTag("newsSearchField").performTextInput("Kotlin")
-      compose.onNodeWithContentDescription(context.getString(R.string.action_search)).performClick()
-      awaitText("First article")
+      awaitImeVisible()
       emitNews(NewsEffect.ShowError("Keyboard message"))
       awaitMessage("Keyboard message")
       val insets = ViewCompat.getRootWindowInsets(rootView)!!
@@ -201,7 +199,7 @@ class AppNavigationLayoutTest {
       assertTrue("The IME must be visible", ime > 0)
       val bar = compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
       assertTrue("Bottom navigation stays above IME", bar.bottom <= rootView.height - ime + 2f)
-      assertAbove("Keyboard message", "bottomNavigationBar")
+      assertAbove(message = "Keyboard message", tag = "bottomNavigationBar")
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
       val status = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
       val titleTop = compose.onNodeWithText(context.getString(R.string.news_title)).fetchSemanticsNode().boundsInRoot.top
@@ -209,6 +207,37 @@ class AppNavigationLayoutTest {
       assertTrue(titleTop < status + 64 * context.resources.displayMetrics.density)
       dismissMessage("Keyboard message")
       Espresso.closeSoftKeyboard()
+   }
+
+   @Test fun searchIcon_closesKeyboard_andShowsFirstHit() {
+      assertSearchClosesKeyboard {
+         compose.onNodeWithContentDescription(context.getString(R.string.action_search)).performClick()
+      }
+   }
+
+   @Test fun imeSearchAction_closesKeyboard_andShowsFirstHit() {
+      assertSearchClosesKeyboard {
+         compose.onNodeWithTag("newsSearchField").performImeAction()
+      }
+   }
+
+   private fun assertSearchClosesKeyboard(startSearch: () -> Unit) {
+      // Given: text typed, keyboard open
+      compose.onNodeWithTag("newsSearchField").performTextInput("Kotlin")
+      awaitImeVisible()
+      // When
+      startSearch()
+      // Then: keyboard closed, first hit visible
+      compose.waitUntil(5_000) { imeBottom() == 0 }
+      awaitText("First article")
+      compose.onNodeWithText("First article").assertIsDisplayed()
+   }
+
+   private fun imeBottom(): Int = ViewCompat.getRootWindowInsets(rootView)
+      ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+
+   private fun awaitImeVisible() {
+      compose.waitUntil(5_000) { imeBottom() > 0 }
    }
 
    @Test fun navigationEffectFromOutgoingNewsCannotPushIntoTheSelectedSavedStack() {
@@ -255,7 +284,7 @@ class AppNavigationLayoutTest {
       selectSaved()
       awaitText("First article")
       compose.onNodeWithText("First article").performTouchInput { swipeLeft() }
-      val confirmation = context.getString(R.string.confirm_article_delete)
+      val confirmation = context.getString(R.string.confirm_article_delete, first.title)
       awaitMessage(confirmation)
       openFirst()
       awaitMessage(confirmation)
@@ -458,7 +487,10 @@ class AppNavigationLayoutTest {
       assertTrue(titleTop >= status)
       assertTrue(titleTop < status + 64 * context.resources.displayMetrics.density)
    }
-   private fun assertAbove(message: String, tag: String) {
+   private fun assertAbove(
+      message: String,
+      tag: String,
+   ) {
       assertTrue(compose.onNodeWithText(message).getUnclippedBoundsInRoot().bottom <
          compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().top)
    }
@@ -484,25 +516,32 @@ class AppNavigationLayoutTest {
       val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
       val downTime = SystemClock.uptimeMillis()
       val y = rootView.height * 0.4f
-      fun send(action: Int, x: Float) {
+      fun send(
+         action: Int,
+         x: Float,
+      ) {
          val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
          event.source = InputDevice.SOURCE_TOUCHSCREEN
-         try { check(automation.injectInputEvent(event, true)) }
-         finally { event.recycle() }
+         try {
+            check(automation.injectInputEvent(event, true))
+         }
+         finally {
+            event.recycle()
+         }
       }
-      send(MotionEvent.ACTION_DOWN, 1f)
+      send(action = MotionEvent.ACTION_DOWN, x = 1f)
       for (step in 1..12) {
          SystemClock.sleep(16)
-         send(MotionEvent.ACTION_MOVE, rootView.width * 0.5f * step / 12)
+         send(action = MotionEvent.ACTION_MOVE, x = rootView.width * 0.5f * step / 12)
          assertTrue(hostCount() <= 1)
       }
       if (cancel) {
          for (step in 11 downTo 0) {
             SystemClock.sleep(16)
-            send(MotionEvent.ACTION_MOVE, 1f + rootView.width * 0.5f * step / 12)
+            send(action = MotionEvent.ACTION_MOVE, x = 1f + rootView.width * 0.5f * step / 12)
          }
       }
-      send(MotionEvent.ACTION_UP, if (cancel) 1f else rootView.width * 0.5f)
+      send(action = MotionEvent.ACTION_UP, x = if (cancel) 1f else rootView.width * 0.5f)
       automation.waitForIdle(100, 3_000)
       compose.waitForIdle()
    }

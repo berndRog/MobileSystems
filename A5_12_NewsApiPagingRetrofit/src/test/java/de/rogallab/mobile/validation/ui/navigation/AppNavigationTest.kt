@@ -1,5 +1,9 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.validation.ui.navigation
 
+import de.rogallab.mobile.ui.navigation.ArticleKey
+import de.rogallab.mobile.ui.navigation.ArticlesKey
+import de.rogallab.mobile.ui.navigation.NewsKey
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import org.koin.compose.koinInject
 import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
 import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
@@ -39,9 +43,9 @@ import de.rogallab.mobile.data.readmodels.NewsReadModel
 import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.data.remote.dtos.ArticleRemoteDto
 import de.rogallab.mobile.data.remote.dtos.NewsResponseDto
-import de.rogallab.mobile.domain.IArticleRepository
+import de.rogallab.mobile.domain.repositories.IArticleRepository
 import de.rogallab.mobile.domain.entities.Article
-import de.rogallab.mobile.domain.INewsReadModel
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
@@ -114,7 +118,7 @@ class AppNavigationTest {
       override fun before() {
          startKoin {
             modules(module {
-               single { AppTiming(delayRead = 0, delayWrite = 0, animationDuration = 160) }
+               single { AppTiming(animationDuration = 160) }
                single<IStringProvider> { StringProvider(context) }
                single<IArticleRepository> { repository }
                single<INewsReadModel> {
@@ -141,7 +145,7 @@ class AppNavigationTest {
                }
                viewModel { NewsViewModel(get(), get(), newsEffects).also { newsInstances += it } }
                viewModel {
-                  ArticlesViewModel(get(), get(), EffectDelegate(), get()).also { savedInstances += it }
+                  ArticlesViewModel(get(), get(), EffectDelegate()).also { savedInstances += it }
                }
                viewModel { parameters ->
                   ArticleViewModel(parameters.get(), get(), get(), EffectDelegate()).also { visits += it }
@@ -253,7 +257,7 @@ class AppNavigationTest {
       showApp()
       selectSaved()
       compose.onNodeWithText(fixtures[0].title).performTouchInput { swipeLeft() }
-      val confirmation = text(R.string.confirm_article_delete)
+      val confirmation = context.getString(R.string.confirm_article_delete, fixtures[0].title)
       awaitMessage(confirmation)
       openSaved()
       awaitMessage(confirmation)

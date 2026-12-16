@@ -1,16 +1,15 @@
 package de.rogallab.mobile.ui.articles
 
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.delay
-import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.IArticleRepository
+import de.rogallab.mobile.domain.repositories.IArticleRepository
+import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.shared.ui.network.userMessageOr
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import de.rogallab.mobile.shared.domain.IEffectSource
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,24 +17,24 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class ArticlesViewModel(
-   private val _articleRepository: IArticleRepository,
-   private val _stringProvider: IStringProvider,
-   private val _effectDelegate: EffectDelegate<ArticlesEffect>,
-   private val _timing: AppTiming = AppTiming(),
-) : ViewModel(), IEffectSource<ArticlesEffect> by _effectDelegate {
+   private val repository: IArticleRepository,
+   private val strings: IStringProvider,
+   effectDelegate: EffectDelegate<ArticlesEffect>,
+) : ViewModel(), IEffectSource<ArticlesEffect> by effectDelegate {
 
    // Reuse the existing scope and transport; suspend calls preserve effect order.
-   private val _effects = EffectDispatcher<ArticlesEffect>(
+   private val effectsOut = EffectDispatcher<ArticlesEffect>(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { ArticlesEffect.ShowError(it) },
       _messageEffect = { ArticlesEffect.ShowMessage(it) },
       _tag = "<-ArticlesViewModel",
    )
 
-   private val _stateFlow = MutableStateFlow(ArticlesUiState())
-   val stateFlow: StateFlow<ArticlesUiState> = _stateFlow.asStateFlow()
+   private val state = MutableStateFlow(ArticlesUiState())
+   val stateFlow: StateFlow<ArticlesUiState> = state.asStateFlow()
+   private var observation: Job? = null
 
    init {
       observeArticles()
@@ -43,8 +42,9 @@ class ArticlesViewModel(
 
    fun onIntent(intent: ArticlesIntent) {
       when (intent) {
+         ArticlesIntent.RetryLoad -> if (state.value.loadFailure != null) observeArticles()
          is ArticlesIntent.Detail -> {
-            _effects.launchEmit(ArticlesEffect.NavigateToArticle(intent.article))
+            effectsOut.launchEmit(ArticlesEffect.NavigateToArticle(intent.article))
          }
          is ArticlesIntent.RequestRemove -> requestRemove(intent.url)
          is ArticlesIntent.ConfirmRemove -> remove(intent.url)
@@ -52,48 +52,48 @@ class ArticlesViewModel(
    }
 
    private fun observeArticles() {
-      viewModelScope.launch {
-         delay(_timing.delayRead)
-
+      // Retry beendet zuerst die alte Beobachtung.
+      observation?.cancel()
+      state.update { it.copy(isLoading = true, loadFailure = null) }
+      observation = viewModelScope.launch {
          // Room emits a new list after every successful save or remove operation.
-         _articleRepository.observeAll().collect { result ->
+         repository.observeAll().collect { result ->
             result.onSuccess { articles ->
-               _stateFlow.update { state ->
-                  state.copy(articles = articles, isLoading = false)
-               }
+               state.update { it.copy(articles = articles, isLoading = false) }
             }.onFailure { throwable ->
-               _stateFlow.update { state -> state.copy(isLoading = false) }
-               val fallback = _stringProvider.getString(R.string.error_articles_load)
-               val error = throwable.userMessageOr(fallback, _stringProvider)
-               _effects.showError(error, throwable)
+               Alog.e("<-ArticlesViewModel", "Failed to observe articles", throwable)
+               val message = strings.getString(R.string.error_articles_load)
+               state.update { it.copy(loadFailure = message, isLoading = false) }
             }
          }
       }
    }
 
    private fun requestRemove(url: String) {
-      viewModelScope.launch {
-         _effects.emit(ArticlesEffect.ConfirmRemove(
-               message = _stringProvider.getString(R.string.confirm_article_delete),
-               actionLabel = _stringProvider.getString(R.string.action_confirm),
-               url = url,
-            ))
-      }
+      val article = state.value.articles.find { it.url == url }
+      // Manche Artikel haben keinen Titel. Dann nennt die Rückfrage die Quelle
+      // oder die URL.
+      val label = article?.title?.ifBlank { null }
+         ?: article?.sourceName?.ifBlank { null }
+         ?: url
+      effectsOut.launchEmit(
+         ArticlesEffect.ConfirmRemove(
+            message = strings.getString(R.string.confirm_article_delete, label),
+            actionLabel = strings.getString(R.string.action_confirm),
+            url = url,
+         ),
+      )
    }
 
    private fun remove(url: String) {
       viewModelScope.launch {
          // A confirmed delete is one direct repository operation.
-         delay(_timing.delayWrite)
-
-         _articleRepository.remove(url)
+         repository.remove(url)
             .onSuccess {
-               _effects.showMessage(R.string.message_article_deleted)
+               effectsOut.showMessage(R.string.message_article_deleted)
             }
             .onFailure { throwable ->
-               val fallback = _stringProvider.getString(R.string.error_article_delete)
-               val error = throwable.userMessageOr(fallback, _stringProvider)
-               _effects.showError(error, throwable)
+               effectsOut.showError(R.string.error_article_delete, throwable)
             }
       }
    }
@@ -101,10 +101,6 @@ class ArticlesViewModel(
 
 /*
  * Didaktik und Lernziele
- *
- * - userMessageOr(...) löst klassifizierte Netzwerkfehler zentral in Shared/UI auf.
- *   Andere Fehler behalten den fachlichen Fallback. Der Dispatcher erhält das
- *   ursprüngliche Throwable für Logging; technische Texte gelangen nicht in die UI.
  *
  * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
  *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.

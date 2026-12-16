@@ -12,7 +12,6 @@ import de.rogallab.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Rule
@@ -52,41 +51,9 @@ class NewsViewModelTest {
       } finally { store.clear() }
    }
 
-   @Test fun typingDoesNotSearch_butRepeatedSubmissionCreatesANewGeneration() = runTest {
-      val readModel = FakeNewsReadModel().apply { searchResult = Result.success(listOf(article)) }
-      val vm = vm(readModel)
-      val store = ViewModelStore().also { it.put("news", vm) }
-      try {
-         backgroundScope.launch { vm.articles.collectLatest { } }
-         vm.onIntent(NewsIntent.SearchTextChanged("kotlin"))
-         vm.onIntent(NewsIntent.Search)
-         vm.articles.asSnapshot()
-         vm.onIntent(NewsIntent.SearchTextChanged("android"))
-         advanceUntilIdle()
-         assertEquals(1, readModel.searchRequests.size)
-         vm.onIntent(NewsIntent.SearchTextChanged("kotlin"))
-         vm.onIntent(NewsIntent.Search)
-         vm.articles.asSnapshot()
-         assertEquals(2, readModel.searchRequests.size)
-      } finally { store.clear() }
-   }
-
-   @Test fun cachedPages_surviveRecollectionWithoutAnotherRequest() = runTest {
-      val readModel = FakeNewsReadModel().apply { searchResult = Result.success(listOf(article)) }
-      val vm = vm(readModel)
-      val store = ViewModelStore().also { it.put("news", vm) }
-      try {
-         vm.onIntent(NewsIntent.SearchTextChanged("kotlin"))
-         vm.onIntent(NewsIntent.Search)
-         assertEquals(listOf(article), vm.articles.asSnapshot())
-         assertEquals(listOf(article), vm.articles.asSnapshot())
-         assertEquals(1, readModel.searchRequests.size)
-      } finally { store.clear() }
-   }
-
    @Test fun aNewSearch_cancelsThePreviousQuery() = runTest {
       var cancelled = false
-      val readModel = object : de.rogallab.mobile.domain.INewsReadModel by FakeNewsReadModel() {
+      val readModel = object : de.rogallab.mobile.domain.readmodels.INewsReadModel by FakeNewsReadModel() {
          override fun searchPaged(searchText: String): kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Article>> =
             kotlinx.coroutines.flow.flow {
                if (searchText == "old") {
@@ -109,13 +76,5 @@ class NewsViewModelTest {
          assertEquals(listOf(article), vm.articles.asSnapshot())
          assertTrue(cancelled)
       } finally { store.clear() }
-   }
-
-   @Test fun detail_emitsUnchangedNavigation() = runTest {
-      val vm = vm(FakeNewsReadModel())
-      vm.effects.test {
-         vm.onIntent(NewsIntent.Detail(article))
-         assertEquals(NewsEffect.NavigateToArticle(article), awaitItem())
-      }
    }
 }

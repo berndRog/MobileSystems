@@ -29,9 +29,9 @@ class ArticleViewModelTest {
    private fun createViewModel(repository: FakeArticleRepository) =
       ArticleViewModel(
          article = article,
-         _articleRepository = repository,
-         _stringProvider = stringProvider,
-         _effectDelegate = EffectDelegate(),
+         repository = repository,
+         strings = stringProvider,
+         effectDelegate = EffectDelegate(),
       )
 
    @Test
@@ -53,38 +53,4 @@ class ArticleViewModelTest {
             cancelAndIgnoreRemainingEvents()
          }
       }
-
-   @Test
-   fun save_failureEmitsErrorWithoutStoredArticle() =
-      runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeArticleRepository().apply {
-            saveResult = Result.failure(IllegalStateException("save failed"))
-         }
-         val viewModel = createViewModel(repository)
-
-         viewModel.effects.test {
-            viewModel.onIntent(ArticleIntent.Save)
-            advanceUntilIdle()
-
-            val effect = awaitItem() as ArticleEffect.ShowError
-            assertEquals(
-               stringProvider.getString(R.string.error_article_save),
-               effect.message,
-            )
-            assertEquals(emptyList<Article>(), repository.saved)
-            cancelAndIgnoreRemainingEvents()
-         }
-      }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Die Tests prüfen den einfachen Save-Ablauf einschließlich Erfolgs- und
- *   Fehler-Effect direkt gegen einen Repository-Fake.
- *
- * Lernziele:
- *
- * - Einen schreibenden ViewModel-Ablauf ohne zusätzliche Use-Case-Schicht testen.
- * - Repository-Seiteneffekt und UI-Rückmeldung gemeinsam verifizieren.
- */

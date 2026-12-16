@@ -3,7 +3,7 @@ package de.rogallab.mobile.data.repositories
 import de.rogallab.mobile.data.local.IArticleDao
 import de.rogallab.mobile.data.mapping.toArticle
 import de.rogallab.mobile.data.mapping.toArticleRoomDto
-import de.rogallab.mobile.domain.IArticleRepository
+import de.rogallab.mobile.domain.repositories.IArticleRepository
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.local.checkInserted
 import de.rogallab.mobile.shared.data.local.checkDeleted

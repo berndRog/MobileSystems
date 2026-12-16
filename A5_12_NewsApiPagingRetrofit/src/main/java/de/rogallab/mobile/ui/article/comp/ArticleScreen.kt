@@ -27,12 +27,8 @@ fun ArticleScreen(
             settings.loadWithOverviewMode = true
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            // Der Artikel bleibt für den Visit gleich. Einmal laden genügt.
             loadUrl(article.url)
-         }
-      },
-      update = { webView ->
-         if (webView.url != article.url) {
-            webView.loadUrl(article.url)
          }
       },
    )

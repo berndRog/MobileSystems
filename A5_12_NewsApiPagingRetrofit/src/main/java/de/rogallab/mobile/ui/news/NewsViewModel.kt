@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.INewsReadModel
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
@@ -23,51 +23,51 @@ import kotlinx.coroutines.flow.update
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewsViewModel(
-   private val _newsReadModel: INewsReadModel,
-   private val _stringProvider: IStringProvider,
-   private val _effectDelegate: EffectDelegate<NewsEffect>,
-) : ViewModel(), IEffectSource<NewsEffect> by _effectDelegate {
-   private val _effects = EffectDispatcher<NewsEffect>(
+   private val readModel: INewsReadModel,
+   private val strings: IStringProvider,
+   effectDelegate: EffectDelegate<NewsEffect>,
+) : ViewModel(), IEffectSource<NewsEffect> by effectDelegate {
+   private val effectsOut = EffectDispatcher<NewsEffect>(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { NewsEffect.ShowError(it) },
       _tag = "<-NewsViewModel",
    )
-   private val _stateFlow = MutableStateFlow(NewsUiState())
-   val stateFlow: StateFlow<NewsUiState> = _stateFlow.asStateFlow()
+   private val state = MutableStateFlow(NewsUiState())
+   val stateFlow: StateFlow<NewsUiState> = state.asStateFlow()
 
    // A revision permits an explicit repeat of the same submitted query.
    private data class SearchQuery(
       val text: String,
       val revision: Long,
    )
-   private val _stateFlowQuery = MutableStateFlow<SearchQuery?>(null)
-   val articles: Flow<PagingData<Article>> = _stateFlowQuery
+   private val query = MutableStateFlow<SearchQuery?>(null)
+   val articles: Flow<PagingData<Article>> = query
       .flatMapLatest { search ->
-        if (search == null) flowOf(PagingData.empty())
-        else _newsReadModel.searchPaged(search.text)
+         if (search == null) flowOf(PagingData.empty())
+         else readModel.searchPaged(search.text)
       }.cachedIn(viewModelScope)
 
    fun onIntent(intent: NewsIntent) {
       when (intent) {
          is NewsIntent.SearchTextChanged ->
-            _stateFlow.update { it.copy(searchText = intent.value) }
+            state.update { it.copy(searchText = intent.value) }
          NewsIntent.Search -> {
-            val text = _stateFlow.value.searchText.trim()
-            if (text.isBlank()) _effects.launchShowError(R.string.error_search_required)
+            val text = state.value.searchText.trim()
+            if (text.isBlank()) effectsOut.launchShowError(R.string.error_search_required)
             else {
-               _stateFlow.update { it.copy(hasSearched = true) }
-               _stateFlowQuery.value = SearchQuery(text, (_stateFlowQuery.value?.revision ?: 0) + 1)
+               state.update { it.copy(hasSearched = true) }
+               query.value = SearchQuery(text, (query.value?.revision ?: 0) + 1)
             }
          }
-         is NewsIntent.Detail -> _effects.launchEmit(NewsEffect.NavigateToArticle(intent.article))
+         is NewsIntent.Detail -> effectsOut.launchEmit(NewsEffect.NavigateToArticle(intent.article))
       }
    }
 
    // LoadState errors are persistent UI feedback, not repeated Snackbar effects.
    fun loadErrorMessage(error: Throwable): String =
-      error.userMessageOr(_stringProvider.getString(R.string.error_news_load), _stringProvider)
+      error.userMessageOr(strings.getString(R.string.error_news_load), strings)
 }
 
 /*

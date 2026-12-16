@@ -1,16 +1,16 @@
 package de.rogallab.mobile.di
 
-import de.rogallab.mobile.AppTiming
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.local.IArticleDao
 import de.rogallab.mobile.data.local.database.AppDatabase
 import de.rogallab.mobile.data.remote.INewsWebservice
-import de.rogallab.mobile.data.repositories.ArticleRepository
 import de.rogallab.mobile.data.readmodels.NewsReadModel
-import de.rogallab.mobile.domain.IArticleRepository
-import de.rogallab.mobile.domain.INewsReadModel
+import de.rogallab.mobile.data.repositories.ArticleRepository
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.domain.repositories.IArticleRepository
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -61,25 +61,24 @@ fun appModule(): Module = module {
    // Presentation layer ------------------------------------------------------
    viewModel {
       NewsViewModel(
-         _newsReadModel = get<INewsReadModel>(),
-         _stringProvider = get<IStringProvider>(),
-         _effectDelegate = get<EffectDelegate<NewsEffect>>(newsEffectQualifier),
+         readModel = get<INewsReadModel>(),
+         strings = get<IStringProvider>(),
+         effectDelegate = get<EffectDelegate<NewsEffect>>(newsEffectQualifier),
       )
    }
    viewModel {
       ArticlesViewModel(
-         _articleRepository = get<IArticleRepository>(),
-         _stringProvider = get<IStringProvider>(),
-         _timing = get<AppTiming>(),
-         _effectDelegate = get<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier),
+         repository = get<IArticleRepository>(),
+         strings = get<IStringProvider>(),
+         effectDelegate = get<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier),
       )
    }
    viewModel { parameters ->
       ArticleViewModel(
          article = parameters.get(),
-         _articleRepository = get<IArticleRepository>(),
-         _stringProvider = get<IStringProvider>(),
-         _effectDelegate = get<EffectDelegate<ArticleEffect>>(articleEffectQualifier),
+         repository = get<IArticleRepository>(),
+         strings = get<IStringProvider>(),
+         effectDelegate = get<EffectDelegate<ArticleEffect>>(articleEffectQualifier),
       )
    }
 }

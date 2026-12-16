@@ -1,10 +1,13 @@
-package de.rogallab.mobile.ui.news
+package de.rogallab.mobile.validation.ui.news
 
+import de.rogallab.mobile.ui.news.NewsEffect
+import de.rogallab.mobile.ui.news.NewsIntent
+import de.rogallab.mobile.ui.news.NewsViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.INewsReadModel
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate

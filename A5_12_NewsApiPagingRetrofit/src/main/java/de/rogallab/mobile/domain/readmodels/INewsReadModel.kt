@@ -1,4 +1,4 @@
-package de.rogallab.mobile.domain
+package de.rogallab.mobile.domain.readmodels
 
 import androidx.paging.PagingData
 import de.rogallab.mobile.domain.entities.Article

@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.news
+package de.rogallab.mobile.validation.ui.news
 
 import android.app.Application
 import android.content.Context
@@ -10,6 +10,7 @@ import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakeNewsReadModel
 import de.rogallab.mobile.testing.MainDispatcherRule
+import de.rogallab.mobile.ui.news.NewsViewModel
 import kotlinx.coroutines.CancellationException
 import org.junit.Assert.*
 import org.junit.Rule
@@ -52,6 +53,9 @@ class NewsNetworkErrorTest {
       try {
          vm.loadErrorMessage(cancelled)
          fail("Cancellation must propagate")
-      } catch (actual: CancellationException) { assertSame(cancelled, actual) }
+      }
+      catch (actual: CancellationException) {
+         assertSame(cancelled, actual)
+      }
    }
 }
