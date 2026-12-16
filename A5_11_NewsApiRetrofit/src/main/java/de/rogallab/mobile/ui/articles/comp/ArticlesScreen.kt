@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +33,7 @@ fun ArticlesScreen(
    Column(
       modifier = modifier.fillMaxSize(),
    ) {
+      val loadFailure = state.loadFailure
       if (state.isLoading) {
          Column(
             modifier = Modifier.fillMaxSize(),
@@ -37,6 +41,27 @@ fun ArticlesScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
             CircularProgressIndicator()
+         }
+      }
+      else if (loadFailure != null) {
+         Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            Text(text = loadFailure)
+            Button(onClick = { onIntent(ArticlesIntent.RetryLoad) }) {
+               Text(text = stringResource(R.string.action_retry))
+            }
+         }
+      }
+      else if (state.articles.isEmpty()) {
+         Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            Text(text = stringResource(R.string.articles_empty))
          }
       }
       else {

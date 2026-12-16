@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.validation.ui.navigation
 
 import android.os.SystemClock
 import android.view.InputDevice
@@ -18,13 +18,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.di.articleEffectQualifier
 import de.rogallab.mobile.di.articlesEffectQualifier
 import de.rogallab.mobile.di.newsEffectQualifier
-import de.rogallab.mobile.domain.IArticleRepository
-import de.rogallab.mobile.domain.INewsReadModel
+import de.rogallab.mobile.domain.repositories.IArticleRepository
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.article.ArticleEffect
@@ -84,7 +83,6 @@ class AppNavigationLayoutTest {
             }
          }
       }
-      single { AppTiming(delayRead = 0, delayWrite = 0) }
       factory<EffectDelegate<NewsEffect>>(newsEffectQualifier) { newsEffects }
       factory<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier) { savedEffects }
       factory<EffectDelegate<ArticleEffect>>(articleEffectQualifier) {
@@ -155,9 +153,9 @@ class AppNavigationLayoutTest {
    }
 
    @Test fun searchScaffoldKeepsSnackbarAndBottomNavigationAboveIme_withSingleStatusInset() {
+      // Only typing: a search would close the keyboard.
       compose.onNodeWithTag("newsSearchField").performTextInput("Kotlin")
-      compose.onNodeWithContentDescription(context.getString(R.string.action_search)).performClick()
-      awaitText("First article")
+      awaitImeVisible()
       emitNews(NewsEffect.ShowError("Keyboard message"))
       awaitMessage("Keyboard message")
       val insets = ViewCompat.getRootWindowInsets(rootView)!!
@@ -173,6 +171,37 @@ class AppNavigationLayoutTest {
       assertTrue(titleTop < status + 64 * context.resources.displayMetrics.density)
       dismissMessage("Keyboard message")
       Espresso.closeSoftKeyboard()
+   }
+
+   @Test fun searchIcon_closesKeyboard_andShowsFirstHit() {
+      assertSearchClosesKeyboard {
+         compose.onNodeWithContentDescription(context.getString(R.string.action_search)).performClick()
+      }
+   }
+
+   @Test fun imeSearchAction_closesKeyboard_andShowsFirstHit() {
+      assertSearchClosesKeyboard {
+         compose.onNodeWithTag("newsSearchField").performImeAction()
+      }
+   }
+
+   private fun assertSearchClosesKeyboard(startSearch: () -> Unit) {
+      // Given: text typed, keyboard open
+      compose.onNodeWithTag("newsSearchField").performTextInput("Kotlin")
+      awaitImeVisible()
+      // When
+      startSearch()
+      // Then: keyboard closed, first hit visible
+      compose.waitUntil(5_000) { imeBottom() == 0 }
+      awaitText("First article")
+      compose.onNodeWithText("First article").assertIsDisplayed()
+   }
+
+   private fun imeBottom(): Int = ViewCompat.getRootWindowInsets(rootView)
+      ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+
+   private fun awaitImeVisible() {
+      compose.waitUntil(5_000) { imeBottom() > 0 }
    }
 
    @Test fun navigationEffectFromOutgoingNewsCannotPushIntoTheSelectedSavedStack() {
@@ -220,7 +249,7 @@ class AppNavigationLayoutTest {
       selectSaved()
       awaitText("First article")
       compose.onNodeWithText("First article").performTouchInput { swipeLeft() }
-      val confirmation = context.getString(R.string.confirm_article_delete)
+      val confirmation = context.getString(R.string.confirm_article_delete, first.title)
       awaitMessage(confirmation)
       openFirst()
       awaitMessage(confirmation)

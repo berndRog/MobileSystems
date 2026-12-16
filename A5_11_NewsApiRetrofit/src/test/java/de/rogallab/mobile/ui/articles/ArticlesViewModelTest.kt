@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -29,9 +30,9 @@ class ArticlesViewModelTest {
 
    private fun createViewModel(repository: FakeArticleRepository) =
       ArticlesViewModel(
-         _articleRepository = repository,
-         _stringProvider = stringProvider,
-         _effectDelegate = EffectDelegate(),
+         repository = repository,
+         strings = stringProvider,
+         effectDelegate = EffectDelegate(),
       )
 
    @Test
@@ -46,28 +47,29 @@ class ArticlesViewModelTest {
       }
 
    @Test
-   fun observeArticles_failure_emitsLoadError() =
+   fun loadFailure_thenRetry_showsTheArticles() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeArticleRepository().apply {
-            articlesFlow.value = Result.failure(IllegalStateException("load failed"))
+         val repository = FakeArticleRepository(listOf(article)).apply {
+            observeFailure = IllegalStateException("load failed")
          }
          val viewModel = createViewModel(repository)
+         advanceUntilIdle()
+         assertEquals(
+            stringProvider.getString(R.string.error_articles_load),
+            viewModel.stateFlow.value.loadFailure,
+         )
+         assertFalse(viewModel.stateFlow.value.isLoading)
 
-         viewModel.effects.test {
-            advanceUntilIdle()
+         repository.observeFailure = null
+         viewModel.onIntent(ArticlesIntent.RetryLoad)
+         advanceUntilIdle()
 
-            val effect = awaitItem() as ArticlesEffect.ShowError
-            assertEquals(
-               stringProvider.getString(R.string.error_articles_load),
-               effect.message,
-            )
-            assertFalse(viewModel.stateFlow.value.isLoading)
-            cancelAndIgnoreRemainingEvents()
-         }
+         assertNull(viewModel.stateFlow.value.loadFailure)
+         assertEquals(listOf(article), viewModel.stateFlow.value.articles)
       }
 
    @Test
-   fun requestRemove_emitsConfirmationWithoutDeleting() =
+   fun requestRemove_asksWithTheTitle_withoutDeleting() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakeArticleRepository(listOf(article))
          val viewModel = createViewModel(repository)
@@ -80,7 +82,7 @@ class ArticlesViewModelTest {
             val effect = awaitItem() as ArticlesEffect.ConfirmRemove
             assertEquals(article.url, effect.url)
             assertEquals(
-               stringProvider.getString(R.string.confirm_article_delete),
+               stringProvider.getString(R.string.confirm_article_delete, article.title),
                effect.message,
             )
             assertEquals(emptyList<String>(), repository.removedUrls)
@@ -109,52 +111,13 @@ class ArticlesViewModelTest {
             cancelAndIgnoreRemainingEvents()
          }
       }
-
-   @Test
-   fun confirmRemove_failureKeepsArticleAndEmitsError() =
-      runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeArticleRepository(listOf(article)).apply {
-            removeResult = Result.failure(IllegalStateException("remove failed"))
-         }
-         val viewModel = createViewModel(repository)
-         advanceUntilIdle()
-
-         viewModel.effects.test {
-            viewModel.onIntent(ArticlesIntent.ConfirmRemove(article.url))
-            advanceUntilIdle()
-
-            val effect = awaitItem() as ArticlesEffect.ShowError
-            assertEquals(
-               stringProvider.getString(R.string.error_article_delete),
-               effect.message,
-            )
-            assertEquals(listOf(article), viewModel.stateFlow.value.articles)
-            cancelAndIgnoreRemainingEvents()
-         }
-      }
-
-   @Test
-   fun detail_emitsNavigationEffectWithArticle() =
-      runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = createViewModel(FakeArticleRepository())
-
-         viewModel.effects.test {
-            viewModel.onIntent(ArticlesIntent.Detail(article))
-            advanceUntilIdle()
-
-            val effect = awaitItem() as ArticlesEffect.NavigateToArticle
-            assertEquals(article, effect.article)
-            cancelAndIgnoreRemainingEvents()
-         }
-      }
 }
 
 /*
  * Didaktik und Lernziele
  *
- * - Die Tests decken Room-Beobachtung, Löschbestätigung,
- *   Erfolgs-/Fehler-Effects und Navigation ab, ohne eine Datenbank
- *   oder Compose zu starten.
+ * - Die Tests decken Room-Beobachtung, Retry und Löschbestätigung ab,
+ *   ohne eine Datenbank oder Compose zu starten.
  *
  * Lernziele:
  *

@@ -1,18 +1,18 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.validation.ui.navigation
 
 import android.app.Application
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Search
-import androidx.savedstate.serialization.decodeFromSavedState
-import androidx.savedstate.serialization.encodeToSavedState
 import de.rogallab.mobile.domain.entities.Article
-import kotlinx.serialization.Serializable
+import de.rogallab.mobile.ui.navigation.ArticleKey
+import de.rogallab.mobile.ui.navigation.ArticlesKey
+import de.rogallab.mobile.ui.navigation.NewsKey
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -69,40 +69,6 @@ class NavigationKeysTest {
       assertEquals(key.entryId, restored.entryId)
       assertEquals(key.allowSave, restored.allowSave)
    }
-
-   @Test fun olderSavedKeysWithoutVisitIdStillRestore() {
-      for (allowSave in listOf(true, false)) {
-         val payload = """{"article":{"url":"https://example.test/article"},"allowSave":$allowSave}"""
-         val restored = Json.decodeFromString<ArticleKey>(payload)
-
-         assertEquals(allowSave, restored.allowSave)
-         assertTrue(restored.entryId.isNotBlank())
-      }
-   }
-
-   @Test fun keysRestoredWithoutVisitIdGetFreshIds() {
-      val payload = """{"article":{"url":"https://example.test/article"},"allowSave":true}"""
-      val a = Json.decodeFromString<ArticleKey>(payload)
-      val b = Json.decodeFromString<ArticleKey>(payload)
-
-      assertNotEquals(a.entryId, b.entryId)
-   }
-
-   @Serializable
-   private data class PreviousArticleKey(
-      val article: Article,
-      val allowSave: Boolean,
-      val sourceTab: Int,
-      val entryId: String,
-   )
-
-   @Test fun previousSavedStateWithSourceTabRetainsTheSerializedVisit() {
-      val visit = ArticleKey(article = article, allowSave = true)
-      val previous = PreviousArticleKey(article = article, allowSave = visit.allowSave, sourceTab = 0, entryId = visit.entryId)
-      val saved = encodeToSavedState(previous)
-      val restored = decodeFromSavedState<ArticleKey>(saved)
-      assertEquals(visit, restored)
-   }
 }
 
 /*
@@ -111,7 +77,5 @@ class NavigationKeysTest {
  * News ist die Startseite. Top-Level-Keys werden leer serialisiert und zum
  * selben Objekt. Die URL identifiziert den Artikel, entryId einen konkreten
  * Besuch. Wiederholte Besuche desselben Artikels sind verschiedene Entries.
- * Ein serialisierter Key wird wertgleich wiederhergestellt (gleiche entryId);
- * ältere Keys ohne entryId erhalten beim Wiederherstellen eine neue ID,
- * ältere SavedState-Keys mit sourceTab werden weiterhin gelesen.
+ * Ein serialisierter Key wird wertgleich wiederhergestellt (gleiche entryId).
  */

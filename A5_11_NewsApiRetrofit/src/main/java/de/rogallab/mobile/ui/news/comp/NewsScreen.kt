@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,8 +20,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,13 @@ fun NewsScreen(
    onIntent: (NewsIntent) -> Unit,
    modifier: Modifier = Modifier,
 ) {
+   val focusManager = LocalFocusManager.current
+   // Ohne Fokus schließt sich die Tastatur. So sind die Treffer sichtbar.
+   val search = {
+      focusManager.clearFocus()
+      onIntent(NewsIntent.Search)
+   }
+
    Column(
       modifier = modifier.fillMaxSize(),
    ) {
@@ -52,7 +61,7 @@ fun NewsScreen(
          label = { Text(stringResource(R.string.search_hint)) },
          singleLine = true,
          trailingIcon = {
-            IconButton(onClick = { onIntent(NewsIntent.Search) }) {
+            IconButton(onClick = search) {
                Icon(
                   imageVector = Icons.Default.Search,
                   contentDescription = stringResource(R.string.action_search),
@@ -61,10 +70,13 @@ fun NewsScreen(
          },
          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
          keyboardActions = KeyboardActions(
-            onSearch = { onIntent(NewsIntent.Search) }
+            onSearch = { search() }
          ),
       )
 
+      // Das Suchfeld bleibt sichtbar. Darunter zeigt der Screen
+      // Ladeanzeige, Ladefehler, Hinweis oder Trefferliste.
+      val loadFailure = state.loadFailure
       if (state.isLoading) {
          Column(
             modifier = Modifier.fillMaxSize(),
@@ -72,6 +84,27 @@ fun NewsScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
             CircularProgressIndicator()
+         }
+      }
+      else if (loadFailure != null) {
+         Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            Text(text = loadFailure)
+            Button(onClick = { onIntent(NewsIntent.RetryLoad) }) {
+               Text(text = stringResource(R.string.action_retry))
+            }
+         }
+      }
+      else if (state.hasSearched && state.articles.isEmpty()) {
+         Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            Text(text = stringResource(R.string.news_empty))
          }
       }
       else {

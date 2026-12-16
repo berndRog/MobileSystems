@@ -1,3 +1,0 @@
-GET https://newsapi.org/v2/everything?q=Bundesliga&language=de
-Accept: application/json
-X-Api-Key:a904cda52f054306a6cc9a3494b36aad

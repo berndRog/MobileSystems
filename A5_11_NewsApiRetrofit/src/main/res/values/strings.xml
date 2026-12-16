@@ -7,9 +7,10 @@
 
    <string name="search_hint">What are you looking for?</string>
    <string name="action_search">Search</string>
-   <string name="action_back">Zurück</string>
+   <string name="action_back">Back</string>
    <string name="action_save_article">Save article</string>
-   <string name="action_confirm">Ja</string>
+   <string name="action_confirm">Yes</string>
+   <string name="action_retry">Try again</string>
 
    <string name="nav_news">Search</string>
    <string name="nav_saved">Saved</string>
@@ -21,7 +22,10 @@
    <string name="error_articles_load">Saved articles could not be loaded.</string>
    <string name="error_article_save">Article could not be saved.</string>
    <string name="error_article_delete">Article could not be deleted.</string>
-   <string name="confirm_article_delete">Really delete article?</string>
+   <string name="confirm_article_delete">Really delete \"%1$s\"?</string>
    <string name="message_article_saved">Article saved.</string>
    <string name="message_article_deleted">Article deleted.</string>
+
+   <string name="news_empty">No articles found.</string>
+   <string name="articles_empty">No articles saved yet.</string>
 </resources>

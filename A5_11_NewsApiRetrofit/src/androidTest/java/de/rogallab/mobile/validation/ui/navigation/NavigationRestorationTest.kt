@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.validation.ui.navigation
 
 import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
 import de.rogallab.mobile.shared.ui.navigation.multiple.rememberNavKey
@@ -10,6 +10,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import de.rogallab.mobile.domain.entities.Article
+import de.rogallab.mobile.ui.navigation.ArticleKey
+import de.rogallab.mobile.ui.navigation.ArticlesKey
+import de.rogallab.mobile.ui.navigation.NewsKey
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test

@@ -57,37 +57,46 @@ class NewsReadModelTest {
    }
 
    @Test
-   fun search_emptyResponse_isSuccessful() = runTest {
+   fun search_duplicateUrl_appearsOnce() = runTest {
       val webservice = FakeNewsWebservice().apply {
-         response = NewsResponseDto(status = "ok", totalResults = 0, articles = emptyList())
+         response = NewsResponseDto(
+            articles = listOf(
+               ArticleRemoteDto(url = "https://example.test/same", title = "First"),
+               ArticleRemoteDto(url = "https://example.test/same", title = "Second"),
+               ArticleRemoteDto(url = "https://example.test/other", title = "Other"),
+            )
+         )
       }
       val readModel = NewsReadModel(webservice, NetworkExceptionMapper())
-      val result = readModel.search("kotlin")
-      assertTrue(result.isSuccess)
-      assertTrue(result.getOrThrow().isEmpty())
-      assertEquals(1, webservice.requests.size)
+
+      val articles = readModel.search("kotlin").getOrThrow()
+
+      assertEquals(
+         listOf("https://example.test/same", "https://example.test/other"),
+         articles.map { it.url },
+      )
+      assertEquals("First", articles.first().title)
    }
 
    @Test
-   fun search_webserviceFailure_returnsFailure() = runTest {
-      val failure = IllegalStateException("network failed")
-      val readModel = NewsReadModel(
-         FakeNewsWebservice().apply { this.failure = failure },
-         NetworkExceptionMapper(),
-      )
+   fun search_apiStatusError_returnsFailure() = runTest {
+      val webservice = FakeNewsWebservice().apply {
+         response = NewsResponseDto(status = "error")
+      }
+      val readModel = NewsReadModel(webservice, NetworkExceptionMapper())
 
       val result = readModel.search("kotlin")
 
       assertTrue(result.isFailure)
-      assertEquals(failure, result.exceptionOrNull())
+      assertTrue(result.exceptionOrNull() is IllegalStateException)
    }
 }
 
 /*
  * Didaktik und Lernziele
  *
- * - Die Tests prüfen Request-Normalisierung, Seitenparameter, Mapping und das
- *     Filtern ungültiger API-Datensätze ohne echten Netzwerkzugriff.
+ * - Die Tests prüfen Request-Normalisierung, Seitenparameter, Mapping,
+ *     doppelte URLs und den API-Status ohne echten Netzwerkzugriff.
  *
  * Lernziele:
  *

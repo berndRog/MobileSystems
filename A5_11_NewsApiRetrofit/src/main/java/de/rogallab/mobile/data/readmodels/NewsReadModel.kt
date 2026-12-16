@@ -1,10 +1,9 @@
 package de.rogallab.mobile.data.readmodels
 
-import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.mapping.toArticleOrNull
 import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.data.remote.dtos.ArticleRemoteDto
-import de.rogallab.mobile.domain.INewsReadModel
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.resultOf
@@ -38,10 +37,13 @@ class NewsReadModel(
             check(newsResponseDto.status != "error") { "NewsAPI returned status=error" }
             // 3. Nur DTOs mit einer nicht leeren URL übernehmen. Eine leere
             //    Trefferliste ist ein gültiges Ergebnis.
-            newsResponseDto.articles.mapNotNull { dto: ArticleRemoteDto ->
-               dto.toArticleOrNull()    // ArticleRemoteDto -> Article
-            }                           // List<Article>
-
+            newsResponseDto.articles
+               .mapNotNull { dto: ArticleRemoteDto ->
+                  dto.toArticleOrNull()    // ArticleRemoteDto -> Article
+               }
+               // 4. Die API kann eine URL doppelt liefern. Die LazyColumn
+               //    verträgt aber keinen doppelten Key.
+               .distinctBy { article -> article.url }   // List<Article>
          },
          mapException = _networkExceptionMapper::map,
       )

@@ -30,14 +30,9 @@ fun ArticleScreen(
             settings.loadWithOverviewMode = true
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            // Der Artikel bleibt für den Visit fest. Deshalb lädt
+            // nur factory die URL.
             loadUrl(article.url)
-         }
-      },
-      // Die Composition kann dieselbe WebView erneut verwenden. Eine
-      // geänderte URL wird deshalb auch im update-Callback berücksichtigt.
-      update = { webView ->
-         if (webView.url != article.url) {
-            webView.loadUrl(article.url)
          }
       },
    )

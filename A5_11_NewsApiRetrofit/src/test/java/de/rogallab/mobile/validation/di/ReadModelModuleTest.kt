@@ -1,16 +1,18 @@
-package de.rogallab.mobile.di
+package de.rogallab.mobile.validation.di
 
 import android.app.Application
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.Globals
 import de.rogallab.mobile.data.local.IArticleDao
 import de.rogallab.mobile.data.readmodels.NewsReadModel
+import de.rogallab.mobile.di.appModule
+import de.rogallab.mobile.di.effectModule
 import de.rogallab.mobile.data.remote.INewsWebservice
-import de.rogallab.mobile.domain.IArticleRepository
+import de.rogallab.mobile.domain.repositories.IArticleRepository
 import de.rogallab.mobile.domain.entities.Article
-import de.rogallab.mobile.domain.INewsReadModel
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
+import de.rogallab.mobile.shared.data.network.ConnectionChecker
 import de.rogallab.mobile.shared.data.network.ConnectionPolicy
 import de.rogallab.mobile.shared.di.networkModule
 import de.rogallab.mobile.shared.di.utilitiesModule
@@ -52,12 +54,13 @@ class ReadModelModuleTest {
             module {
                single<INewsWebservice> { web }
                single<IArticleDao> { FakeArticleDao() }
-               single { AppTiming(delayRead = 0, delayWrite = 0) }
             },
          )
       }
       val store = ViewModelStore()
       try {
+         // newsapi.org needs validated internet access.
+         assertEquals(ConnectionPolicy.INTERNET, ConnectionChecker.policyFor(Globals.baseUrl))
          val readModel = app.koin.get<INewsReadModel>()
          assertTrue(readModel is NewsReadModel)
          assertSame(readModel, app.koin.get<INewsReadModel>())

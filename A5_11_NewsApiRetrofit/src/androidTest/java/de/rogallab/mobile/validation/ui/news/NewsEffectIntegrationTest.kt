@@ -1,14 +1,16 @@
-package de.rogallab.mobile.ui.news
+package de.rogallab.mobile.validation.ui.news
 
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.INewsReadModel
+import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.ui.news.NewsEffect
+import de.rogallab.mobile.ui.news.NewsIntent
+import de.rogallab.mobile.ui.news.NewsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -20,7 +22,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class NewsEffectIntegrationTest {
-   @Test fun validationNavigationAndSearchError_useRealAndroidResources() = runBlocking {
+   @Test fun blankSearchNavigationAndSearchFailure_useRealAndroidResources() = runBlocking {
       val context = ApplicationProvider.getApplicationContext<android.content.Context>()
       val readModel = object : INewsReadModel {
          override suspend fun search(searchText: String, page: Int): Result<List<Article>> =
@@ -45,7 +47,9 @@ class NewsEffectIntegrationTest {
                vm.onIntent(NewsIntent.SearchTextChanged("Kotlin"))
                vm.onIntent(NewsIntent.Search)
             }
-            assertEquals(NewsEffect.ShowError(context.getString(R.string.error_news_load)), vm.effects.first())
+            // A search failure is part of the UiState, not an Effect.
+            val failed = vm.stateFlow.first { it.loadFailure != null }
+            assertEquals(context.getString(R.string.error_news_load), failed.loadFailure)
          }
       }
       finally {

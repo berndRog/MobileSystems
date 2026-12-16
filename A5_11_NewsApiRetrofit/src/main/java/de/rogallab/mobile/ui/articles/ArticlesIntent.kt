@@ -3,6 +3,7 @@ package de.rogallab.mobile.ui.articles
 import de.rogallab.mobile.domain.entities.Article
 
 sealed interface ArticlesIntent {
+   data object RetryLoad : ArticlesIntent
    data class Detail(val article: Article) : ArticlesIntent
    // Die Wischgeste fordert nur die Bestätigung an.
    data class RequestRemove(val url: String) : ArticlesIntent

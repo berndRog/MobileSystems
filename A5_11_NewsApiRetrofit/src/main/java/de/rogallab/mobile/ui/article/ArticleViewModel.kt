@@ -1,31 +1,28 @@
 package de.rogallab.mobile.ui.article
 
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.delay
-import de.rogallab.mobile.AppTiming
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.IArticleRepository
 import de.rogallab.mobile.domain.entities.Article
+import de.rogallab.mobile.domain.repositories.IArticleRepository
+import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import de.rogallab.mobile.shared.domain.IEffectSource
 import kotlinx.coroutines.launch
 
 class ArticleViewModel(
    val article: Article,
-   private val _articleRepository: IArticleRepository,
-   private val _stringProvider: IStringProvider,
-   private val _effectDelegate: EffectDelegate<ArticleEffect>
-) : ViewModel(), IEffectSource<ArticleEffect> by _effectDelegate {
+   private val repository: IArticleRepository,
+   strings: IStringProvider,
+   effectDelegate: EffectDelegate<ArticleEffect>,
+) : ViewModel(), IEffectSource<ArticleEffect> by effectDelegate {
 
    // Der Dispatcher erzeugt Meldungs-Effects im Scope des ViewModels.
-   private val _effects = EffectDispatcher<ArticleEffect>(
+   private val effectsOut = EffectDispatcher<ArticleEffect>(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { ArticleEffect.ShowError(it) },
       _messageEffect = { ArticleEffect.ShowMessage(it) },
       _tag = "<-ArticleViewModel",
@@ -43,14 +40,12 @@ class ArticleViewModel(
    // und meldet das Ergebnis, während die Ansicht geöffnet bleibt.
    private fun save() {
       viewModelScope.launch {
-         _articleRepository.save(article)
+         repository.save(article)
             .onSuccess {
-               _effects.showMessage(R.string.message_article_saved)
+               effectsOut.showMessage(R.string.message_article_saved)
             }
             .onFailure { throwable ->
-               val fallback = _stringProvider.getString(R.string.error_article_save)
-               val error = throwable.userMessageOr(fallback, _stringProvider)
-               _effects.showError(error, throwable)
+               effectsOut.showError(R.string.error_article_save, throwable)
             }
       }
    }

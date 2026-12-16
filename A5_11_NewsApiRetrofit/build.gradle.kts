@@ -49,6 +49,9 @@ dependencies {
    testImplementation(libs.koin.test.junit4)
    testImplementation(libs.androidx.ui.test.junit4)
 
+   // MockWebServer: https://square.github.io/okhttp/#mockwebserver
+   testImplementation(libs.okhttp.mockwebserver3)
+
    androidTestImplementation(libs.koin.test)
    androidTestImplementation(libs.koin.test.junit4)
    androidTestImplementation(libs.koin.androidx.compose)

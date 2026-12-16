@@ -10,6 +10,7 @@
   <string name="action_back">Zurück</string>
   <string name="action_save_article">Artikel speichern</string>
   <string name="action_confirm">Ja</string>
+  <string name="action_retry">Erneut versuchen</string>
 
   <string name="nav_news">Suchen</string>
   <string name="nav_saved">Gespeichert</string>
@@ -21,7 +22,10 @@
   <string name="error_articles_load">Die gespeicherten Artikel konnten nicht geladen werden.</string>
   <string name="error_article_save">Der Artikel konnte nicht gespeichert werden.</string>
   <string name="error_article_delete">Der Artikel konnte nicht gelöscht werden.</string>
-  <string name="confirm_article_delete">Artikel wirklich löschen?</string>
+  <string name="confirm_article_delete">„%1$s“ wirklich löschen?</string>
   <string name="message_article_saved">Artikel gespeichert.</string>
   <string name="message_article_deleted">Artikel gelöscht.</string>
+
+  <string name="news_empty">Keine Artikel gefunden.</string>
+  <string name="articles_empty">Noch keine Artikel gespeichert.</string>
 </resources>
