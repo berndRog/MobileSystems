@@ -1,185 +1,185 @@
 # Architektur und Abläufe
 
-Stand: AP 6f.2b.1, tatsächliche Implementierung aus [CodeExamples](CodeExamples.md). Blau: UI/Navigation; Hellrot: Domain; Grün: Data. Sequenzdiagramme verwenden dieselben Layer-Farben für die Beteiligten.
+Stand: AP 11.9. Die Diagramme beschreiben den Code in [CodeExamples](CodeExamples.md). Blau: UI und Navigation. Rot: Domain. Grün: Data.
 
-REST-Aufrufe beginnen ohne künstliche Lese-/Schreibverzögerungen. AppTiming steuert ausschließlich Navigationstransitionen; deren Dauer ist kein Schritt der REST-Abläufe. Test-Gates kontrollieren laufende Requests.
-
-## 1 – Komponentenarchitektur A5_10
+## 1 – Komponenten
 
 ```mermaid
 flowchart LR
-   A[PeopleAdapter] --> V[PeopleViewModel / UiState]
-   V --> Q[IPersonReadModel]
-   V --> U[PersonUcDelete]
-   U --> P[IPersonRepository]
-   Q -. implementiert .-> R[PersonReadModel]
-   P -. implementiert .-> X[PersonRepository]
-   R --> W[IPersonWebservice]
-   X --> W
-   W --> API[PeopleImagesAPI]
+   LA[PeopleAdapter] --> LV[PeopleViewModel]
+   EA[PersonAdapter] --> EV[PersonViewModel]
+   LV --> Q[IPersonReadModel]
+   LV -->|löschen| P[IPersonRepository]
+   EV -->|laden| P
+   EV -->|speichern| U[PersonUcSave]
+   U --> I[IImageRepository]
+   U --> P
+   Q -. implementiert .-> QR[PersonReadModel]
+   P -. implementiert .-> PR[PersonRepository]
+   I -. implementiert .-> IR[ImageRepository]
+   QR --> PW[IPersonWebservice]
+   PR --> PW
+   IR --> IW[IImageWebservice]
+   PW --> API[PeopleApi]
+   IW --> API
    classDef ui fill:#dbeafe,stroke:#2563eb
    classDef domain fill:#fee2e2,stroke:#dc2626
    classDef data fill:#dcfce7,stroke:#16a34a
-   class A,V ui
-   class Q,U,P domain
-   class R,X,W,API data
+   class LA,LV,EA,EV ui
+   class Q,P,I,U domain
+   class QR,PR,IR,PW,IW,API data
 ```
 
-## 2 – Liste
+## 2 – Modelle
 
 ```mermaid
 flowchart LR
-   W[Webservice: GET] --> D[PersonDto]
-   D --> M[toPersonListItem]
-   M --> L[PersonListItem]
-   L --> S[PeopleUiState]
-   S --> UI[PeopleScreen]
+   JSON[JSON der API] <--> D[PersonDto]
+   D --> L[PersonListItem] --> LS[PeopleUiState]
+   D <--> P[Person] <--> F[PersonForm] --> ES[PersonUiState]
    classDef ui fill:#dbeafe,stroke:#2563eb
    classDef domain fill:#fee2e2,stroke:#dc2626
    classDef data fill:#dcfce7,stroke:#16a34a
-   class W,D,M data
-   class L domain
-   class S,UI ui
+   class JSON,D data
+   class L,P domain
+   class LS,F,ES ui
 ```
 
-## 3 – Detail und Schreiben
-
-```mermaid
-flowchart LR
-   D[PersonDto] <--> P[Person]
-   P <--> F[PersonForm]
-   F <--> S[PersonUiState]
-   T[temporäre Datei] --> U[Multipart Upload]
-   U --> D
-   classDef ui fill:#dbeafe,stroke:#2563eb
-   classDef domain fill:#fee2e2,stroke:#dc2626
-   classDef data fill:#dcfce7,stroke:#16a34a
-   class D,T,U data
-   class P domain
-   class F,S ui
-```
-
-## 4 – Initialer One-Shot Read
+## 3 – Erster Start
 
 ```mermaid
 sequenceDiagram
    box rgb(219,234,254) UI
-      participant A as PeopleAdapter
-      participant V as PeopleViewModel
+      participant M as MainActivity
+      participant L as Liste
    end
    box rgb(220,252,231) Data
-      participant R as PersonReadModel
-      participant W as Webservice
+      participant S as SeedApi
+      participant A as PeopleApi
    end
-   A->>V: aktive Destination: Read
-   V->>V: isLoading=true; aktuellen Job zuordnen
-   V->>R: selectListItems() ohne künstliches Warten
-   R->>W: getAll()
-   W-->>R: List<PersonDto>
-   R-->>V: Result<List<PersonListItem>>
-   V->>V: ensureActive; listItems übernehmen
-   V->>V: aktueller Job: isLoading=false
+   M->>S: auf seedJob warten
+   S->>A: GET /people/count
+   A-->>S: 0
+   loop 26 Beispielpersonen
+      S->>A: POST /images
+      S->>A: POST /people
+   end
+   S-->>M: Job beendet
+   M->>L: Navigation anzeigen
+   L->>A: GET /people
+   A-->>L: 26 Personen
 ```
 
-## 5 – Save, Rücknavigation und GET
+Sind schon Personen vorhanden, endet das Seeding nach der ersten Antwort.
+
+## 4 – Speichern mit neuem Bild
+
+```mermaid
+sequenceDiagram
+   box rgb(219,234,254) UI
+      participant V as PersonViewModel
+   end
+   box rgb(254,226,226) Domain
+      participant U as PersonUcSave
+   end
+   box rgb(220,252,231) Data
+      participant I as ImageRepository
+      participant P as PersonRepository
+      participant F as Bildspeicher
+   end
+   V->>V: Modus Saving
+   V->>U: Person und isNew
+   U->>I: upload(lokaler Pfad)
+   I-->>U: URL
+   U->>P: create oder update mit URL
+   P-->>U: Result.success
+   U->>F: lokale Datei löschen
+   U-->>V: Result.success
+   V->>V: Effect Saved
+```
+
+Ohne neues Bild entfallen der Upload und das Löschen der Datei.
+
+## 5 – Speichern scheitert
+
+```mermaid
+flowchart TD
+   S[Save] --> B{Neues lokales Bild?}
+   B -->|ja| U[POST /images]
+   B -->|nein| P[POST oder PUT /people]
+   U -->|Erfolg| P
+   U -->|Fehler| F1[Kein Request für die Person]
+   P -->|Fehler| F2[Hochgeladenes Bild bleibt ohne Verweis]
+   P -->|Erfolg| OK[Lokale Datei löschen, Effect Saved]
+   F1 --> R[Formular und lokale Datei bleiben erhalten]
+   F2 --> R
+   R --> S
+   classDef ui fill:#dbeafe,stroke:#2563eb
+   classDef domain fill:#fee2e2,stroke:#dc2626
+   classDef data fill:#dcfce7,stroke:#16a34a
+   class S,R ui
+   class B,F1,F2,OK domain
+   class U,P data
+```
+
+## 6 – Rückkehr zur Liste
 
 ```mermaid
 sequenceDiagram
    box rgb(219,234,254) UI und Navigation
       participant E as PersonViewModel
-      participant N as Host / SingleNavigator
+      participant N as AppNavigation
       participant A as PeopleAdapter
       participant L as PeopleViewModel
    end
-   box rgb(254,226,226) Domain
-      participant U as Save Use Case
-   end
    box rgb(220,252,231) Data
-      participant W as Repository / API
+      participant R as PersonReadModel
    end
-   E->>U: validierte Person speichern
-   U->>W: JSON und ggf. Bildoperationen
-   W-->>U: Result.success
-   U-->>E: Bildsession abgeschlossen
-   E->>N: Closing-/Navigations-Effect
-   N->>N: aktiver Absender; Pop
-   N-->>A: isActiveDestination=true
+   E->>N: Effect Saved oder Cancelled
+   N->>N: Pop mit PopReason
+   N-->>A: Liste ist aktiv
    A->>L: Read
-   L->>W: über ReadModel: getAll()
-   W-->>L: aktuelle ListItems
+   L->>R: selectListItems()
+   R-->>L: Result mit neuer Liste
 ```
 
-Fehlgeschlagener Save führt nicht zum erfolgreichen Closing. Cancel verwendet denselben Rückweg, aber ohne Save. Die technische Navigation führt keinen GET aus.
+Die alte Liste bleibt sichtbar, bis die neue da ist. Die Navigation sendet selbst keinen Request.
 
-## 6 – Delete und GET
+## 7 – Löschen
 
 ```mermaid
 sequenceDiagram
    box rgb(219,234,254) UI
-      participant A as Snackbar-Action / Adapter
+      participant A as PeopleAdapter
       participant V as PeopleViewModel
    end
-   box rgb(254,226,226) Domain
-      participant U as PersonUcDelete
-   end
    box rgb(220,252,231) Data
-      participant P as Repository
-      participant R as ReadModel
+      participant P as PersonRepository
+      participant R as PersonReadModel
    end
-   A->>V: ConfirmRemove(ursprüngliche ID)
-   V->>U: löschen
-   U->>P: findById; remove
-   P-->>U: success
-   U-->>V: success
-   V->>R: eigenständiger Read-Job
-   V-->>A: Erfolgsnachricht
-   R-->>V: Result mit Liste oder Ladefehler
+   A->>V: RequestRemove
+   V-->>A: Effect ConfirmRemove, Snackbar mit Aktion
+   A->>V: ConfirmRemove
+   V->>P: remove(id)
+   P-->>V: Result.success
+   V->>R: selectListItems()
+   V-->>A: Erfolgsmeldung
+   R-->>V: neue Liste oder Ladefehler
 ```
 
-## 7 – Fehler und Retry
+## 8 – Ein neuer Abruf ersetzt den laufenden
 
 ```mermaid
 sequenceDiagram
    box rgb(219,234,254) UI
-      participant A as Adapter
-      participant V as ViewModel
+      participant V as PeopleViewModel
+      participant J1 as alter Job
+      participant J2 as neuer Job
    end
-   box rgb(220,252,231) Data
-      participant R as ReadModel / Mapper
-   end
-   V->>R: selectListItems() ohne künstliches Warten
-   R-->>V: Result.failure(klassifiziert)
-   V->>V: loadFailure setzen; listItems erhalten
-   V->>V: isLoading=false
-   V-->>A: bestehende Fehleransicht mit Retry
-   A->>V: RetryLoad
-   V->>R: neuer GET
-   R-->>V: Result.success
-   V->>V: Liste ersetzen; Fehler löschen
-```
-
-## 8 – Abbruch eines veralteten Reads
-
-```mermaid
-sequenceDiagram
-   box rgb(219,234,254) UI
-      participant A as Adapter
-      participant V as ViewModel
-      participant J1 as alter Read-Job
-      participant J2 as neuer Read-Job
-   end
-   A->>V: Read
    V->>J1: starten
-   A->>V: neuer erforderlicher Read
    V->>J1: cancel()
-   V->>V: isLoading=true
-   V->>V: neuen LAZY Job als aktuellen zuordnen
-   V->>J2: start()
-   J1-->>V: verspätete Antwort
-   V->>V: ensureActive verwirft altes Result
-   V->>V: alter Abschluss darf Loading nicht ändern
-   J2-->>V: aktuelles Result
-   V->>V: UiState übernehmen; isLoading=false
+   V->>J2: starten
+   J1--xV: CancellationException, kein onSuccess und kein onFailure
+   J2-->>V: Result
+   V->>V: UiState ändern
 ```
-
-CancelRead beim Verlassen beendet den aktuellen Read und setzt Loading zurück. Cancellation ist keine fachliche Fehlermeldung. Es gibt keinen globalen Request-Zähler oder Lock.

@@ -1,41 +1,37 @@
 # Vollständige Codebeispiele
 
-REST-Referenz aus AP 6f.2b.1; die Navigation ist auf den aktuellen Shared-Stand AP 7b.4 nachgeführt. Diese Kopien sind lesbare Lehrbeispiele; produktiv bleiben die verlinkten Kotlin-Dateien maßgeblich. Jeder Auszug ist eine vollständige Datei einschließlich Imports und Didaktikblock. Laufnachweise: [Validation](Validation.md).
+Stand: AP 11.9k. Jeder Abschnitt enthält eine vollständige Datei mit Imports und Kommentaren. Maßgeblich bleiben die verlinkten Quellen. Testergebnisse stehen in [Validation](Validation.md).
 
-## HTTP-Vertrag
+## Vertrag für Personen
 
-Projekt: A5_10_PeopleRetrofit
-Pfad: [src/main/java/de/rogallab/mobile/data/remote/IPersonWebservice.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/IPersonWebservice.kt)
-Beschreibung/Lernziel: JSON, Multipart und Response-Verträge unterscheiden.
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `3697cece9de42bc8398bf2b904116057c2f97595a3f1a300d93d25107c760b44`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/data/remote/IPersonWebservice.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/IPersonWebservice.kt)
+- Lernziel: REST-Endpunkte als suspend-Funktionen beschreiben.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `181db38cd4e106f61205670d3f113155fe0ac73002346052ea7976906c0f9a87`.
 
 ```kotlin
 package de.rogallab.mobile.data.remote
 
 import de.rogallab.mobile.data.remote.dtos.PersonDto
-import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
-import retrofit2.http.Multipart
-import retrofit2.http.Part
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 
 interface IPersonWebservice {
 
-   // Ruft alle Personen ab.
+   // Der Server liefert die Liste sortiert.
    @GET("peopleapi/v1/people")
    suspend fun getAll(): List<PersonDto>
 
-   // Fragt nur die Anzahl der gespeicherten Personen ab.
+   // Das Seeding braucht nur die Anzahl und nicht alle Personen.
    @GET("peopleapi/v1/people/count")
    suspend fun countAll(): Int
 
-   // @Path setzt die ID in den Platzhalter {id} des Request-Pfads ein.
-   // Der erfolgreiche Response-Body wird als PersonDto deserialisiert.
+   // @Path setzt die ID in den Platzhalter {id} ein.
    @GET("peopleapi/v1/people/{id}")
    suspend fun getById(
       @Path("id") id: String,
@@ -47,31 +43,15 @@ interface IPersonWebservice {
       @Body person: PersonDto,
    ): PersonDto
 
-   // PUT adressiert eine Person über ihre ID und überträgt das DTO als JSON.
+   // PUT ersetzt alle Werte der Person.
    @PUT("peopleapi/v1/people/{id}")
    suspend fun update(
       @Path("id") id: String,
       @Body person: PersonDto,
    ): PersonDto
 
-   // Der Multipart-Request überträgt die Bilddatei.
-   // Die Response enthält die aktualisierte Person mit der
-   // Server-URL in imageUrl.
-   @Multipart
-   @POST("peopleapi/v1/people/{id}/image")
-   suspend fun uploadImage(
-      @Path("id") id: String,
-      @Part file: MultipartBody.Part,
-   ): PersonDto
-
-   // Die Bildressource lässt sich separat von der Person löschen.
-   @DELETE("peopleapi/v1/people/{id}/image")
-   suspend fun deleteImage(
-      @Path("id") id: String,
-   ): PersonDto
-
-   // DELETE liefert keine Person im Response-Body.
-   // Mit Response<Unit> kann das Repository den HTTP-Status prüfen.
+   // DELETE liefert keinen Inhalt. Response<Unit> wirft bei einem
+   // HTTP-Fehler keine Exception. Das Repository prüft deshalb den Status.
    @DELETE("peopleapi/v1/people/{id}")
    suspend fun delete(
       @Path("id") id: String,
@@ -79,62 +59,76 @@ interface IPersonWebservice {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Interface beschreibt den Vertrag mit der PeopleApi. Die Annotationen
+ * nennen Methode und Pfad. Retrofit erzeugt daraus die Implementierung, so wie
+ * Room aus einem DAO.
  *
- * - IPersonWebservice beschreibt den HTTP-Vertrag zwischen Android-Client und
- *   PeopleImagesApi. Die Retrofit-Annotationen legen fest, welche HTTP-Methode,
- *   welcher Pfad und welche Parameter für einen Aufruf verwendet werden.
+ * Jeder Aufruf ist eine suspend-Funktion. Die Coroutine wartet auf die Antwort,
+ * ohne den Thread zu blockieren. JSON und DTO wandelt der Converter um.
  *
- * - @GET, @POST, @PUT und @DELETE entsprechen
- *   unmittelbar den HTTP-Methoden der REST-API.
- *   @Path ersetzt einen Platzhalter wie {id} durch den übergebenen Wert.
- *   Die suspend-Funktionen können dadurch aus Coroutines aufgerufen werden,
- *   ohne den aufrufenden Thread während der Netzwerkoperation zu blockieren.
+ * PUT ersetzt die ganze Person. Auch ein unverändertes Bild gehört deshalb in
+ * den Request. Fehlt imageUrl, hat die Person danach kein Bild mehr.
  *
- * - GET liefert JSON. Der kotlinx.serialization-Converter übersetzt
- *   die Antwort automatisch in List<PersonDto>, PersonDto bzw. Int.
- *   Die Retrofit-Schnittstelle arbeitet damit mit Transportobjekten
- *   und nicht mit der Domain-Entität Person.
- *
- * - countAll() ist eine gezielte Abfrage für das Client-Seeding.
- *   Statt zuerst alle Personen zu übertragen und anschließend list.size
- *   auszuwerten, liefert die WebAPI nur die Anzahl der Datensätze.
- *
- * - Create und Update verwenden weiterhin @Body. kotlinx.serialization
- *   serialisiert PersonDto als JSON. PeopleImagesApi ignoriert imageUrl beim
- *   Erzeugen und bewahrt beim Aktualisieren die vorhandene Server-URL.
- *
- * - uploadImage() bildet den einzigen Multipart-Request dieser Schnittstelle.
- *   Das Part-Feld heißt entsprechend dem Serververtrag "file" und enthält nur
- *   Dateiname, Medientyp und Binärdaten des Bildes.
- *
- * - deleteImage() entfernt die Bildressource getrennt von den Personendaten.
- *   Beide Bildoperationen liefern die aktualisierte PersonDto zurück.
- *
- * - DELETE liefert keinen PersonDto zurück. Response<Unit> wird verwendet,
- *   damit das Repository trotzdem den HTTP-Status auswerten
- *   und Fehler erkennen kann.
- *
- * - Die Rolle ähnelt IPersonDao aus A5_01: Beide Schnittstellen kapseln
- *   den Zugang zur Datenquelle. Das DAO beschreibt jedoch lokale
- *   Room-Operationen, während IPersonWebservice den entfernten HTTP-Vertrag
- *   der PeopleImagesApi beschreibt.
+ * Lernziele
+ * - Sie können einen REST-Endpunkt als Funktion mit Retrofit beschreiben.
+ * - Sie können Path, Body und Response unterscheiden.
+ * - Sie können DAO und Webservice vergleichen.
  */
 ```
 
-## Remote-DTO
+## Vertrag für Bilder
 
-Projekt: A5_10_PeopleRetrofit
-Pfad: [src/main/java/de/rogallab/mobile/data/remote/dtos/PersonDto.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/dtos/PersonDto.kt)
-Beschreibung/Lernziel: Serverfelder einschließlich imageUrl erkennen.
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `2687e99f95dbdf35d0f11ec47aa2a3c059c44c99e5a67721dbcf27b1f7e5cd33`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/data/remote/IImageWebservice.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/IImageWebservice.kt)
+- Lernziel: Eine Datei als Multipart hochladen.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `1b8592a34eda1017dfaa7a9315e630a553ff77155f016f2109600380ec677c13`.
+
+```kotlin
+package de.rogallab.mobile.data.remote
+
+import de.rogallab.mobile.data.remote.dtos.ImageUrlDto
+import okhttp3.MultipartBody
+import retrofit2.http.Multipart
+import retrofit2.http.POST
+import retrofit2.http.Part
+
+interface IImageWebservice {
+   // Der Upload kennt keine Person. Die Antwort enthält nur die URL.
+   // Erst ein späterer Person-Request verweist auf das Bild.
+   @Multipart
+   @POST("peopleapi/v1/images")
+   suspend fun upload(
+      @Part file: MultipartBody.Part,
+   ): ImageUrlDto
+}
+
+/*
+ * Didaktik
+ * Ein Bild ist eine Datei und passt nicht gut in JSON. Multipart überträgt die
+ * Datei unverändert. Der Name "file" ist Teil des Vertrags mit der API.
+ *
+ * Bild und Person sind zwei getrennte Ressourcen mit eigenen Adressen. Darum
+ * gibt es auch zwei Interfaces.
+ *
+ * Lernziele
+ * - Sie können eine Datei mit Retrofit als Multipart hochladen.
+ */
+```
+
+## JSON einer Person
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/data/remote/dtos/PersonDto.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/dtos/PersonDto.kt)
+- Lernziel: Das JSON der API von der Domain trennen.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `280448b810a43dd6984650c04b7e1fa2036ad7a9c3f55916fc3b1a48d503d231`.
 
 ```kotlin
 package de.rogallab.mobile.data.remote.dtos
 
 import kotlinx.serialization.Serializable
 
-// Bildet den JSON-Vertrag der PeopleImagesApi ab.
+// Bildet den JSON-Vertrag der PeopleApi ab.
 @Serializable
 data class PersonDto(
    val id: String,
@@ -146,52 +140,116 @@ data class PersonDto(
 )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * PersonDto beschreibt das JSON der PeopleApi. @Serializable erzeugt beim
+ * Kompilieren den Code für die Umwandlung. Das DTO bleibt in der Data-Schicht.
+ * Die Domain kennt weder JSON noch Retrofit.
  *
- * - PersonDto bildet den JSON-Vertrag der WebAPI ab und bleibt
- *    in der Data-Schicht.
- * - @Serializable erzeugt die für kotlinx.serialization
- *    benötigte Serialisierung.
- * - Die Domain verwendet weiterhin Person und kennt weder Retrofit noch JSON.
- * - imageUrl ist ein optionaler String in der Antwort. PeopleImagesApi
- *   verwaltet diesen Wert; Create und Update ändern ihn nicht direkt.
+ * Json aus Shared lässt null-Werte weg. Ein fehlendes imageUrl bedeutet für die
+ * API: Diese Person hat kein Bild.
+ *
+ * Lernziele
+ * - Sie können ein DTO mit kotlinx.serialization beschreiben.
+ * - Sie können ein DTO von einer Entity der Domain unterscheiden.
  */
 ```
 
-## Repository-Port
+## JSON nach dem Upload
 
-Projekt: A5_10_PeopleRetrofit
-Pfad: [src/main/java/de/rogallab/mobile/domain/repositories/IPersonRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/repositories/IPersonRepository.kt)
-Beschreibung/Lernziel: Einzelabruf und Schreiben von Listen-Reads trennen.
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `cd9886579c2a9e0b070d365e2c0a727734b645ec83598dcdfb40675bd4da461a`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/data/remote/dtos/ImageUrlDto.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/dtos/ImageUrlDto.kt)
+- Lernziel: Die Antwort der API auf einen Upload lesen.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `7c8a1a3b0de88033516677304fc081105db2293f9579f2d247038fe677e9de93`.
+
+```kotlin
+package de.rogallab.mobile.data.remote.dtos
+
+import kotlinx.serialization.Serializable
+
+// Die API liefert die absolute URL des hochgeladenen Bildes.
+@Serializable
+data class ImageUrlDto(
+   val imageUrl: String,
+)
+```
+
+## Datei als Multipart-Teil
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/data/remote/ImageRequestPart.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/ImageRequestPart.kt)
+- Lernziel: Aus einem Dateipfad einen Teil des Requests erzeugen.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `b586aa6ad673f697cecaeceb1ac180e963ea8c23a01905ee7151059ff67cb5c3`.
+
+```kotlin
+package de.rogallab.mobile.data.remote
+
+import java.io.File
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+
+internal fun String.toImageRequestPart(): MultipartBody.Part {
+
+   val file = File(this)
+   require(file.isFile) {
+      "The selected image file does not exist: $this"
+   }
+
+   // Andere Formate lehnt die API mit HTTP 400 ab.
+   val contentType = when (file.extension.lowercase()) {
+      "jpg", "jpeg" -> "image/jpeg"
+      "png" -> "image/png"
+      "webp" -> "image/webp"
+      else -> "application/octet-stream"
+   }.toMediaType()
+
+   return MultipartBody.Part.createFormData(
+      "file",
+      file.name,
+      file.asRequestBody(contentType),
+   )
+}
+
+/*
+ * Didaktik
+ * Die Funktion macht aus einem Dateipfad einen Teil eines Multipart-Requests.
+ * Name und Medientyp gehören zum Vertrag mit der API. Die Datei selbst liest
+ * OkHttp erst beim Senden. Sie liegt deshalb nicht vollständig im Speicher.
+ *
+ * Lernziele
+ * - Sie können aus einer Datei einen MultipartBody.Part erzeugen.
+ */
+```
+
+## Interface des Person-Repository
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/domain/repositories/IPersonRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/repositories/IPersonRepository.kt)
+- Lernziel: Den Vertrag für Result und Cancellation lesen.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `5a7de14f6f8c1bd1bcafeb0d573fe44d082cff1e2e081aee4853238762fdbfd7`.
 
 ```kotlin
 package de.rogallab.mobile.domain.repositories
 
 import de.rogallab.mobile.domain.entities.Person
 
-/**
- * Definiert das Laden einer Person und fachliche Schreiboperationen.
- * Result.success(null) aus findById bedeutet, dass es zur ID keinen Datensatz
- * gibt. Fehler werden als Result gemeldet. Cancellation wird weitergegeben.
- * IPersonReadModel führt Listenabrufe aus. remove löscht die Person auf dem
- * Server. Der Use Case koordiniert eine mögliche lokale Bildbereinigung.
- */
+// Erwartbare Fehler liefert das Repository als Result.failure. Eine
+// CancellationException wirft es weiter.
 interface IPersonRepository {
+   // Success mit null bedeutet: Der Server kennt diese ID nicht (HTTP 404).
    suspend fun findById(id: String): Result<Person?>
-
    suspend fun create(person: Person): Result<Unit>
    suspend fun update(person: Person): Result<Unit>
-   suspend fun remove(person: Person): Result<Unit>
+   suspend fun remove(id: String): Result<Unit>
 }
 ```
 
-## Repository
+## Person-Repository
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)  
-Beschreibung/Lernziel: JSON, Bildabläufe, HTTP 404 und NonCancellable-Kompensation erhalten.  
-Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `4912e7b2d02098c610493a51309c988d81f97d520b3e49f9aaaea2a078f9d163`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)
+- Lernziel: HTTP-Fehler in ein Result umwandeln und HTTP 404 deuten.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `ea18b4bd35ea617a281e41619be3538de9bc85c2c23261be1e3d9301a089e18b`.
 
 ```kotlin
 package de.rogallab.mobile.data.repositories
@@ -199,18 +257,14 @@ package de.rogallab.mobile.data.repositories
 import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonDto
 import de.rogallab.mobile.data.remote.IPersonWebservice
-import de.rogallab.mobile.data.remote.isRemoteImageUrl
-import de.rogallab.mobile.data.remote.toImageRequestPart
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
-// Koordiniert JSON- und Bild-Requests für einzelne Personen.
+// Jede Operation sendet genau einen Request.
 class PersonRepository(
    private val _webservice: IPersonWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
@@ -220,15 +274,13 @@ class PersonRepository(
       resultOf(
          block = {
             try {
-               // Ruft die Person über ihre ID ab.
                val person = _webservice.getById(id).toPerson()
-
                Alog.d(TAG, "findById: $person")
                person
             }
             catch (exception: HttpException) {
-               // HTTP 404 bedeutet, dass es zur ID keinen Datensatz gibt.
-               // Das Repository meldet in diesem Fall Result.success(null).
+               // HTTP 404 bedeutet: Der Server kennt diese ID nicht. Das ist
+               // hier kein Fehler.
                if (exception.code() == 404) null
                else throw exception
             }
@@ -236,38 +288,13 @@ class PersonRepository(
          mapException = _networkExceptionMapper::map,
       )
 
+   // imagePath enthält bereits die URL des Servers oder null.
+   // Der Use Case hat ein lokales Bild vorher hochgeladen.
    override suspend fun create(person: Person): Result<Unit> =
       resultOf(
          block = {
-            // 1. Eine lokale Datei vorab prüfen.
-            //    So scheitert ein ungültiger Pfad vor dem POST.
-            val imagePart = person.imagePath
-               ?.takeUnless(String::isBlank)
-               ?.takeUnless(String::isRemoteImageUrl)
-               ?.toImageRequestPart()
-
-            // 2. Die Person über JSON anlegen. Der Server verwaltet imageUrl.
-            val created = _webservice
-               .create(person.copy(imagePath = null).toPersonDto())
-               .toPerson()
-
-            // 3. Der Upload verwendet die ID aus der Antwort
-            //    auf den Create-Request.
-            val persisted =
-               try {
-                  if (imagePart == null) created
-                  else _webservice
-                     .uploadImage(created.id, imagePart)
-                     .toPerson()
-               }
-               catch (throwable: Throwable) {
-                  // Scheitert der Upload oder wird er abgebrochen, versucht
-                  // das Repository, die zuvor angelegte Person wieder zu löschen.
-                  withContext(NonCancellable) { rollbackCreate(created.id) }
-                  throw throwable
-               }
-
-            Alog.d(TAG, "create: $persisted")
+            _webservice.create(person.toPersonDto())
+            Alog.d(TAG, "create: $person")
          },
          mapException = _networkExceptionMapper::map,
       )
@@ -275,75 +302,26 @@ class PersonRepository(
    override suspend fun update(person: Person): Result<Unit> =
       resultOf(
          block = {
-            // 1. Die Personendaten über JSON aktualisieren.
-            // Der Server behält beim JSON-Update die vorhandene imageUrl.
-            val jsonUpdated = _webservice.update(
+            _webservice.update(
                id = person.id,
-               person = person.copy(imagePath = null).toPersonDto(),
-            ).toPerson()
-
-            // 2. Der Bildpfad entscheidet, ob die Bildressource gelöscht,
-            // beibehalten oder durch einen Upload ersetzt wird.
-            val imagePath = person.imagePath
-               ?.takeUnless(String::isBlank)
-
-            val updated = when {
-
-               // Ein fehlender Pfad fordert die Löschung des Serverbilds an.
-               imagePath == null ->
-                  _webservice.deleteImage(person.id)
-                     .toPerson()
-
-               // Bei einer HTTP(S)-URL bleibt das Serverbild unverändert.
-               imagePath.isRemoteImageUrl() ->
-                  jsonUpdated
-
-               // Eine lokale Datei wird als Ersatzbild hochgeladen.
-               else ->
-                  _webservice
-                     .uploadImage(person.id, imagePath.toImageRequestPart())
-                     .toPerson()
-            }
-
-            Alog.d(TAG, "update: $updated")
+               person = person.toPersonDto(),
+            )
+            Alog.d(TAG, "update: $person")
          },
          mapException = _networkExceptionMapper::map,
       )
 
-   override suspend fun remove(person: Person): Result<Unit> =
+   override suspend fun remove(id: String): Result<Unit> =
       resultOf(
          block = {
-
-            // Bei Response<Unit> wertet das Repository
-            // den HTTP-Status selbst aus.
-            val response = _webservice.delete(person.id)
-
+            // Response<Unit> wirft bei einem HTTP-Fehler keine Exception.
+            val response = _webservice.delete(id)
             if (!response.isSuccessful)
                throw HttpException(response)
-
-            Alog.d(TAG, "remove: $person")
+            Alog.d(TAG, "remove: $id")
          },
          mapException = _networkExceptionMapper::map,
       )
-
-   // POST für die Person und POST für das Bild sind getrennte HTTP-Operationen.
-   // Bei einem fehlgeschlagenen Bild-Request versucht das Repository,
-   // die neu angelegte Person zu löschen.
-   //
-   // NonCancellable ermöglicht den Löschversuch
-   // auch nach einem Coroutine-Abbruch.
-   // Scheitert DELETE, kann der Datensatz auf dem Server verbleiben.
-   private suspend fun rollbackCreate(id: String) {
-      try {
-         val response = _webservice.delete(id)
-
-         if (!response.isSuccessful)
-            Alog.e(TAG, "rollback create failed: HTTP ${response.code()}")
-      }
-      catch (throwable: Throwable) {
-         Alog.e(TAG, "rollback create failed: ${throwable.message}")
-      }
-   }
 
    companion object {
       private const val TAG = "<-PersonRepository"
@@ -351,54 +329,242 @@ class PersonRepository(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Repository ist die Grenze zwischen Domain und HTTP. Nach außen arbeitet
+ * es mit Person, nach innen mit PersonDto. ViewModels kennen dadurch weder
+ * Pfade noch Statuscodes.
  *
- * Das Repository führt Einzelabrufe und REST-Schreiboperationen aus.
- * Die Personenliste wird nach einem expliziten Listen-Read im ViewModel
- * aktualisiert. JSON und Bildübertragung bleiben getrennte HTTP-Operationen.
- * Bei Create läuft der Löschversuch in NonCancellable. Bei Update kann
- * das JSON-Update trotz nachfolgendem Bildfehler bestehen bleiben.
- * HTTP 404 ergibt beim Einzelabruf null. resultOf reicht Cancellation weiter.
+ * An dieser Grenze wird aus einer Exception ein Result. resultOf übernimmt die
+ * Umwandlung. Der NetworkExceptionMapper ordnet technische Fehler ein, zum
+ * Beispiel Timeout oder HTTP 500. Die UI kann dazu passende Texte zeigen.
+ *
+ * Nicht jeder HTTP-Fehler ist ein Fehler der App. HTTP 404 beim Laden heißt nur,
+ * dass es die Person nicht gibt. Das Repository meldet dafür success mit null,
+ * so wie das Repository in A5_01.
+ *
+ * Lernziele
+ * - Sie können Fehler an der Grenze zu HTTP in ein Result umwandeln.
+ * - Sie können HTTP-Status fachlich deuten.
+ * - Sie können die Repositories von A5_01 und A5_10 vergleichen.
  */
 ```
 
-## ReadModel-Port
+## Interface des Bild-Repository
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt)  
-Beschreibung/Lernziel: Suspendierender One-Shot-Vertrag.  
-Version: AP 8b.4b, Kommentarstand auf Basis af234d53. SHA-256: `6cfa95659c3cbae0471139cb55e314ab5a82ecdcf55101107c7b15427996e618`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/domain/repositories/IImageRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/repositories/IImageRepository.kt)
+- Lernziel: Den Upload ohne Retrofit-Typen beschreiben.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `332cec1e420fc842f7e023de57ebb41dbf7c6f0bcc4039c266a2712124e786a3`.
+
+```kotlin
+package de.rogallab.mobile.domain.repositories
+
+// Erwartbare Fehler liefert das Repository als Result.failure. Eine
+// CancellationException wirft es weiter.
+interface IImageRepository {
+   // Success enthält die absolute URL des Bildes auf dem Server.
+   suspend fun upload(imagePath: String): Result<String>
+}
+```
+
+## Bild-Repository
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/data/repositories/ImageRepository.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/repositories/ImageRepository.kt)
+- Lernziel: Den Upload vor der Domain verbergen.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `3f67bba523a7c9332fa0bd86a9ed8e1f3ef20ae94ed78a89888b4a93d3640d14`.
+
+```kotlin
+package de.rogallab.mobile.data.repositories
+
+import de.rogallab.mobile.data.remote.IImageWebservice
+import de.rogallab.mobile.data.remote.toImageRequestPart
+import de.rogallab.mobile.domain.repositories.IImageRepository
+import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
+import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.domain.utilities.resultOf
+
+class ImageRepository(
+   private val _webservice: IImageWebservice,
+   private val _networkExceptionMapper: NetworkExceptionMapper,
+) : IImageRepository {
+
+   override suspend fun upload(imagePath: String): Result<String> =
+      resultOf(
+         block = {
+            // Eine fehlende Datei scheitert schon vor dem Request.
+            val imageUrl = _webservice.upload(imagePath.toImageRequestPart()).imageUrl
+            Alog.d(TAG, "upload: $imageUrl")
+            imageUrl
+         },
+         mapException = _networkExceptionMapper::map,
+      )
+
+   companion object {
+      private const val TAG = "<-ImageRepository"
+   }
+}
+
+/*
+ * Didaktik
+ * Das Repository verbirgt den Upload vor der Domain. Nach außen nimmt es einen
+ * Dateipfad und liefert eine URL. Multipart und Retrofit bleiben im Inneren.
+ *
+ * Bilder haben ein eigenes Repository, weil die API sie als eigene Ressource
+ * führt. Ein Upload gehört noch zu keiner Person.
+ *
+ * Lernziele
+ * - Sie können einen Upload hinter einem Interface der Domain verbergen.
+ */
+```
+
+## Use Case zum Speichern
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/domain/usecases/PersonUcSave.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/usecases/PersonUcSave.kt)
+- Lernziel: Zwei Requests in fester Reihenfolge koordinieren.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `06137849ba30a2abf4d09e2b487ea4e2b7b09d0c9b60585b75d29541745297cd`.
+
+```kotlin
+package de.rogallab.mobile.domain.usecases
+
+import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.repositories.IImageRepository
+import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.shared.domain.utilities.Alog
+
+class PersonUcSave(
+   private val _personRepository: IPersonRepository,
+   private val _imageRepository: IImageRepository,
+   private val _imageFileStorage: IImageFileStorage,
+) {
+   suspend operator fun invoke(
+      person: Person,
+      isNew: Boolean,
+   ): Result<Unit> {
+      val localImagePath = person.imagePath?.takeIf { it.isLocalImagePath() }
+
+      // 1. Ein lokales Bild zuerst hochladen. Scheitert der Upload,
+      //    folgt kein Person-Request.
+      // 2. Eine URL des Servers oder null bleibt unverändert.
+      val imageUrl =
+         if (localImagePath == null) person.imagePath
+         else _imageRepository.upload(localImagePath)
+            .getOrElse { return Result.failure(it) }
+
+      // 3. Die Person mit der endgültigen Referenz speichern.
+      val savedPerson = person.copy(imagePath = imageUrl)
+      val result =
+         if (isNew) _personRepository.create(savedPerson)
+         else _personRepository.update(savedPerson)
+
+      // 4. Erst nach Erfolg die lokale Datei löschen. Scheitert der
+      //    Person-Request, bleibt sie für einen neuen Versuch erhalten.
+      //    Ein Fehler beim Löschen ändert das Ergebnis nicht.
+      result.onSuccess {
+         if (localImagePath != null) {
+            _imageFileStorage.deleteImageFromAppStorage(localImagePath)
+               .onFailure { Alog.e(TAG, "delete local image: ${it.message}") }
+         }
+      }
+      return result
+   }
+
+   companion object {
+      private const val TAG = "<-PersonUcSave"
+   }
+}
+
+/*
+ * Didaktik
+ * A5_01 speichert ohne Use Case. Room schreibt eine Person in einem Write.
+ * Bei REST besteht Speichern aus zwei Requests in fester Reihenfolge. Erst
+ * lädt der Client das Bild hoch. Dann speichert er die Person mit der URL.
+ * PersonUcSave hält diese Reihenfolge an einer Stelle fest. Editor und
+ * Seeding verwenden denselben Ablauf.
+ *
+ * Repositories liefern Fehler als Result.failure und werfen Cancellation
+ * weiter. Der Use Case braucht deshalb kein try und kein catch.
+ *
+ * Scheitert der Person-Request nach dem Upload, bleibt ein unverknüpftes
+ * Bild auf dem Server. Ein neuer Versuch lädt das Bild erneut hoch. Das
+ * überzählige Serverbild nimmt das Projekt bewusst in Kauf.
+ *
+ * Lernziele
+ * - Sie können begründen, wann ein Use Case mehrere Requests koordiniert.
+ * - Sie können Upload und Person-Request in der richtigen Reihenfolge
+ *   verbinden.
+ */
+```
+
+## Lokaler Pfad oder URL
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/domain/usecases/ImagePathExtensions.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/usecases/ImagePathExtensions.kt)
+- Lernziel: Eine Regel an einer Stelle ausdrücken.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `d3f2dddeacaa5377ea2b044036a1aa8c5cbcc25406de8964f5774ac160b971fd`.
+
+```kotlin
+package de.rogallab.mobile.domain.usecases
+
+// Jeder Wert ohne http:// oder https:// gilt als lokaler Pfad. Ob die Datei
+// existiert, prüft erst der Upload.
+internal fun String?.isLocalImagePath(): Boolean =
+   !isNullOrBlank() &&
+      !startsWith("http://", ignoreCase = true) &&
+      !startsWith("https://", ignoreCase = true)
+
+/*
+ * Didaktik
+ * Das Formular kennt nur einen Bildpfad. Er bezeichnet eine neue lokale Datei
+ * oder ein Bild auf dem Server. Diese Funktion unterscheidet beide Fälle an
+ * einer einzigen Stelle. Nur lokale Dateien müssen hochgeladen werden.
+ *
+ * Lernziele
+ * - Sie können eine Regel mit mehreren Aufrufern an einer Stelle ausdrücken.
+ */
+```
+
+## Interface des ReadModel
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/readmodels/IPersonReadModel.kt)
+- Lernziel: Einen einmaligen Abruf beschreiben.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `b7751db0ae854bf754ad24040819858664e4695af3c12ad711301c9928a2f926`.
 
 ```kotlin
 package de.rogallab.mobile.domain.readmodels
 
-/**
- * Liefert für jeden Aufruf die Listenprojektion eines neuen REST-Abrufs.
- * Eine leere Liste ist ein gültiger Erfolg. Cancellation wird weitergegeben.
- */
 interface IPersonReadModel {
+   // Jeder Aufruf fragt den Server genau einmal.
    suspend fun selectListItems(): Result<List<PersonListItem>>
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Interface gehört zur Domain, die Implementierung zu Retrofit. Das
+ * PeopleViewModel kennt nur das Interface. Im Test ersetzt ein Fake den Server.
  *
- * Retrofit liest einmal pro Aufruf. Der reaktive UiState gehört dem ViewModel.
- * Room verwendet dagegen weiterhin beobachtbare Abfragen.
+ * Der Rückgabetyp zeigt den Unterschied zu A5_01. Dort liefert ein Flow immer
+ * neue Listen. Hier liefert eine suspend-Funktion genau ein Ergebnis.
+ *
+ * Lernziele
+ * - Sie können die Aufgaben von ReadModel und Repository trennen.
+ * - Sie können Flow und suspend-Funktion nach der Datenquelle auswählen.
  */
 ```
 
 ## ReadModel
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt)  
-Beschreibung/Lernziel: Ein GET, lokale Antwortsortierung und direkte Projektion ohne Bestand.  
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `7275690254208499232040c3f0756027a66f8fb9ef51e0efa5ea1edfbe93654c`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/readmodels/PersonReadModel.kt)
+- Lernziel: Ein GET direkt auf PersonListItem abbilden.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `2c268a2f34fb456292b0a29b3970e41551035809a7a4d07815a9a9103de799b2`.
 
 ```kotlin
 package de.rogallab.mobile.data.readmodels
 
-import de.rogallab.mobile.data.remote.dtos.PersonDto
 import de.rogallab.mobile.data.mapping.toPersonListItem
 import de.rogallab.mobile.data.remote.IPersonWebservice
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
@@ -413,13 +579,8 @@ class PersonReadModel(
    override suspend fun selectListItems(): Result<List<PersonListItem>> =
       resultOf(
          block = {
-            // Die Liste ist nach Nachname und Vorname sortiert.
-            // Groß- und Kleinschreibung bleiben unberücksichtigt.
+            // Der Server liefert die Liste bereits sortiert.
             _webservice.getAll()
-               .sortedWith(
-                  compareBy<PersonDto> { it.lastName.lowercase() }
-                     .thenBy { it.firstName.lowercase() },
-               )
                .map { it.toPersonListItem() }
          },
          mapException = _networkExceptionMapper::map,
@@ -427,21 +588,30 @@ class PersonReadModel(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Lesen und Schreiben sind hier getrennt. Das Repository lädt und schreibt
+ * einzelne Personen. Das ReadModel lädt die ganze Liste. Beide verwenden
+ * denselben Webservice.
  *
- * Ein Aufruf lädt die Personenliste per GET und liefert ein Result.
- * Remote-DTOs werden direkt auf ListItems projiziert. Das ViewModel hält
- * die geladenen ListItems und entscheidet über einen erneuten Abruf.
- * resultOf reicht Cancellation weiter. Der Mapper klassifiziert Netzwerkfehler.
+ * In A5_01 liefert das ReadModel einen Flow. Room meldet damit jede Änderung.
+ * HTTP kennt nur Anfrage und Antwort. Ein Aufruf liefert deshalb genau eine
+ * Liste. Wann die App neu lädt, entscheidet das ViewModel.
+ *
+ * Die Liste verwendet PersonListItem. Das Mapping führt direkt vom DTO dorthin,
+ * ohne Umweg über Person.
+ *
+ * Lernziele
+ * - Sie können eine suspend-Funktion für einen einmaligen Abruf schreiben.
+ * - Sie können den Unterschied zu einem Flow aus Room erklären.
  */
 ```
 
-## Mapping-Wege
+## Mapping
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/data/mapping/mappings.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/mapping/mappings.kt)  
-Beschreibung/Lernziel: DTO direkt auf ListItem, Details über Person abbilden.  
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `a38d47d12933bd2df80135e6a32a7292ec903dd48773be3bf46e70277f6e54a2`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/data/mapping/mappings.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/mapping/mappings.kt)
+- Lernziel: Modelle der Schichten ineinander umwandeln.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `c258b2a876750c8a6cd5bac2e1c3086aa5ac046e6a60b240837835580ae4eb07`.
 
 ```kotlin
 package de.rogallab.mobile.data.mapping
@@ -484,49 +654,52 @@ fun PersonDto.toPersonListItem(): PersonListItem =
    )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Jede Schicht verwendet ihr eigenes Modell. PersonDto passt zum JSON der API,
+ * Person zur Domain und PersonListItem zur Liste. Ändert die API ein Feld,
+ * betrifft das zuerst nur das DTO und dieses Mapping.
  *
- * Listen: Remote-DTO -> ListItem -> UiState.
- * Detail und Schreiben: Remote-DTO <-> Person <-> PersonForm.
- * Die DTO-Namen und der HTTP-Vertrag bleiben unverändert.
+ * Im JSON heißt das Feld imageUrl, in der Domain imagePath. imagePath enthält
+ * eine URL des Servers oder den Pfad einer neuen lokalen Datei. Das Mapping
+ * kopiert nur den Wert. PersonUcSave ersetzt einen lokalen Pfad vorher durch
+ * die URL.
+ *
+ * Lernziele
+ * - Sie können Daten zwischen den Schichten mit Extension Functions abbilden.
+ * - Sie können den Nutzen getrennter Modelle begründen.
  */
 ```
 
-## Intents
+## Intents der Liste
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleIntent.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/PeopleIntent.kt)  
-Beschreibung/Lernziel: Read, CancelRead, Retry und fachliche Aktionen unterscheiden.  
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `4d5d4a6efaa3daa8a15ec0924686f9c0765ce84548b90027dd7651942536f988`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleIntent.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/PeopleIntent.kt)
+- Lernziel: Laden, Wiederholen und fachliche Aktionen unterscheiden.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `0bde3f86cfeea60e542fa313df1c85deb47f8c418eafb2c06b8aec5dd08e9c6c`.
 
 ```kotlin
 package de.rogallab.mobile.ui.people.list
 
 sealed interface PeopleIntent {
+   // Der Adapter sendet Read, sobald die Liste aktiv wird.
    data object Read : PeopleIntent
-   data object CancelRead : PeopleIntent
-   data object RetryLoad : PeopleIntent
    data object Create : PeopleIntent
    data class Detail(val personId: String) : PeopleIntent
-   data class RequestRemove(val personId: String) : PeopleIntent
-   data class ConfirmRemove(val personId: String) : PeopleIntent
-}
 
-/*
- * Didaktik und Lernziele
- *
- * Read und RetryLoad verwenden dieselbe Leseoperation. CancelRead beendet sie,
- * wenn der Adapter seine aktive Destination verlässt. RequestRemove fordert
- * eine Bestätigung an. Erst ConfirmRemove stößt die Löschung an.
- */
+   // RequestRemove fragt nur nach. Erst ConfirmRemove löscht die Person.
+   data class RequestRemove(val personId: String) : PeopleIntent
+
+   data class ConfirmRemove(val personId: String) : PeopleIntent
+   data object RetryLoad : PeopleIntent
+}
 ```
 
-## UiState
+## UiState der Liste
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleUiState.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/PeopleUiState.kt)  
-Beschreibung/Lernziel: Anzeigezustand hinter einer StateFlow-Ansicht halten.  
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `cdc38a0e7dc1b6a1a5fe7648ad38d4a59df4364e02e44c0ed064461441198565`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleUiState.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/PeopleUiState.kt)
+- Lernziel: Liste, Ladeanzeige und Ladefehler in einem Zustand halten.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `1ea3f4dddfe0db1c81d3c2ecbeb6fb35b8860a3c42b763fd4bba6af8d357a762`.
 
 ```kotlin
 package de.rogallab.mobile.ui.people.list
@@ -534,11 +707,6 @@ package de.rogallab.mobile.ui.people.list
 import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 
-/**
- * Hält Anzeigeprojektionen und Ladestatus für die Liste.
- * Bei einem Ladefehler bleiben die letzten Projektionen erhalten.
- * Der Adapter entscheidet über die Darstellung.
- */
 @Immutable
 data class PeopleUiState(
    val isLoading: Boolean = false,
@@ -547,22 +715,29 @@ data class PeopleUiState(
 )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der UiState enthält alles, was der Screen dauerhaft zeigt. Dazu gehören
+ * Liste, Ladeanzeige und Ladefehler. Nach einer Drehung des Geräts zeigt
+ * Compose dieselben Werte erneut.
  *
- * - Die Liste beobachtet Anzeigeprojektionen statt editierbarer
- *    Domain-Entitäten.
- * - isLoading und loadFailure bestimmen die Darstellung und das Retry-Angebot.
- * - Eine Löschbestätigung ist ein Effect und verändert diesen
- *    State nicht vorzeitig.
+ * Eine Rückfrage oder eine Meldung erscheint dagegen nur einmal. Im UiState
+ * würde sie nach der Drehung noch einmal erscheinen. Sie ist deshalb ein
+ * Effect.
+ *
+ * Die Liste enthält PersonListItems und keine Entities. Der Screen erhält nur
+ * die Werte, die er anzeigt.
+ *
+ * Lernziele
+ * - Sie können zwischen UiState und Effect wählen.
  */
 ```
 
-## Listen-ViewModel und Delete mit anschließendem Read
+## ViewModel der Liste
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt)  
-Beschreibung/Lernziel: Jobs, Cancellation, persistente Fehler und Delete-Erfolg getrennt behandeln.  
-Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `75b66db7b80f9287c86fd585fe9e2e42e70c59633e9cc4401bbcfb08afd267f3`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt)
+- Lernziel: Über das Neuladen entscheiden und Fehler behandeln.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `cf82a187e593821472f6762aa8a2141c5a8ec518c0f59d1f5f30fb52f5498d27`.
 
 ```kotlin
 package de.rogallab.mobile.ui.people.list
@@ -570,194 +745,135 @@ package de.rogallab.mobile.ui.people.list
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.readmodels.PersonListItem
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
-import de.rogallab.mobile.domain.usecases.PersonUcDelete
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 
-// Hält die Listenprojektionen im StateFlow und lädt sie
-// über einzelne REST-Requests.
 class PeopleViewModel(
-   private val _readModel: IPersonReadModel,
-   private val _personUcDelete: PersonUcDelete,
-   private val _stringProvider: IStringProvider,
-   private val _effectDelegate: EffectDelegate<PeopleEffect>,
-) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
-
-   // Der Dispatcher erzeugt Meldungs-Effects im Scope des ViewModels.
-   private val _effects = EffectDispatcher<PeopleEffect>(
+   private val readModel: IPersonReadModel,
+   private val repository: IPersonRepository,
+   private val strings: IStringProvider,
+   effectDelegate: EffectDelegate<PeopleEffect>,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
+) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
+   private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { PeopleEffect.ShowError(it) },
       _messageEffect = { PeopleEffect.ShowMessage(it) },
-      _tag = TAG,
+      _tag = "<-PeopleViewModel",
    )
-
-   private val _stateFlow = MutableStateFlow(PeopleUiState())
-   val stateFlow: StateFlow<PeopleUiState> = _stateFlow.asStateFlow()
-   private var _readJob: Job? = null
+   private val state = MutableStateFlow(PeopleUiState())
+   val stateFlow = state.asStateFlow()
+   private var readJob: Job? = null
 
    fun onIntent(intent: PeopleIntent) {
-      Alog.d(TAG, "intent: $intent")
+      Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
-         PeopleIntent.Read,
-         PeopleIntent.RetryLoad -> readPeople()
-         PeopleIntent.CancelRead -> cancelRead()
-         PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
-         is PeopleIntent.Detail -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         PeopleIntent.Read -> readPeople()
+         PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) readPeople()
+         PeopleIntent.Create -> effectsOut.launchEmit(PeopleEffect.NavigateTo(null))
+         is PeopleIntent.Detail -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
          is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
       }
    }
 
    private fun readPeople() {
-      // Ein neuer Read-Intent auf dem Main Thread bricht
-      // den bisherigen Abruf ab.
-      _readJob?.cancel()
-      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
-
-      // Der Job wird vor dem Start hinterlegt,
-      // auch wenn der Abruf sofort endet.
-      val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
-         try {
-            currentCoroutineContext().ensureActive()
-
-            val result = _readModel.selectListItems()
-            currentCoroutineContext().ensureActive()
-            // getOrThrow leitet auch eine in Result enthaltene
-            // CancellationException weiter.
-            val items = result.getOrThrow()
-            _stateFlow.update { it.copy(listItems = items, loadFailure = null) }
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            val fallback = _stringProvider.getString(R.string.error_people_observe)
-            val message = exception.userMessageOr(fallback, _stringProvider)
-            Alog.e(TAG, message, exception)
-            // Die letzte erfolgreiche Liste bleibt erhalten.
-            // Der Ladefehler steht im UiState.
-            _stateFlow.update { it.copy(loadFailure = message) }
+      // Ein neuer Abruf ersetzt den laufenden. Der abgebrochene Abruf
+      // ändert den UiState nicht mehr.
+      readJob?.cancel()
+      state.update { it.copy(isLoading = true, loadFailure = null) }
+      readJob = viewModelScope.launch {
+         readModel.selectListItems().onSuccess { items ->
+            state.update { it.copy(listItems = items, isLoading = false) }
+         }.onFailure { throwable ->
+            Alog.e("<-PeopleViewModel", "Failed to read people", throwable)
+            val fallback = strings.getString(R.string.error_people_observe)
+            val message = throwable.userMessageOr(fallback, strings)
+            // Die bisherige Liste bleibt im UiState.
+            state.update { it.copy(loadFailure = message, isLoading = false) }
          }
       }
-      _readJob = job
-      job.invokeOnCompletion {
-         // Der Callback läuft auch bei Abbruch vor dem Start.
-         // Die Identität verhindert, dass ein alter Job die Ladeanzeige
-         // eines neueren Abrufs beendet.
-         if (_readJob === job) {
-            _stateFlow.update { it.copy(isLoading = false) }
-         }
-      }
-      job.start()
    }
 
-   private fun cancelRead() {
-      _readJob?.cancel()
-      _readJob = null
-      _stateFlow.update { it.copy(isLoading = false) }
+   private fun requestRemove(id: String) {
+      val item = findPerson(id) ?: return
+      effectsOut.launchEmit(
+         PeopleEffect.ConfirmRemove(
+            message = strings.getString(R.string.message_person_remove_confirm, item.fullName),
+            actionLabel = strings.getString(R.string.action_confirm),
+            personId = item.id,
+         ),
+      )
    }
 
-   // Eine Wischgeste fordert zunächst die Löschbestätigung an.
-   private fun requestRemove(personId: String) {
-      val item = findPerson(personId) ?: return
+   private fun confirmRemove(id: String) {
+      val item = findPerson(id) ?: return
       viewModelScope.launch {
-         val message = _stringProvider.getString(
-            R.string.message_person_remove_confirm,
-            item.fullName,
-         )
-         val actionLabel = _stringProvider.getString(R.string.action_confirm)
-         _effects.emit(PeopleEffect.ConfirmRemove(message, actionLabel, item.id))
+         repository.remove(id)
+            .onSuccess {
+               // Nach dem DELETE lädt die Liste neu. Scheitert nur das
+               // Neuladen, ist das ein Ladefehler und kein Löschfehler.
+               readPeople()
+               effectsOut.showMessage(R.string.message_person_removed, item.fullName)
+            }
+            .onFailure {
+               val fallback = strings.getString(R.string.error_person_remove)
+               effectsOut.showError(it.userMessageOr(fallback, strings), it)
+            }
       }
    }
-
-   // Die bestätigte Aktion übergibt die ID. Der Use Case lädt
-   // die aktuelle Domain-Entität.
-   private fun confirmRemove(personId: String) {
-      val item = findPerson(personId) ?: return
-      viewModelScope.launch {
-
-         try {
-
-
-            _personUcDelete(item.id).getOrThrow()
-
-            // Die Erfolgsrückmeldung setzt einen weiterhin aktiven
-            // Löschvorgang voraus.
-            currentCoroutineContext().ensureActive()
-
-            // Nach erfolgreichem DELETE startet ein eigener GET. Ein Fehler
-            // dabei ist ein Ladefehler.
-            readPeople()
-
-            // Der Effect bestätigt die erfolgreiche Löschung.
-            _effects.showMessage(R.string.message_person_removed, item.fullName)
-         }
-
-         // Coroutine-Abbrüche werden weitergegeben.
-         catch(cancelled: CancellationException) { throw cancelled }
-
-         // Der Fehlerpfad behandelt geworfene Exceptions
-         // und fehlgeschlagene Results.
-         catch(exception: Exception) {
-            if (exception is CancellationException) throw exception
-            currentCoroutineContext().ensureActive()
-
-            val fallback = _stringProvider.getString(R.string.error_person_remove)
-            val error = exception.userMessageOr(fallback, _stringProvider)
-            _effects.showError(error, exception)
-         }
-      }
-   }
-
-   private fun findPerson(personId: String): PersonListItem? {
-      val item = _stateFlow.value.listItems.find { it.id == personId }
-      if (item == null) _effects.launchShowMessage(R.string.error_person_not_found)
+   // Die Liste kann sich seit der Geste geändert haben.
+   private fun findPerson(id: String): PersonListItem? {
+      val item = state.value.listItems.find { it.id == id }
+      if (item == null) effectsOut.launchShowMessage(R.string.error_person_not_found)
       return item
    }
-
-   companion object { private const val TAG = "<-PeopleViewModel" }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * REST liefert keine Änderungen von selbst. Jeder Read ruft die Liste einmal
+ * vom Server ab. Der Adapter sendet Read, sobald die Liste aktiv wird. Nach
+ * einem Delete lädt das ViewModel die Liste selbst neu.
  *
- * Das ReadModel liefert pro HTTP-Abruf ein Ergebnis.
- * Das ViewModel veröffentlicht daraus einen neuen UiState.
- * Die UI beobachtet den StateFlow und kann den zuletzt geladenen Snapshot auch
- * beim Ersetzen oder Abbrechen eines Requests behalten.
+ * Deshalb entfernt confirmRemove die Person nicht selbst aus dem UiState. Der
+ * Server bleibt damit die einzige maßgebliche Datenquelle.
+ *
+ * Löschen braucht zwei Intents. RequestRemove fragt über einen Effect nach.
+ * Erst ConfirmRemove löscht. Dazwischen entscheidet der Nutzer in der
+ * Snackbar.
+ *
+ * Ein Lesefehler bleibt im UiState sichtbar. Die bisherige Liste bleibt
+ * erhalten. Retry startet einen neuen Abruf.
  *
  * Lernziele
- * - Einen One-Shot Read durch einen Intent auslösen und sein Result
- *    in UiState übersetzen.
- * - Abbruch und Job-Identität für überlappende Leseanforderungen kombinieren.
- * - Eine bestätigte Löschung, den folgenden Listenabruf und eine einmalige
- *    Meldung unterscheiden.
+ * - Sie können einen One-Shot Read mit einem UiState verbinden.
+ * - Sie können begründen, wann die Liste neu geladen wird.
+ * - Sie können eine Rückfrage vor dem Löschen umsetzen.
  */
 ```
 
-## Aktivierung und Darstellung
+## Adapter der Liste
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt)  
-Beschreibung/Lernziel: DisposableEffect von gewöhnlicher Recomposition unterscheiden; lokales Scaffold erhalten.  
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `12b33ad4b5c356f9e04c9568a91a620db3481e5d29491238cfb02f18245de913`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/list/comp/PeopleAdapter.kt)
+- Lernziel: Beim Aktivieren laden und die alte Liste sichtbar halten.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `f5c1ae4a45b6ae8901d35621c7488ddb89bee0467ca74677eb3ad25ab2ec89cf`.
 
 ```kotlin
 package de.rogallab.mobile.ui.people.list.comp
@@ -786,7 +902,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -805,10 +921,6 @@ import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
-// Verbindet den Listen-UiState und die typisierten Effects mit Screen
-// und Host-Callbacks.
-// AppNavigation hält den gemeinsamen Snackbar-Zustand.
-// Der Adapter stellt das Scaffold bereit.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleAdapter(
@@ -822,33 +934,27 @@ fun PeopleAdapter(
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleAdapter"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Lifecycle steuert die Collection des UiState.
-   // Der Request gehört zum ViewModel.
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
-   // Die aktive Liste sendet Read. Beim Verlassen oder Entfernen aus der
-   // Composition sendet sie CancelRead.
-   DisposableEffect(viewModel, isActiveDestination) {
+   // REST liefert keine Änderungen von selbst. Die Liste lädt neu, sobald
+   // sie aktiv wird, auch nach der Rückkehr aus dem Editor.
+   LaunchedEffect(viewModel, isActiveDestination) {
       if (isActiveDestination) viewModel.onIntent(PeopleIntent.Read)
-      onDispose {
-         if (isActiveDestination) viewModel.onIntent(PeopleIntent.CancelRead)
-      }
    }
 
-   // EffectHandler sammelt Effects während der Composition.
-   // Der Adapter gibt Meldungs- und Navigationsanforderungen
-   // an den Host weiter.
+   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
+   // Effects über Callbacks weiter.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
          is PeopleEffect.ShowError -> onError(peopleEffect.message)
-         // Der Host zeigt die Bestätigung an. Nur die Snackbar-Aktion
-         // sendet ConfirmRemove zurück.
          is PeopleEffect.ConfirmRemove -> onConfirmRemove(
             peopleEffect.message,
             peopleEffect.actionLabel,
@@ -896,9 +1002,13 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
+      // zweites Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
-      if (peopleUiState.isLoading) {
+      // Die große Ladeanzeige erscheint nur bei leerer Liste. Sonst bleibt die
+      // Liste beim Neuladen stehen und behält ihre Scrollposition.
+      if (peopleUiState.isLoading && peopleUiState.listItems.isEmpty()) {
          Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
@@ -925,195 +1035,31 @@ fun PeopleAdapter(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter verbindet PeopleViewModel und PeopleScreen. Er sammelt den
+ * UiState und wählt zwischen Ladeanzeige, Fehlertext und Liste. Aktionen des
+ * Screens gibt er als Intents weiter.
  *
- * Der Adapter sammelt Zustand passend zum Lifecycle und bindet
- * ihn an das Layout. Er übergibt dem Screen Werte und Callbacks.
- * So kann der Screen ohne ViewModel dargestellt werden.
- * AppNavigation koordiniert Snackbar und Navigation über Zielwechsel.
+ * Der UiState wird nur gesammelt, solange die App sichtbar ist. Das spart
+ * Arbeit im Hintergrund. Eine REST-Liste aktualisiert sich nicht von selbst.
+ * Deshalb sendet der Adapter Read, sobald die Liste aktiv wird.
+ *
+ * Das Scaffold ordnet TopAppBar, FAB und Snackbar an. Es hält die Abstände
+ * zwischen ihnen selbst ein. Der Adapter gibt nur das innerPadding an den
+ * Inhalt weiter.
  *
  * Lernziele
- * - State Hoisting an der Schnittstelle zwischen ViewModel,
- *    Adapter und Screen erklären.
- * - Listenaktivierung von Recomposition und abgebrochenem
- *    Predictive Back unterscheiden.
- * - Snackbar-Anforderung und bestätigten Lösch-Intent als getrennte
- *    Ereignisse verfolgen.
+ * - Sie können UiState, Effects und Scaffold in einem Adapter verbinden.
+ * - Sie können erklären, wozu collectAsStateWithLifecycle dient.
  */
 ```
 
-## Koin-Konfiguration
+## ViewModel des Editors
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/di/appModules.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/di/appModules.kt)  
-Beschreibung/Lernziel: Zustandslose Services und isolierte Editor-Sessions verdrahten.  
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `720c5413f9dc917c3d895a99a57ffce4df75c1a7f6f885cfcc5f0fb55344dd5e`.
-
-```kotlin
-package de.rogallab.mobile.di
-
-import retrofit2.Retrofit
-import de.rogallab.mobile.data.remote.IPersonWebservice
-import de.rogallab.mobile.data.remote.isRemoteImageUrl
-import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
-import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.data.remote.Seed
-import de.rogallab.mobile.data.remote.SeedApi
-import de.rogallab.mobile.data.repositories.PersonRepository
-import de.rogallab.mobile.domain.repositories.IPersonRepository
-import de.rogallab.mobile.domain.usecases.PersonUcCreate
-import de.rogallab.mobile.domain.usecases.PersonUcDelete
-import de.rogallab.mobile.domain.usecases.PersonUcUpdate
-import de.rogallab.mobile.shared.domain.images.IImageFileStorage
-import de.rogallab.mobile.shared.domain.utilities.Alog
-import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.shared.domain.images.IImageEdit
-import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
-import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
-import de.rogallab.mobile.data.readmodels.PersonReadModel
-import de.rogallab.mobile.domain.readmodels.IPersonReadModel
-import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.ui.people.create_detail.PersonValidator
-import de.rogallab.mobile.ui.people.create_detail.PersonEffect
-import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
-import de.rogallab.mobile.ui.people.list.PeopleEffect
-import de.rogallab.mobile.ui.people.list.PeopleViewModel
-import org.koin.android.ext.koin.androidContext
-import org.koin.core.module.Module
-import org.koin.core.module.dsl.viewModel
-import org.koin.core.parameter.parametersOf
-import org.koin.dsl.module
-
-// Teilt zustandslose REST-Dienste und erzeugt eine eigene
-// Editor-Session pro ViewModel.
-fun appModule(): Module = module {
-
-   val tag = "<-appModule"
-
-   single { AppTiming() }
-
-   single<IPersonWebservice> {
-      get<Retrofit>().create(IPersonWebservice::class.java)
-   }
-
-   Alog.i(tag, "single    -> Seed")
-   single<Seed> {
-      Seed(
-         _imageFileStorage = get<IImageFileStorage>(),
-      )
-   }
-   Alog.i(tag, "single    -> SeedApi")
-   single<SeedApi> {
-      SeedApi(_personWeb = get(), _seed = get())
-   }
-
-   single<IPersonRepository> {
-      PersonRepository(
-         _webservice = get<IPersonWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>(),
-      )
-   }
-
-   single<IPersonReadModel> {
-      PersonReadModel(
-         _webservice = get<IPersonWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>(),
-      )
-   }
-
-   Alog.i(tag, "single    -> PersonValidator")
-   single<PersonValidator> {
-      PersonValidator(
-         context = androidContext(),
-      )
-   }
-
-   // Diese Factory ersetzt das IImageEdit-Binding aus Shared.
-   // Der umschließende Dateispeicher überspringt lokale
-   // Löschversuche für HTTP(S)-URLs.
-   // Für das Löschen von Serverbildern ist das Repository zuständig.
-   factory<IImageEdit> {
-      val storage = get<IImageFileStorage>()
-      de.rogallab.mobile.shared.ui.images.ImageEdit(
-         object : IImageFileStorage by storage {
-            override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> =
-               if (imagePath?.isRemoteImageUrl() == true) Result.success(Unit)
-               else storage.deleteImageFromAppStorage(imagePath)
-         }
-      )
-   }
-
-   Alog.i(tag, "factory   -> PersonUcCreate")
-   factory<PersonUcCreate> { parameters ->
-      PersonUcCreate(
-         _repository = get<IPersonRepository>(),
-         _imageEdit = parameters.get<IImageEdit>(),
-         _imageFileStorage = get<IImageFileStorage>(),
-      )
-   }
-
-   Alog.i(tag, "factory   -> PersonUcUpdate")
-   factory<PersonUcUpdate> { parameters ->
-      PersonUcUpdate(
-         _repository = get<IPersonRepository>(),
-         _imageEdit = parameters.get<IImageEdit>(),
-         _imageFileStorage = get<IImageFileStorage>(),
-      )
-   }
-
-   Alog.i(tag, "viewModel -> PersonViewModel")
-   viewModel { parameters ->
-      // Pro Editor genau eine Session auflösen. Das Delegate bearbeitet ihren
-      // Entwurf, und beide Use Cases erhalten dieselbe Session für den Commit.
-      val imageEdit = get<IImageEdit>()
-
-      PersonViewModel(
-         personId = parameters.getOrNull<String>(),
-         _repository = get<IPersonRepository>(),
-         _stringProvider = get<IStringProvider>(),
-         _validator = get<PersonValidator>(),
-         _images = ImageEditDelegate(
-            session = imageEdit,
-            storage = get<IImageFileStorage>(),
-            mode = ImageSelectionMode.REPLACE,
-            maxImages = 1,
-         ),
-         _personUcCreate = get<PersonUcCreate> {
-            parametersOf(imageEdit)
-         },
-         _personUcUpdate = get<PersonUcUpdate> {
-            parametersOf(imageEdit)
-         },
-         _effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
-      )
-   }
-
-   Alog.i(tag, "factory   -> PersonUcDelete")
-   factory<PersonUcDelete> {
-      PersonUcDelete(
-         _repository = get<IPersonRepository>(),
-         _imageFileStorage = get<IImageFileStorage>()
-      )
-   }
-
-   Alog.i(tag, "viewModel -> PeopleViewModel")
-   viewModel {
-      PeopleViewModel(
-         _readModel = get<IPersonReadModel>(),
-         _personUcDelete = get<PersonUcDelete>(),
-         _stringProvider = get<IStringProvider>(),
-         _effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
-      )
-   }
-}
-```
-
-## Save, Closing und Rücknavigation
-
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModel.kt)  
-Beschreibung/Lernziel: Erst nach erfolgreichem Save und Session-Verarbeitung navigieren; Fachliche Detailverarbeitung erhalten; REST-Wartezeiten und Timing-Abhängigkeit entfernt.  
-Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `6112afe963c31c6c85cb22ea6a61b9728ab1a147fd68fcb7a2ab4f9c383c9551`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModel.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModel.kt)
+- Lernziel: Den Use Case aufrufen und das Ergebnis verarbeiten.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `64c2a4b492c633cb94e25b41b548a8063f1441108177114d2c4c1dc60c646cb5`.
 
 ```kotlin
 package de.rogallab.mobile.ui.people.create_detail
@@ -1122,638 +1068,405 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.repositories.IPersonRepository
-import de.rogallab.mobile.domain.usecases.PersonUcCreate
-import de.rogallab.mobile.domain.usecases.PersonUcUpdate
+import de.rogallab.mobile.domain.usecases.PersonUcSave
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.shared.ui.network.userMessageOr
-import de.rogallab.mobile.shared.domain.images.IImageEditDelegate
-import de.rogallab.mobile.shared.domain.images.ImageChange
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.R as SharedR
 
-/**
- * Verwaltet das Formular einer Person sowie Laden, Speichern und Abbrechen.
- * Nimmt Eingaben als PersonIntent entgegen. stateFlow liefert den aktuellen
- * Editorzustand, PersonEffect transportiert einmalige Meldungen
- * und Navigationsanforderungen.
- */
 class PersonViewModel(
-   val personId: String?,
-   private val _repository: IPersonRepository,
-   private val _stringProvider: IStringProvider,
-   private val _validator: PersonValidator,
-   private val _images: IImageEditDelegate,
-   private val _personUcCreate: PersonUcCreate,
-   private val _personUcUpdate: PersonUcUpdate,
-   private val _effectDelegate: EffectDelegate<PersonEffect>,
-) : ViewModel(), IEffectSource<PersonEffect> by _effectDelegate {
+   personId: String?,
+   private val repository: IPersonRepository,
+   private val personUcSave: PersonUcSave,
+   private val storage: IImageFileStorage,
+   private val strings: IStringProvider,
+   private val validator: PersonValidator,
+   effectDelegate: EffectDelegate<PersonEffect>,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
+) : ViewModel(), IEffectSource<PersonEffect> by effectDelegate {
 
-   // Der Dispatcher erzeugt Meldungs-Effects im Scope des ViewModels.
-   private val _effects = EffectDispatcher<PersonEffect>(
+   private val id = personId?.toNullableInput()
+
+   private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { PersonEffect.ShowError(it) },
-      _messageEffect = { PersonEffect.ShowMessage(it) },
-      _tag = TAG,
+      _tag = "<-PersonViewModel",
    )
 
-   private val _personId = personId?.toNullableInput()
-   private val _isNew = _personId == null
-   // Der Closing-Guard sperrt weitere Aktionen nach einem
-   // akzeptierten Abschluss.
-   private var _isClosing = false
+   // Ohne id legt der Editor eine neue Person an (Create).
+   // Mit id ändert er eine vorhandene Person (Update).
+   private val state = MutableStateFlow(
+      PersonUiState(
+         form = if (id == null) PersonForm() else PersonForm(id = id),
+         isNew = id == null,
+      ),
+   )
+   val stateFlow = state.asStateFlow()
 
-   // Ein neuer Editor beginnt mit einem leeren Formular.
-   // Beim Bearbeiten wird die Person zuerst geladen.
-   private val _initialState =
-      if (_isNew) PersonUiState(form = PersonForm(), isNew = true)
-      else PersonUiState(isNew = false, isLoading = true)
-
-   // Nur das ViewModel schreibt den Zustand. Der Adapter erhält
-   // den lesbaren StateFlow.
-   private val _stateFlow = MutableStateFlow(_initialState)
-   val stateFlow: StateFlow<PersonUiState> = _stateFlow.asStateFlow()
+   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen.
+   // Der Guard sperrt in dieser Zeit weitere Intents.
+   private var isFinished = false
 
    init {
-      if (_isNew) _images.start(emptyList())
-      else loadPerson(_personId!!)
+      // Nur beim Update lädt der Editor zuerst die Person vom Server.
+      if (id != null) load(id)
    }
 
+   // onIntent ist der einzige Eingang für Aktionen der UI.
+   // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
-      // Die Bildbearbeitung allein sperrt Textänderungen nicht.
-      if (  (_stateFlow.value.isSaving || _isClosing) &&
-            (  intent is PersonIntent.FirstNameChange ||
-               intent is PersonIntent.LastNameChange ||
-               intent is PersonIntent.EmailChange ||
-               intent is PersonIntent.PhoneChange)
-         ) return
-
+      val current = state.value
+      if (isFinished || !allows(intent, current)) return
       when (intent) {
-         is PersonIntent.FirstNameChange -> changeFirstName(intent.firstName)
-         is PersonIntent.LastNameChange -> changeLastName(intent.lastName)
-         is PersonIntent.EmailChange -> changeEmail(intent.email)
-         is PersonIntent.PhoneChange -> changePhone(intent.phone)
-         is PersonIntent.GalleryImageSelected -> storeGalleryImage(intent.sourceUri)
-         is PersonIntent.CameraImageTaken -> storeCameraImage(intent.imagePath)
-         is PersonIntent.RemoveImage -> removeImage(intent.imagePath)
-         is PersonIntent.ImageFailed -> _effects.launchShowError(intent.message)
-         PersonIntent.RetryLoad ->
-            if (!_isClosing && !_isNew && !_stateFlow.value.isLoading &&
-               _stateFlow.value.loadFailure is PersonLoadFailure.Failed) {
-               loadPerson(_personId!!)
-            }
-         PersonIntent.Save -> save()
-         PersonIntent.Cancel -> cancel()
+         is PersonIntent.FirstNameChange -> updateForm { it.copy(firstName = intent.firstName) }
+         is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
+         is PersonIntent.EmailChange -> updateForm { it.copy(email = intent.email) }
+         is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
+         is PersonIntent.GalleryImageSelected -> importImage(intent.sourceUri)
+         // Der Picker hat die Datei schon gespeichert und geprüft.
+         is PersonIntent.CameraImageTaken ->
+            updateForm { it.copy(imagePath = intent.imagePath) }
+         is PersonIntent.ImageFailed -> effectsOut.launchShowError(intent.message)
+         PersonIntent.RemoveImage -> updateForm { it.copy(imagePath = null) }
+         PersonIntent.RetryLoad -> load(checkNotNull(id))
+         PersonIntent.Save -> save(current)
+         PersonIntent.Cancel -> {
+            isFinished = true
+            effectsOut.launchEmit(PersonEffect.Cancelled)
+         }
       }
    }
 
-   // isLoading sperrt überlappende Abrufe. Retry verwendet
-   // dieselbe Personen-ID.
-   private fun loadPerson(id: String) {
-      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+   // Der EditorMode bestimmt, welche Intents erlaubt sind.
+   private fun allows(
+      intent: PersonIntent,
+      current: PersonUiState,
+   ): Boolean = when (intent) {
+      PersonIntent.Cancel -> current.mode != EditorMode.Saving
+      PersonIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
+         current.loadFailure is PersonLoadFailure.Failed
+      is PersonIntent.FirstNameChange,
+      is PersonIntent.LastNameChange,
+      is PersonIntent.EmailChange,
+      is PersonIntent.PhoneChange -> current.mode == EditorMode.Ready ||
+         current.mode == EditorMode.ImportingImage
+      else -> current.mode == EditorMode.Ready
+   }
 
+   // load überträgt die gespeicherte Person in das Formular.
+   // Auch Retry verwendet diese Funktion.
+   private fun load(id: String) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
       viewModelScope.launch {
-         try {
-
-
-            val person = _repository.findById(id).getOrThrow()
-            // Auch nach einer erfolgreichen Antwort kann der Editor
-            // inzwischen geschlossen sein.
-            currentCoroutineContext().ensureActive()
-            if (_isClosing) return@launch
+         repository.findById(id).onSuccess { person ->
             if (person == null) {
-               _stateFlow.update {
-                  it.copy(isLoading = false, loadFailure = PersonLoadFailure.NotFound(
-                     _stringProvider.getString(R.string.error_person_not_found)))
-               }
+               failLoad(PersonLoadFailure.NotFound(
+                  strings.getString(R.string.error_person_not_found),
+               ))
             } else {
-               // Erst der geladene Bildpfad liefert den Ausgangspunkt
-               // für Commit und Discard.
-               _images.start(listOfNotNull(person.imagePath))
-               _stateFlow.update {
-                  it.copy(form = person.toPersonForm(), isLoading = false, loadFailure = null)
-               }
+               state.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
             }
+         }.onFailure {
+            Alog.e("<-PersonViewModel", "Failed to load person", it)
+            // Netzwerkfehler erhalten einen genaueren Text als den Fallback.
+            val fallback = strings.getString(R.string.error_person_load)
+            failLoad(PersonLoadFailure.Failed(it.userMessageOr(fallback, strings)))
          }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            if (_isClosing) return@launch
-            val fallback = _stringProvider.getString(R.string.error_person_load)
-            val error = exception.userMessageOr(fallback, _stringProvider)
-            // Der Ladefehler steht im UiState und wird mit seiner
-            // Ursache protokolliert.
-            Alog.e(TAG, error, exception)
-            _stateFlow.update {
-               it.copy(isLoading = false, loadFailure = PersonLoadFailure.Failed(error))
+      }
+   }
+
+   // Die Galerie liefert nur eine Content-URI auf ein fremdes Bild.
+   // Der Storage kopiert es deshalb in das private Verzeichnis der App.
+   // Das Formular erhält den Pfad dieser Kopie.
+   private fun importImage(uri: Uri) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      setMode(EditorMode.ImportingImage)
+      viewModelScope.launch {
+         storage.copyImageToAppStorage(uri)
+            .onSuccess { path -> updateForm { it.copy(imagePath = path) } }
+            .onFailure {
+               // Nach Cancel soll kein Fehler mehr auf der Liste erscheinen.
+               if (!isFinished) effectsOut.showError(SharedR.string.error_image_save, it)
             }
-         }
+         setMode(EditorMode.Ready)
       }
    }
 
-   // Das Formular hält bis zu Save die Rohwerte.
-   private fun changeFirstName(firstName: String) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(firstName = firstName))
-      }
-
-   private fun changeLastName(lastName: String) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(lastName = lastName))
-      }
-
-   private fun changeEmail(email: String) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(email = email))
-      }
-
-   private fun changePhone(phone: String) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(phone = phone))
-      }
-
-   private fun changeImagePath(imagePath: String?) {
-      if (_stateFlow.value.isSaving || _isClosing) return
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(imagePath = imagePath))
-      }
-   }
-
-   // Die Bildaktionen und ihre Guards laufen wie die übrigen
-   // Intents auf dem Main Thread.
-   private fun beginImageChange(): Boolean {
-      val state = _stateFlow.value
-      if (state.isEditingImages || state.isSaving || state.isLoading ||
-         state.loadFailure != null || _isClosing) return false
-      _stateFlow.update { it.copy(isEditingImages = true) }
-      return true
-   }
-
-   private fun changeImages(
-      operation: suspend () -> Result<ImageChange>
-   ) {
-      if (!beginImageChange()) return
-      viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-         try {
-            currentCoroutineContext().ensureActive()
-            operation()
-               .onSuccess { change ->
-                  currentCoroutineContext().ensureActive()
-                  // null lässt den Pfad unverändert. Eine leere Auswahl
-                  // entfernt ihn aus dem Formular.
-                  change.paths?.let { paths -> changeImagePath(paths.firstOrNull()) }
-                  if (change.failedImports > 0) {
-                     _effects.showError(SharedR.string.error_image_save)
-                  }
-               }
-               .onFailure { error ->
-                  currentCoroutineContext().ensureActive()
-                  if (error is CancellationException) throw error
-                  _effects.showError(SharedR.string.error_image_save, error)
-               }
-         }
-         finally {
-            _stateFlow.update { it.copy(isEditingImages = false) }
-         }
-      }
-   }
-
-   private fun storeGalleryImage(uri: Uri) =
-      changeImages { _images.importGallery(listOf(uri)) }
-
-   private fun storeCameraImage(path: String) {
-      val state = _stateFlow.value
-      if (state.isEditingImages || state.isSaving || state.isLoading ||
-         state.loadFailure != null || _isClosing) {
-         // Ein Kamera-Callback kann nach einer anderen Editoraktion eintreffen.
-         // Das Delegate versucht dann, die abgewiesene Datei zu bereinigen.
-         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            _images.rejectCamera(path).onFailure { error ->
-               if (error is CancellationException) throw error
-               currentCoroutineContext().ensureActive()
-               // Shared protokolliert den Fehler des Löschversuchs bereits.
-               if (!_isClosing) _effects.showError(SharedR.string.error_image_save)
-            }
-         }
-      } else changeImages { _images.acceptCamera(path) }
-   }
-
-   private fun removeImage(path: String?) {
-      val imagePath = path ?: _stateFlow.value.form.imagePath ?: return
-      changeImages { _images.remove(imagePath) }
-   }
-
-   private fun save() {
-      val state = _stateFlow.value
-      if (state.isSaving || state.isEditingImages || _isClosing || state.isLoading || state.loadFailure != null) return
-
-      // 1. Einen normalisierten Snapshot anzeigen und vor jedem
-      //    Schreibzugriff validieren.
-      val form = state.form.normalized()
-      _stateFlow.update { it.copy(form = form) }
-      val error = _validator.validatePerson(form)
-      if (error != null) {
-         _effects.launchShowError(error)
+   // Create legt eine neue Person an. Update ändert die vorhandene Person.
+   private fun save(current: PersonUiState) {
+      val form = current.form.normalized()
+      updateForm { form }
+      validator.validatePerson(form)?.let { error ->
+         effectsOut.launchShowError(error)
          return
       }
-      val person: Person = form.toPerson()
+      // Der Write verwendet genau diesen geprüften Snapshot.
+      val person = form.toPerson()
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      setMode(EditorMode.Saving)
 
-      // 2. Den Schreibvorgang reservieren, bevor ein weiterer
-      //    Intent ihn starten kann.
-      _stateFlow.update { it.copy(isSaving = true) }
-      // UNDISPATCHED betritt den try-Block sofort, damit finally das Busy-Flag
-      // auch bei Abbruch zurücksetzt.
-      viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-         try {
-            currentCoroutineContext().ensureActive()
-
-            val result =
-               if (_isNew) _personUcCreate(person)
-               else _personUcUpdate(person)
-
-            result.getOrThrow()
-            currentCoroutineContext().ensureActive()
-            _isClosing = true
-            // 3. Erst nach erfolgreichem Use Case den Abschluss melden
-            //    und den Pop anfordern.
-            _effects.showMessage(R.string.message_person_saved, person.fullName)
-            _effects.emit(PersonEffect.NavigateBack(BackReason.Save))
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            val fallback = _stringProvider.getString(R.string.error_person_save)
-            val error = exception.userMessageOr(fallback, _stringProvider)
-            _effects.showError(error, exception)
-         }
-         finally {
-            _stateFlow.update { it.copy(isSaving = false) }
-         }
-      }
-   }
-
-   private fun cancel() {
-      if (_stateFlow.value.isSaving || _stateFlow.value.isEditingImages || _isClosing) return
-      // Der Closing-Guard sperrt Save sofort, sobald Cancel angenommen wurde.
-      _isClosing = true
       viewModelScope.launch {
-         try {
-            // Die Session verwirft den Bildentwurf,
-            // bevor der Editor den Pop anfordert.
-            _images.discard().getOrThrow()
-            currentCoroutineContext().ensureActive()
-            _effects.emit(PersonEffect.NavigateBack(BackReason.Cancel))
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            _isClosing = false
-            _effects.showError(SharedR.string.error_image_save, exception)
+         // Der Use Case lädt ein lokales Bild hoch und speichert danach
+         // die Person.
+         personUcSave(person = person, isNew = current.isNew).onSuccess {
+            isFinished = true
+            // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
+            effectsOut.emit(PersonEffect.Saved(person.fullName))
+         }.onFailure {
+            setMode(EditorMode.Ready)
+            val fallback = strings.getString(R.string.error_person_save)
+            effectsOut.showError(it.userMessageOr(fallback, strings), it)
          }
       }
    }
 
-   companion object { private const val TAG = "<-PersonViewModel" }
+   private fun updateForm(change: (PersonForm) -> PersonForm) {
+      state.update { it.copy(form = change(it.form)) }
+   }
+
+   private fun setMode(mode: EditorMode) {
+      state.update { it.copy(mode = mode) }
+   }
+
+   private fun failLoad(failure: PersonLoadFailure) {
+      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
+      // Zwischenstand.
+      state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
+   }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen
+ * Intent. allows prüft an einer Stelle, ob der EditorMode ihn erlaubt. Danach
+ * ändert das ViewModel den UiState, und Compose zeichnet den Screen neu.
  *
- * Eingaben laufen vom Screen über den Adapter als Intents
- * zum ViewModel. Ein copy bildet den nächsten Formularwert.
- * Der Adapter liest diesen Wert im StateFlow und gibt ihn wieder an den Screen.
- * Das ist der unidirektionale Datenfluss des Editors.
+ * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,
+ * Modus und Ladefehler.
+ *
+ * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das
+ * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt
+ * eine Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
+ * erscheint dort die Erfolgsmeldung.
+ *
+ * Repository, Use Case und Storage liefern ein Result. onSuccess und onFailure
+ * behandeln beide Fälle direkt am Aufruf. Cancellation ist kein Fehler. Sie
+ * beendet die Coroutine und erreicht keinen der beiden Zweige.
+ *
+ * Save läuft in einer festen Reihenfolge: aufbereiten, prüfen, sperren,
+ * schreiben. Nur ein Erfolg schließt den Editor. Nach einem Fehler bleibt das
+ * Formular erhalten.
+ *
+ * Das Formular hält nur den Bildpfad. Erst Save lädt ein lokales Bild hoch
+ * und speichert die Person auf dem Server. Danach löscht der Use Case die
+ * lokale Datei. Cancel ändert nichts. Eine schon gewählte Datei bleibt dann
+ * liegen. Das nimmt dieses Projekt bewusst in Kauf.
  *
  * Lernziele
- * - Formularwerte, dauerhafte Ladefehler und einmalige Effects unterscheiden.
- * - Einen Einzelabruf im viewModelScope ausführen und Cancellation weitergeben.
- * - Busy-Guards während der Arbeit und den Closing-Guard vor der
- *    Rücknavigation begründen.
- * - Einen validierten Snapshot über einen Use Case speichern
- *    und die Bildsession abschließen.
+ * - Sie können Intents, UiState, Effects und Result in einem ViewModel
+ *   verbinden.
+ * - Sie können erlaubte Aktionen aus einem Modus ableiten.
+ * - Sie können den gespeicherten Bildpfad vom Lebenslauf der Datei trennen.
  */
 ```
 
-## Detail-Effects und System Back
+## Adapter des Editors
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/ui/people/create_detail/comp/PersonAdapter.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/create_detail/comp/PersonAdapter.kt)  
-Beschreibung/Lernziel: Fachliches Cancel und Host-Callbacks erhalten.  
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `f758dfdf83610cf98bd3ad5d864532c45cdedf178520cf290a0b75f82dc29f50`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/ui/people/create_detail/comp/PersonAdapter.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/people/create_detail/comp/PersonAdapter.kt)
+- Lernziel: Effects an AppNavigation weitergeben. Der Code ist derselbe wie in A5_01.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `b04c28bb3a05920e9117ba917f45170f6d06c04d745ef0033b32b331fbda9ef5`.
 
 ```kotlin
 package de.rogallab.mobile.ui.people.create_detail.comp
 
-import androidx.compose.runtime.collectAsState
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import androidx.navigationevent.NavigationEventInfo
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
 import de.rogallab.mobile.shared.ui.images.CameraPickerHandler
 import de.rogallab.mobile.shared.ui.images.GalleryPickerHandlerSingle
-import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.people.create_detail.EditorMode
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
-import de.rogallab.mobile.ui.people.create_detail.PersonLoadFailure
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import org.koin.compose.koinInject
 import de.rogallab.mobile.shared.R as SharedR
 
-/**
- * Verbindet Editorzustand, Effects und Activity Result Picker mit dem
- * PersonViewModel. Host-Callbacks melden Navigation und Snackbar-Anforderungen.
- * Das Scaffold berücksichtigt Systemleisten und IME.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PersonAdapter(
    viewModel: PersonViewModel,
    snackbarHostState: SnackbarHostState,
    isActiveDestination: Boolean,
-   onMessage: (String) -> Unit,
+   onSaved: (String) -> Unit,
+   onCancelled: () -> Unit,
    onError: (String) -> Unit,
-   onNavigateBack: (BackReason) -> Unit,
    imageFileStorage: IImageFileStorage = koinInject(),
-   modifier: Modifier = Modifier,
 ) {
-   val tag = "<-PersonAdapter"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
+   SideEffect { Alog.c("<-PersonAdapter", "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den UiState entsprechend seinem Lifecycle.
-   // Die Operationen des ViewModels haben ihre eigene Lebensdauer.
-   val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
+   val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+   val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+   val pickerError = stringResource(SharedR.string.error_image_save)
 
-   // Das Formular zeigt die Rohwerte des Editors.
-   val person = personUiState.form
-   val loadFailure = personUiState.loadFailure
-
-   // EffectHandler sammelt Effects während der Composition.
-   // Die Host-Callbacks melden Navigation oder fordern eine Snackbar an.
-   // Der lokale SnackbarHost zeigt den gemeinsamen Zustand an.
-   EffectHandler(viewModel.effects) { personEffect ->
-      when (personEffect) {
-         is PersonEffect.ShowMessage -> onMessage(personEffect.message)
-         is PersonEffect.ShowError -> onError(personEffect.message)
-         is PersonEffect.NavigateBack -> onNavigateBack(personEffect.reason)
+   // Der Handler bleibt beim Speichern aktiv. Sonst würde Back den Visit vor
+   // dem Ende des Write schließen.
+   NavigationBackHandler(
+      state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+      isBackEnabled = isActiveDestination && lifecycle.isAtLeast(Lifecycle.State.RESUMED),
+      onBackCompleted = { viewModel.onIntent(PersonIntent.Cancel) },
+   )
+   EffectHandler(viewModel.effects) { effect ->
+      when (effect) {
+         is PersonEffect.Saved -> onSaved(effect.fullName)
+         PersonEffect.Cancelled -> onCancelled()
+         is PersonEffect.ShowError -> onError(effect.message)
       }
    }
 
-   // Der Adapter löst Fehlertexte für diejenigen Kameraoperationen auf,
-   // die direkt in der Android-Kamerainteraktion fehlschlagen.
-   val imageSaveError =
-      stringResource(SharedR.string.error_image_save)
-
-   val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
-
-   // Die Activity Result Handler bleiben auch während Laden,
-   // Fehleranzeige und Speichern Teil der Composition, damit ausstehende
-   // Ergebnisse ankommen können.
+   // Die Picker liegen außerhalb des PersonScreen. So bleiben ihre Launcher
+   // bei jedem Moduswechsel registriert.
+   // Ein Ergebnis während Loading verwirft das ViewModel.
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it)) },
-   ) { galleryActions ->
+   ) { gallery ->
       CameraPickerHandler(
          imageFileStorage = imageFileStorage,
          onPhotoStored = { viewModel.onIntent(PersonIntent.CameraImageTaken(it)) },
-         onError = { viewModel.onIntent(PersonIntent.ImageFailed(imageSaveError)) },
-      ) { cameraActions ->
-         // Der Busy-Zustand umfasst Dateivorbereitung und Bildbearbeitung.
-         val imageBusy = personUiState.isEditingImages || cameraActions.isBusy
-         // System Back sendet Cancel. Der Toolbar-Pfeil sendet
-         // bei nutzbarem Formular Save.
-         // Während der Bildbearbeitung fängt der Adapter System Back ab.
-         // Weitere Guards prüft das ViewModel.
-         NavigationBackHandler(
-            state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-            isBackEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
-            onBackCompleted = {
-               if (!imageBusy) viewModel.onIntent(PersonIntent.Cancel)
-            },
-         )
+         onError = { viewModel.onIntent(PersonIntent.ImageFailed(pickerError)) },
+      ) { camera ->
+         val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready &&
+            !camera.isBusy
+         val failure = state.loadFailure
 
          Scaffold(
-            modifier = modifier.fillMaxSize().imePadding(),
+            modifier = Modifier.fillMaxSize().imePadding(),
             containerColor = MaterialTheme.colorScheme.surface,
             topBar = {
                TopAppBar(
+                  title = {
+                     val title = if (state.isNew) R.string.person_create else R.string.person_detail
+                     Text(stringResource(title))
+                  },
                   navigationIcon = {
                      IconButton(
-                        enabled = !personUiState.isSaving && !personUiState.isLoading && !imageBusy,
-                        // Bei nutzbarem Formular fordert
-                        // der Toolbar-Pfeil Save an.
-                        // Bei Ladefehler kann der Editor stattdessen
-                        // über Cancel verlassen werden.
+                        enabled = actionsEnabled || isActiveDestination && failure != null,
                         onClick = {
-                           viewModel.onIntent(if (loadFailure == null) PersonIntent.Save else PersonIntent.Cancel)
-                        }) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                           contentDescription = stringResource(if (loadFailure == null) R.string.action_save else R.string.action_back))
+                           val intent = if (failure == null) PersonIntent.Save else PersonIntent.Cancel
+                           viewModel.onIntent(intent)
+                        },
+                     ) {
+                        val action = if (failure == null) R.string.action_save else R.string.action_back
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(action))
                      }
-                  },
-                  title = {
-                     Text(text = stringResource(if (personUiState.isNew) R.string.person_create
-                     else R.string.person_detail))
                   },
                )
             },
             snackbarHost = {
                if (isActiveDestination) {
-                  SnackbarHost(hostState = snackbarHostState, modifier = Modifier.testTag("personSnackbarHost:${viewModel.personId}"))
+                  val personId = state.form.id.takeUnless { state.isNew }
+                  SnackbarHost(
+                     hostState = snackbarHostState,
+                     modifier = Modifier.testTag("personSnackbarHost:$personId"),
+                  )
                }
             },
-         ) { innerPadding ->
-            Box(
-               modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
-            ) {
-               // Während des initialen Ladens erscheint
-               // die Fortschrittsanzeige.
-               if (personUiState.isLoading) {
-                  CircularProgressIndicator(
-                     modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
-                  )
-               }
-               // Ein Ladefehler ersetzt das Formular.
-               // NotFound bietet das Verlassen an.
-               // Failed ermöglicht Retry mit derselben ID und zeigt den Fehler
-               // dauerhaft im UiState.
-               else if (loadFailure != null) {
-                  Column(
-                     modifier = Modifier.fillMaxSize().padding(24.dp),
-                     verticalArrangement = Arrangement.Center,
-                     horizontalAlignment = Alignment.CenterHorizontally,
-                  ) {
-                     Text(
-                        text = loadFailure.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 16.dp),
-                     )
-                     Button(enabled = !imageBusy, onClick = {
-                        viewModel.onIntent(
-                           if (loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
-                           else PersonIntent.RetryLoad
-                        )
-                     }) {
-                        Text(text = stringResource(
-                           if (loadFailure is PersonLoadFailure.NotFound) R.string.action_back
-                           else R.string.action_retry
-                        ))
-                     }
-                  }
-               }
-               // Der Adapter übergibt die Werte und übersetzt
-               // Formulareingaben in Intents.
-               else {
-                  // PersonScreen erhält die Werte und Callbacks
-                  // für die Formularaktionen.
-                  PersonScreen(
-                     isNew = personUiState.isNew,
-                     isLoading = personUiState.isLoading,
-                     isSaving = personUiState.isSaving,
-                     isEditingImages = imageBusy,
-                     firstName = person.firstName,
-                     onFirstNameChange = { viewModel.onIntent(PersonIntent.FirstNameChange(it)) },
-                     lastName = person.lastName,
-                     onLastNameChange = { viewModel.onIntent(PersonIntent.LastNameChange(it)) },
-                     email = person.email,
-                     onEmailChange = { viewModel.onIntent(PersonIntent.EmailChange(it)) },
-                     phone = person.phone,
-                     onPhoneChange = { viewModel.onIntent(PersonIntent.PhoneChange(it)) },
-                     // Die UI zeigt die aktuelle Bildauswahl.
-                     // Die Editor-Session verwaltet die Dateien.
-                     imagePath = person.imagePath,
-                     // Die deaktivierten Buttons ergänzen
-                     // die Guards des ViewModels.
-                     imageActionsEnabled = !personUiState.isSaving && !imageBusy,
-                     // Der Activity Result Handler öffnet den Galerie-Picker.
-                     onSelectPhoto = galleryActions.selectFromGallery,
-                     // Der Activity Result Handler startet die Kameraaufnahme.
-                     onTakePhoto = cameraActions.takePhoto,
-                     // Das Delegate verarbeitet die Abwahl eines Bildes
-                     // über das ViewModel.
-                     // Es kann temporäre Dateien bereinigen.
-                     // Der lokale Speicher überspringt Server-URLs.
-                     onRemovePhoto = { viewModel.onIntent(PersonIntent.RemoveImage(null)) },
-                     // Save und Cancel werden als Intents an
-                     // das ViewModel gemeldet.
-                     onSave = { viewModel.onIntent(PersonIntent.Save) },
-                     onCancel = { viewModel.onIntent(PersonIntent.Cancel) },
-                     modifier = Modifier
-                        .fillMaxSize().padding(horizontal = 16.dp)
-                        .verticalScroll(rememberScrollState())
-                  )
-                  // Die Fortschrittsanzeige blockiert Eingaben in das Formular.
-                  // Die Picker-Handler außerhalb dieses Inhalts
-                  // bleiben komponiert.
-                  if (personUiState.isSaving) {
-                     Box(
-                        modifier = Modifier
-                           .matchParentSize()
-                           .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
-                           .clickable(
-                              interactionSource = remember { MutableInteractionSource() },
-                              indication = null,
-                              onClick = {},
-                           ),
-                        contentAlignment = Alignment.TopCenter,
-                     ) {
-                        CircularProgressIndicator(
-                           modifier = Modifier.padding(top = 24.dp).size(64.dp),
-                        )
-                     }
-                  }
-               }
-            }
+         ) { padding ->
+            // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
+            // zweites Mal einrechnet.
+            PersonScreen(
+               state = state,
+               isActiveDestination = isActiveDestination,
+               cameraBusy = camera.isBusy,
+               actionsEnabled = actionsEnabled,
+               onIntent = viewModel::onIntent,
+               onSelectPhoto = gallery.selectFromGallery,
+               onTakePhoto = camera.takePhoto,
+               modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+            )
          }
       }
    }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter steht zwischen ViewModel und Screen. Er sammelt den UiState und
+ * gibt ihn an den PersonScreen weiter. Eingaben gehen als Intents zurück an
+ * das ViewModel. So bleibt der Datenfluss in beide Richtungen sichtbar.
  *
- * AppNavigation besitzt SnackbarHostState, Controller und dessen
- * CoroutineScope. Der Adapter besitzt das Screen-Scaffold mit TopAppBar
- * und SnackbarHost. Nur der aktive Navigationseintrag komponiert einen Host
- * für den gemeinsamen Zustand. Material 3 koordiniert Systemleisten
- * und den an die Tastatur angepassten Scaffold-Bereich. innerPadding wird
- * einmal angewendet und konsumiert; manuelle Abstandsformeln entfallen.
- * imePadding liegt am Scaffold. Das Formular scrollt innerhalb seines
- * Content-Bereichs. SavingOverlay und Interaktionssperre bleiben erhalten.
- * Gallery- und Camera-Handler bleiben auch bei Loading, LoadFailure und Saving
- * außerhalb der Content-Zweige komponiert.
-
- * Effects übergeben Meldungen und Navigation an Host-Callbacks.
- * Der Screen rendert Zustand und meldet Aktionen zurück,
- * ohne Snackbar- oder Navigationsverwaltung. Ein Scaffold
- * ist ein Layout-Container und keine Architekturgrenze.
+ * Der Adapter bündelt außerdem die Technik, die Android vorgibt. Galerie und
+ * Kamera sind eigene Activities. Ihre Ergebnisse kommen später über einen
+ * Callback an. Der Adapter macht daraus Intents. Das ViewModel braucht
+ * deshalb keine Kenntnis von Activities.
+ *
+ * Einmalige Ereignisse meldet das ViewModel als Effects, zum Beispiel Saved
+ * oder Cancelled. Der Adapter navigiert nicht selbst. Er ruft nur die
+ * Callbacks von AppNavigation auf.
+ *
+ * Jeder Screen besitzt sein eigenes Scaffold. Deshalb liegen TopAppBar und
+ * SnackbarHost hier und nicht in AppNavigation. Während einer Animation sind
+ * zwei Entries sichtbar. Nur der aktive Entry zeigt dann Meldungen.
+ *
+ * Lernziele
+ * - Sie können die Aufgaben von ViewModel, Adapter und Screen unterscheiden.
+ * - Sie können Ergebnisse von Galerie und Kamera als Intents weitergeben.
+ * - Sie können begründen, warum der Adapter nicht selbst navigiert.
  */
 ```
 
-## Anwendungsspezifische Verdrahtung
+## Navigation der App
 
-Projekt: A5_10_PeopleRetrofit  
-Pfad: [src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)  
-Beschreibung/Lernziel: Navigation und Snackbar über Entries hinweg verbinden, keine REST-Aufgaben im Navigator.  
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `b9b5818d83a9cc53aef7d00272f34886f9e3785900adf52386ca3ef6ca4553b3`.
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)
+- Lernziel: Navigation, ViewModels und Snackbar verbinden. Der Code ist derselbe wie in A5_01.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `0a822dfed2f183737107deff2c95892987ee7974388a1db80cd781c5e81349a0`.
 
 ```kotlin
 package de.rogallab.mobile.ui.navigation.comp
@@ -1772,7 +1485,8 @@ import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigator
 import de.rogallab.mobile.shared.ui.navigation.single.rememberSingleNavigationState
 import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
-import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.R
+import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.list.PeopleIntent
@@ -1785,17 +1499,18 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AppNavigation() {
    val timing = koinInject<AppTiming>()
+   val strings = koinInject<IStringProvider>()
    val navigationState = rememberSingleNavigationState(startKey = PeopleKey)
    val navigator = remember(navigationState) {
       SingleNavigator(navigationState)
    }
 
-   // Das Listen-ViewModel liegt oberhalb der Entries. Beim Aktivieren der Liste
-   // startet der Adapter einen neuen Read.
+   // Das ViewModel der Liste liegt oberhalb der Entries. So bleibt es während
+   // eines Editor-Visits erhalten.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
-   // und Editor erhalten.
+   // Liste und Editor teilen diesen Zustand. Eine Meldung übersteht so den
+   // Wechsel zwischen beiden.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
@@ -1805,8 +1520,6 @@ fun AppNavigation() {
       navigator.logStack("initial")
    }
 
-   // Der Provider übersetzt fachliche Keys in UI.
-   // Shared verwaltet den Backstack.
    val provider = entryProvider<NavKey> {
       entry<PeopleKey> { key ->
          PeopleAdapter(
@@ -1815,13 +1528,12 @@ fun AppNavigation() {
             isActiveDestination = navigationState.isActive(key),
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
+            // Erst die Aktion der Snackbar sendet ConfirmRemove.
             onConfirmRemove = { message, actionLabel, personId ->
                snackbarController.showAction(
                   message = message,
                   actionLabel = actionLabel,
                   onAction = {
-                     // Die Aktion verwendet die bestätigte ID
-                     // auch nach einem Zielwechsel.
                      peopleViewModel.onIntent(
                         PeopleIntent.ConfirmRemove(personId),
                      )
@@ -1838,8 +1550,8 @@ fun AppNavigation() {
       }
 
       entry<PersonKey> { key ->
-         // Jeder Editor-Visit erhält sein ViewModel aus dem
-         // ViewModelStore seines Entry.
+         // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
+         // erhält deshalb ein eigenes ViewModel.
          val personViewModel = koinViewModel<PersonViewModel> {
             parametersOf(key.personId)
          }
@@ -1848,15 +1560,21 @@ fun AppNavigation() {
             viewModel = personViewModel,
             snackbarHostState = snackbarHostState,
             isActiveDestination = navigationState.isActive(key),
-            onMessage = snackbarController::showMessage,
-            onError = snackbarController::showError,
-            onNavigateBack = { reason ->
-               // Der Effect meldet abgeschlossenes Speichern
-               // oder akzeptiertes Abbrechen.
-               navigator.navigateBack(
-                  from = key,
-                  reason = reason.toPopReason(),
-               )
+            onSaved = { fullName ->
+               // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+               // false.
+               // Dann erscheint auch keine Meldung.
+               if (navigator.navigateBack(from = key, reason = PopReason.SAVE)) {
+                  snackbarController.showMessage(
+                     strings.getString(R.string.message_person_saved, fullName),
+                  )
+               }
+            },
+            onCancelled = {
+               navigator.navigateBack(from = key, reason = PopReason.CANCEL)
+            },
+            onError = { message ->
+               if (navigationState.isActive(key)) snackbarController.showError(message)
             },
          )
       }
@@ -1870,34 +1588,375 @@ fun AppNavigation() {
    )
 }
 
-private fun BackReason.toPopReason(): PopReason = when (this) {
-   BackReason.Save -> PopReason.SAVE
-   BackReason.Cancel -> PopReason.CANCEL
+/*
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
+ *
+ * Der Editor meldet Saved oder Cancelled. Das sind fachliche Ergebnisse.
+ * Shared kennt nur den PopReason, und dieser wählt die Animation.
+ * AppNavigation übersetzt zwischen beiden Welten. Deshalb bleibt Shared
+ * unabhängig von der App.
+ *
+ * Jeder Callback nennt mit key seinen Absender. Der Navigator führt ihn nur
+ * aus, wenn dieser Visit noch aktiv ist. Ein doppelter Klick oder ein später
+ * Effect bleibt so ohne Folgen.
+ *
+ * Die Lebensdauer folgt der Position im Code. Das ViewModel der Liste liegt
+ * oberhalb der Entries und bleibt erhalten. Das ViewModel des Editors gehört
+ * zu seinem Entry und endet mit ihm.
+ *
+ * Lernziele
+ * - Sie können fachliche Effects mit der technischen Navigation verbinden.
+ * - Sie können einen Callback an seinen Visit binden.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
+ */
+```
+
+## Dependency Injection
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/di/appModules.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/di/appModules.kt)
+- Lernziel: Webservices, Repositories und Use Case mit Koin verbinden.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `bdac3a9b31f67bfda6b5af3e38959085bed5b68e634d6335cfb2573f516a65e6`.
+
+```kotlin
+package de.rogallab.mobile.di
+
+import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.data.readmodels.PersonReadModel
+import de.rogallab.mobile.data.remote.IImageWebservice
+import de.rogallab.mobile.data.remote.IPersonWebservice
+import de.rogallab.mobile.data.remote.Seed
+import de.rogallab.mobile.data.remote.SeedApi
+import de.rogallab.mobile.data.repositories.ImageRepository
+import de.rogallab.mobile.data.repositories.PersonRepository
+import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.repositories.IImageRepository
+import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.domain.usecases.PersonUcSave
+import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.ui.people.create_detail.PersonEffect
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.list.PeopleEffect
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.module
+import retrofit2.Retrofit
+
+fun appModule(): Module = module {
+   single { AppTiming() }
+   // Retrofit aus Shared erzeugt die Clients für beide Webservices.
+   single<IPersonWebservice> { get<Retrofit>().create(IPersonWebservice::class.java) }
+   single<IImageWebservice> { get<Retrofit>().create(IImageWebservice::class.java) }
+   single<IPersonRepository> {
+      PersonRepository(_webservice = get(), _networkExceptionMapper = get())
+   }
+   single<IImageRepository> {
+      ImageRepository(_webservice = get(), _networkExceptionMapper = get())
+   }
+   single<IPersonReadModel> {
+      PersonReadModel(_webservice = get(), _networkExceptionMapper = get())
+   }
+   factory {
+      PersonUcSave(
+         _personRepository = get(),
+         _imageRepository = get(),
+         _imageFileStorage = get(),
+      )
+   }
+   single { Seed(_imageFileStorage = get()) }
+   single { SeedApi(_personWeb = get(), _seed = get(), _personUcSave = get()) }
+   single { PersonValidator(context = androidContext()) }
+   // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
+   viewModel { parameters ->
+      PersonViewModel(
+         personId = parameters.getOrNull<String>(),
+         repository = get(),
+         personUcSave = get(),
+         storage = get(),
+         strings = get(),
+         validator = get(),
+         effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
+      )
+   }
+   viewModel {
+      PeopleViewModel(
+         readModel = get(),
+         repository = get(),
+         strings = get(),
+         effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
+      )
+   }
+}
+```
+
+## Seeding
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/data/remote/SeedApi.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/SeedApi.kt)
+- Lernziel: Beispieldaten über denselben Use Case anlegen.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `25ec0d56bb9fe196da3e013474c1c54718e20624fcce95eeb7302049f5934dc9`.
+
+```kotlin
+package de.rogallab.mobile.data.remote
+
+import de.rogallab.mobile.domain.usecases.PersonUcSave
+import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.domain.utilities.resultOf
+
+class SeedApi(
+   private val _personWeb: IPersonWebservice,
+   private val _seed: Seed,
+   private val _personUcSave: PersonUcSave,
+) {
+
+   // Das Seeding läuft im Scope der Anwendung. Ein Fehler darf die App
+   // nicht beenden. resultOf fängt ihn ab, Cancellation läuft weiter.
+   suspend fun seedPeople() {
+      resultOf(block = { seedIfEmpty() })
+         .onFailure { throwable ->
+            Alog.e(TAG, "seed: ${throwable.message}")
+         }
+   }
+
+   private suspend fun seedIfEmpty() {
+      // Den Bestand prüfen, bevor lokale Dateien für den Upload entstehen.
+      if (_personWeb.countAll() > 0) {
+         Alog.d(TAG, "seed: api already seeded")
+         return
+      }
+      val people = _seed.createPeople()
+      // Der erste Fehler beendet das Seeding. Bereits gespeicherte Personen
+      // bleiben auf dem Server. Es gibt kein Rollback.
+      for (person in people) {
+         _personUcSave(person = person, isNew = true).getOrThrow()
+      }
+      Alog.i(TAG, "seed: ${people.size} people created")
+   }
+
+   companion object {
+      private const val TAG = "<-SeedApi"
+   }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Seeding füllt einen leeren Server mit Beispieldaten. Zuerst fragt es nur
+ * die Anzahl der Personen ab. Sind schon Personen vorhanden, ist es fertig.
  *
- * AppNavigation verbindet Keys, ViewModels, Adapter und Host-Callbacks.
- * SingleNavigationState besitzt Zustand, SingleNavigator Operationen
- * und Guards. Das Listen-ViewModel lebt oberhalb der Ziele;
- * der Editor gehört seinem Entry. Snackbar-State und Controller-Scope
- * überleben Zielwechsel. Nur der aktive Besuch komponiert einen Host;
- * dessen Timeout startet beim Hostwechsel neu. Eine Löschbestätigung behält
- * Listen-ViewModel und Person-ID. Erst ihre Action sendet ConfirmRemove;
- * Ablauf und Dismiss verändern keine Daten. REST, One-Shot Reads
- * und Serverbilder bleiben in ihren bestehenden Datenports und Use Cases.
- * Der Navigator kennt weder Netzwerk noch Bildsession-Regeln. Toolbar-Save,
- * System-Back-Cancel und Closing-Guards bleiben beim Feature.
+ * Jede Beispielperson läuft durch PersonUcSave. Für Beispieldaten gelten damit
+ * dieselben Schritte wie für den Editor: Bild hochladen, Person speichern,
+ * lokale Datei löschen.
+ *
+ * Scheitert ein Schritt, endet das Seeding. Es löscht bereits gespeicherte
+ * Personen nicht. Beim nächsten Start ist der Server dann nicht mehr leer. Für
+ * neue Beispieldaten muss man die Datenbank des Servers löschen.
+ *
+ * Lernziele
+ * - Sie können einen Use Case an zwei Stellen wiederverwenden.
+ * - Sie können begründen, warum ein Fehler im Hintergrund abgefangen wird.
+ */
+```
+
+## Start der App
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/MainApplication.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/MainApplication.kt)
+- Lernziel: Das Seeding im Scope der Application starten.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `cd95f5b8302b625e494572e1782d9064c6835391c57ebf80903966a3cc60eac4`.
+
+```kotlin
+package de.rogallab.mobile
+
+import android.app.Application
+import de.rogallab.mobile.data.remote.SeedApi
+import de.rogallab.mobile.di.appModule
+import de.rogallab.mobile.di.effectModule
+import de.rogallab.mobile.shared.di.imageStorageModule
+import de.rogallab.mobile.shared.di.networkModule
+import de.rogallab.mobile.shared.di.utilitiesModule
+import de.rogallab.mobile.shared.domain.utilities.Alog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.get
+import org.koin.android.ext.koin.androidContext
+import org.koin.android.ext.koin.androidLogger
+import org.koin.core.context.startKoin
+import org.koin.core.logger.Level
+
+class MainApplication : Application() {
+
+   // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
+   // Jobs, wenn ein Job scheitert.
+   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+   // MainActivity wartet auf diesen Job. Nur die Anwendung setzt ihn.
+   lateinit var seedJob: Job
+      private set
+
+   override fun onCreate() {
+      super.onCreate()
+
+      Alog.set(
+         useAndroidLog = true,
+         isVerbose = true,
+         isDebug = true,
+         isInfo = true,
+         isComp = false,
+      )
+
+      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
+      Alog.i(TAG, "onCreate(): startKoin{...}")
+      startKoin {
+         androidLogger(Level.DEBUG)
+         androidContext(androidContext = this@MainApplication)
+
+         // Shared stellt Retrofit und OkHttp bereit.
+         modules(
+            networkModule(
+               baseUrl = Globals.baseUrl,
+               isDebug = BuildConfig.DEBUG,
+            )
+         )
+
+         // Jedes ViewModel erhält seinen eigenen EffectDelegate.
+         modules(effectModule())
+
+         // Shared stellt Hilfsdienste und den lokalen Bildspeicher bereit.
+         modules(utilitiesModule())
+         modules(imageStorageModule(Globals.imageDirectoryName))
+         modules(appModule())
+      }
+
+      // Der appScope überlebt eine Drehung des Geräts. Das Seeding bricht
+      // deshalb nicht ab.
+      val seedApi: SeedApi = get()
+      seedJob = appScope.launch {
+         seedApi.seedPeople()
+      }
+   }
+
+   companion object {
+      private const val TAG = "<-MainApplication"
+   }
+}
+
+/*
+ * Didaktik
+ * MainApplication ist der erste eigene Code der App. Sie startet Koin mit den
+ * Modulen der App und von Shared. Shared liefert Retrofit, OkHttp und Json. Die
+ * App gibt nur die Basis-URL vor.
+ *
+ * Beim Start legt die App Beispieldaten an, falls der Server noch leer ist.
+ * Das Seeding läuft im Scope der Application. Dieser Scope lebt so lange wie
+ * der Prozess. MainActivity wartet auf den Job und zeigt erst danach die Liste.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer App mit Koin erklären.
+ * - Sie können begründen, warum das Seeding in den Application-Scope gehört.
+ */
+```
+
+## Warten auf das Seeding
+
+- Projekt: A5_10_PeopleRetrofit
+- Pfad: [src/main/java/de/rogallab/mobile/ui/MainActivity.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/ui/MainActivity.kt)
+- Lernziel: Mit join auf einen Job warten.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `81ddd461e466c6bf244a0c4c98c08fc666bedbf905729413ad15062e1d498acb`.
+
+```kotlin
+package de.rogallab.mobile.ui
+
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import de.rogallab.mobile.MainApplication
+import de.rogallab.mobile.shared.ui.BaseActivity
+import de.rogallab.mobile.ui.navigation.comp.AppNavigation
+import de.rogallab.mobile.ui.theme.AppTheme
+
+class MainActivity : BaseActivity(TAG) {
+
+   override fun onCreate(savedInstanceState: Bundle?) {
+      super.onCreate(savedInstanceState)
+
+      // Edge-to-Edge erlaubt Inhalte hinter Systemleisten.
+      // Die Scaffolds berücksichtigen deren Insets.
+      enableEdgeToEdge()
+
+      val seedJob = (application as MainApplication).seedJob
+
+      setContent {
+         AppTheme {
+            // Nach einer Drehung ist der Job meist schon fertig.
+            // Dann zeigt bereits der erste Frame die Navigation.
+            var isSeeded by remember { mutableStateOf(seedJob.isCompleted) }
+
+            // join() wartet nur auf den Job. Eine Drehung bricht das
+            // Warten ab, aber nicht das Seeding im appScope.
+            LaunchedEffect(seedJob) {
+               seedJob.join()
+               isSeeded = true
+            }
+
+            if (isSeeded) {
+               AppNavigation()
+            } else {
+               Box(
+                  modifier = Modifier.fillMaxSize(),
+                  contentAlignment = Alignment.Center,
+               ) {
+                  CircularProgressIndicator()
+               }
+            }
+         }
+      }
+   }
+
+   companion object {
+      private const val TAG = "<-MainActivity"
+   }
+}
+
+/*
+ * Didaktik
+ * Die Activity startet Theme und Navigation. Zustand und Datenzugriffe liegen
+ * in den ViewModels.
+ *
+ * Beim ersten Start füllt die App den leeren Server mit Beispieldaten. Die
+ * Liste lädt nur einmal, sobald sie erscheint. Käme sie zu früh, bliebe sie
+ * leer. Deshalb wartet die Activity auf das Ende des Seedings.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer Compose-App vom Code der Features trennen.
+ * - Sie können mit join auf einen laufenden Job warten.
  */
 ```
 
 ## Result und Cancellation
 
-Projekt: Shared  
-Pfad: [src/main/java/de/rogallab/mobile/shared/domain/utilities/resultOf.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/domain/utilities/resultOf.kt)  
-Beschreibung/Lernziel: Cancellation weiterreichen, andere Fehler in Result klassifizieren.  
-Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `f3d7ce78343c980b7399e26fe4c72789cca63eb2011075fd3cb0e0805bac6fd8`.
+- Projekt: Shared
+- Pfad: [src/main/java/de/rogallab/mobile/shared/domain/utilities/resultOf.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/domain/utilities/resultOf.kt)
+- Lernziel: Exceptions in ein Result umwandeln und Cancellation weiterwerfen.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `f3d7ce78343c980b7399e26fe4c72789cca63eb2011075fd3cb0e0805bac6fd8`.
 
 ```kotlin
 package de.rogallab.mobile.shared.domain.utilities
@@ -1939,12 +1998,12 @@ suspend inline fun <T> resultOf(
    }
 ```
 
-## Netzwerkfehlerklassifikation
+## Einordnung von Netzwerkfehlern
 
-Projekt: Shared
-Pfad: [src/main/java/de/rogallab/mobile/shared/data/network/NetworkExceptionMapper.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/data/network/NetworkExceptionMapper.kt)
-Beschreibung/Lernziel: HTTP-Status und technische Ursache erhalten.
-Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `36b15f032e9f50cf8f650b4740824f4ff4766398c75c11ee80263b6829467907`.
+- Projekt: Shared
+- Pfad: [src/main/java/de/rogallab/mobile/shared/data/network/NetworkExceptionMapper.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/data/network/NetworkExceptionMapper.kt)
+- Lernziel: Technische Fehler und HTTP-Status unterscheiden.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `36b15f032e9f50cf8f650b4740824f4ff4766398c75c11ee80263b6829467907`.
 
 ```kotlin
 package de.rogallab.mobile.shared.data.network
@@ -2031,12 +2090,12 @@ class NetworkExceptionMapper {
  */
 ```
 
-## Suspendierende Effects
+## Versand von Effects
 
-Projekt: Shared
-Pfad: [src/main/java/de/rogallab/mobile/shared/ui/effects/EffectDispatcher.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/effects/EffectDispatcher.kt)
-Beschreibung/Lernziel: Operation und anschließende Meldung in nachvollziehbarer Reihenfolge ausführen.
-Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `b9da5a5e76a9fb7ec17aa49d1888e8911e6c592582736eeea9ef624c6f7de8c5`.
+- Projekt: Shared
+- Pfad: [src/main/java/de/rogallab/mobile/shared/ui/effects/EffectDispatcher.kt](../../Shared/src/main/java/de/rogallab/mobile/shared/ui/effects/EffectDispatcher.kt)
+- Lernziel: Meldungen und Effects aus dem ViewModel senden.
+- Version: AP 11.9k, Commit `88147ea6`. SHA-256: `b9da5a5e76a9fb7ec17aa49d1888e8911e6c592582736eeea9ef624c6f7de8c5`.
 
 ```kotlin
 package de.rogallab.mobile.shared.ui.effects
@@ -2189,34 +2248,3 @@ class EffectDispatcher<E>(
  * - Cancellation, Effect-Reihenfolge und Scope-Lebensdauer berücksichtigen.
  */
 ```
-
-## Animationsdauer ohne REST-Verzögerungen
-
-Projekt: A5_10_PeopleRetrofit
-
-Pfad: [src/main/java/de/rogallab/mobile/AppTiming.kt](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/AppTiming.kt)
-
-Beschreibung/Lernziel: AppTiming bleibt ausschließlich für Navigationstransitionen; ViewModels benötigen keine Timing-Abhängigkeit.
-
-Version: AP 8b.4, Kommentarstand auf Basis af234d53. SHA-256: `d0deadcb23d7c61dc4bd4928bbe5af435c6afafb1bbe43cd59aedf2b750a8ade`.
-
-```kotlin
-package de.rogallab.mobile
-
-// Die Animationsdauer gilt unabhängig von der Laufzeit der REST-Requests.
-data class AppTiming(
-   val animationDuration: Int = Globals.animationDuration,
-)
-
-/*
- * Didaktik und Lernziele
- *
- * AppTiming steuert ausschließlich die Dauer der Navigationstransitionen.
- * REST-Lese- und Schreiboperationen enthalten keine künstlichen Wartezeiten.
- * Tests koordinieren laufende Requests durch kontrollierte Gates.
- */
-```
-
-AP 7b.1: Quellkopien und SHA-256 auf die gemeinsamen Shared-Navigationstypen aktualisiert. Die REST-/Room-Verarbeitung bleibt unverändert. Gemeinsame Navigationsquellen und aktueller Prüfstand: [Shared-Navigation](../03_Navigation3/SharedNavigationValidation7b1.md).
-
-AP 7b.2: AppNavigation verwendet SingleNavigationState, SingleNavigator und SingleNavDisplay aus Shared. Die Persistenz- und One-Shot-Read-Abläufe bleiben unverändert. [Aktuelle Prüfungen](../03_Navigation3/SharedNavigationValidation7b2.md).

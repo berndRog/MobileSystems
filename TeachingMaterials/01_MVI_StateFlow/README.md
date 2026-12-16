@@ -1,15 +1,15 @@
 # MVI und StateFlow
 
-Referenz: A5_10_PeopleRetrofit, AP 6f.2b.1. Status: Vorläufig dokumentiert.
+Referenz: A5_01_PeopleRoom3 nach AP 11.7 und A5_10_PeopleRetrofit nach AP 11.9.
 
-Die Referenz für den Editor ist seit AP 11.6 A5_01_PeopleRoom3. Der [Folienentwurf zu Result, EditorMode und Use Cases](Slides_Android5_58_63_ResultEditor_ger.md) zeigt den aktuellen Code. Die Berichte zu AP 10.2j in diesem Verzeichnis beschreiben frühere Entwicklungsstände mit Closing und Bildsession.
+Der Editor ist in A5_01 und A5_10 gleich. Der [Folienentwurf zu Result, EditorMode und Use Cases](Slides_Android5_58_63_ResultEditor_ger.md) zeigt den aktuellen Code. Die Berichte zu AP 10.2j in diesem Verzeichnis beschreiben frühere Entwicklungsstände mit Closing und Bildsession.
 
-PeopleIntent ist der zentrale Einstieg. PeopleViewModel hält den immutable PeopleUiState hinter einer privaten MutableStateFlow und veröffentlicht StateFlow. Read und RetryLoad verwenden dieselbe Leseoperation. CancelRead beendet einen überholten Abruf. Create/Detail und Snackbar-Nachrichten bleiben einmalige Effects.
+PeopleIntent ist der zentrale Einstieg. PeopleViewModel hält den unveränderlichen PeopleUiState in einem privaten MutableStateFlow und veröffentlicht ihn als StateFlow. In A5_10 verwenden Read und RetryLoad dieselbe Funktion. Ein neuer Abruf bricht den laufenden ab. Öffnen einer Person und Snackbar-Meldungen sind einmalige Effects.
 
-isLoading und loadFailure sind persistenter UI-Zustand; Navigation und Bestätigungsaktionen sind Effects. Der Adapter sammelt Zustand mit collectAsStateWithLifecycle und Effects mit EffectHandler. Das ViewModel kennt keine Compose- oder Navigationstechnik.
+isLoading und loadFailure gehören zum UiState. Navigation und Rückfragen sind Effects. Der Adapter sammelt Zustand mit collectAsStateWithLifecycle und Effects mit EffectHandler. Das ViewModel kennt keine Compose- oder Navigationstechnik.
 
-Die vollständigen Intents, UiStates, ViewModel-, Adapter- und EffectDispatcher-Beispiele stehen in [CodeExamples](../05_Retrofit/CodeExamples.md). [Read-Abbruch und Konkurrenz](../05_Retrofit/Diagrams.md) zeigen die Job-Zuordnung.
+Die vollständigen Intents, UiStates, ViewModel-, Adapter- und EffectDispatcher-Beispiele stehen in [CodeExamples](../05_Retrofit/CodeExamples.md). Die [Diagramme](../05_Retrofit/Diagrams.md) zeigen, wie ein neuer Abruf den laufenden ersetzt.
 
-Tests: PeopleViewModelLoadTest verwendet kontrollierte Gates, Cancellation und NonCancellable-Antworten. PeopleViewModelSwipeTest unterscheidet Delete-Fehler von nachfolgendem Read-Fehler. Weitere Quellen: [SourceIndex](../SourceIndex.md).
+Tests: PeopleReadValidationTest prüft konkurrierende Abrufe und das Neuladen nach dem Löschen. PeopleViewModelSwipeTest prüft Rückfrage und Löschen. Weitere Quellen: [SourceIndex](../SourceIndex.md).
 
-REST-Lese- und Schreiboperationen enthalten keine künstlichen Wartezeiten. AppTiming ist ausschließlich für Navigationstransitionen zuständig; die fachlichen ViewModels erhalten keinen Timing-Parameter. Tests koordinieren laufende Requests mit kontrollierten Gates.
+A5_10 enthält keine künstlichen Wartezeiten. AppTiming legt dort nur die Dauer der Animationen fest. Tests halten laufende Requests mit CompletableDeferred an.

@@ -32,7 +32,7 @@ The projects build on one another. Each step adds one main concept to the previo
 - `A4_01_ImagePicker`: select images and manage temporary or replaced files through save outcomes.
 - `A5_01_PeopleRoom3`: persist people in Room 3 behind a repository.
 - `A5_02_UsedCarsRoom3`: model sellers, cars, and test drives with Room relationships.
-- `A5_10_PeopleRetrofit`: add API-managed image upload and deletion.
+- `A5_10_PeopleRetrofit`: store people and images on a server; upload the image first, then save the person.
 - `A5_11_NewsApiRetrofit`: combine read-only News API search with locally saved Room articles.
 - `A5_12_NewsApiPagingRetrofit`: use the same REST read boundary with PagingData and Flow instead of a single response.
 - `A5_12_UsedCarsRetrofit`: move the people, cars, and test-drive model from Room to Retrofit.
@@ -64,7 +64,7 @@ Each app project and the `Shared` library have an English and a German guide. Fo
 | `A4_01_ImagePicker` | Image selection and file lifecycle | [English](A4_01_ImagePicker/readme401.md) · [Deutsch](A4_01_ImagePicker/readme401_ger.md) |
 | `A5_01_PeopleRoom3` | People stored in Room 3 | [English](A5_01_PeopleRoom3/readme501.md) · [Deutsch](A5_01_PeopleRoom3/readme501_ger.md) |
 | `A5_02_UsedCarsRoom3` | Sellers, cars, and test drives with Room relationships | [English](A5_02_UsedCarsRoom3/readme502.md) · [Deutsch](A5_02_UsedCarsRoom3/readme502_ger.md) |
-| `A5_10_PeopleRetrofit` | People API with separate image upload and deletion endpoints | [English](A5_10_PeopleRetrofit/readme510.md) · [Deutsch](A5_10_PeopleRetrofit/readme510_ger.md) |
+| `A5_10_PeopleRetrofit` | People stored through the PeopleApi with image upload | [English](A5_10_PeopleRetrofit/readme510.md) · [Deutsch](A5_10_PeopleRetrofit/readme510_ger.md) |
 | `A5_11_NewsApiRetrofit` | Read-only News API search; selected articles saved locally in Room | [English](A5_11_NewsApiRetrofit/readme511.md) · [Deutsch](A5_11_NewsApiRetrofit/readme511_ger.md) |
 | `A5_12_NewsApiPagingRetrofit` | News read model with Paging, German language filtering and Coil caching | [English](A5_12_NewsApiPagingRetrofit/readme512.md) · [Deutsch](A5_12_NewsApiPagingRetrofit/readme512_ger.md) |
 | `A5_12_UsedCarsRetrofit` | A5_02's people, cars, and test drives through Retrofit | [English](A5_12_UsedCarsRetrofit/readme512.md) · [Deutsch](A5_12_UsedCarsRetrofit/readme512_ger.md) |
@@ -86,7 +86,7 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 - `A4_01_ImagePicker`: image and use-case behavior around successful and failed saves, plus navigation and swipe tests.
 - `A5_01_PeopleRoom3`: repository, use-case, image, ViewModel, and swipe behavior.
 - `A5_02_UsedCarsRoom3`: Room DAO and relationship tests, converters, repository behavior, and deletion flows.
-- `A5_10_PeopleRetrofit`: image upload and deletion, repository deletion state, mapping, use cases, and UI behavior.
+- `A5_10_PeopleRetrofit`: order of image upload and save, requests sent to the API, repository, list, editor, and UI behavior.
 - `A5_11_NewsApiRetrofit`: REST read model, local article repository, three feature ViewModels and Koin wiring; Android tests include effects and an opt-in live API contract.
 - `A5_12_NewsApiPagingRetrofit`: paged loading, refresh and retry with language/sort checks, Coil caching, read model and Koin; Android tests cover effects and the opt-in live API contract.
 - `A5_12_UsedCarsRetrofit`: remote mapping, `Instant` serialization, image handling, repository deletion state, test-drive loading and sorting, and list ViewModels; there are currently no `src/androidTest` tests.

@@ -248,23 +248,23 @@ private fun save(current: PersonUiState) {
 
 ## Zusatzfolie – Wann lohnt sich ein Use Case?
 
-**Titel:** 5.1.2 Room – Wann lohnt sich ein Use Case?  Label: A5_01_PeopleRoom3 / geplant: A5_10_PeopleRetrofit
+**Titel:** 5.1.2 Room – Wann lohnt sich ein Use Case?  Label: A5_01_PeopleRoom3 / A5_10_PeopleRetrofit
 
-| | Lokal mit Room (A5_01) | REST mit Bild-Upload (geplant, AP 11.8/11.9) |
+| | Lokal mit Room (A5_01) | REST mit Bild-Upload (A5_10) |
 |---|---|---|
 | Bild | Datei liegt schon im privaten Verzeichnis | Datei muss zum Server |
 | Schritte beim Speichern | 1. Zeile schreiben | 1. Bild hochladen, URL erhalten 2. Person mit dieser URL speichern |
 | Was kann scheitern? | der Write | der Upload oder der Write |
 | Regel zwischen den Schritten | keine | Ohne erfolgreichen Upload kein Write |
-| Wer koordiniert? | niemand, ein Aufruf genügt | ein Use Case |
+| Wer koordiniert? | niemand, ein Aufruf genügt | `PersonUcSave` |
 
 ```mermaid
 flowchart LR
    subgraph ROOM["A5_01: ein Schritt"]
       V1[PersonViewModel] --> R1[PersonRepository] --> D1[(Room)]
    end
-   subgraph REST["Geplant: zwei Schritte, eine Regel"]
-      V2[PersonViewModel] --> U[Use Case]
+   subgraph REST["A5_10: zwei Schritte, eine Regel"]
+      V2[PersonViewModel] --> U[PersonUcSave]
       U -->|1. Bild hochladen| I[POST /images]
       I -->|imageUrl| U
       U -->|2. Person speichern| P[POST oder PUT /people]
@@ -279,7 +279,7 @@ flowchart LR
 
 > **Kernaussage:** Ein Use Case lohnt sich, wenn es etwas zu koordinieren gibt. Eine Schicht ohne eigene Aufgabe macht den Code nur länger.
 
-**Sprechernotiz:** A4_01 enthält derzeit noch Use Cases für das Speichern mit Bildsession. Dort koordinieren sie Datenbank und Dateien. In A5_01 entfällt diese Aufgabe. Der REST-Ablauf ist ein Vertrag und noch nicht implementiert. Er steht in [Abschnitt 11 des Architekturdokuments](../00_Architecture/SimplifiedCourseArchitecture_AP11_3_4_ger.md).
+**Sprechernotiz:** A4_01 enthält derzeit noch Use Cases für das Speichern mit Bildsession. Dort koordinieren sie Datenbank und Dateien. In A5_01 entfällt diese Aufgabe. A5_10 zeigt den REST-Ablauf in [PersonUcSave](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/usecases/PersonUcSave.kt).
 
 ---
 

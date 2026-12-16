@@ -1,3 +1,20 @@
+# Prüfstand A5_10
+
+## Aktuell: AP 11.9
+
+Stand `6a7507e1`, ausgeführt am 16.12.2026. Die XML-Berichte weisen keine Fehler aus.
+
+| Testsuite | Bestanden |
+|---|---:|
+| A5_10 Unit | 54 (16 Kurstests, 38 Validierungstests) |
+| A5_10 Android | 9 (3 Kurstests, 6 Validierungstests) |
+
+Danach hat AP 11.9k nur Kommentare und Dokumente geändert. Ein Vergleich der Kotlin-Tokens zeigt keine Abweichung. Build und Tests liefen nach AP 11.9k noch nicht erneut.
+
+Von Hand geprüft mit laufender PeopleApi: erster Start mit leerem Server, Anlegen, Ändern nur des Namens, Bild ersetzen und entfernen, Löschen, gestoppte API mit Fehlermeldung und Wiederholung.
+
+Der folgende Bericht beschreibt einen früheren Stand. Klassen, Tests und Abläufe daraus gibt es zum Teil nicht mehr.
+
 # AP 6f.2b.1 – Implementierungs- und Prüfbericht
 
 Historischer REST-Prüfbericht. Die hier genannten Laufzahlen und damals lokalen Navigationsnamen bleiben historische Angaben. Die aktuelle Shared-Navigation und ihre neuen Testläufe stehen in [AP 7b.4](../03_Navigation3/SharedNavigationValidation7b4.md).

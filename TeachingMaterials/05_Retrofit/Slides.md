@@ -1,37 +1,64 @@
 # Folientexte
 
-Stand: AP 6f.2b.1, vorläufig dokumentiert.
+Stand: AP 11.9. Die Texte sind eine Grundlage für neue Folien. Vorhandene Präsentationen bleiben unverändert.
 
 ## 1 – Room und Retrofit
 
-Room beobachtet lokale Abfragen als Flow. Retrofit liefert eine HTTP-Antwort pro suspendierendem Read. Beide Varianten verwenden einen reaktiven UiState.
+- Room beobachtet eine Abfrage und meldet jede Änderung als Flow.
+- Retrofit liefert eine Antwort pro Aufruf.
+- In beiden Projekten reagiert die Oberfläche auf den UiState.
 
-## 2 – Zustandslose REST-Persistenz
+> **Kernaussage:** Reaktiv ist die Oberfläche, nicht die Datenquelle.
 
-Der Server hält den fachlichen Bestand. Repository und ReadModel speichern keine Personenliste. Der aktuelle Anzeigenbestand liegt im ViewModel.
+## 2 – Webservice
 
-## 3 – One-Shot ReadModel
+- Ein Interface beschreibt die Endpunkte der API.
+- Annotationen nennen Methode, Pfad und Body.
+- Jeder Aufruf ist eine suspend-Funktion.
 
-selectListItems() führt genau einen GET aus und liefert Result<List<PersonListItem>>. Die DTOs werden direkt projiziert.
+## 3 – Ein Abruf, ein Ergebnis
 
-## 4 – Reaktiver UiState
+- `selectListItems()` sendet genau ein GET.
+- Der Server liefert die Liste sortiert.
+- Das Ergebnis ist ein `Result<List<PersonListItem>>`.
 
-Ein neuer Zustand löst UI-Aktualisierung aus. listItems, isLoading und loadFailure bilden die Anzeige ab. Fehlgeschlagene Reads löschen die letzten erfolgreichen Werte nicht.
+## 4 – Wann lädt die Liste neu?
 
-## 5 – Aktivierung einer Destination
+- Die Liste wird aktiv → `Read` → GET
+- Eine Person ist gelöscht → GET
+- Eine Recomposition löst keinen Request aus.
 
-DisposableEffect reagiert auf die tatsächliche Aktivität des Entries. Recomposition löst keinen zusätzlichen GET aus. Predictive-Back-Abbruch aktiviert die Liste nicht.
+## 5 – Erst das Bild, dann die Person
 
-## 6 – Aktualisierung nach Schreiben
+1. `POST /images` → Die API liefert eine URL.
+2. `POST` oder `PUT /people` mit dieser URL
 
-Save → Closing-Effect → Pop → aktive Liste → GET. Delete-Erfolg → neuer Read. Eine Delete-Bestätigung ist kein Undo.
+- Ohne erfolgreichen Upload folgt kein Request für die Person.
+- Ein Bild ohne Person ist harmlos. Eine Person mit falschem Verweis ist es nicht.
 
-## 7 – Result und Cancellation
+## 6 – Wann lohnt sich ein Use Case?
 
-Netzwerkfehler werden klassifiziert. Cancellation wird weitergereicht. Ein neuer Read cancelt seinen Vorgänger; verspätete Ergebnisse werden verworfen.
+- A5_01: ein Write → kein Use Case
+- A5_10: zwei Requests in fester Reihenfolge → `PersonUcSave`
+- Editor und Seeding verwenden denselben Use Case.
 
-REST-Aufrufe starten ohne künstliche Wartezeiten. Tests verwenden Gates; Animationsdauer und Request-Laufzeit bleiben getrennt.
+## 7 – PUT ersetzt alles
 
-## 8 – Lernziele
+| Ziel | `imageUrl` im Request |
+|---|---|
+| Bild behalten | vorhandene URL |
+| Bild ersetzen | URL des neuen Bildes |
+| Bild entfernen | fehlt |
 
-HTTP und Room bewusst unterscheiden. Verantwortlichkeiten erklären. Explizite Aktualisierung nachvollziehen. REST, MVI, Navigation und Bildsession getrennt testen.
+## 8 – Fehler
+
+- `resultOf` macht aus einer Exception ein Result.
+- Der `NetworkExceptionMapper` unterscheidet zum Beispiel Timeout und HTTP-Status.
+- HTTP 404 beim Laden heißt: Diese Person gibt es nicht. Das ist `success(null)`.
+- Nach einem Fehler beim Speichern bleibt das Formular erhalten.
+
+## 9 – Lernziele
+
+- Sie können Room und REST als Datenquellen vergleichen.
+- Sie können die Reihenfolge von Upload und Speichern begründen.
+- Sie können erklären, wann ein Use Case sinnvoll ist.

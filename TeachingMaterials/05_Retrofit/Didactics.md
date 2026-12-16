@@ -1,49 +1,59 @@
 # Didaktische Erläuterungen
 
-Stand: AP 6f.2b.1. Aktueller Quellcode und Laufnachweise sind in CodeExamples.md und Validation.md verknüpft.
+Stand: AP 11.9. Der Code steht in [CodeExamples](CodeExamples.md).
 
-## HTTP muss keine Datenbank simulieren
+## HTTP muss keine Datenbank nachahmen
 
-Room kann eine Abfrage beobachten und nach lokalen Schreiboperationen automatisch invalidieren. Ein REST-GET liefert genau eine Antwort. Für diese Lehranwendung ist ein neuer GET bei Listenaktivierung ausreichend. Es gibt weder Server-Push noch Polling, Offline-Speicher oder einen zweiten fachlichen Datenbestand im Data-Layer.
+Room kann eine Abfrage beobachten und meldet jede Änderung. Ein GET liefert genau eine Antwort. Für dieses Beispiel genügt ein neuer Abruf, sobald die Liste aktiv wird. Es gibt keinen Push vom Server, kein regelmäßiges Nachfragen und keinen zweiten Datenbestand in der App.
 
 ## Der StateFlow liegt im ViewModel
 
-Die UI muss auf neue Zustände reagieren. PeopleViewModel speichert listItems, isLoading und loadFailure in einem immutable PeopleUiState und veröffentlicht eine StateFlow-Ansicht. Compose sammelt diesen Zustand lifecycle-gerecht. Das ReadModel braucht dafür selbst keinen Flow.
+Die Oberfläche reagiert auf den UiState. Darin stehen Liste, Ladeanzeige und Ladefehler. Das ReadModel braucht dafür keinen Flow. Reaktiv ist die Oberfläche, nicht die Datenquelle.
 
-## Repository und ReadModel
+## Wann die Liste neu lädt
 
-Das Repository bearbeitet Personen und Serverbilder. Das ReadModel fragt die für die Liste benötigten Werte ab. Beide verwenden den Webservice und dieselbe Fehlerklassifikation, ohne voneinander abhängig zu sein. Dadurch gibt es keine fachliche Bestandskoordination zwischen ihnen.
+Der Adapter sendet `Read`, sobald die Liste aktiv wird. `LaunchedEffect` hängt am ViewModel und an `isActiveDestination`. Eine Recomposition ändert beide nicht und löst deshalb keinen Request aus.
 
-## Direkte Projektion
+Nach dem Löschen bleibt die Liste aktiv. Das ViewModel lädt sie dann selbst neu. Scheitert nur dieses Neuladen, ist das ein Ladefehler. „Erneut versuchen“ wiederholt nur den Abruf und löscht nicht noch einmal.
 
-Ein PersonListItem benötigt wenige Anzeigefelder. PersonDto kann diese direkt liefern. Das vollständige Domain-Objekt ist für diese Projektion kein notwendiger Zwischenschritt. Detailformulare und Schreiboperationen verwenden weiterhin Domain-Entität und Form-Modell.
+Beim Neuladen bleibt die alte Liste sichtbar. Verschwände sie für einen Moment, ginge die Scrollposition verloren.
 
-## Explizite Aktualisierung
+## Ein neuer Abruf ersetzt den alten
 
-Der aktive Adapter sendet Read; ordinary Recomposition ändert den Effect-Schlüssel nicht. Beim Verlassen wird der laufende Read abgebrochen. Nach Save oder Cancel wird die Liste erneut aktiv. Das ist auch nach Cancel akzeptabel und hält das Aktualisierungsmodell sichtbar und einfach.
+`readPeople()` bricht zuerst den laufenden Job ab. Das ReadModel wirft dann eine `CancellationException`. Weder `onSuccess` noch `onFailure` läuft. Der alte Abruf kann den UiState deshalb nicht mehr ändern. Zusätzliche Prüfungen sind nicht nötig, weil das ReadModel den Vertrag für Result einhält.
 
-Predictive Back zeigt möglicherweise bereits vorherigen Inhalt. Entscheidend ist die tatsächliche aktive NavigationKey-Identität, nicht dessen bloße Composition. Erst ein erfolgreicher Pop aktiviert die Liste. Ein Gestenabbruch verändert den aktiven Key nicht.
+## Warum erst das Bild und dann die Person
 
-## Keine künstlichen REST-Verzögerungen
+Eine Person mit einem Verweis auf ein fehlendes Bild wäre falsch gespeichert. Ein Bild ohne Person ist dagegen harmlos. Es belegt nur Speicherplatz. Deshalb kommt der Upload zuerst.
 
-Read, Detailabruf, Save und Delete starten ohne delayRead oder delayWrite. Die tatsächliche Laufzeit ergibt sich aus HTTP und der Bildverarbeitung. AppTiming wird nur vom Navigationsdisplay für die Animationsdauer benötigt. Die ViewModels und ihre Koin-Konstruktoraufrufe besitzen keine Timing-Parameter.
+Die umgekehrte Reihenfolge braucht mehr Code. Scheitert der Upload nach dem Anlegen der Person, müsste die App die Person wieder löschen. Auch dieses Löschen kann scheitern.
 
-Tests halten Fake-Requests mit CompletableDeferred oder awaitCancellation an. Das prüft Loading-, Saving- und Cancellation-Guards an der tatsächlichen Operation statt an einer vorgeschalteten Wartezeit.
+## Wann ein Use Case sinnvoll ist
 
-## Ergebnisse und Abbruch
+In A5_01 besteht Speichern aus einem Write. Ein Use Case würde den Aufruf nur weitergeben. Hier gehören zwei Requests in fester Reihenfolge zusammen. Diese Regel steht in `PersonUcSave`. Editor und Seeding verwenden denselben Use Case.
 
-Ein leerer Erfolg ist eine gültige Liste. Ein Fehler erhält zuvor geladene ListItems, steht aber als loadFailure im Zustand. Retry führt dieselbe Leseoperation aus. Cancellation ist Kontrollfluss und erzeugt weder loadFailure noch eine Fehler-Snackbar. ensureActive schützt auch vor Fakes oder Bibliotheken, die eine verspätete Antwort trotz Cancellation liefern.
+Laden und Löschen bestehen aus einem Request. Sie haben deshalb keinen Use Case.
 
-Der LAZY gestartete Job wird zuerst als aktueller Read gespeichert. invokeOnCompletion räumt isLoading auch bei Cancellation vor Coroutine-Start auf. Der Identitätsvergleich verhindert, dass ein alter Abschluss den neuen Loading-Zustand überschreibt. Dies ist lokale UI-Koordination, keine Synchronisationsplattform.
+## Zwei Requests sind keine Transaktion
 
-## Der Server führt den fachlichen Bestand
+Scheitert erst das Speichern der Person, liegt das Bild schon auf dem Server. Ein neuer Versuch lädt es noch einmal hoch. Das überzählige Bild bleibt liegen. Der Server könnte solche Bilder später aufräumen. Das Lehrbeispiel verzichtet darauf.
 
-Create, Update und Delete benötigen Netzwerk. Die Liste zeigt das Ergebnis des letzten GET in ihrem UiState. Externe Serveränderungen werden beim nächsten expliziten Abruf sichtbar. Daten können zwischen zwei Abrufen veralten; es gibt keine weitergehende Konsistenzzusage.
+Bricht die Verbindung nach dem Senden ab, weiß die App nicht, ob der Server gespeichert hat. Erst ein neuer Abruf zeigt den tatsächlichen Stand.
 
-## Mehrere HTTP-Anfragen sind keine Transaktion
+## Lokaler Pfad und URL
 
-JSON-Create und Bild-Upload können getrennt gelingen oder fehlschlagen. Die bestehende Kompensation ist best effort. Eine Wiederholung kann nach Teilfehlern weitere fachliche Überlegungen erfordern; diese Bild- und Seed-Pfade werden in AP 6f.2c untersucht. Dieses Arbeitspaket verändert sie nicht.
+Das Formular hält nur einen Bildpfad. Vor dem Speichern kann er auf eine neue lokale Datei zeigen, danach enthält er eine URL des Servers. `isLocalImagePath()` unterscheidet beide Fälle an einer Stelle.
 
-## Delete-Erfolg und GET-Fehler unterscheiden
+Nach einem erfolgreichen Speichern löscht der Use Case die lokale Datei. Der Server besitzt das Bild dann. In A5_01 bleibt die Datei erhalten, weil die Datenbank auf sie verweist.
 
-Nach erfolgreichem Delete ist die Serveroperation abgeschlossen. Der anschließende Read läuft als eigener Job. Sein Fehler bleibt ein Ladefehler. Retry darf deshalb ausschließlich GET wiederholen und nicht noch einmal löschen.
+## Kein Bild
+
+Json aus Shared lässt `null`-Werte weg. Die API wertet ein fehlendes `imageUrl` als „kein Bild“. Das passt zu PUT, denn PUT ersetzt die ganze Person. Wer das Bild behalten will, sendet die vorhandene URL mit.
+
+## Beispieldaten beim ersten Start
+
+Das Seeding dauert einige Sekunden. Würde die Liste gleichzeitig laden, bliebe sie leer. REST meldet die neuen Personen ja nicht. `MainActivity` wartet deshalb auf das Seeding. In A5_01 ist das nicht nötig, dort meldet Room jede neue Zeile.
+
+## Keine künstlichen Wartezeiten
+
+In A5_01 machen Wartezeiten das Laden sichtbar. Hier dauern die Requests so lange, wie sie wirklich dauern. Tests halten einen Request mit `CompletableDeferred` an und prüfen so den Zustand während des Ladens.

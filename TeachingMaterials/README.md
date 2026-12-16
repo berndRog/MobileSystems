@@ -1,7 +1,7 @@
 # TeachingMaterials
 
-Version: AP 6f.2b.1, Arbeitsstand auf Basis von `0215d168`, noch nicht committed.
-Status: Vorläufig dokumentiert. Laufnachweise: [Validation](05_Retrofit/Validation.md).
+Stand: A5_01 nach AP 11.7k, A5_10 nach AP 11.9k, Navigation nach AP 7b.4.
+Status: Vorläufig dokumentiert. Testergebnisse zu A5_10: [Validation](05_Retrofit/Validation.md).
 
 Nicht die Persistenzschicht muss reaktiv sein. Die Benutzeroberfläche muss reaktiv auf Änderungen ihres UiState reagieren.
 
@@ -41,4 +41,4 @@ Die Git-Historie bewahrt frühere Versionen. Historische Zwischenstände werden 
 
 Die Quellcodeauszüge enthalten Dateipfade und SHA-256-Prüfsummen. Eine endgültige Commit-Zuordnung wird erst nach einem tatsächlich vorhandenen Commit ergänzt.
 
-Verbindliche projektweite Regeln stehen in [AGENTS.md](../AGENTS.md). Die Abschluss-Ergänzung von AP 6f.2b.1 entfernt künstliche REST-Verzögerungen aus A5_10; AppTiming bleibt ausschließlich für Animationen erhalten.
+Verbindliche projektweite Regeln stehen in [AGENTS.md](../AGENTS.md).

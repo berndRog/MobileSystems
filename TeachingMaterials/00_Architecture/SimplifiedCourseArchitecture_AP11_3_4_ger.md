@@ -1637,10 +1637,10 @@ Entry-Decorator hält das Person-ViewModel pro Visit.
 
 | Komponente | Bisherige Verantwortung | V2-Entscheidung | Verbleibende Verbraucher |
 | --- | --- | --- | --- |
-| `IImageEdit`, `ImageEdit` | Originale, veränderte Auswahl, Commit und Discard | Entfallen in A5_01. Nach Migration aller Verbraucher entfernbar. | A4_01, A5_02, A5_10 und A5_13. In A4_02 ist nur ein Import sichtbar. |
-| `IImageEditDelegate`, `ImageEditDelegate` | Import und technische Ablehnung mit Session-Ownership | Im Pilot direkter Storage. Shared übergangsweise beibehalten. | A4_01, A5_02, A5_10, A5_13. |
+| `IImageEdit`, `ImageEdit` | Originale, veränderte Auswahl, Commit und Discard | Entfallen in A5_01. Nach Migration aller Verbraucher entfernbar. | A4_01, A5_02 und A5_13. In A4_02 ist nur ein Import sichtbar. |
+| `IImageEditDelegate`, `ImageEditDelegate` | Import und technische Ablehnung mit Session-Ownership | Im Pilot direkter Storage. Shared übergangsweise beibehalten. | A4_01, A5_02, A5_13. |
 | `ImageChange`, `ImageSelectionMode` | Auswahl-Result und Append/Replace | Für People entfällt der Sessionvertrag. Mehrbild-Listen werden später im Car-Formular geführt. | Dieselben Session-Verbraucher. A5_02 und A5_13 setzen Multi-Image ein. |
-| `PersonUcCreate`, `PersonUcUpdate`, `PersonUcDelete` | Write plus Session-Commit bzw. Reload und Datei-Löschen | Lokale Klassen und drei Factory-Bindings in A5_01 entfallen. | Gleichnamige Implementierungen anderer Apps bleiben eigenständig. REST erhält wieder einen fachlichen Koordinator. |
+| `PersonUcCreate`, `PersonUcUpdate`, `PersonUcDelete` | Write plus Session-Commit bzw. Reload und Datei-Löschen | Lokale Klassen und drei Factory-Bindings in A5_01 entfallen. | Gleichnamige Implementierungen anderer Apps bleiben eigenständig. A5_10 hat seit AP 11.9 den Koordinator `PersonUcSave`. |
 | Session-Fabrik und Delegate beim Editor-Start | Pro Visit eine eigene temporäre Dateiauswahl | Im Pilot keine Auflösung und keine lokalen Bindings. Übergangs-Factory in Shared bestehen lassen. | Session-Apps gemäß Tabelle. |
 | `IImageFileStorage`, `ImageFileStorage`, Gallery-/CameraPicker und Shared Bildanzeige | Datei- und Android-Technik | Bestehende Infrastruktur mit der technischen Fehlerbehandlung übernehmen. | Auch Beispielbilder und Kamera-Beispiele benutzen den Speicher. |
 | V1-Closing, Closable, Reject/Discard-Meldungen | Abschluss und Dateirücknahme koordinieren | Entfallen im Pilot. Fünf Modi, ein Abschluss-Guard, eine fachliche Abschlussanforderung. | V1 bleibt als Referenz. Technischer Abbruch unvollständiger Kameraaufnahmen bleibt im Picker. |
@@ -1666,7 +1666,7 @@ Testreferenzen zu prüfen.
 | A4_02_CameraXPermissions | Privater Storage, MediaStore und CameraX-Lifecycle | Eigenständiges Permissions-/CameraX-Beispiel. Die Session-Schnittstelle erscheint als Import, kein aktiver Editor-Session-Aufruf wurde gefunden. Capture und Export bleiben. |
 | A5_01_PeopleRoom3 | Single Navigation, Room, Picker und Session | Pilot. Room speichert die aktuelle Bildreferenz. Storage und Picker ohne Session. |
 | A5_02_UsedCarsRoom3 | Multiple Navigation, Einzel- und Mehrfachpicker, Session für Personen/Autos | Pfadlisten und Reihenfolge erhalten. ReadModels und Fachregeln für Probefahrten bleiben. |
-| A5_10_PeopleRetrofit | Single Navigation, Picker und Session, Upload am Personen-Endpunkt | Lokaler Pfad/Server-URL klar unterscheiden. Erst Upload, dann JSON. REST-ReadModels bleiben One-Shot Reads. |
+| A5_10_PeopleRetrofit | Single Navigation, Storage und Picker ohne Session | Seit AP 11.9 umgesetzt. `PersonUcSave` lädt erst das Bild hoch und speichert dann die Person. |
 | A5_11_NewsApiRetrofit | Multiple Navigation, kein produktiver Editor-Session-Verbrauch | Result- und Navigationsinfrastruktur bleibt. Bilddatei-Entwurf hat keine direkte Auswirkung. |
 | A5_12_NewsApiPagingRetrofit | Multiple Navigation und Paging, kein produktiver Editor-Session-Verbrauch | Paging bleibt seine eigene Variante. Keine künstliche REST-Verzögerung. |
 | A5_13_UsedCarsRetrofit | Gallery/Camera, Mehrbild-Picker und Session | Erst alle neuen Bilder hochladen. Geordnete URL-Liste speichern. Spätere Migration eigener Navigation/Editor-Integration bleibt separat. |
@@ -1678,10 +1678,11 @@ jeweils eigene Aufgabe.
 
 ## 11. REST-API-Vertrag für AP 11.8 und AP 11.9
 
-Der aktuelle
-[IPersonWebservice](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/data/remote/IPersonWebservice.kt#L48)
-hängt den Upload an eine bestehende Person. Im Zielvertrag ist
-**erst hochladen, dann verweisen** maßgeblich. Alle unten genannten
+Dieser Vertrag ist umgesetzt, in der PeopleApi mit AP 11.8 und in
+A5_10 mit AP 11.9. Dort koordiniert
+[PersonUcSave](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/usecases/PersonUcSave.kt)
+die Schritte. Für UsedCars steht die Umstellung noch aus.
+Maßgeblich ist **erst hochladen, dann verweisen**. Alle unten genannten
 Routen gelten relativ zur vorhandenen API-Basis.
 
 | Vorgang | Vertrag |
@@ -1918,7 +1919,7 @@ Kameraergebnis vor Ready oder nach Ende des Visit kann unreferenziert
 liegen bleiben. Die vorhandene technische Picker-Bereinigung
 behandelt weiterhin unvollständige Aufnahmen.
 
-Für AP 11.8 gilt weiterhin der vorbereitete Upload-Vertrag.
+Der Upload-Vertrag aus Abschnitt 11 gilt für alle REST-Beispiele.
 Ein fehlgeschlagener Teil-Upload löst keinen Datensatz-Write aus.
 Unverknüpfte Uploads sind eine bewusst akzeptierte Folge.
 
@@ -1933,8 +1934,8 @@ bleibt in allen Schritten erhalten.
 
 AP 11.6a ergänzte die Kurstests. AP 11.7 prüfte Result,
 Cancellation, Room-Referenzen und System Back im echten Host.
-AP 11.7k hat Kommentare, READMEs und Lehrmaterialien konsolidiert. PeopleApi,
-A5_10 und UsedCars folgen in den vorgesehenen Arbeitspaketen.
+AP 11.7k hat Kommentare, READMEs und Lehrmaterialien konsolidiert. AP 11.8
+hat die PeopleApi umgestellt, AP 11.9 A5_10. UsedCars folgt in AP 11.10.
 
 AP 11.7a hat den Debug-Build und alle drei Testsuiten erneut ausgeführt.
 Bestanden sind 36 Pilot-Unit-Tests, 13 Pilot-Android-Tests auf dem Pixel_10
