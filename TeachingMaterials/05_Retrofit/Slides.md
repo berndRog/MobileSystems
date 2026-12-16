@@ -57,8 +57,18 @@ Stand: AP 11.9. Die Texte sind eine Grundlage für neue Folien. Vorhandene Präs
 - HTTP 404 beim Laden heißt: Diese Person gibt es nicht. Das ist `success(null)`.
 - Nach einem Fehler beim Speichern bleibt das Formular erhalten.
 
-## 9 – Lernziele
+## 9 – Suche in einer fremden API (A5_11)
+
+- Query-Parameter stehen in der URL, der API-Schlüssel im Header.
+- Tippen ändert nur den Text. Erst „Suchen“ sendet einen Request.
+- Eine neue Suche bricht die laufende ab.
+- Laden, Fehler, keine Treffer und Liste sind vier verschiedene Anzeigen.
+
+> **Kernaussage:** Eine leere Liste ist kein Fehler. Die Oberfläche muss beides unterscheiden.
+
+## 10 – Lernziele
 
 - Sie können Room und REST als Datenquellen vergleichen.
 - Sie können die Reihenfolge von Upload und Speichern begründen.
 - Sie können erklären, wann ein Use Case sinnvoll ist.
+- Sie können ein leeres Ergebnis von einem Fehler unterscheiden.

@@ -13,21 +13,8 @@ class FakeNewsReadModel : INewsReadModel {
       searchText: String,
       page: Int,
    ): Result<List<Article>> {
-      // Zeichnet den Aufruf auf und liefert anschließend
-      // das konfigurierte Ergebnis.
+      // Records the call and returns the configured result.
       searchRequests += SearchRequest(searchText, page)
       return searchResult
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Der Fake macht Suchparameter und Result kontrollierbar, ohne einen echten
- *   HTTP-Aufruf auszuführen.
- *
- * Lernziele:
- *
- * - ViewModel-Verhalten mit einem ReadModel-Fake getrennt von Retrofit testen.
- * - Aufrufe einer Abhängigkeit über aufgezeichnete Parameter verifizieren.
- */

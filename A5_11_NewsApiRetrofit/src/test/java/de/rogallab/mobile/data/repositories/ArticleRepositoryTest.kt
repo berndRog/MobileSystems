@@ -63,16 +63,3 @@ class ArticleRepositoryTest {
       assertEquals(listOf(article.url), dao.removedUrls)
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Die Tests prüfen Mapping und DAO-Delegation des lokalen Repositorys ohne
- *   eine echte Room-Datenbank zu starten.
- *
- * Lernziele:
- *
- * - Flow-basierte Lesezugriffe und suspendierende Schreibzugriffe
- *    isoliert testen.
- * - Data-Schicht und Datenbanktechnik über ein DAO-Test-Double entkoppeln.
- */

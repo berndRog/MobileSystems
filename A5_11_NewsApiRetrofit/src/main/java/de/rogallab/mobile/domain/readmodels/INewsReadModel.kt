@@ -3,11 +3,9 @@ package de.rogallab.mobile.domain.readmodels
 import de.rogallab.mobile.domain.entities.Article
 
 interface INewsReadModel {
-   /**
-    * Lädt für den Suchbegriff eine Ergebnisseite als Momentaufnahme.
-    * Der Aufrufer bestimmt mit [page], welche Seite er abruft.
-    * Ein leeres Ergebnis ist ein Erfolg. Cancellation wird weitergegeben.
-    */
+
+   // Keine Treffer sind ein Erfolg mit leerer Liste. Erwartbare Fehler liefert
+   // das ReadModel als Result.failure. Cancellation wirft es weiter.
    suspend fun search(
       searchText: String,
       page: Int = 1,
@@ -15,17 +13,15 @@ interface INewsReadModel {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Interface gehört zur Domain, die Implementierung zu Retrofit. Das
+ * ViewModel kennt nur das Interface. Es hängt damit nicht von der News API ab.
  *
- * - Das Interface bildet den Port zwischen ViewModel und entfernter
- *   Datenquelle. Weder Retrofit noch NewsAPI-Datentypen werden
- *   in die UI-Schicht weitergegeben.
+ * search ist eine suspend-Funktion und kein Flow. HTTP kennt nur Anfrage und
+ * Antwort. Neue Artikel auf dem Server meldet niemand. Die App sieht sie erst
+ * bei der nächsten Suche.
  *
- * - search(...) ist bewusst ein suspendierender Einzelaufruf und kein Flow:
- *   Eine HTTP-Anfrage liefert genau einen Snapshot der Suchergebnisse.
- *
- * Lernziele:
- *
- * - Lesende REST-Zugriffe durch einen ReadModel-Port von der UI entkoppeln.
- * - Einmalige Netzwerkzugriffe von beobachtbaren Datenströmen unterscheiden.
+ * Lernziele
+ * - Sie können eine Abhängigkeit durch ein Interface umkehren.
+ * - Sie können zwischen suspend-Funktion und Flow wählen.
  */

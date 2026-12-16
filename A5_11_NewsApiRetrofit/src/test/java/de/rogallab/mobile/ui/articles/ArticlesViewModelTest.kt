@@ -112,15 +112,3 @@ class ArticlesViewModelTest {
          }
       }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Die Tests decken Room-Beobachtung, Retry und Löschbestätigung ab,
- *   ohne eine Datenbank oder Compose zu starten.
- *
- * Lernziele:
- *
- * - Reaktive State-Updates und einmalige Effects gemeinsam testen.
- * - Sicherstellen, dass erst die bestätigte Aktion das Repository verändert.
- */

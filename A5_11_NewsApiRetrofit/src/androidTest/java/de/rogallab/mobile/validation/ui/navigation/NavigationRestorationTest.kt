@@ -67,8 +67,8 @@ class NavigationRestorationTest {
          assertTrue(navigator.navigateTo(owner = ArticlesKey, from = ArticlesKey, destination = savedVisit))
          original = state
       }
-      // Die Factory baut den Zustand neu auf. Die Assertions vergleichen
-      // Auswahl und NavKeys, keine ViewModel-Instanzen.
+      // The factory rebuilds the state. The assertions compare the selection
+      // and the keys, not ViewModel instances.
       restoration.emulateSavedInstanceStateRestore()
       compose.runOnIdle {
          assertNotSame(original, state)
@@ -85,14 +85,3 @@ class NavigationRestorationTest {
       }
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * Die Wiederherstellung läuft über die Saveable-State-Registrierung
- * der Factory. StateRestorationTester sichert den Saveable State,
- * entfernt die Komposition und stellt sie mit neuen State-Instanzen wieder her,
- * einschließlich beider Stacks. Der Test rekonstruiert Saveable State
- * innerhalb desselben Prozesses. Visit-Identität und Owner-Guards gelten
- * auch nach Wiederherstellung.
- */

@@ -1573,7 +1573,7 @@ fun AppNavigation() {
 
 Projekt: A5_11_NewsApiRetrofit
 Pfad: [A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_11_NewsApiRetrofit/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)
-Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `b8e1398e1cd63772a9f28d7610d459129303c0b18274d74c7ef2592c6877e1bd`.
+Version: AP A5_11k, Code aus `5f3d4b5d`. SHA-256: `3795f2c1de1cd86ccdaf0e1369ddabf832ee50cec9d68047cf05c3d86f77c170`.
 Lernziel: Keys, EntryProvider, Koin-ViewModels, Snackbar und fachliche Callbacks lokal mit Shared verbinden.
 
 ```kotlin
@@ -1607,27 +1607,24 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AppNavigation() {
 
-   // Der Host hält Navigationszustand und Navigator oberhalb
-   // der einzelnen Entries.
    val timing = koinInject<AppTiming>()
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // Die Listen-ViewModels bleiben bei Artikel-Visits und Tabwechseln erhalten.
+   // Beide ViewModels liegen oberhalb der Entries. Suche und Treffer bleiben so
+   // beim Wechsel des Tabs erhalten.
    val newsViewModel = koinViewModel<NewsViewModel>()
    val articlesViewModel = koinViewModel<ArticlesViewModel>()
 
-   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Listen
-   // und Artikeldetails erhalten.
+   // Alle Ziele teilen diesen Zustand. Eine Meldung übersteht so den Wechsel
+   // zwischen ihnen.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
 
-   // Der Effekt protokolliert die anfänglichen
-   // oder wiederhergestellten Backstacks.
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Der Owner bestimmt den Backstack, für den dieser EntryProvider arbeitet.
-   // Die Callbacks behalten diesen Owner auch bei einem späteren Tabwechsel.
+   // Jeder Tab hat einen eigenen Backstack. owner nennt den Tab, zu dem die
+   // Entries gehören.
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -1667,8 +1664,8 @@ fun AppNavigation() {
                   snackbarController.showAction(
                      message = message,
                      actionLabel = actionLabel,
-                     // Die Bestätigung behält die ursprüngliche URL
-                     // auch nach einem Tabwechsel.
+                     // Die URL bleibt auch nach einem Wechsel des Tabs
+                     // dieselbe.
                      onAction = { articlesViewModel.onIntent(ArticlesIntent.ConfirmRemove(url)) },
                   )
                },
@@ -1685,9 +1682,8 @@ fun AppNavigation() {
             )
          }
          entry<ArticleKey> { key ->
-            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
-            // Der Key liefert das fachliche Modell als Koin-Parameter
-            // für diesen Visit.
+            // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
+            // erhält deshalb ein eigenes ViewModel.
             val viewModel = koinViewModel<ArticleViewModel> { parametersOf(key.article) }
             ArticleAdapter(
                viewModel = viewModel,
@@ -1705,39 +1701,28 @@ fun AppNavigation() {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
  *
- * AppNavigation ordnet NavKeys den Adaptern und ViewModels zu. Shared übernimmt
- * Backstacks, Decorators und Transitionen. MultiNavigationState hält die
- * Auswahl und den PopReason. MultiNavigator prüft Push und Pop beim Aufruf.
+ * Die App hat zwei Tabs mit je einem eigenen Backstack. Öffnet der Nutzer in
+ * der Suche einen Artikel und wechselt den Tab, bleibt der Artikel dort
+ * geöffnet. System Back führt zuerst im gewählten Tab zurück, dann zum ersten
+ * Tab. Erst von dort verlässt er die App.
  *
- * Eine Tab-Auswahl wechselt den sichtbaren Backstack. Jeder Owner behält
- * seine Historie. Aktiv ist der oberste Entry des ausgewählten Backstacks.
- * Ein verdeckter Entry bleibt in seiner Historie, ebenso wie die Entries
- * eines inaktiven Owners. Tabwechsel erhalten deren Stores. Ein Pop entfernt
- * einen Entry und ermöglicht die Freigabe seines ViewModelStore.
+ * Jeder Callback nennt mit owner und key seinen Absender. Der Navigator führt
+ * ihn nur aus, wenn dieser Visit noch aktiv ist. Ein doppelter Klick oder ein
+ * später Effect bleibt so ohne Folgen.
  *
- * Die Guard-Prüfung verlangt den ausgewählten Owner und den aktiven Visit.
- * Das schützt auch vor verspäteten Callbacks aus ausgehenden Entries. Eine
- * Snackbar-Aktion zum Löschen bindet dagegen die ursprüngliche Artikel-URL
- * und meldet die Bestätigung an das Listen-ViewModel.
- *
- * SnackbarHostState und Controller-Scope leben oberhalb der Ziele. Der aktive
- * Adapter stellt den Host im lokalen Scaffold bereit. Beim Hostwechsel kann
- * die aktuelle Meldung erneut angezeigt werden. Das Layout bleibt beim Adapter.
- *
- * Save schreibt lokal und meldet Erfolg oder Fehler, während der Visit offen
- * bleibt. Zurück verwendet PopReason.CANCEL. System Back poppt Details und
- * wählt am Root Entry des zweiten Tabs den Start-Tab. Am Start-Root kann
- * MultiNavDisplay die Activity beenden. Predictive Back zeigt eine Vorschau.
- * Erst die abgeschlossene Geste führt die Zurück-Operation aus.
+ * Die Lebensdauer folgt der Position im Code. Die ViewModels der Tabs liegen
+ * oberhalb der Entries und bleiben erhalten. Das ViewModel eines Artikels
+ * gehört zu seinem Entry und endet mit ihm.
  *
  * Lernziele
- * - Auswahl des Backstacks, aktiven Visit und verdeckte Entries unterscheiden.
- * - Einen Navigations-Effect mit Owner und auslösendem Key verbinden.
- * - Serialisierte Keys und Saveable State von ViewModel-Instanzen
- *    unterscheiden.
- * - Den Root-Schutz und die Wirkung von Predictive Back am Display erklären.
+ * - Sie können zwei Tabs mit eigenen Backstacks einbinden.
+ * - Sie können einen Callback an Tab und Visit binden.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
  */
 ```
 
@@ -4325,12 +4310,12 @@ class NavigationRestorationTest {
 ## Restoration: A5_11_NewsApiRetrofit
 
 Projekt: A5_11_NewsApiRetrofit
-Pfad: [A5_11_NewsApiRetrofit/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt](../../A5_11_NewsApiRetrofit/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt)
-Version: AP 8b.4d/e, Kommentar- und Kotlin-Formatierung. SHA-256: `41b384d47dac13835a7be8b62f59a5e33ca72e23abe066d1ec17afb8fed2f10b`.
+Pfad: [A5_11_NewsApiRetrofit/src/androidTest/java/de/rogallab/mobile/validation/ui/navigation/NavigationRestorationTest.kt](../../A5_11_NewsApiRetrofit/src/androidTest/java/de/rogallab/mobile/validation/ui/navigation/NavigationRestorationTest.kt)
+Version: AP A5_11k, Code aus `5f3d4b5d`. SHA-256: `88abc93c2794e1c764f4c74959acfc44d35bec6c2f93cb5ba720f5871a4c35a6`.
 Lernziel: Konkrete App-Key-Serializer, Besuchsidentität und Guards über die Shared-Modulgrenze prüfen.
 
 ```kotlin
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.validation.ui.navigation
 
 import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
 import de.rogallab.mobile.shared.ui.navigation.multiple.rememberNavKey
@@ -4342,6 +4327,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import de.rogallab.mobile.domain.entities.Article
+import de.rogallab.mobile.ui.navigation.ArticleKey
+import de.rogallab.mobile.ui.navigation.ArticlesKey
+import de.rogallab.mobile.ui.navigation.NewsKey
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -4395,8 +4384,8 @@ class NavigationRestorationTest {
          assertTrue(navigator.navigateTo(owner = ArticlesKey, from = ArticlesKey, destination = savedVisit))
          original = state
       }
-      // Die Factory baut den Zustand neu auf. Die Assertions vergleichen
-      // Auswahl und NavKeys, keine ViewModel-Instanzen.
+      // The factory rebuilds the state. The assertions compare the selection
+      // and the keys, not ViewModel instances.
       restoration.emulateSavedInstanceStateRestore()
       compose.runOnIdle {
          assertNotSame(original, state)
@@ -4413,17 +4402,6 @@ class NavigationRestorationTest {
       }
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * Die Wiederherstellung läuft über die Saveable-State-Registrierung
- * der Factory. StateRestorationTester sichert den Saveable State,
- * entfernt die Komposition und stellt sie mit neuen State-Instanzen wieder her,
- * einschließlich beider Stacks. Der Test rekonstruiert Saveable State
- * innerhalb desselben Prozesses. Visit-Identität und Owner-Guards gelten
- * auch nach Wiederherstellung.
- */
 ```
 
 ## Restoration: A5_12_NewsApiPagingRetrofit

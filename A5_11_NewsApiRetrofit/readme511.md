@@ -2,150 +2,165 @@
 
 English | [Deutsch](readme511_ger.md)
 
-## Purpose
+## Purpose and prerequisites
 
-This project searches [News API](https://newsapi.org/docs/endpoints/everything) through Retrofit. **News API access is read-only:** the app sends a GET request for a search term and displays the returned articles. A user may save or remove selected articles locally in Room; those actions do not modify News API.
+This project searches news through the [News API](https://newsapi.org/docs/endpoints/everything). It stores selected articles on the device in Room. Search and collection are two tabs.
 
-## Read model and local persistence
+The project shows two data sources side by side: REST for the search, Room for the collection. It is smaller than [A5_10_PeopleRetrofit](../A5_10_PeopleRetrofit/readme510.md) and needs neither an editor nor use cases.
 
-REST search follows Screen → ViewModel → INewsReadModel → NewsReadModel → Retrofit webservice. NewsReadModel accesses INewsWebservice directly. DTO mapping, query trimming and technical error classification belong to this read boundary; Article already supplies the display fields, so no additional ListItem or SnapshotStore is needed.
+Shared provides ready-made infrastructure: Retrofit, OkHttp, Json, network error classes, effect transport, `resultOf` and navigation with tabs.
 
-ArticleRepository and IArticleRepository remain responsible for the local Room collection, including save/remove. REST search accesses INewsWebservice directly through the read model, without a repository layer, additional ListItem type, or SnapshotStore.
-
-| Module | REST read access |
-| --- | --- |
-| A5_10_PeopleRetrofit | Read model with an observable SnapshotStore |
-| A5_11_NewsApiRetrofit | Read model with a suspending single request |
-| A5_12_NewsApiPagingRetrofit | Read model with PagingData and Flow |
-
-**Teaching principle:** Consistent architecture principles do not require identical implementations.
-
-resultOf and NetworkExceptionMapper classify failures once at the data boundary and propagate cancellation. ViewModels resolve localized messages through Shared. A5_11 uses a single suspending, non-paged search request; paging is introduced in A5_12. ConnectionPolicy, authentication, UiState, intents, effects and Coil caching are preserved.
-
-The webservice defaults to `language = "de"` and `sortBy = "publishedAt"`. A5_12 preserves both parameters for initial load, append, refresh, and retry. Shared configures Authorization, Cookie, Set-Cookie, and X-Api-Key redaction independently of the logging level. Actual HTTP headers remain unchanged. The existing security tests verify logging and transmission separately.
+Prerequisites are A5_01 for Room, A5_10 for Retrofit, and coroutines and Flow.
 
 ## Learning objectives
 
-- Define a Retrofit GET endpoint with query parameters and add an API key through an OkHttp interceptor.
-- Separate external response DTOs, the domain `Article`, and the locally persisted Room `ArticleRoomDto`.
-- Distinguish a one-time HTTP result from a Room `Flow` of saved articles.
-- Handle loading, errors, and navigation in the ViewModel while keeping REST reads in the read model and local writes in ArticleRepository.
+- You can describe a REST endpoint with query parameters.
+- You can add an API key through an interceptor.
+- You can replace a running search with a new one.
+- You can distinguish loading, error, no hits and list in the user interface.
+- You can compare one-shot reads and reactive observation in one app.
+- You can integrate two tabs with their own back stacks.
 
-## Data flow
+## Two data sources
 
-`NewsViewModel` validates the search text and calls `INewsReadModel.search()`. `NewsReadModel` trims the term, calls `INewsWebservice.getEverything()`, and maps the response to domain articles. `INewsWebservice` declares `GET v2/everything` with `q`, `page`, `pageSize`, and `sortBy=publishedAt`; `Globals.baseUrl` is `https://newsapi.org/`. The response DTOs tolerate missing fields. Mapping discards records without a usable URL and normalizes optional text.
-
-Each search loads **one page**: the ViewModel uses the read model's default `page = 1`, and `Globals.pageSize` is 50. The request includes News API's `page` and `pageSize` parameters, but the app has no paging UI or load-more behavior. `NewsResponseDto.totalResults` is available in the response model but is not used to fetch further pages. [News API documents these parameters](https://newsapi.org/docs/endpoints/everything).
-
-The UI shows search results from a single HTTP response. `NewsViewModel` keeps the search term, loading flag, and articles in `NewsUiState`; navigation and errors are one-time effects. The read-only REST operation goes straight through `INewsReadModel`, without a separate use case.
-
-## News API endpoints
-
-News API offers two relevant read-only endpoints:
-
-| Endpoint | Purpose | Used here? |
+| Topic | Search | Saved articles |
 | --- | --- | --- |
-| [`GET /v2/everything`](https://newsapi.org/docs/endpoints/everything) | Searches articles by `q`; results can be sorted with `sortBy`. | Yes. The app requests the first page, sorted by `publishedAt`. |
-| [`GET /v2/top-headlines`](https://newsapi.org/docs/endpoints/top-headlines) | Returns current top headlines, filterable by country, category, or source, with an optional `q`. | No. This is an alternative endpoint for a different news view. |
+| Source | News API | Room |
+| Access | `INewsReadModel` | `IArticleRepository` |
+| Result | `suspend`, one `Result` per search | `Flow`, Room reports every change |
+| New data | Only with the next search | Immediately |
+| Writing | Not possible | Save and delete |
+| Errors | Text that fits the network error | Fixed text |
 
-Both endpoints return an article list, but the Retrofit interface in this project declares only `getEverything()`.
+## Components
 
-## Local saved articles
+| Component | Responsibility |
+| --- | --- |
+| `MainApplication` | Starts Koin and sets base URL and API key |
+| `INewsWebservice` | Endpoint for the search |
+| `ArticleRemoteDto`, `ArticleRoomDto` | Article in JSON and in the table |
+| `Article` | Article in the domain |
+| `NewsReadModel` | Searches, checks the status and removes duplicate articles |
+| `ArticleRepository` | Observes, saves and deletes articles in Room |
+| `NewsViewModel` | Holds search text, hits, progress and error |
+| `ArticlesViewModel` | Observes the collection and deletes after confirmation |
+| `ArticleViewModel` | Saves the open article |
+| Adapters and screens | Connect ViewModel, Android APIs and rendering |
+| `AppNavigation` | Connects tabs, ViewModels and Snackbar |
 
-The article detail screen can save an article to Room. `ArticleRepository` uses `IArticleDao` for saving, removing, and observing the local collection. The article URL is the Room primary key, so saving the same URL does not create another row. The saved-articles screen observes Room changes through `Flow`; this is separate from the remote search response. `Article` is the common domain model, mapped explicitly from both the News API DTO and the Room DTO.
+There are no use cases. Searching, saving and deleting are one call each.
 
-## API key and setup
+## Contract with the News API
 
-Obtain a News API key and set `NEWS_API_KEY` in `A5_11_NewsApiRetrofit/local.properties` or pass it as a Gradle property. The project also accepts the repository-root `local.properties` as a fallback. Do not commit the key. Gradle copies it into `BuildConfig.NEWS_API_KEY`, and `ApiKeyInterceptor` adds the `X-Api-Key` header to requests. Without a configured key, the interceptor sends the request without that header, and News API rejects unauthenticated access. See [News API authentication](https://newsapi.org/docs/authentication).
+`GET /v2/everything` with these parameters:
 
-For example, add this line to the project-local file:
+| Parameter | Value | Meaning |
+| --- | --- | --- |
+| `q` | Search text | Required |
+| `page` | `1` | The app loads only the first page |
+| `pageSize` | `20` | `Globals.pageSize` |
+| `sortBy` | `publishedAt` | Latest first |
+| `language` | `de` | German articles only |
+
+The key is sent in the `X-Api-Key` header, never in the URL. `ApiKeyInterceptor` from Shared adds it to every request.
+
+The response often has gaps. The mapping drops articles without a URL and turns empty texts into `null`. After that the app no longer has to check these cases.
+
+## Search
+
+1. `SearchTextChanged` only changes the text in the UiState.
+2. `Search` cancels a running search, clears the list and starts a request.
+3. The keyboard closes so that the hits are visible.
+4. A success fills the list. An error becomes `loadFailure` in the UiState.
+
+Responses do not always arrive in the order of the requests. Without the cancellation, old hits could replace the new ones.
+
+| State | Shown below the search field |
+| --- | --- |
+| `isLoading` | Progress indicator |
+| `loadFailure` | Error text with "Try again" |
+| `hasSearched` and no articles | "No articles found." |
+| Articles available | List |
+| No search yet | Nothing |
+
+"Try again" searches with the text that is currently in the search field. An empty search text only leads to a short message.
+
+## Saved articles
+
+The URL is the primary key. Saving an article again replaces the existing row. Room emits a new list after every write.
+
+**Delete:** swipe → `RequestRemove` → Snackbar with action → `ConfirmRemove` → `repository.remove(url)`. The question names the title of the article.
+
+## Article view
+
+A `WebView` shows the web page of the article. `AndroidView` integrates it into Compose. Both tabs open the same view. The save button appears only if the article comes from the search.
+
+The `ArticleKey` contains the whole article and not just an id. The News API cannot return a single article again.
+
+## Navigation with tabs
+
+Each tab has its own back stack. An open article stays open when the tab changes, and so do the search and its hits.
+
+System Back first goes back within the selected tab, then to the first tab, and only from there out of the app.
+
+The technical part and its tests are in Shared. The [teaching materials on navigation](../TeachingMaterials/03_Navigation3/README.md) (in German) explain more.
+
+## Getting started
+
+**1. Get a key.** [newsapi.org](https://newsapi.org/) offers a free key for developers. The number of requests per day is limited.
+
+**2. Enter the key.** In `A5_11_NewsApiRetrofit/local.properties`:
 
 ```properties
 NEWS_API_KEY=your_key_here
 ```
 
-Open this directory as an Android Studio project or run from this directory:
+This file does not belong in the repository. The `local.properties` in the root folder is an alternative.
+
+**3. Start the app.** The device or emulator needs an internet connection.
+
+Gradle writes the key to `BuildConfig`. It is therefore part of every APK and can be extracted. This is acceptable for a teaching example. A real app calls the external API through its own server.
+
+**Follow the requests:** The Logcat filter `package:mine tag:OkHttp` shows method, URL, status and size. To see JSON, temporarily set the level in Shared to `BODY`. The logger masks the key. The file `Api.http` sends a search directly from the IDE. Enter your key there only temporarily.
+
+## Deliberately accepted limitations
+
+- **One page only.** The app loads at most 20 articles. [A5_12_NewsApiPagingRetrofit](../A5_12_NewsApiPagingRetrofit/readme512.md) shows further pages.
+- **Saved articles need internet access.** Room contains only the data from the search, not the web page.
+- **Articles with `http://` do not open.** Android requires encrypted connections. Most news sites use `https://`.
+- **Errors of the web page** are shown by the WebView itself.
+
+## Tests
+
+| Area | Content |
+| --- | --- |
+| Course tests | Search, saved articles, read model, DAO and repository |
+| `validation` packages | Error cases, cancellation, network messages, navigation, keyboard, Snackbar and state restoration |
+| `WebserviceContractTest` | Uses a MockWebServer to check which requests the app really sends |
+| `NewsApiLiveIntegrationTest` | Calls the real News API, only on request |
+
+All tests except the live test run without a key and without internet access.
 
 ```bash
-./gradlew assembleDebug
 ./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
 ```
 
-The local unit tests use fake webservices and repositories to verify request mapping, saved-article behavior, and ViewModels without making live News API requests. ReadModelModuleTest resolves the production Koin graph with fake I/O boundaries. Running the app's search requires internet access and a valid API key.
-
-## Shared network infrastructure
-
-`MainApplication` installs Shared's `networkModule(Globals.baseUrl, isDebug = BuildConfig.DEBUG, additionalInterceptors = ...)`. A5_11 defines only its API-key interceptor, `INewsWebservice`, and the read model plus the local article repository. ConnectionChecker, ConnectionInterceptor, NetworkExceptionMapper, OkHttpClient, Json, logging, and Retrofit are singletons supplied by Shared.
-
-The public `https://newsapi.org/` URL selects `ConnectionPolicy.INTERNET`. The active default network must have both INTERNET and VALIDATED capabilities; Wi-Fi and cellular are treated alike. INTERNET and ACCESS_NETWORK_STATE permissions are declared. Passing this check does not guarantee that the server is reachable.
-
-Remote DTOs use Kotlinx Serialization (`@Serializable`) and Shared's Json configuration. Unknown properties are ignored; optional fields retain nullable defaults. JSON names already match Kotlin properties, so no `@SerialName` is needed. `publishedAt` remains an ISO-8601 string, preserving the existing mapping contract. Gson is no longer configured in A5_11.
-
-HTTP failures are classified centrally, retaining status code and original cause. The presentation function `userMessageOr(fallback, stringProvider)` resolves Shared resources, including 400, 401, 403, 429 and 5xx. Serialization errors retain the feature fallback. A response with `status="error"` inside HTTP 200 is rejected rather than treated as an empty successful search. API-specific `code` and `message` remain DTO fields; raw server messages are not displayed or logged. Non-success HTTP bodies remain available through the original HttpException. See [News API errors](https://newsapi.org/docs/errors).
-
-The API key is sent only in `X-Api-Key`, never in a query parameter. Shared uses BODY logging in debug builds and NONE in release builds. Authorization, Cookie, Set-Cookie and X-Api-Key values are masked by the configured logger, while the actual request headers remain unchanged. URLs and body contents are not sanitized by header redaction. Functional tests exercise conversion and authentication at every logging level. A separate masking test explicitly selects HEADERS and BODY on the actual configured logger, independently of the application's chosen default.
-
-The local Room repository is not passed through the network mapper. Search and local operations retain their existing Result, Flow, state, navigation, and effect behavior. A repeated Search is the existing recovery path; no separate Retry intent is introduced. Cancellation is propagated, including directly thrown repository exceptions.
-
-Tests use fake repositories plus a terminal test interceptor after logging. This exercises the actual Retrofit converter and HTTP-error path without a live server or real API key. Test-only client copies replace the transport; production uses a single shared client.
-
-## Separate live integration test
-
-`NewsApiLiveIntegrationTest` in `src/androidTest` verifies the real NewsAPI contract. It uses the production MainApplication/Koin configuration, Shared network components, Retrofit, Kotlinx Serialization, and NewsReadModel without fakes. Local client copies limit `pageSize` to 1; the negative case replaces only the API-key interceptor. Production singletons and key configuration remain unchanged.
-
-The two cases check authenticated access and domain mapping, and HTTP 401 with an invalid key, its original cause, and localized message. Each case starts one search. Headlines and exact result counts are not fixed expectations. No usable articles causes the mapping check to fail rather than pass without exercising mapping.
-
-Run explicitly from this project directory on the Pixel 6:
+The live test needs a valid key:
 
 ```bash
-ANDROID_SERIAL=22241FDF600881 ./gradlew :connectedDebugAndroidTest \
+./gradlew :connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=de.rogallab.mobile.data.remote.NewsApiLiveIntegrationTest \
   -Pandroid.testInstrumentationRunnerArguments.runNewsApiLiveTests=true
 ```
 
-Without `runNewsApiLiveTests=true`, the class is skipped even during a general connected-test run. Without validated internet, both cases are skipped. A missing configured key or HTTP 401 for that key skips only the positive case with a reason; the negative case needs no valid key. Unexpected HTTP errors including 429, transport errors, and deserialization errors fail. A skip does not confirm successful API access.
+## Learning path
 
-This test depends on an external service, credentials, and quota, so it is separate from deterministic unit tests. Local network integration tests exercise conversion with controlled responses and no external requests. Credentials are sent only in the header; test output contains only HTTP status and failure type. Live client copies omit HTTP logging regardless of the application's configured level; production singleton settings remain unchanged.
-
-## Effect handling
-
-News, Article, and Articles ViewModels use Shared's existing EffectDispatcher. News configures only the error factory; no artificial ShowMessage effect is needed. launchShowError and launchEmit start delivery from intents; showError, showMessage, and emit stay in the running search or repository operation. Result callbacks, confirmations, navigation, and state handling remain intact. The dispatcher logs failures with a cause once; cancellation produces neither a message nor an error log. Feature decisions and delete confirmation text/action labels remain local.
-
-## Multiple-backstack navigation in Shared
-
-Only concrete keys and feature integration remain local:
-
-```text
-ui/navigation/
-├── NavigationKeys.kt
-└── comp/
-    └── AppNavigation.kt
-```
-
-Shared owns BackStackOperations, NavigationAnimations and PopReason plus seven multiple-backstack components: MultiNavigationState, MultiNavigator, MultiNavDisplay, NavigationEntries, RememberNavKey, TopLevelKey and AppBottomNavigation. Single remains a separate variant; persistence details never enter navigation.
-
-AppNavigation explicitly passes the static ordered topLevelKeys list to rememberMultiNavigationState and the AppTiming animation duration to MultiNavDisplay. The first key is the start destination. TopLevelKey is an open technical interface with one icon and labelRes; concrete Serializable keys, resource getters, ordering and visit identities stay in the application.
-
-MultiNavigationState exposes immutable reactive stack views. Mutation and the PopReason setter remain Shared-internal. MultiNavigator checks the actual owner and complete originating visit when callbacks execute. Covered, removed, foreign or obsolete visits cannot change any history. Rejected feature pops also preserve PopReason. Tab changes and reselect retain all histories.
-
-System Back first pops the selected stack. At another tab root it returns to the preserved start stack without clearing other histories. Only the start root returns false for existing Activity exit behavior. The multiple variant keeps its existing CANCEL semantics; it is not forced into Single behavior.
-
-Selection is saved as a typed key, never an index. rememberSerializable delegates to Android NavKeySerializer through a configuration-bound serializer. Readable but unconfigured root or detail keys fall back to the start destination; corrupt data is not swallowed. NavigationRestorationTest exercises actual application keys across the Shared module boundary using the public factory and MultiNavigator. This proves saveable-state restoration, not complete process-death coverage.
-
-NavigationEntries permanently decorates every history independently, with a SaveableStateHolder and ViewModelStore per stack, including inactive areas. The entire start stack prefixes another selected history. Owners, form state, scroll position and entry ViewModels survive transitions; popped stores are released and new visits receive new stores. MultiNavDisplay connects these entries to existing save/cancel/predictive transitions and the Back callback.
-
-AppNavigation keeps list ViewModels above entries and resolves detail ViewModels inside their decorated entries. Shared SnackbarHostState and a long-lived SnackbarController stay locally above destinations. Adapters keep their scaffolds, top bars, FAB, IME and insets; only the active entry composes a SnackbarHost. Stateless BottomNavigation remains on lists only and receives its keys, selection and callbacks explicitly. Messages and confirmation actions retain their original feature context.
-
-Technical tests are centralized in Shared. App keys, paths, feature effects, save/cancel, Snackbar, geometry and gesture assertions remain in application tests. [Current checks, limitations and measured balance](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b3.md).
-
-News and Articles keep independent histories. ArticleKey with article, allowSave and entryId stays local. Saving an article can keep the detail destination open.
-
-
-## Suggested learning path
-
-1. Follow one search from `NewsIntent` through `NewsViewModel`, `INewsReadModel`, `NewsReadModel`, and `INewsWebservice`.
-2. Compare a nullable `ArticleRemoteDto` with the validated domain `Article` and the Room `ArticleRoomDto`.
-3. Save a result, then compare the single remote search response with the locally observed saved-article list.
-4. Identify where authentication, HTTP errors, and coroutine cancellation are handled.
-
-Navigation acceptance AP 7b.4: 13 technical Shared files and two local integration files per reference application. Technical tests are centralized; actual app-key restoration, feature paths and layout/gesture checks stay local. Current results and remaining findings: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).
+1. Compare `INewsReadModel` and `IArticleRepository`. Why does only one of them return a Flow?
+2. Trace a search from the text field to the list.
+3. Search for two terms in quick succession. What prevents old hits from appearing?
+4. Turn on airplane mode and search. Trace the error to the text in the user interface.
+5. Compare `ArticleRemoteDto`, `Article` and `ArticleRoomDto`.
+6. Save an article and change the tab. Why is the list already up to date?
+7. Open an article in each tab. Describe both back stacks and the way of System Back.
+8. Where is the API key stored, and where must it not be stored?

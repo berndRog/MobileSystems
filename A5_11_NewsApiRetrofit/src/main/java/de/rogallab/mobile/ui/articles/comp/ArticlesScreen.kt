@@ -77,14 +77,12 @@ fun ArticlesScreen(
          ) {
             items(
                items = state.articles,
-               // Die URL verbindet die Listenzeile mit demselben
-               // Room-Datensatz.
+               // Mit der URL erkennt Compose eine Zeile auch nach einer
+               // Änderung.
                key = { article -> article.url },
             ) { article ->
                SwipeCard(
                   onDetail = { onIntent(ArticlesIntent.Detail(article)) },
-                  // Die Wischgeste fordert die Bestätigung an. Der Host
-                  // sendet ConfirmRemove erst über die Snackbar-Aktion.
                   onDelete = { onIntent(ArticlesIntent.RequestRemove(article.url)) },
                   detailContentDescription = detailDescription,
                   deleteContentDescription = deleteDescription,
@@ -99,3 +97,16 @@ fun ArticlesScreen(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Auch dieser Screen unterscheidet laden, Fehler, leere Sammlung und Liste.
+ *
+ * SwipeCard meldet nur die Geste. Sie löscht nichts. Der Screen sendet dafür
+ * RequestRemove. Die Zeile verschwindet erst, wenn Room eine neue Liste
+ * liefert.
+ *
+ * Lernziele
+ * - Sie können eine LazyColumn mit stabilen Keys aufbauen.
+ * - Sie können eine Geste in einen Intent übersetzen.
+ */

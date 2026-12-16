@@ -24,9 +24,12 @@ class MainApplication : Application() {
          isComp = false,
       )
 
+      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(this@MainApplication)
+         // Shared stellt Retrofit und OkHttp bereit. Der Interceptor ergänzt
+         // jeden Request um den API-Schlüssel.
          modules(networkModule(
             baseUrl = Globals.baseUrl,
             isDebug = BuildConfig.DEBUG,
@@ -40,17 +43,22 @@ class MainApplication : Application() {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * MainApplication ist der erste eigene Code der App. Sie startet Koin mit den
+ * Modulen der App und von Shared. Shared liefert Retrofit, OkHttp und Json. Die
+ * App gibt die Basis-URL und den API-Schlüssel vor.
  *
- * - MainApplication startet nur die anwendungsweiten Dienste.
- * - Allgemeine Utilities und IStringProvider kommen aus Shared.
- * - Shared stellt die gemeinsame Netzwerk-Infrastruktur einschließlich
- *   Retrofit, Kotlinx-Json und Fehlerklassifikation bereit.
- *   newsapi.org ergibt automatisch ConnectionPolicy.INTERNET:
- *   validiertes Internet über WLAN oder Mobilfunk.
- * - ApiKeyInterceptor setzt X-Api-Key für die Requests des gemeinsamen
- *   OkHttpClient. Die Retrofit-Schnittstelle definiert die fachlichen
- *   Query-Parameter getrennt von der Authentifizierung.
- * - Room 3, Webservice-Vertrag, ReadModel, lokales Repository
- *    und ViewModels bleiben in A5_11.
+ * Der Schlüssel gehört zu jedem Request. Ein Interceptor setzt ihn deshalb an
+ * einer Stelle. Der Webservice beschreibt nur die Suche und kennt den Schlüssel
+ * nicht.
+ *
+ * Der Schlüssel steht in local.properties und nicht im Repository. Gradle
+ * schreibt ihn in BuildConfig. Damit steckt er aber in jeder APK und lässt sich
+ * auslesen. Für ein Lehrbeispiel ist das in Ordnung. Eine echte App ruft die
+ * fremde API über einen eigenen Server auf.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer App mit Koin erklären.
+ * - Sie können einen API-Schlüssel über einen Interceptor ergänzen.
+ * - Sie können begründen, warum ein Schlüssel nicht ins Repository gehört.
  */

@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Prüft die App-Keys von A5_11 und die Wiederherstellung ihrer Visit-Identität.
+// Checks the keys of this app and how their visit identity is restored.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NavigationKeysTest {
@@ -41,8 +41,7 @@ class NavigationKeysTest {
 
    @Test fun topLevelKeysSerializeWithoutUiData_andRestoreToTheSameObject() {
       val json = Json.encodeToString(NewsKey.serializer(), NewsKey)
-      // Icons und Labels werden über Getter bereitgestellt
-      // und nicht mit den Keys serialisiert.
+      // Icons and labels are getters. They are not serialized with the key.
       assertEquals("{}", json)
       assertEquals("{}", Json.encodeToString(ArticlesKey.serializer(), ArticlesKey))
       assertSame(NewsKey, Json.decodeFromString(NewsKey.serializer(), json))
@@ -57,7 +56,7 @@ class NavigationKeysTest {
       assertNotEquals(first, second)
       assertNotEquals(first.entryId, second.entryId)
       assertNotEquals(first, saved)
-      // Wiederholte Visits können denselben Artikel enthalten.
+      // Two visits can contain the same article.
       assertEquals(first.article, second.article)
    }
 
@@ -70,12 +69,3 @@ class NavigationKeysTest {
       assertEquals(key.allowSave, restored.allowSave)
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * News ist die Startseite. Top-Level-Keys werden leer serialisiert und zum
- * selben Objekt. Die URL identifiziert den Artikel, entryId einen konkreten
- * Besuch. Wiederholte Besuche desselben Artikels sind verschiedene Entries.
- * Ein serialisierter Key wird wertgleich wiederhergestellt (gleiche entryId).
- */

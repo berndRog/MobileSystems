@@ -1,9 +1,6 @@
 package de.rogallab.mobile
 
-/**
- * Konfiguriert die Animationsdauer der Navigation.
- * Tests können einen eigenen Wert einsetzen.
- */
+// Die Animationsdauer gilt unabhängig von der Laufzeit der REST-Requests.
 data class AppTiming(
    val animationDuration: Int = Globals.animationDuration,
 )

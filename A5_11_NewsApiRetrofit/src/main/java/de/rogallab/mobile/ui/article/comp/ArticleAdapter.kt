@@ -38,8 +38,8 @@ fun ArticleAdapter(
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
 ) {
-   // EffectHandler sammelt den Effect aus dem Delegate. Der Host-Callback
-   // fordert die Meldung über den gemeinsamen SnackbarController an.
+   // AppNavigation hält die Snackbar. Deshalb gibt der Adapter die Meldungen
+   // über Callbacks weiter.
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is ArticleEffect.ShowMessage -> onMessage(effect.message)
@@ -61,13 +61,14 @@ fun ArticleAdapter(
          )
       },
       snackbarHost = {
-         // Ein ausgehender Entry kann noch komponiert sein. Nur der aktive
-         // Visit zeigt den gemeinsamen SnackbarHostState an.
+         // Während einer Animation sind zwei Entries sichtbar. Nur der aktive
+         // zeigt Meldungen.
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articleSnackbarHost:$entryId"))
          }
       },
       floatingActionButton = {
+         // Ein Artikel aus der Sammlung ist schon gespeichert.
          if (allowSave) {
             FloatingActionButton(
                modifier = Modifier.testTag("articleSaveFab"),
@@ -79,6 +80,8 @@ fun ArticleAdapter(
          }
       },
    ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
       ArticleScreen(
          article = viewModel.article,
          modifier = Modifier
@@ -90,12 +93,13 @@ fun ArticleAdapter(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter stellt TopAppBar, FAB und Snackbar bereit. Das Scaffold hält die
+ * Abstände zwischen ihnen selbst ein.
  *
- * Das Artikel-Scaffold kennt FAB und Snackbar und koordiniert deren Abstand.
- * Die Listen zeigen die BottomNavigation. Back führt zum vorherigen
- * Entry im Backstack des Owners. Der gemeinsame Controller-Scope bleibt
- * in AppNavigation und überlebt dieses Ziel. Nur der aktive Entry bindet
- * seinen SnackbarHost ein. Der Screen erhält das Artikelmodell und stellt
- * den Inhalt in einer WebView dar.
+ * Suche und Sammlung öffnen dieselbe Ansicht. Nur der Button zum Speichern
+ * unterscheidet sich. Darüber entscheidet allowSave aus dem ArticleKey.
+ *
+ * Lernziele
+ * - Sie können einen Screen aus zwei Stellen der App wiederverwenden.
  */

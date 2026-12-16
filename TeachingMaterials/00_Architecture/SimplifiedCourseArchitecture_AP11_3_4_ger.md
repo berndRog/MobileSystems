@@ -1667,7 +1667,7 @@ Testreferenzen zu prüfen.
 | A5_01_PeopleRoom3 | Single Navigation, Room, Picker und Session | Pilot. Room speichert die aktuelle Bildreferenz. Storage und Picker ohne Session. |
 | A5_02_UsedCarsRoom3 | Multiple Navigation, Einzel- und Mehrfachpicker, Session für Personen/Autos | Pfadlisten und Reihenfolge erhalten. ReadModels und Fachregeln für Probefahrten bleiben. |
 | A5_10_PeopleRetrofit | Single Navigation, Storage und Picker ohne Session | Seit AP 11.9 umgesetzt. `PersonUcSave` lädt erst das Bild hoch und speichert dann die Person. |
-| A5_11_NewsApiRetrofit | Multiple Navigation, kein produktiver Editor-Session-Verbrauch | Result- und Navigationsinfrastruktur bleibt. Bilddatei-Entwurf hat keine direkte Auswirkung. |
+| A5_11_NewsApiRetrofit | Multiple Navigation, keine Bilddateien | Umgesetzt. Ladefehler stehen im UiState, eine neue Suche ersetzt die laufende. Use Cases fehlen, weil jede Aktion aus einem Schritt besteht. |
 | A5_12_NewsApiPagingRetrofit | Multiple Navigation und Paging, kein produktiver Editor-Session-Verbrauch | Paging bleibt seine eigene Variante. Keine künstliche REST-Verzögerung. |
 | A5_13_UsedCarsRetrofit | Gallery/Camera, Mehrbild-Picker und Session | Erst alle neuen Bilder hochladen. Geordnete URL-Liste speichern. Spätere Migration eigener Navigation/Editor-Integration bleibt separat. |
 

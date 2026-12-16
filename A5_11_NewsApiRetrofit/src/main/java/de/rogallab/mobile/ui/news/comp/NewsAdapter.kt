@@ -36,10 +36,11 @@ fun NewsAdapter(
    onError: (String) -> Unit,
    onNavigateToArticle: (Article) -> Unit,
 ) {
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist.
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Der Handler reicht das Öffnen an AppNavigation weiter. Erst dort prüft
-   // der Navigator, ob der auslösende Entry noch aktiv ist.
+   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
+   // Effects über Callbacks weiter.
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is NewsEffect.ShowError -> onError(effect.message)
@@ -48,6 +49,7 @@ fun NewsAdapter(
    }
 
    Scaffold(
+      // imePadding hält BottomNavigation und Snackbar über der Tastatur.
       modifier = Modifier.fillMaxSize().imePadding(),
       topBar = { TopAppBar(title = { Text(stringResource(R.string.news_title)) }) },
       bottomBar = {
@@ -58,13 +60,15 @@ fun NewsAdapter(
          )
       },
       snackbarHost = {
+         // Während einer Animation sind zwei Entries sichtbar. Nur der aktive
+         // zeigt Meldungen.
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("newsSnackbarHost"))
          }
       },
    ) { innerPadding ->
-      // State Hoisting: Der Screen erhält den Suchzustand und meldet
-      // Eingaben als Intents.
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
       NewsScreen(
          state = state,
          onIntent = viewModel::onIntent,
@@ -77,12 +81,15 @@ fun NewsAdapter(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter verbindet NewsViewModel und NewsScreen. Er sammelt den UiState,
+ * gibt Effects an AppNavigation weiter und stellt das Scaffold bereit. Aktionen
+ * des Screens gehen als Intents an das ViewModel.
  *
- * AppNavigation besitzt Snackbar-Zustand, Controller-Scope und Tab-Auswahl.
- * Der Adapter besitzt Scaffold, TopAppBar, aktiven Host und BottomNavigation.
- * innerPadding wird einmal angewendet und konsumiert.
- * Der Screen rendert Inhalt. imePadding am gesamten Scaffold hält
- * BottomNavigation, Snackbar und Suchbereich oberhalb der Tastatur.
- * Die BottomNavigation bleibt auch beim Suchen erreichbar.
+ * Jeder Tab hat sein eigenes Scaffold mit BottomNavigation. Die Artikelansicht
+ * zeigt keine BottomNavigation. Den gewählten Tab verwaltet AppNavigation.
+ *
+ * Lernziele
+ * - Sie können UiState, Effects und Scaffold in einem Adapter verbinden.
+ * - Sie können erklären, wozu imePadding und consumeWindowInsets dienen.
  */

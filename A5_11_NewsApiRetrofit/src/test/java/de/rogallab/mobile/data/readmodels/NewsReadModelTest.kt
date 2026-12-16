@@ -34,8 +34,7 @@ class NewsReadModelTest {
       }
       val readModel = NewsReadModel(webservice, NetworkExceptionMapper())
 
-      // Der Fake hält den normalisierten Request fest und liefert auch
-      // einen Datensatz ohne URL.
+      // The fake records the request. One of its articles has no URL.
       val result = readModel.search("  kotlin  ", page = 2)
 
       assertTrue(result.isSuccess)
@@ -91,15 +90,3 @@ class NewsReadModelTest {
       assertTrue(result.exceptionOrNull() is IllegalStateException)
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Die Tests prüfen Request-Normalisierung, Seitenparameter, Mapping,
- *     doppelte URLs und den API-Status ohne echten Netzwerkzugriff.
- *
- * Lernziele:
- *
- * - Eine ReadModel-Grenze mit einem Webservice-Fake isoliert testen.
- * - Erfolgs- und Fehlerpfad eines entfernten Lesezugriffs absichern.
- */

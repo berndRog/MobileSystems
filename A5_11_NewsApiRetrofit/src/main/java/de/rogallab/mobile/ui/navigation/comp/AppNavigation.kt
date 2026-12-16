@@ -28,27 +28,24 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AppNavigation() {
 
-   // Der Host hält Navigationszustand und Navigator oberhalb
-   // der einzelnen Entries.
    val timing = koinInject<AppTiming>()
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // Die Listen-ViewModels bleiben bei Artikel-Visits und Tabwechseln erhalten.
+   // Beide ViewModels liegen oberhalb der Entries. Suche und Treffer bleiben so
+   // beim Wechsel des Tabs erhalten.
    val newsViewModel = koinViewModel<NewsViewModel>()
    val articlesViewModel = koinViewModel<ArticlesViewModel>()
 
-   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Listen
-   // und Artikeldetails erhalten.
+   // Alle Ziele teilen diesen Zustand. Eine Meldung übersteht so den Wechsel
+   // zwischen ihnen.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
 
-   // Der Effekt protokolliert die anfänglichen
-   // oder wiederhergestellten Backstacks.
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Der Owner bestimmt den Backstack, für den dieser EntryProvider arbeitet.
-   // Die Callbacks behalten diesen Owner auch bei einem späteren Tabwechsel.
+   // Jeder Tab hat einen eigenen Backstack. owner nennt den Tab, zu dem die
+   // Entries gehören.
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -88,8 +85,8 @@ fun AppNavigation() {
                   snackbarController.showAction(
                      message = message,
                      actionLabel = actionLabel,
-                     // Die Bestätigung behält die ursprüngliche URL
-                     // auch nach einem Tabwechsel.
+                     // Die URL bleibt auch nach einem Wechsel des Tabs
+                     // dieselbe.
                      onAction = { articlesViewModel.onIntent(ArticlesIntent.ConfirmRemove(url)) },
                   )
                },
@@ -106,9 +103,8 @@ fun AppNavigation() {
             )
          }
          entry<ArticleKey> { key ->
-            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
-            // Der Key liefert das fachliche Modell als Koin-Parameter
-            // für diesen Visit.
+            // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
+            // erhält deshalb ein eigenes ViewModel.
             val viewModel = koinViewModel<ArticleViewModel> { parametersOf(key.article) }
             ArticleAdapter(
                viewModel = viewModel,
@@ -126,37 +122,26 @@ fun AppNavigation() {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
  *
- * AppNavigation ordnet NavKeys den Adaptern und ViewModels zu. Shared übernimmt
- * Backstacks, Decorators und Transitionen. MultiNavigationState hält die
- * Auswahl und den PopReason. MultiNavigator prüft Push und Pop beim Aufruf.
+ * Die App hat zwei Tabs mit je einem eigenen Backstack. Öffnet der Nutzer in
+ * der Suche einen Artikel und wechselt den Tab, bleibt der Artikel dort
+ * geöffnet. System Back führt zuerst im gewählten Tab zurück, dann zum ersten
+ * Tab. Erst von dort verlässt er die App.
  *
- * Eine Tab-Auswahl wechselt den sichtbaren Backstack. Jeder Owner behält
- * seine Historie. Aktiv ist der oberste Entry des ausgewählten Backstacks.
- * Ein verdeckter Entry bleibt in seiner Historie, ebenso wie die Entries
- * eines inaktiven Owners. Tabwechsel erhalten deren Stores. Ein Pop entfernt
- * einen Entry und ermöglicht die Freigabe seines ViewModelStore.
+ * Jeder Callback nennt mit owner und key seinen Absender. Der Navigator führt
+ * ihn nur aus, wenn dieser Visit noch aktiv ist. Ein doppelter Klick oder ein
+ * später Effect bleibt so ohne Folgen.
  *
- * Die Guard-Prüfung verlangt den ausgewählten Owner und den aktiven Visit.
- * Das schützt auch vor verspäteten Callbacks aus ausgehenden Entries. Eine
- * Snackbar-Aktion zum Löschen bindet dagegen die ursprüngliche Artikel-URL
- * und meldet die Bestätigung an das Listen-ViewModel.
- *
- * SnackbarHostState und Controller-Scope leben oberhalb der Ziele. Der aktive
- * Adapter stellt den Host im lokalen Scaffold bereit. Beim Hostwechsel kann
- * die aktuelle Meldung erneut angezeigt werden. Das Layout bleibt beim Adapter.
- *
- * Save schreibt lokal und meldet Erfolg oder Fehler, während der Visit offen
- * bleibt. Zurück verwendet PopReason.CANCEL. System Back poppt Details und
- * wählt am Root Entry des zweiten Tabs den Start-Tab. Am Start-Root kann
- * MultiNavDisplay die Activity beenden. Predictive Back zeigt eine Vorschau.
- * Erst die abgeschlossene Geste führt die Zurück-Operation aus.
+ * Die Lebensdauer folgt der Position im Code. Die ViewModels der Tabs liegen
+ * oberhalb der Entries und bleiben erhalten. Das ViewModel eines Artikels
+ * gehört zu seinem Entry und endet mit ihm.
  *
  * Lernziele
- * - Auswahl des Backstacks, aktiven Visit und verdeckte Entries unterscheiden.
- * - Einen Navigations-Effect mit Owner und auslösendem Key verbinden.
- * - Serialisierte Keys und Saveable State von ViewModel-Instanzen
- *    unterscheiden.
- * - Den Root-Schutz und die Wirkung von Predictive Back am Display erklären.
+ * - Sie können zwei Tabs mit eigenen Backstacks einbinden.
+ * - Sie können einen Callback an Tab und Visit binden.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
  */

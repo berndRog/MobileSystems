@@ -22,4 +22,18 @@ HTTP kennt nur Anfrage und Antwort. Ein Aufruf mit Retrofit liefert genau eine A
 
 **Fehler:** `resultOf` macht aus einer Exception ein Result. Der `NetworkExceptionMapper` ordnet Netzwerkfehler ein. Cancellation ist kein Fehler und läuft weiter.
 
+## Zweites Beispiel: Suche in einer fremden API
+
+[A5_11_NewsApiRetrofit](../../A5_11_NewsApiRetrofit/readme511_ger.md) sucht Nachrichten über die News API und speichert Artikel in Room.
+
+| Thema | A5_10 | A5_11 |
+|---|---|---|
+| API | Eigener Server | Fremder Dienst mit API-Schlüssel |
+| Zugriff | Lesen und Schreiben | Nur Lesen |
+| Auslöser | Die Liste wird aktiv | Der Nutzer sucht |
+| Beim Neuladen | Alte Liste bleibt sichtbar | Liste wird geleert |
+| Use Case | `PersonUcSave` für Bild und Person | Keiner, jede Aktion ist ein Schritt |
+| Room | Keines | Sammlung gespeicherter Artikel |
+| Navigation | Ein Backstack | Zwei Tabs mit eigenem Backstack |
+
 Weiter: [Codebeispiele](CodeExamples.md), [Diagramme](Diagrams.md), [Erläuterungen](Didactics.md), [Folientexte](Slides.md), [Quellen](SourceReferences.md), [Vergleich mit Room](../11_ArchitectureComparison/RoomVsRetrofit.md).

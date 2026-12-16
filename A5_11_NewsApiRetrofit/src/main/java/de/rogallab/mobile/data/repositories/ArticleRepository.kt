@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
+// resultOf liefert Fehler als Result.failure und wirft Cancellation weiter. Die
+// check-Funktionen erkennen einen Write ohne Wirkung.
 class ArticleRepository(
    private val _articleDao: IArticleDao,
 ) : IArticleRepository {
@@ -20,12 +22,10 @@ class ArticleRepository(
    override fun observeAll(): Flow<Result<List<Article>>> =
       _articleDao.observeAll()
          .map { articleDtos ->
-            // Überträgt Werte aus der Room-Zeile in die Domain-Entität.
             Result.success(articleDtos.map { articleDto -> articleDto.toArticle() })
          }
          .catch { throwable ->
-            // Eine fachliche Auswertung erhält Flow-Fehler als Result.
-            // Coroutine-Abbruch behält seine eigene Bedeutung.
+            // Ein Abbruch der Coroutine ist kein Lesefehler.
             if (throwable is CancellationException) throw throwable
             emit(Result.failure(throwable))
          }
@@ -33,8 +33,6 @@ class ArticleRepository(
    override suspend fun save(article: Article): Result<Unit> =
       resultOf(
          block = {
-            // Vor dem Speichern bildet das Repository
-            // Article auf ArticleRoomDto ab.
             val rowId = _articleDao.save(article.toArticleRoomDto())
             checkInserted(rowId)
          }
@@ -43,30 +41,27 @@ class ArticleRepository(
    override suspend fun remove(url: String): Result<Unit> =
       resultOf(
          block = {
-            // Das DAO löscht den Datensatz anhand seiner URL.
             val rowsAffected = _articleDao.remove(url)
-            // Null betroffene Zeilen sind kein erfolgreicher Löschvorgang,
-            // etwa wenn der Artikel bereits aus Room entfernt wurde.
             checkDeleted(rowsAffected)
          }
       )
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Repository ist die Grenze zwischen Domain und Room. Nach außen arbeitet
+ * es mit Article, nach innen mit ArticleRoomDto. ViewModels kennen dadurch
+ * weder SQL noch Tabellen.
  *
- * - ArticleRepository kapselt DAO und Mapping für die lokale Artikelsammlung.
- *   ViewModels arbeiten ausschließlich mit der Domain-Entität Article.
+ * Beobachten und Schreiben liegen hier in einer Klasse. Die Liste zeigt ganze
+ * Artikel und braucht kein eigenes Modell. Ein getrenntes ReadModel wie in
+ * A5_01 hätte deshalb keine eigene Aufgabe.
  *
- * - observeAll() bewahrt die Reaktivität von Room. save() und remove() sind
- *   dagegen einzelne suspendierende Schreiboperationen mit Result-Rückgabe.
+ * observeAll liefert einen Flow. Ein Fehler würde ihn mit einer Exception
+ * beenden. catch macht daraus ein Fehler-Result. Die Writes laufen einmal und
+ * liefern ein einzelnes Result.
  *
- * - Auch hier bleibt Coroutine-Cancellation erhalten und wird nicht in einen
- *   fachlich scheinenden Fehlerwert umgewandelt.
- *
- * Lernziele:
- *
- * - DTOs und Domain-Entitäten über ein Repository entkoppeln.
- * - Beobachtete Listenwerte von den Rückgaben einzelner
- *    Schreibzugriffe unterscheiden.
+ * Lernziele
+ * - Sie können Fehler an der Grenze zu Room in ein Result umwandeln.
+ * - Sie können einen Flow von einem einmaligen Write unterscheiden.
  */

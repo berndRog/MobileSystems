@@ -54,16 +54,3 @@ class ArticleViewModelTest {
          }
       }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Der Test prüft den einfachen Save-Ablauf mit Erfolgs-Effect direkt
- *   gegen einen Repository-Fake.
- *
- * Lernziele:
- *
- * - Einen schreibenden ViewModel-Ablauf ohne zusätzliche
- *    Use-Case-Schicht testen.
- * - Repository-Seiteneffekt und UI-Rückmeldung gemeinsam verifizieren.
- */

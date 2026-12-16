@@ -21,6 +21,8 @@ class NewsViewModel(
    private val readModel: INewsReadModel,
    private val strings: IStringProvider,
    effectDelegate: EffectDelegate<NewsEffect>,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<NewsEffect> by effectDelegate {
 
    private val effectsOut = EffectDispatcher<NewsEffect>(
@@ -31,13 +33,11 @@ class NewsViewModel(
       _tag = "<-NewsViewModel",
    )
 
-   // Nur das ViewModel schreibt den UiState. Der Adapter sammelt den lesbaren
-   // StateFlow und reicht seinen Wert an den Screen weiter.
    private val state = MutableStateFlow(NewsUiState())
    val stateFlow: StateFlow<NewsUiState> = state.asStateFlow()
    private var searchJob: Job? = null
 
-   // Der zentrale Einstieg ordnet die Intents der passenden Listenaktion zu.
+   // onIntent ist der einzige Eingang für Aktionen der UI.
    fun onIntent(intent: NewsIntent) {
       when (intent) {
          is NewsIntent.SearchTextChanged -> changeSearchText(intent.value)
@@ -51,15 +51,15 @@ class NewsViewModel(
       state.update { it.copy(searchText = searchText) }
 
    private fun search() {
-      // Ein leerer Suchtext ändert weder die Treffer noch eine laufende Suche.
+      // Ein leerer Suchtext bricht eine laufende Suche nicht ab.
       val searchText = state.value.searchText.trim()
       if (searchText.isBlank()) {
          effectsOut.launchShowError(R.string.error_search_required)
          return
       }
 
-      // Eine neue Suche ersetzt die laufende. Die abgebrochene Suche ändert
-      // den UiState nicht mehr.
+      // Eine neue Suche ersetzt die laufende. Die abgebrochene Suche ändert den
+      // UiState nicht mehr.
       searchJob?.cancel()
       state.update {
          it.copy(articles = emptyList(), isLoading = true, loadFailure = null, hasSearched = true)
@@ -69,8 +69,8 @@ class NewsViewModel(
             state.update { it.copy(articles = articles, isLoading = false) }
          }.onFailure { throwable ->
             Alog.e("<-NewsViewModel", "Failed to search news", throwable)
-            // Das ReadModel klassifiziert technische Fehler.
-            // Das ViewModel wählt den lokalisierten Meldungstext.
+            // Für Netzwerkfehler gibt es eigene Texte. Alle anderen Fehler
+            // erhalten den allgemeinen Text.
             val fallback = strings.getString(R.string.error_news_load)
             val message = throwable.userMessageOr(fallback, strings)
             state.update { it.copy(loadFailure = message, isLoading = false) }
@@ -80,22 +80,25 @@ class NewsViewModel(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das ViewModel trennt Tippen und Suchen. SearchTextChanged ändert nur den Text
+ * im UiState. Erst Search sendet einen Request. Ein Request pro Buchstabe würde
+ * das Kontingent der API schnell verbrauchen.
  *
- * Der Search-Intent löst einen One-Shot Read für den aktuellen Suchtext aus.
- * Das ViewModel hält Suchtext, Treffer, Ladezustand und Ladefehler im
- * StateFlow. Ein leerer Suchtext und das Öffnen eines Artikels sind
- * einmalige Effects.
+ * Der Nutzer kann schon wieder suchen, während die erste Antwort noch fehlt.
+ * Antworten kommen nicht immer in der Reihenfolge der Anfragen an. Ohne cancel
+ * könnten alte Treffer die neuen ersetzen.
  *
- * Eine neue Suche bricht die laufende ab. Nur die neueste Suche schreibt
- * deshalb Treffer, Ladezustand und Ladefehler. RetryLoad wiederholt die
- * Suche nach einem Ladefehler mit dem aktuellen Suchtext.
+ * Nach cancel wirft search eine CancellationException. Dann läuft weder
+ * onSuccess noch onFailure. Nur die neueste Suche ändert also Treffer,
+ * Ladeanzeige und Fehler.
+ *
+ * Ein Ladefehler bleibt im UiState sichtbar. Retry sucht noch einmal mit dem
+ * Text, der gerade im Suchfeld steht. Ein leerer Suchtext ist dagegen nur eine
+ * kurze Meldung und deshalb ein Effect.
  *
  * Lernziele
- * - Rohwerte aus der UI und den Suchtext für den Request unterscheiden.
- * - Einen Such-Intent über einen ReadModel-Port ausführen
- *    und Ergebnisse mit copy übernehmen.
- * - Ein Result mit onSuccess und onFailure auswerten.
- * - Die Lebensdauer einer ViewModel-Coroutine erklären und eine laufende
- *    Suche durch eine neue ersetzen.
+ * - Sie können eine Eingabe von der ausgelösten Aktion trennen.
+ * - Sie können eine laufende Coroutine durch eine neue ersetzen.
+ * - Sie können ein Result mit onSuccess und onFailure verarbeiten.
  */

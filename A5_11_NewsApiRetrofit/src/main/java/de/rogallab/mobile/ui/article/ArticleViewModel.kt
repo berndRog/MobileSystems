@@ -12,13 +12,16 @@ import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import kotlinx.coroutines.launch
 
 class ArticleViewModel(
+   // Der Artikel ändert sich während eines Visits nicht. Ein UiState ist
+   // deshalb nicht nötig.
    val article: Article,
    private val repository: IArticleRepository,
    strings: IStringProvider,
    effectDelegate: EffectDelegate<ArticleEffect>,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<ArticleEffect> by effectDelegate {
 
-   // Der Dispatcher erzeugt Meldungs-Effects im Scope des ViewModels.
    private val effectsOut = EffectDispatcher<ArticleEffect>(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -28,16 +31,12 @@ class ArticleViewModel(
       _tag = "<-ArticleViewModel",
    )
 
-   // Der zentrale Einstieg ordnet den Save-Intent dem lokalen
-   // Schreibzugriff zu.
    fun onIntent(intent: ArticleIntent) {
       when (intent) {
          ArticleIntent.Save -> save()
       }
    }
 
-   // Für den Visit bleibt der Artikel fest. Der Save-Intent schreibt lokal
-   // und meldet das Ergebnis, während die Ansicht geöffnet bleibt.
    private fun save() {
       viewModelScope.launch {
          repository.save(article)
@@ -52,16 +51,15 @@ class ArticleViewModel(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Dieses ViewModel lädt nichts. Die News API kann keinen einzelnen Artikel
+ * liefern. Der ganze Artikel kommt deshalb mit dem ArticleKey. In A5_01 reicht
+ * eine ID, denn dort lädt der Editor die Person aus Room.
  *
- * ArticleKey liefert den Artikel als Parameter. Der Inhalt bleibt für diesen
- * Visit gleich. Der Save-Intent schreibt den Artikel in die lokale Sammlung.
- * Der Adapter gibt die Rückmeldung an den gemeinsamen Snackbar-Host weiter.
+ * Save schreibt den Artikel in die lokale Sammlung. Die Ansicht bleibt danach
+ * offen. Erfolg und Fehler sind kurze Meldungen und deshalb Effects.
  *
  * Lernziele
- * - Einen fachlichen Artikel für einen Navigation-Visit bereitstellen.
- * - Den lokalen Schreibzugriff an den viewModelScope binden und sein Result
- *   als einmaligen Effect an den Adapter übergeben.
- * - Das Speichern eines Artikels und das Schließen seiner
- *    Ansicht getrennt auslösen.
+ * - Sie können entscheiden, ob ein Key eine ID oder ein ganzes Objekt enthält.
+ * - Sie können erkennen, wann ein ViewModel keinen UiState braucht.
  */

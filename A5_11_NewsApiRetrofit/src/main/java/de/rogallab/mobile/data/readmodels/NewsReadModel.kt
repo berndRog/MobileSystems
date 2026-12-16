@@ -8,10 +8,6 @@ import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
-/**
- * Führt einen One-Shot Read für die NewsAPI-Suche aus. Ein Aufruf verarbeitet
- * die angeforderte Seite und liefert nur die auf Article abbildbaren Treffer.
- */
 class NewsReadModel(
    private val _newsWebservice: INewsWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
@@ -22,52 +18,40 @@ class NewsReadModel(
    ): Result<List<Article>> =
       resultOf(
          block = {
-            // 1. Retrofit führt den HTTP-Request aus und liefert
-            //    ein deserialisiertes DTO.
-            // : NewsResponseDto
             val newsResponseDto = _newsWebservice.getEverything(
                searchText = searchText.trim(),
                page = page
             )
-            // newsResponseDto.status : String
-            // newsResponseDto.articles : List<ArticleRemoteDto>
 
-            // 2. Den API-Status getrennt vom HTTP-Status prüfen. Der lokale
-            //    Fehlertext übernimmt keine Details aus der Response.
+            // Die API kann auch mit HTTP 200 einen Fehler melden.
             check(newsResponseDto.status != "error") { "NewsAPI returned status=error" }
-            // 3. Nur DTOs mit einer nicht leeren URL übernehmen. Eine leere
-            //    Trefferliste ist ein gültiges Ergebnis.
             newsResponseDto.articles
                .mapNotNull { dto: ArticleRemoteDto ->
-                  dto.toArticleOrNull()    // ArticleRemoteDto -> Article
+                  dto.toArticleOrNull()
                }
-               // 4. Die API kann eine URL doppelt liefern. Die LazyColumn
-               //    verträgt aber keinen doppelten Key.
-               .distinctBy { article -> article.url }   // List<Article>
+               // Die API kann eine URL doppelt liefern. Eine LazyColumn
+               // verträgt aber keinen doppelten Key.
+               .distinctBy { article -> article.url }
          },
          mapException = _networkExceptionMapper::map,
       )
-      // return Result<List<Article>>
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die Suche braucht kein Repository. Sie liest nur, und ein Aufruf liefert
+ * genau eine Antwort. Das ReadModel ruft dafür den Webservice direkt auf. Das
+ * ArticleRepository ist für die gespeicherten Artikel zuständig.
  *
- * NewsReadModel führt ausschließlich lesende REST-Zugriffe aus. Das vorhandene
- * Webservice-Interface liefert DTOs; Mapping verwirft Datensätze ohne URL und
- * stellt Article für Suche und Detailansicht bereit. Eine zusätzliche ListItem-
- * Klasse hätte hier keine eigene Verantwortung.
+ * Ein Fehler kann an drei Stellen auftreten: im Netzwerk, im HTTP-Status und im
+ * Inhalt der Antwort. resultOf macht aus jeder Exception ein Result. Der
+ * NetworkExceptionMapper ordnet die Netzwerkfehler ein. So kann die UI einen
+ * passenden Text zeigen.
  *
- * Standardmäßig fragt der Webservice die Sprache de ab und verwendet die
- * Sortierung publishedAt. Shared maskiert vertrauliche Header unabhängig vom
- * Logging-Level; die übertragenen Header und ConnectionPolicy bleiben gleich.
+ * Eine leere Trefferliste ist kein Fehler. Sie ist ein Erfolg ohne Artikel.
  *
- * resultOf und NetworkExceptionMapper erhalten Fehlerursache und HTTP-Status.
- * Cancellation wird unverändert weitergeworfen. Lokalisierte Meldungen gehören
- * weiterhin an die Präsentationsgrenze; Servertexte werden nicht angezeigt.
- *
- * Wie das PersonReadModel in A5_10 führt die Suche einen direkten
- * Webservice-Aufruf aus. Das lokale ArticleRepository bleibt für Speichern
- * und Löschen in Room erhalten. search liefert pro Aufruf ein Result mit den
- * Artikeln der angeforderten Seite.
+ * Lernziele
+ * - Sie können eine suspend-Funktion für einen einmaligen Abruf schreiben.
+ * - Sie können einen Fehler von einem leeren Ergebnis unterscheiden.
+ * - Sie können begründen, wann ein ReadModel ohne Repository genügt.
  */

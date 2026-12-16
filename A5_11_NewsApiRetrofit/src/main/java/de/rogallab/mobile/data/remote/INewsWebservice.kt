@@ -6,8 +6,8 @@ import retrofit2.http.GET
 import retrofit2.http.Query
 
 interface INewsWebservice {
-   // Der Webservice beschreibt den HTTP-Vertrag und liefert ein
-   // Remote-DTO an das ReadModel.
+   // Die Standardwerte gelten für jede Suche. Der Aufrufer nennt nur Suchtext
+   // und Seite.
    @GET("v2/everything")
    suspend fun getEverything(
       @Query("q") searchText: String,
@@ -19,19 +19,17 @@ interface INewsWebservice {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Interface beschreibt den Vertrag mit der News API. Die Annotationen
+ * nennen Methode, Pfad und Query-Parameter. Retrofit erzeugt daraus die
+ * Implementierung.
  *
- * - Retrofit erzeugt zur Laufzeit eine Implementierung dieses deklarativen
- *   HTTP-Vertrags. Annotationen beschreiben Pfad und Query-Parameter.
- * - language = "de" filtert deutschsprachige Artikel;
- *   sortBy = "publishedAt" sortiert nach Veröffentlichungszeit.
- *   Dieselben Defaults gelten für jede Seite.
+ * Query-Parameter stehen in der URL hinter dem Fragezeichen. Retrofit wandelt
+ * Leerzeichen und Sonderzeichen im Suchtext selbst um. Der API-Schlüssel fehlt
+ * hier mit Absicht. Er reist im Header und nie in der URL, denn URLs landen
+ * leicht in Logs.
  *
- * - Das Interface gehört zur Data-Schicht und liefert deshalb ein Remote-DTO,
- *   das im ReadModel in Domain-Entitäten umgewandelt wird.
- *
- * Lernziele:
- *
- * - Einen REST-Endpunkt mit Retrofit deklarativ beschreiben.
- * - Webservice-Vertrag und ReadModel voneinander trennen.
+ * Lernziele
+ * - Sie können einen REST-Endpunkt mit Query-Parametern beschreiben.
+ * - Sie können begründen, warum ein Schlüssel nicht in die URL gehört.
  */

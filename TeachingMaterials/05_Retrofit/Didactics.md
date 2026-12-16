@@ -1,6 +1,6 @@
 # Didaktische Erläuterungen
 
-Stand: AP 11.9. Der Code steht in [CodeExamples](CodeExamples.md).
+Stand: A5_10 nach AP 11.9, A5_11 nach Commit `5f3d4b5d`. Der Code zu A5_10 steht in [CodeExamples](CodeExamples.md). Die Abschnitte zu A5_11 verweisen auf das [Projekt](../../A5_11_NewsApiRetrofit/readme511_ger.md).
 
 ## HTTP muss keine Datenbank nachahmen
 
@@ -57,3 +57,23 @@ Das Seeding dauert einige Sekunden. Würde die Liste gleichzeitig laden, bliebe 
 ## Keine künstlichen Wartezeiten
 
 In A5_01 machen Wartezeiten das Laden sichtbar. Hier dauern die Requests so lange, wie sie wirklich dauern. Tests halten einen Request mit `CompletableDeferred` an und prüfen so den Zustand während des Ladens.
+
+## A5_11: Eine Liste laden oder neu suchen
+
+In A5_10 lädt die App dieselbe Liste noch einmal. Die alten Werte sind fast immer noch richtig. Deshalb bleiben sie sichtbar. In A5_11 gehören die alten Treffer zu einem anderen Suchbegriff. Sie wären unter dem neuen Begriff falsch. Deshalb leert eine neue Suche die Liste sofort.
+
+In beiden Projekten bricht ein neuer Abruf den laufenden ab.
+
+## A5_11: Leer ist nicht gescheitert
+
+Eine leere Fläche kann dreierlei bedeuten: noch nicht gesucht, nichts gefunden oder Fehler. Der Nutzer kann das nicht erkennen. `hasSearched` und `loadFailure` machen den Unterschied im UiState sichtbar. Der Screen zeigt für jeden Fall etwas anderes.
+
+## A5_11: Daten aus einer fremden API
+
+Die eigene PeopleApi hält sich an einen gemeinsamen Vertrag. Bei einer fremden API kann jedes Feld fehlen, und ein Artikel kann doppelt vorkommen. Das Mapping und das ReadModel räumen an der Grenze auf. Danach braucht der Rest der App diese Fälle nicht mehr zu prüfen.
+
+## A5_11: Der API-Schlüssel
+
+Der Schlüssel steht in `local.properties` und nicht im Repository. Ein Interceptor setzt ihn in den Header. In der URL hätte er nichts verloren, denn URLs landen leicht in Logs.
+
+Ganz geheim ist er trotzdem nicht. Er steckt in jeder APK. Wer das vermeiden will, braucht einen eigenen Server zwischen App und Dienst.

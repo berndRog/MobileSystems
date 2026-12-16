@@ -1,6 +1,6 @@
 # Architektur und Abläufe
 
-Stand: AP 11.9. Die Diagramme beschreiben den Code in [CodeExamples](CodeExamples.md). Blau: UI und Navigation. Rot: Domain. Grün: Data.
+Stand: AP 11.9. Die Diagramme 1 bis 8 beschreiben den Code von A5_10 in [CodeExamples](CodeExamples.md), 9 und 10 gehören zu A5_11. Blau: UI und Navigation. Rot: Domain. Grün: Data.
 
 ## 1 – Komponenten
 
@@ -182,4 +182,43 @@ sequenceDiagram
    J1--xV: CancellationException, kein onSuccess und kein onFailure
    J2-->>V: Result
    V->>V: UiState ändern
+```
+
+## 9 – A5_11: Zwei Datenquellen
+
+```mermaid
+flowchart LR
+   NS[NewsScreen] --> NV[NewsViewModel]
+   AS[ArticlesScreen] --> AV[ArticlesViewModel]
+   D[ArticleScreen] --> DV[ArticleViewModel]
+   NV -->|suchen| Q[INewsReadModel]
+   AV -->|beobachten, löschen| P[IArticleRepository]
+   DV -->|speichern| P
+   Q -. implementiert .-> QR[NewsReadModel]
+   P -. implementiert .-> PR[ArticleRepository]
+   QR --> W[INewsWebservice] --> API[News API]
+   PR --> DAO[IArticleDao] --> DB[(Room)]
+   classDef ui fill:#dbeafe,stroke:#2563eb
+   classDef domain fill:#fee2e2,stroke:#dc2626
+   classDef data fill:#dcfce7,stroke:#16a34a
+   class NS,NV,AS,AV,D,DV ui
+   class Q,P domain
+   class QR,PR,W,API,DAO,DB data
+```
+
+## 10 – A5_11: Was steht unter dem Suchfeld?
+
+```mermaid
+flowchart TD
+   S[UiState] --> L{isLoading?}
+   L -->|ja| A1[Ladeanzeige]
+   L -->|nein| F{loadFailure?}
+   F -->|ja| A2[Fehlertext und Erneut versuchen]
+   F -->|nein| H{Artikel vorhanden?}
+   H -->|ja| A3[Liste]
+   H -->|nein| G{hasSearched?}
+   G -->|ja| A4[Keine Artikel gefunden]
+   G -->|nein| A5[Nichts]
+   classDef ui fill:#dbeafe,stroke:#2563eb
+   class S,L,F,H,G,A1,A2,A3,A4,A5 ui
 ```

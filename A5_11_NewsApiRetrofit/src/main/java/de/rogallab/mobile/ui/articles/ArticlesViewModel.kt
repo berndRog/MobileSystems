@@ -20,9 +20,10 @@ class ArticlesViewModel(
    private val repository: IArticleRepository,
    private val strings: IStringProvider,
    effectDelegate: EffectDelegate<ArticlesEffect>,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<ArticlesEffect> by effectDelegate {
 
-   // Der Dispatcher erzeugt Meldungs-Effects im Scope des ViewModels.
    private val effectsOut = EffectDispatcher<ArticlesEffect>(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -32,13 +33,10 @@ class ArticlesViewModel(
       _tag = "<-ArticlesViewModel",
    )
 
-   // Zustandskopien aus der Collection bleiben über den StateFlow lesbar.
    private val state = MutableStateFlow(ArticlesUiState())
    val stateFlow: StateFlow<ArticlesUiState> = state.asStateFlow()
    private var observation: Job? = null
 
-   // Die Beobachtung beginnt mit dem ViewModel und gehört
-   // nicht zu einem Tab-Callback.
    init {
       observeArticles()
    }
@@ -59,8 +57,6 @@ class ArticlesViewModel(
       observation?.cancel()
       state.update { it.copy(isLoading = true, loadFailure = null) }
       observation = viewModelScope.launch {
-         // Room führt die beobachtete Abfrage nach Änderungen an der
-         // Artikeltabelle erneut aus.
          repository.observeAll().collect { result ->
             result.onSuccess { articles ->
                state.update { it.copy(articles = articles, isLoading = false) }
@@ -73,12 +69,10 @@ class ArticlesViewModel(
       }
    }
 
-   // Die Anfrage speichert die URL im Effect.
-   // Erst die bestätigte Aktion löscht.
    private fun requestRemove(url: String) {
-      // Die Rückfrage nennt den Titel. Fehlt er, nennt sie die Quelle
-      // oder die URL.
       val article = state.value.articles.find { it.url == url }
+      // Manche Artikel haben keinen Titel. Dann nennt die Rückfrage die Quelle
+      // oder die URL.
       val label = article?.title?.ifBlank { null }
          ?: article?.sourceName?.ifBlank { null }
          ?: url
@@ -93,11 +87,8 @@ class ArticlesViewModel(
 
    private fun remove(url: String) {
       viewModelScope.launch {
-         // Die bestätigte Aktion übergibt die URL an das lokale Repository.
          repository.remove(url)
             .onSuccess {
-               // Neue Listenwerte kommen aus dem Room-Flow.
-               // Der Effect meldet Erfolg.
                effectsOut.showMessage(R.string.message_article_deleted)
             }
             .onFailure { throwable ->
@@ -108,19 +99,23 @@ class ArticlesViewModel(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die gespeicherten Artikel liegen in Room. Das ViewModel beobachtet sie über
+ * einen Flow. Nach jedem Write sendet Room eine neue Liste. Das gilt auch, wenn
+ * die Artikelansicht im anderen Tab einen Artikel speichert.
  *
- * Der Room-Flow liefert beim Sammeln die gespeicherte Artikelliste.
- * Das ViewModel übernimmt Ergebnisse als neue UiState-Werte. Die Liste folgt so
- * den Änderungen der Datenbank über die Collection im viewModelScope.
+ * In diesem Projekt stehen beide Wege nebeneinander. NewsViewModel fragt den
+ * Server einmal und erhält eine Antwort. ArticlesViewModel beobachtet Room und
+ * erhält jede Änderung.
  *
- * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar.
- * Retry startet eine neue Beobachtung.
+ * Deshalb entfernt remove den Artikel nicht selbst aus dem UiState. Es löscht
+ * nur die Zeile in Room.
+ *
+ * Löschen braucht zwei Intents. RequestRemove fragt über einen Effect nach.
+ * Erst ConfirmRemove löscht. Dazwischen entscheidet der Nutzer in der Snackbar.
  *
  * Lernziele
- * - Eine reaktive Room-Abfrage von einem einmaligen REST-Request unterscheiden.
- * - Die Artikel-URL vom Löschwunsch über die Snackbar-Bestätigung
- *    bis zum DAO verfolgen.
- * - Ladezustand, Listeninhalt und einmalige Rückmeldung als getrennte Teile
- *    des MVI-Ablaufs erklären.
+ * - Sie können einen Flow aus Room mit einem UiState verbinden.
+ * - Sie können Beobachten und einmaliges Abrufen vergleichen.
+ * - Sie können eine Rückfrage vor dem Löschen umsetzen.
  */

@@ -162,15 +162,3 @@ class NewsViewModelTest {
          assertEquals(listOf("kotlin", "kotlin"), readModel.searchRequests.map { it.searchText })
       }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Die Tests prüfen Eingabevalidierung, State-Übergänge und einmalige Effects
- *     unabhängig von Retrofit und Compose.
- *
- * Lernziele:
- *
- * - UDF-Verhalten eines ViewModels mit kontrollierten Coroutines testen.
- * - ReadModel-Aufrufe, Ladezustand und Retry gemeinsam absichern.
- */

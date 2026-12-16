@@ -43,7 +43,7 @@ import org.koin.core.context.loadKoinModules
 import org.koin.core.context.unloadKoinModules
 import org.koin.dsl.module
 
-// Prüft Navigation und Adapter mit kontrollierten Datenports und lokalem HTML.
+// Checks navigation and adapters with controlled data and local HTML.
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
    @get:Rule val compose = createComposeRule()
@@ -115,8 +115,8 @@ class AppNavigationLayoutTest {
       compose.runOnIdle { assertEquals(listOf(first), stored) }
       toolbarBack()
       compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
-      // Derselbe Artikel ist jetzt im anderen Backstack erreichbar.
-      // Dort fehlt die Save-Aktion.
+      // The same article is now available in the other tab. There it has no
+      // save button.
       selectSaved()
       awaitText("First article")
       assertStatusInset(R.string.articles_title)
@@ -209,8 +209,8 @@ class AppNavigationLayoutTest {
       compose.mainClock.autoAdvance = false
       compose.onNode(hasText(context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
       compose.mainClock.advanceTimeBy(16)
-      // Die ausgehende Liste ist noch komponiert.
-      // Ihr Owner ist nicht mehr ausgewählt.
+      // The outgoing list is still composed, but its tab is no longer
+      // selected.
       emitNews(NewsEffect.NavigateToArticle(second))
       checkTransition()
       compose.mainClock.autoAdvance = true
@@ -308,12 +308,11 @@ class AppNavigationLayoutTest {
    @Test fun systemBackAtSavedRootReturnsToNews_thenFinishesActivity() {
       selectSaved()
       compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
-      // System Back am Root Entry der gespeicherten Artikel kehrt
-      // zum Start-Tab News zurück.
+      // System Back at the root of the second tab returns to the first tab.
       Espresso.pressBack()
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
       compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
-      // Am Root Entry des Start-Tabs beendet System Back die Activity.
+      // At the root of the first tab, System Back finishes the activity.
       assertRootBackFinishesActivity()
    }
 
@@ -355,8 +354,7 @@ class AppNavigationLayoutTest {
    @Test fun hostChangeRestartsCurrentMessageTimeout() {
       emitNews(NewsEffect.ShowError("Timeout handoff"))
       awaitMessage("Timeout handoff")
-      // Für die kurze Anzeigedauer verwendet der Test
-      // die Erfolgsmeldung nach dem Speichern.
+      // A success message has the short display time this test needs.
       dismissMessage("Timeout handoff")
       selectSaved()
       emitSaved(ArticlesEffect.ShowMessage("Short timeout"))

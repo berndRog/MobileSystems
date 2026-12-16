@@ -46,15 +46,3 @@ class FakeArticleRepository(
       return removeResult
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Der Fake bildet das beobachtbare Verhalten des Room-Repositorys im Speicher
- *   nach. Erfolgreiche Schreibzugriffe erzeugen einen neuen Flow-Zustand.
- *
- * Lernziele:
- *
- * - Reaktive Repository-Abhängigkeiten ohne Datenbank testen.
- * - Erfolgs- und Fehlerpfade gezielt konfigurieren.
- */

@@ -7,26 +7,30 @@ import de.rogallab.mobile.ui.news.NewsEffect
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
+// Zur Laufzeit fehlen auf der JVM die Typargumente. Die Qualifier unterscheiden
+// deshalb die drei EffectDelegates.
 val newsEffectQualifier = named("newsEffect")
 val articlesEffectQualifier = named("articlesEffect")
 val articleEffectQualifier = named("articleEffect")
 
 fun effectModule() = module {
-   // Die Factory erzeugt je ViewModel-Instanz einen eigenen
-   // EffectDelegate mit gepuffertem Channel.
+   // factory gibt jedem ViewModel einen eigenen Channel für seine Effects.
    factory<EffectDelegate<NewsEffect>>(newsEffectQualifier) { EffectDelegate() }
    factory<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier) { EffectDelegate() }
    factory<EffectDelegate<ArticleEffect>>(articleEffectQualifier) { EffectDelegate() }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Jedes ViewModel braucht einen eigenen EffectDelegate. Ein gemeinsamer
+ * Delegate würde Effects an den falschen Adapter liefern. Deshalb verwendet
+ * Koin hier factory und nicht single.
  *
- * - Qualifier unterscheiden die drei EffectDelegate-Typen innerhalb von Koin.
- *   factory erzeugt für jedes ViewModel eine eigene Effect-Pipeline.
+ * Alle Delegates haben dieselbe Klasse und unterscheiden sich nur im
+ * Typargument. Zur Laufzeit ist dieses Argument nicht mehr vorhanden. Der
+ * Qualifier gibt jeder Definition deshalb einen eigenen Namen.
  *
- * Lernziele:
- *
- * - Generische Abhängigkeiten mit Qualifiern eindeutig registrieren.
- * - Kurzlebige ViewModel-nahe Infrastruktur als Factory bereitstellen.
+ * Lernziele
+ * - Sie können gleichartige generische Abhängigkeiten in Koin unterscheiden.
+ * - Sie können begründen, wann factory statt single passt.
  */

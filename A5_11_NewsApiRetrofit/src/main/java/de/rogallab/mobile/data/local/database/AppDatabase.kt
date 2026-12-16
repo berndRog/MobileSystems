@@ -12,18 +12,15 @@ import de.rogallab.mobile.data.local.dtos.ArticleRoomDto
    exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
-   // Room stellt das generierte DAO über die Datenbank bereit.
    abstract fun createArticleDao(): IArticleDao
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Room erzeugt die Implementierungen von AppDatabase und IArticleDao beim
+ * Kompilieren mit KSP. Das Schema liegt in diesem Projekt. So ist die ganze
+ * Room-Schicht an einer Stelle sichtbar.
  *
- * - AppDatabase beschreibt die lokale Room-Datenbank dieses Moduls mit ihrer
- *   Entity und stellt den Einstieg zum generierten Article-DAO bereit.
- *
- * Lernziele:
- *
- * - Entity, Datenbankversion und DAO in einer RoomDatabase zusammenführen.
- * - Generierte Room-Implementierungen über abstrakte Verträge beziehen.
+ * Lernziele
+ * - Sie können Entity, DAO und Datenbank der Room-Schicht zuordnen.
  */

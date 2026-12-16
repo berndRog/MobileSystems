@@ -16,7 +16,7 @@ class MainDispatcherRule(
 ) : TestWatcher() {
 
    override fun starting(description: Description) {
-      // Ein deterministischer Testdispatcher ersetzt Dispatchers.Main.
+      // A deterministic test dispatcher replaces Dispatchers.Main.
       Alog.set(useAndroidLog = false)
       Dispatchers.setMain(testDispatcher)
    }
@@ -26,16 +26,3 @@ class MainDispatcherRule(
       Alog.reset()
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Die Regel ersetzt Dispatchers.Main für jeden Test und stellt ihn
- *   danach zuverlässig wieder her. Coroutines lassen sich dadurch
- *   deterministisch steuern.
- *
- * Lernziele:
- *
- * - ViewModel-Coroutines ohne Android-Laufzeit testen.
- * - Gemeinsames Test-Setup in einer JUnit-Regel kapseln.
- */

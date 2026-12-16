@@ -49,8 +49,8 @@ class ReadModelModuleTest {
          modules(
             networkModule(Globals.baseUrl, isDebug = false, connectionPolicy = ConnectionPolicy.NONE),
             appModule(), effectModule(), utilitiesModule(),
-            // Der Test ersetzt die Datenquellen und verwendet
-            // die produktiven Koin-Bindings.
+            // The test replaces the data sources. All other bindings are the
+            // production ones.
             module {
                single<INewsWebservice> { web }
                single<IArticleDao> { FakeArticleDao() }

@@ -10,12 +10,10 @@ import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
-// Top-Level-Keys der Anwendung. Shared definiert die Schnittstelle
-// in TopLevelKey.kt.
+// Getter speichern keinen Wert. Icon und Text werden deshalb nicht mit dem Key
+// gesichert.
 @Serializable
 data object NewsKey : TopLevelKey {
-   // Icons und Labels werden über Getter bereitgestellt
-   // und nicht mit den Keys serialisiert.
    override val icon get() = Icons.Filled.Search
    override val labelRes get() = R.string.nav_news
 }
@@ -26,35 +24,34 @@ data object ArticlesKey : TopLevelKey {
    override val labelRes get() = R.string.nav_saved
 }
 
-// Die Reihenfolge bestimmt die BottomNavigation. Der erste Key
-// ist die Startdestination.
-// Die Konfiguration bleibt für die Zuordnung der gespeicherten Backstacks
-// und Decorators stabil.
+// Die Reihenfolge gilt auch für die BottomNavigation. Der erste Key ist das
+// Startziel.
 val topLevelKeys: List<TopLevelKey> = listOf(NewsKey, ArticlesKey)
 
 @Serializable
 data class ArticleKey(
    val article: Article,
-   // Das aufrufende Ziel bestimmt, ob dieser Visit den Save-FAB anbietet.
+   // Aus der Suche lässt sich ein Artikel speichern, aus der Sammlung nicht.
    val allowSave: Boolean,
-   // entryId unterscheidet Visits desselben Artikels und bleibt
-   // bei State Restoration erhalten.
+   // Jeder Visit erhält eine eigene ID, auch beim selben Artikel.
    val entryId: String = UUID.randomUUID().toString(),
 ) : NavKey
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Dieses Projekt hat zwei Tabs. Jeder Tab besitzt einen eigenen Backstack. Ein
+ * TopLevelKey ist das erste Ziel eines Tabs und liefert Icon und Text für die
+ * BottomNavigation.
  *
- * Diese Datei enthält die app-spezifischen Keys. News ist die Startseite
- * (erster Tab). Die Reihenfolge muss für die positionsgebundene
- * Wiederherstellung von Backstacks und Decorators stabil bleiben.
- * Icon und Text sind Getter ohne Backing Field und werden nicht serialisiert.
- * NavigationBarItem verwendet dasselbe Icon und hebt die Auswahl
- * über selected hervor.
+ * ArticleKey enthält den ganzen Artikel. Die News API kann einen einzelnen
+ * Artikel nicht noch einmal liefern. Kann eine App ihre Daten anhand einer ID
+ * laden, gehört nur die ID in den Key.
  *
- * Die URL identifiziert den Artikel. entryId unterscheidet konkrete Visits,
- * auch wenn sie denselben Artikel zeigen. Ein neuer Key erzeugt eine neue ID.
- * State Restoration kann Modell, Save-Option und gespeicherte
- * ID rekonstruieren. Die Tab-Auswahl und Historien verwaltet
- * der Navigationszustand in Shared.
+ * Die Keys sind Serializable. Android kann die Backstacks dadurch sichern und
+ * nach dem Ende des Prozesses wiederherstellen.
+ *
+ * Lernziele
+ * - Sie können Ziele und ihre Parameter als Keys beschreiben.
+ * - Sie können TopLevelKeys von anderen Keys unterscheiden.
+ * - Sie können begründen, welche Daten in einen Key gehören.
  */

@@ -47,8 +47,6 @@ fun NewsScreen(
    Column(
       modifier = modifier.fillMaxSize(),
    ) {
-      // Die Eingabe aktualisiert den UiState. Nur Suchsymbol
-      // und IME-Suchaktion lösen Search aus.
       OutlinedTextField(
          value = state.searchText,
          onValueChange = { value ->
@@ -74,8 +72,8 @@ fun NewsScreen(
          ),
       )
 
-      // Das Suchfeld bleibt sichtbar. Darunter zeigt der Screen
-      // Ladeanzeige, Ladefehler, Hinweis oder Trefferliste.
+      // Das Suchfeld bleibt immer sichtbar. Darunter steht genau einer der
+      // folgenden Zustände.
       val loadFailure = state.loadFailure
       if (state.isLoading) {
          Column(
@@ -116,6 +114,8 @@ fun NewsScreen(
          ) {
             items(
                items = state.articles,
+               // Mit der URL erkennt Compose eine Zeile auch in einer neuen
+               // Liste.
                key = { article -> article.url },
             ) { article ->
                ArticleCard(
@@ -127,3 +127,20 @@ fun NewsScreen(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Der Screen zeigt nur den UiState an. Er entscheidet nicht, was eine Suche
+ * bedeutet. Das ViewModel tut das.
+ *
+ * Suchsymbol und Suchtaste der Tastatur lösen dieselbe Funktion aus. Das
+ * Schließen der Tastatur gehört zur UI. Das ViewModel weiß davon nichts.
+ *
+ * Unter dem Suchfeld gibt es vier Fälle: laden, Fehler, keine Treffer und
+ * Liste. Jeder Fall zeigt dem Nutzer etwas anderes. Eine leere Fläche würde ihn
+ * im Unklaren lassen.
+ *
+ * Lernziele
+ * - Sie können Laden, Fehler, leeres Ergebnis und Liste unterscheiden.
+ * - Sie können Aufgaben der UI vom ViewModel trennen.
+ */

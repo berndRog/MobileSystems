@@ -33,16 +33,16 @@ Die Projekte bauen aufeinander auf. Jeder Schritt ergänzt einen fachlichen Schw
 - `A5_01_PeopleRoom3`: Personen mit Room 3 hinter einem Repository speichern.
 - `A5_02_UsedCarsRoom3`: Verkäufer, Autos und Probefahrten mit Room-Beziehungen modellieren.
 - `A5_10_PeopleRetrofit`: Personen und Bilder auf einem Server speichern, erst das Bild hochladen, dann die Person.
-- `A5_11_NewsApiRetrofit`: lesende News-API-Suche mit lokal gespeicherten Room-Artikeln verbinden.
+- `A5_11_NewsApiRetrofit`: Nachrichten über REST suchen, Artikel in Room speichern, zwei Tabs mit eigenem Backstack.
 - `A5_12_NewsApiPagingRetrofit`: denselben REST-Lesepfad mit PagingData und Flow statt eines Einzelaufrufs verwenden.
-- `A5_12_UsedCarsRetrofit`: das Personen-, Auto- und Probefahrtmodell von Room auf Retrofit umstellen.
+- `A5_13_UsedCarsRetrofit`: das Personen-, Auto- und Probefahrtmodell von Room auf Retrofit umstellen.
 
 Die Persistenzbeispiele bilden folgende Paare:
 
 | Room 3 | Retrofit |
 | --- | --- |
 | `A5_01_PeopleRoom3` | `A5_10_PeopleRetrofit` |
-| `A5_02_UsedCarsRoom3` | `A5_12_UsedCarsRetrofit` |
+| `A5_02_UsedCarsRoom3` | `A5_13_UsedCarsRetrofit` |
 
 `A5_11_NewsApiRetrofit` kombiniert eine REST-API mit lokaler Room-Persistenz.
 
@@ -67,7 +67,7 @@ Zu jedem App-Projekt und zur Library `Shared` gibt es eine englische und eine de
 | `A5_10_PeopleRetrofit` | Personen über die PeopleApi speichern, mit Bild-Upload | [English](A5_10_PeopleRetrofit/readme510.md) · [Deutsch](A5_10_PeopleRetrofit/readme510_ger.md) |
 | `A5_11_NewsApiRetrofit` | Lesende News-API-Suche; ausgewählte Artikel lokal in Room gespeichert | [English](A5_11_NewsApiRetrofit/readme511.md) · [Deutsch](A5_11_NewsApiRetrofit/readme511_ger.md) |
 | `A5_12_NewsApiPagingRetrofit` | News-ReadModel mit Paging, deutschem Sprachfilter und Coil-Cache | [English](A5_12_NewsApiPagingRetrofit/readme512.md) · [Deutsch](A5_12_NewsApiPagingRetrofit/readme512_ger.md) |
-| `A5_12_UsedCarsRetrofit` | Personen, Autos und Probefahrten aus A5_02 über Retrofit | [English](A5_12_UsedCarsRetrofit/readme512.md) · [Deutsch](A5_12_UsedCarsRetrofit/readme512_ger.md) |
+| `A5_13_UsedCarsRetrofit` | Personen, Autos und Probefahrten aus A5_02 über Retrofit | [English](A5_13_UsedCarsRetrofit/readme512.md) · [Deutsch](A5_13_UsedCarsRetrofit/readme512_ger.md) |
 | `Shared` (Library) | Wiederverwendbare UI-, Bild-, Room-, Netzwerk- und DI-Bausteine | [English](Shared/readme.md) · [Deutsch](Shared/readme_ger.md) |
 
 ## Teststruktur
@@ -87,9 +87,9 @@ Die Tests verwenden die üblichen Android-Source-Sets: `src/test/java` für loka
 - `A5_01_PeopleRoom3`: DAO, Repository, Editor, Bildimport, Liste und Navigation.
 - `A5_02_UsedCarsRoom3`: Room-DAO- und Beziehungstests, Converter, Repository-Verhalten und Löschabläufe.
 - `A5_10_PeopleRetrofit`: Reihenfolge von Bild-Upload und Speichern, gesendete Requests, Repository, Liste, Editor und UI-Verhalten.
-- `A5_11_NewsApiRetrofit`: REST-ReadModel, lokales Artikel-Repository, drei Feature-ViewModels und Koin-Verdrahtung; Android-Tests prüfen Effects und optional den Live-API-Vertrag.
+- `A5_11_NewsApiRetrofit`: Suche, gespeicherte Artikel, ReadModel, DAO, Repository, gesendete Requests und Navigation; auf Anforderung ein Test gegen die echte News API.
 - `A5_12_NewsApiPagingRetrofit`: Paging-Seiten, Refresh und Retry einschließlich Sprache/Sortierung, Coil-Caches, ReadModel und Koin; Android-Tests prüfen Effects und den optionalen Live-API-Vertrag.
-- `A5_12_UsedCarsRetrofit`: Remote-Mapping, `Instant`-Serialisierung, Bildverarbeitung, Repository-Zustand beim Löschen, Laden und Sortieren der Testfahrten sowie Listen-ViewModels; derzeit gibt es keine Tests unter `src/androidTest`.
+- `A5_13_UsedCarsRetrofit`: Remote-Mapping, `Instant`-Serialisierung, Bildverarbeitung, Repository-Zustand beim Löschen, Laden und Sortieren der Testfahrten sowie Listen-ViewModels; derzeit gibt es keine Tests unter `src/androidTest`.
 - `Shared`: lokale Tests prüfen Hilfsfunktionen, Speicherung, Bildbearbeitung, `SnackbarController`, `EffectDelegate` und visuelles Entfernen. Instrumentierte Tests prüfen Android-Speicherung, Datenbankintegration, Bildauswahl und Compose-Komponenten.
 
 Die Apps verwenden `targetSdk = 37`. Android-nahe lokale Tests mit Robolectric 4.16.1 wählen über `@Config(sdk = [35])` die unterstützte Test-API 35; das ändert die Produktionskonfiguration nicht. `MainDispatcherRule` schaltet `Alog` auf Nicht-Android-Ausgabe, damit reine JVM-Tests nicht `android.util.Log` aufrufen.

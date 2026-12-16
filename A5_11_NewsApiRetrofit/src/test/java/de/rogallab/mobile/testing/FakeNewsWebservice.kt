@@ -28,14 +28,3 @@ class FakeNewsWebservice : INewsWebservice {
       return response
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Der Fake ersetzt den von Retrofit erzeugten Webservice. Bei einer
- *   erfolgreichen Antwort hält er die für den Aufruf übergebenen Werte fest.
- *
- * Lernziele:
- *
- * - ReadModel-Mapping und Request-Parameter isoliert testen.
- */
