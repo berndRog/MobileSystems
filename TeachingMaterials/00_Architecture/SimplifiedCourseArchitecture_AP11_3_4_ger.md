@@ -1687,13 +1687,13 @@ Routen gelten relativ zur vorhandenen API-Basis.
 | Vorgang | Vertrag |
 | --- | --- |
 | Bild hochladen | `POST /images` mit `multipart/form-data`, genau ein Feld `file`. Das Feld enthält den Bildinhalt, nicht einen Clientpfad. Server prüft Größe und zulässiges Bildformat, legt unter einem eigenen eindeutigen Namen ab und überschreibt keine bestehende Datei. |
-| Erfolg | HTTP `201 Created`, JSON `{"imageUrl":"<kanonische statische URL der API>"}`. Die URL gehört zur erfolgreich bereitgestellten Bilddatei. |
-| Person speichern | `POST /people` oder `PUT /people/{id}` mit fachlichen Feldern und `imageUrl`. Die API akzeptiert nur ihre eigenen gültigen Bildreferenzen. Ein explizites `null` bedeutet „kein Bild“. |
+| Erfolg | HTTP `201 Created`, JSON `{"imageUrl":"<absolute URL zur aktuellen Anfrage>"}`. Die Datenbank speichert nur den relativen Pfad. |
+| Person speichern | `POST /people` oder `PUT /people/{id}` mit fachlichen Feldern und `imageUrl`. Die API akzeptiert nur ihre eigenen gültigen Bildreferenzen. Ein fehlendes `imageUrl` wirkt wie `null`. Beides bedeutet „kein Bild“. |
 | Fehlgeschlagener Upload | Kein Person-Request. Bei Update bleibt der bisherige Serverdatensatz unverändert. |
 | Upload erfolgreich, Write explizit fehlgeschlagen | Das neue Bild darf serverseitig unverknüpft bestehen bleiben. Der bisherige Datensatz bleibt erhalten. Ein Transportabbruch bei einem Write hat einen unklaren Ausgang. Ein erneuter Abruf kann den tatsächlich gespeicherten Stand klären. |
 | Unverändertes Bild | Beim PUT die vorhandene `imageUrl` als Wert mitsenden. Kein Upload. |
 | Bild entfernen | PUT mit `imageUrl: null`. Die Datei bleibt erhalten. Der frühere DELETE-Unterendpunkt für ein Personenbild entfällt. |
-| Server-Prüfung | URL in kanonische eigene Bild-ID auflösen, Existenz und Zulässigkeit der Referenz vor dem Zeilenwechsel prüfen. Fremde URLs und unbekannte IDs mit einem Validierungsfehler ablehnen. Der Client liefert keinen Server-Dateipfad. |
+| Server-Prüfung | Die API prüft vor dem Speichern Schema, Bildpfad, Dateiname und Existenz der Datei. Sie vergleicht den Host nicht. Ungültige Referenzen führen zu `400`. |
 
 Der Upload veröffentlicht die fertige Datei nach erfolgreichem Schreiben
 und liefert dann die URL. Der Person-Write akzeptiert die Referenz erst,
