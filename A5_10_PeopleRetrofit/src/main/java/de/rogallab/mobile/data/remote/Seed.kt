@@ -4,7 +4,6 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.images.ImageFileFormat
-import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 import de.rogallab.mobile.shared.domain.utilities.sanitizePhoneInput
 import java.util.Locale
@@ -12,13 +11,12 @@ import kotlin.random.Random
 
 class Seed(
    private val _imageFileStorage: IImageFileStorage,
-   private val _withImages: Boolean = true,
 ) {
 
-   val people: MutableList<Person> = mutableListOf()
+   // Feste IDs und Random(0) erzeugen immer dieselben Beispieldaten.
+   suspend fun createPeople(): List<Person> {
 
-   suspend fun createPeopleList() {
-      people.clear()
+      val people = mutableListOf<Person>()
 
       val firstNames = listOf(
          "Arne", "Berta", "Cord", "Dagmar", "Ernst", "Frieda", "Günter", "Hanna",
@@ -36,55 +34,8 @@ class Seed(
          "t-online.de", "gmx.de", "web.de", "freenet.de",
          "posteo.de", "mailbox.org", "tuta.com", "mail.de",
       )
-
       val random = Random(0)
-      for (index in firstNames.indices) {
-         val firstName = firstNames[index]
-         val lastName = lastNames[index]
-         val provider = emailProviders[index % emailProviders.size]
 
-         val email = sanitizeEmailInput(
-            "${firstName.lowercase(Locale.ROOT)}." +
-               "${lastName.lowercase(Locale.ROOT)}@$provider"
-         )
-         val phone = sanitizePhoneInput(
-            "0${random.nextInt(1234, 9999)} " +
-               "${random.nextInt(100, 999)}-" +
-               "${random.nextInt(10, 9999)}"
-         )
-         val id = String.format(
-            Locale.ROOT,
-            "%02d000000-0000-0000-0000-000000000000",
-            index + 1,
-         )
-
-         people.add(
-            Person(
-               firstName = firstName,
-               lastName = lastName,
-               email = email,
-               phone = phone,
-               imagePath = null,
-               id = id,
-            )
-         )
-      }
-
-      if (_withImages)
-         createImages()
-   }
-
-   suspend fun deleteLocalImages() {
-      people.forEach { person: Person ->
-         _imageFileStorage
-            .deleteImageFromAppStorage(person.imagePath)
-            .onFailure { throwable ->
-               Alog.e(TAG, "delete image: ${throwable.message}")
-            }
-      }
-   }
-
-   private suspend fun createImages() {
       val drawables = listOf(
          R.drawable.man_01, R.drawable.woman_01, R.drawable.man_02, R.drawable.woman_02,
          R.drawable.man_03, R.drawable.woman_03, R.drawable.man_04, R.drawable.woman_04,
@@ -95,33 +46,51 @@ class Seed(
          R.drawable.man_13, R.drawable.woman_13,
       )
 
-      check(people.size >= drawables.size) {
-         "Not enough people for ${drawables.size} seed images."
-      }
-
       drawables.forEachIndexed { index, drawableId ->
+
+         val firstName = firstNames[index]
+         val lastName = lastNames[index]
+
+         val provider = emailProviders[index % emailProviders.size]
+         val email = sanitizeEmailInput(
+            "${firstName.lowercase(Locale.ROOT)}." +
+               "${lastName.lowercase(Locale.ROOT)}@$provider"
+         )
+
+         val phone = sanitizePhoneInput(
+            "0${random.nextInt(1234, 9999)} " +
+               "${random.nextInt(100, 999)}-" +
+               "${random.nextInt(10, 9999)}"
+         )
+
          val id = String.format(
             Locale.ROOT,
             "%02d000000-0000-0000-0000-000000000000",
             index + 1,
          )
 
+         // Das lokale Bild ist nur eine Vorlage für den Upload.
+         // getOrThrow beendet den Seed bei einem Fehler.
          val imagePath = _imageFileStorage.saveDrawableToAppStorage(
             drawableResId = drawableId,
             fileName = id,
             format = ImageFileFormat.Jpeg,
             quality = 90,
-         ).getOrElse { throwable ->
-            Alog.e(TAG, "create image: ${throwable.message}")
-            throw throwable
-         }
+         ).getOrThrow()
 
-         people[index] = people[index].copy(imagePath = imagePath)
+         people.add(
+            Person(
+               firstName = firstName,
+               lastName = lastName,
+               email = email,
+               phone = phone,
+               imagePath = imagePath,
+               id = id,
+            )
+         )
       }
-   }
 
-   companion object {
-      private const val TAG = "<-Seed"
+      return people
    }
 }
 
@@ -130,12 +99,10 @@ class Seed(
  *
  * - Seed erzeugt dieselben deterministischen 26 Personen wie die lokalen
  *   Beispiele, damit Room- und Retrofit-Variante direkt vergleichbar bleiben.
- * - Die Seed-Daten entstehen jetzt im Android-Client.
- *   PeopleImagesApi muss keine fachlichen Beispieldaten mehr kennen oder beim
+ * - Die Seed-Daten entstehen im Android-Client.
+ *   PeopleApi muss keine fachlichen Beispieldaten kennen oder beim
  *   Start automatisch anlegen.
- * - Optional werden die vorhandenen Drawable-Portraits in temporäre lokale
- *   JPEG- Dateien umgewandelt. SeedApi lädt sie anschließend getrennt
- *   von den JSON- Personendaten hoch.
- * - Nach dem vollständigen Upload versucht SeedApi, die temporären Dateien
- *   zu löschen. Die API verwaltet anschließend die übertragenen Bilder.
+ * - Die vorhandenen Drawable-Portraits werden in lokale JPEG-Dateien
+ *   umgewandelt. SeedApi speichert jede Person über PersonUcSave. Der Use Case
+ *   lädt das Bild hoch und löscht danach die lokale Datei.
  */

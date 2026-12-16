@@ -2,7 +2,7 @@ package de.rogallab.mobile.data.remote.dtos
 
 import kotlinx.serialization.Serializable
 
-// Bildet den JSON-Vertrag der PeopleImagesApi ab.
+// Bildet den JSON-Vertrag der PeopleApi ab.
 @Serializable
 data class PersonDto(
    val id: String,
@@ -21,6 +21,7 @@ data class PersonDto(
  * - @Serializable erzeugt die für kotlinx.serialization
  *    benötigte Serialisierung.
  * - Die Domain verwendet weiterhin Person und kennt weder Retrofit noch JSON.
- * - imageUrl ist ein optionaler String in der Antwort. PeopleImagesApi
- *   verwaltet diesen Wert; Create und Update ändern ihn nicht direkt.
+ * - imageUrl ist optional. Create und Update senden die URL eines zuvor
+ *   hochgeladenen Bildes. Ohne Wert lässt Json das Feld weg. Die API wertet
+ *   das als kein Bild.
  */

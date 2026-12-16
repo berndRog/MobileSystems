@@ -10,6 +10,7 @@ import de.rogallab.mobile.shared.di.utilitiesModule
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
@@ -27,6 +28,10 @@ import org.koin.core.logger.Level
 class MainApplication : Application() {
 
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+   // MainActivity wartet auf diesen Job. Nur die Anwendung setzt ihn.
+   lateinit var seedJob: Job
+      private set
 
    override fun onCreate() {
       super.onCreate()
@@ -63,10 +68,11 @@ class MainApplication : Application() {
       }
 
       // SeedApi prüft vor dem Seeding, ob die Personentabelle
-      // auf dem Server leer ist.
+      // auf dem Server leer ist. Der appScope überlebt eine Drehung
+      // des Geräts. Das Seeding bricht deshalb nicht ab.
       val seedApi: SeedApi = get()
-      appScope.launch {
-         seedApi.seedPerson()
+      seedJob = appScope.launch {
+         seedApi.seedPeople()
       }
    }
 
@@ -79,14 +85,14 @@ class MainApplication : Application() {
  * Didaktik und Lernziele
  *
  * - A5_10_PeopleRetrofit übernimmt UI, Navigation und UDF aus A5_01 und
- *     ergänzt PeopleImagesApi sowie die getrennte Übertragung von Bilddateien.
+ *     ergänzt PeopleApi sowie die getrennte Übertragung von Bilddateien.
  *
  * - networkModule() aus Shared stellt HttpLoggingInterceptor,
  *     OkHttpClient, Json und Retrofit bereit. Base-URL und Debug-Status
  *     kommen aus der konkreten App.
  *
- * - appModule() ergänzt darauf die projektspezifische Schnittstelle
- *     IPersonWebservice. Retrofit erzeugt daraus den Client für den Webservice.
+ * - appModule() ergänzt darauf die Schnittstellen IPersonWebservice und
+ *     IImageWebservice. Retrofit erzeugt daraus die Clients.
  *
  * - Die Beispieldaten werden vom Android-Client initialisiert:
  *     SeedApi prüft zunächst GET /people/count und sendet die Personen

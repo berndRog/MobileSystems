@@ -3,22 +3,22 @@ package de.rogallab.mobile.ui.people.create_detail
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.rogallab.mobile.domain.repositories.IImageRepository
 import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.domain.usecases.PersonUcSave
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.usecases.PersonUcCreate
-import de.rogallab.mobile.domain.usecases.PersonUcUpdate
 import de.rogallab.mobile.shared.data.local.io.ImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.shared.ui.images.ImageEdit
-import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
-import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -34,9 +34,9 @@ class GalleryImageIntegrationTest {
       val storage = ImageFileStorage(context, "gallery-test-${UUID.randomUUID()}")
       val source = storage.createCameraImageFile().getOrThrow()
       var copiedPath: String? = null
+      val viewModelStore = ViewModelStore()
       try {
-         // Eine lokale JPEG-Datei steht über eine kontrollierte Content-URI
-         // bereit. Der Test startet keine Galerie-App.
+         // A real content URI provides the JPEG without launching the picker.
          val bitmap = Bitmap.createBitmap(3, 2, Bitmap.Config.ARGB_8888)
          bitmap.eraseColor(android.graphics.Color.BLUE)
          File(source.imagePath).outputStream().use { output ->
@@ -45,20 +45,24 @@ class GalleryImageIntegrationTest {
          bitmap.recycle()
 
          val repository = EmptyRepository()
-         val imageEdit = ImageEdit(storage)
          val viewModel = PersonViewModel(
             personId = null,
-            _repository = repository,
-            _stringProvider = StringProvider(context),
-            _validator = PersonValidator(context),
-            _images = ImageEditDelegate(imageEdit, storage, ImageSelectionMode.REPLACE, 1),
-            _personUcCreate = PersonUcCreate(repository, imageEdit, _imageFileStorage = storage),
-            _personUcUpdate = PersonUcUpdate(repository, imageEdit, _imageFileStorage = storage),
-            _effectDelegate = EffectDelegate(),
-
+            repository = repository,
+            personUcSave = PersonUcSave(
+               _personRepository = repository,
+               _imageRepository = NoUpload(),
+               _imageFileStorage = storage,
+            ),
+            storage = storage,
+            strings = StringProvider(context),
+            validator = PersonValidator(context),
+            effectDelegate = EffectDelegate(),
          )
 
-         viewModel.onIntent(PersonIntent.GalleryImageSelected(source.contentUri))
+         withContext(Dispatchers.Main) {
+            viewModelStore.put("person", viewModel)
+            viewModel.onIntent(PersonIntent.GalleryImageSelected(source.contentUri))
+         }
          copiedPath = withTimeout(5_000) {
             viewModel.stateFlow.first { it.form.imagePath != null }.form.imagePath
          }
@@ -74,15 +78,22 @@ class GalleryImageIntegrationTest {
          assertEquals(copied.absolutePath, viewModel.stateFlow.value.form.imagePath)
       }
       finally {
+         withContext(Dispatchers.Main) { viewModelStore.clear() }
          storage.deleteImageFromAppStorage(copiedPath)
          storage.deleteImageFromAppStorage(source.imagePath)
       }
+   }
+
+   // The test does not save. An upload would be a mistake.
+   private class NoUpload : IImageRepository {
+      override suspend fun upload(imagePath: String): Result<String> =
+         Result.failure(IllegalStateException("no upload expected"))
    }
 
    private class EmptyRepository : IPersonRepository {
       override suspend fun findById(id: String): Result<Person?> = Result.success(null)
       override suspend fun create(person: Person): Result<Unit> = Result.success(Unit)
       override suspend fun update(person: Person): Result<Unit> = Result.success(Unit)
-      override suspend fun remove(person: Person): Result<Unit> = Result.success(Unit)
+      override suspend fun remove(id: String): Result<Unit> = Result.success(Unit)
    }
 }

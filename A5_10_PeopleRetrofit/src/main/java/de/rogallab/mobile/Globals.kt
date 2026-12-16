@@ -14,7 +14,7 @@ object Globals {
    // Internet
    // const val baseUrl = "http:www....:5081/"           // ConnectionPolicy.INTERNET
 
-   // Hier liegen temporäre Bilddateien für den Upload an PeopleImagesApi.
+   // Hier liegen temporäre Bilddateien für den Upload an PeopleApi.
    const val imageDirectoryName = "people510"
 
    const val animationDuration = 1000
@@ -25,9 +25,9 @@ object Globals {
  *
  * - Retrofit benötigt eine Base-URL, die mit '/' endet.
  * - A5_10 verwendet adb reverse. Dadurch kann der Android-Client
- *     die lokale PeopleImagesApi über 127.0.0.1:5081 ansprechen,
+ *     die lokale PeopleApi über 127.0.0.1:5081 ansprechen,
  *     obwohl sie auf dem Mac läuft.
  * - Das lokale Bildverzeichnis nimmt temporäre Picker- und Seed-Dateien
- *     auf. Nach erfolgreichem Upload liefert PeopleImagesApi
+ *     auf. Nach erfolgreichem Upload liefert PeopleApi
  *     die URL des Serverbilds.
  */

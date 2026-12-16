@@ -10,10 +10,10 @@ internal fun String?.isLocalImagePath(): Boolean =
 /*
  * Didaktik und Lernziele
  *
- * - Ein gemeinsames Prädikat verhindert, dass Create, Update und Delete
- *   unterschiedliche Regeln zur Erkennung lokaler Bilddateien verwenden.
+ * - Das Prädikat ist die einzige Stelle, die einen lokalen Pfad von einer
+ *   URL des Servers unterscheidet. PersonUcSave lädt nur lokale Dateien hoch.
  *
- * - HTTP(S)-URLs bezeichnen Ressourcen der PeopleImagesApi; alle anderen nicht
+ * - HTTP(S)-URLs bezeichnen Ressourcen der PeopleApi; alle anderen nicht
  *   leeren Werte werden in diesem Beispiel als lokale App-Dateipfade behandelt.
  *
  * Lernziele:

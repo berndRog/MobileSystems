@@ -139,6 +139,8 @@ mockito-android = { module = "org.mockito:mockito-android", version.ref = "mocki
 mockito-kotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "mockitoKotlin" }
 robolectric-test = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 turbine-test = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+# MockWebServer uses the OkHttp version of the logging interceptor.
+okhttp-mockwebserver3 = { module = "com.squareup.okhttp3:mockwebserver3", version.ref = "retrofitLogging" }
 
 # Debug-only helpers
 androidx-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "manifest" }

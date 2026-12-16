@@ -11,7 +11,7 @@ class FakePersonRepository : IPersonRepository {
 
    val created = mutableListOf<Person>()
    val updated = mutableListOf<Person>()
-   val removed = mutableListOf<Person>()
+   val removed = mutableListOf<String>()
 
    override suspend fun findById(id: String): Result<Person?> = findResult
 
@@ -25,9 +25,9 @@ class FakePersonRepository : IPersonRepository {
       return updateResult
    }
 
-   override suspend fun remove(person: Person): Result<Unit> {
+   override suspend fun remove(id: String): Result<Unit> {
       if (removeResult.isSuccess) {
-         removed += person
+         removed += id
       }
       return removeResult
    }

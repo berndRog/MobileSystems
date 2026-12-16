@@ -2,7 +2,6 @@ package de.rogallab.mobile.testing
 
 import de.rogallab.mobile.data.remote.IPersonWebservice
 import de.rogallab.mobile.data.remote.dtos.PersonDto
-import okhttp3.MultipartBody
 import retrofit2.Response
 
 class FakePersonWebservice : IPersonWebservice {
@@ -11,15 +10,11 @@ class FakePersonWebservice : IPersonWebservice {
    var people = mutableListOf<PersonDto>()
    var createResult = personDto()
    var updateResult = personDto()
-   var uploadResult = personDto(imageUrl = IMAGE_URL)
-   var deleteImageResult = personDto(imageUrl = null)
-   var uploadFailure: Throwable? = null
    var getAllFailure: Throwable? = null
    var deleteResponse: Response<Unit> = Response.success(Unit)
 
    var createdDto: PersonDto? = null
    var updatedDto: PersonDto? = null
-   var uploadedPart: MultipartBody.Part? = null
 
    override suspend fun getAll(): List<PersonDto> {
       calls += "getAll"
@@ -47,21 +42,6 @@ class FakePersonWebservice : IPersonWebservice {
       calls += "update:$id"
       updatedDto = person
       return updateResult.copy(id = id)
-   }
-
-   override suspend fun uploadImage(
-      id: String,
-      file: MultipartBody.Part,
-   ): PersonDto {
-      calls += "uploadImage:$id"
-      uploadedPart = file
-      uploadFailure?.let { throwable -> throw throwable }
-      return uploadResult.copy(id = id)
-   }
-
-   override suspend fun deleteImage(id: String): PersonDto {
-      calls += "deleteImage:$id"
-      return deleteImageResult.copy(id = id)
    }
 
    override suspend fun delete(id: String): Response<Unit> {

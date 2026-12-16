@@ -1,6 +1,5 @@
 package de.rogallab.mobile.data.readmodels
 
-import de.rogallab.mobile.data.remote.dtos.PersonDto
 import de.rogallab.mobile.data.mapping.toPersonListItem
 import de.rogallab.mobile.data.remote.IPersonWebservice
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
@@ -15,13 +14,8 @@ class PersonReadModel(
    override suspend fun selectListItems(): Result<List<PersonListItem>> =
       resultOf(
          block = {
-            // Die Liste ist nach Nachname und Vorname sortiert.
-            // Groß- und Kleinschreibung bleiben unberücksichtigt.
+            // Der Server liefert die Liste bereits sortiert.
             _webservice.getAll()
-               .sortedWith(
-                  compareBy<PersonDto> { it.lastName.lowercase() }
-                     .thenBy { it.firstName.lowercase() },
-               )
                .map { it.toPersonListItem() }
          },
          mapException = _networkExceptionMapper::map,
