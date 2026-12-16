@@ -27,3 +27,15 @@ class ImageRepository(
       private const val TAG = "<-ImageRepository"
    }
 }
+
+/*
+ * Didaktik
+ * Das Repository verbirgt den Upload vor der Domain. Nach außen nimmt es einen
+ * Dateipfad und liefert eine URL. Multipart und Retrofit bleiben im Inneren.
+ *
+ * Bilder haben ein eigenes Repository, weil die API sie als eigene Ressource
+ * führt. Ein Upload gehört noch zu keiner Person.
+ *
+ * Lernziele
+ * - Sie können einen Upload hinter einem Interface der Domain verbergen.
+ */

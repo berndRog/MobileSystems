@@ -40,17 +40,19 @@ class SeedApi(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Seeding füllt einen leeren Server mit Beispieldaten. Zuerst fragt es nur
+ * die Anzahl der Personen ab. Sind schon Personen vorhanden, ist es fertig.
  *
- * - Vor dem Seeding fragt der Client nur GET /people/count ab. Die
- *   vollständige Personenliste muss für die Leerprüfung nicht übertragen
- *   werden.
- * - Ist die API leer, speichert SeedApi jede Person über PersonUcSave. So
- *   gelten für Beispieldaten dieselben Regeln wie für den Editor: erst das
- *   Bild hochladen, dann die Person speichern, dann die lokale Datei löschen.
- * - MainActivity zeigt die Navigation erst nach dem Seeding. Das erste
- *   Laden der Liste läuft deshalb nicht mehr parallel zum Seeding.
- *   Scheitert das Seeding, zeigt die Liste ihren Ladefehler.
- *   countAll ist keine atomare Sperre gegen paralleles Seeding
- *   mehrerer Clients.
+ * Jede Beispielperson läuft durch PersonUcSave. Für Beispieldaten gelten damit
+ * dieselben Schritte wie für den Editor: Bild hochladen, Person speichern,
+ * lokale Datei löschen.
+ *
+ * Scheitert ein Schritt, endet das Seeding. Es löscht bereits gespeicherte
+ * Personen nicht. Beim nächsten Start ist der Server dann nicht mehr leer. Für
+ * neue Beispieldaten muss man die Datenbank des Servers löschen.
+ *
+ * Lernziele
+ * - Sie können einen Use Case an zwei Stellen wiederverwenden.
+ * - Sie können begründen, warum ein Fehler im Hintergrund abgefangen wird.
  */

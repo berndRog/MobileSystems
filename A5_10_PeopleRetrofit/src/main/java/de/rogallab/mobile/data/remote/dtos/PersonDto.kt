@@ -14,14 +14,15 @@ data class PersonDto(
 )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * PersonDto beschreibt das JSON der PeopleApi. @Serializable erzeugt beim
+ * Kompilieren den Code für die Umwandlung. Das DTO bleibt in der Data-Schicht.
+ * Die Domain kennt weder JSON noch Retrofit.
  *
- * - PersonDto bildet den JSON-Vertrag der WebAPI ab und bleibt
- *    in der Data-Schicht.
- * - @Serializable erzeugt die für kotlinx.serialization
- *    benötigte Serialisierung.
- * - Die Domain verwendet weiterhin Person und kennt weder Retrofit noch JSON.
- * - imageUrl ist optional. Create und Update senden die URL eines zuvor
- *   hochgeladenen Bildes. Ohne Wert lässt Json das Feld weg. Die API wertet
- *   das als kein Bild.
+ * Json aus Shared lässt null-Werte weg. Ein fehlendes imageUrl bedeutet für die
+ * API: Diese Person hat kein Bild.
+ *
+ * Lernziele
+ * - Sie können ein DTO mit kotlinx.serialization beschreiben.
+ * - Sie können ein DTO von einer Entity der Domain unterscheiden.
  */

@@ -23,10 +23,19 @@ class PersonReadModel(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Lesen und Schreiben sind hier getrennt. Das Repository lädt und schreibt
+ * einzelne Personen. Das ReadModel lädt die ganze Liste. Beide verwenden
+ * denselben Webservice.
  *
- * Ein Aufruf lädt die Personenliste per GET und liefert ein Result.
- * Remote-DTOs werden direkt auf ListItems projiziert. Das ViewModel hält
- * die geladenen ListItems und entscheidet über einen erneuten Abruf.
- * resultOf reicht Cancellation weiter. Der Mapper klassifiziert Netzwerkfehler.
+ * In A5_01 liefert das ReadModel einen Flow. Room meldet damit jede Änderung.
+ * HTTP kennt nur Anfrage und Antwort. Ein Aufruf liefert deshalb genau eine
+ * Liste. Wann die App neu lädt, entscheidet das ViewModel.
+ *
+ * Die Liste verwendet PersonListItem. Das Mapping führt direkt vom DTO dorthin,
+ * ohne Umweg über Person.
+ *
+ * Lernziele
+ * - Sie können eine suspend-Funktion für einen einmaligen Abruf schreiben.
+ * - Sie können den Unterschied zu einem Flow aus Room erklären.
  */

@@ -12,6 +12,7 @@ internal fun String.toImageRequestPart(): MultipartBody.Part {
       "The selected image file does not exist: $this"
    }
 
+   // Andere Formate lehnt die API mit HTTP 400 ab.
    val contentType = when (file.extension.lowercase()) {
       "jpg", "jpeg" -> "image/jpeg"
       "png" -> "image/png"
@@ -27,11 +28,11 @@ internal fun String.toImageRequestPart(): MultipartBody.Part {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die Funktion macht aus einem Dateipfad einen Teil eines Multipart-Requests.
+ * Name und Medientyp gehören zum Vertrag mit der API. Die Datei selbst liest
+ * OkHttp erst beim Senden. Sie liegt deshalb nicht vollständig im Speicher.
  *
- * - Personendaten bleiben JSON. Nur eine tatsächlich lokale Bilddatei wird in
- *   einen MultipartBody.Part umgewandelt und separat übertragen.
- * - Das Part-Feld "file" entspricht exakt dem IFormFile-Parameter der API.
- * - Ob ein Wert ein lokaler Pfad ist, entscheidet PersonUcSave mit
- *   isLocalImagePath(). Eine URL des Servers wird nicht erneut hochgeladen.
+ * Lernziele
+ * - Sie können aus einer Datei einen MultipartBody.Part erzeugen.
  */

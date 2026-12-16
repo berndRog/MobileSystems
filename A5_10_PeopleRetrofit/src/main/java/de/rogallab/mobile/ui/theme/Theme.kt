@@ -17,7 +17,7 @@ private val DarkColorScheme: ColorScheme = darkColorScheme()
 @Composable
 fun AppTheme(
    darkTheme: Boolean = isSystemInDarkTheme(),
-   // Dynamic Color steht ab Android 12 zur Verfügung.
+   // Dynamic Color gibt es erst ab Android 12.
    dynamicColor: Boolean = true,
    content: @Composable () -> Unit
 ) {

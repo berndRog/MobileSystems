@@ -38,9 +38,17 @@ fun PersonDto.toPersonListItem(): PersonListItem =
    )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Jede Schicht verwendet ihr eigenes Modell. PersonDto passt zum JSON der API,
+ * Person zur Domain und PersonListItem zur Liste. Ändert die API ein Feld,
+ * betrifft das zuerst nur das DTO und dieses Mapping.
  *
- * Listen: Remote-DTO -> ListItem -> UiState.
- * Detail und Schreiben: Remote-DTO <-> Person <-> PersonForm.
- * Die DTO-Namen und der HTTP-Vertrag bleiben unverändert.
+ * Im JSON heißt das Feld imageUrl, in der Domain imagePath. imagePath enthält
+ * eine URL des Servers oder den Pfad einer neuen lokalen Datei. Das Mapping
+ * kopiert nur den Wert. PersonUcSave ersetzt einen lokalen Pfad vorher durch
+ * die URL.
+ *
+ * Lernziele
+ * - Sie können Daten zwischen den Schichten mit Extension Functions abbilden.
+ * - Sie können den Nutzen getrennter Modelle begründen.
  */

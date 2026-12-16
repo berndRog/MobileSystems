@@ -18,11 +18,6 @@ import de.rogallab.mobile.shared.ui.BaseActivity
 import de.rogallab.mobile.ui.navigation.comp.AppNavigation
 import de.rogallab.mobile.ui.theme.AppTheme
 
-/**
- * Stellt den Einstieg in die Compose-Anwendung bereit.
- * Feature-ViewModels verwalten Zustand und Datenzugriffe. BaseActivity stellt
- * das gemeinsame Activity-Verhalten bereit. AppNavigation bindet die Ziele ein.
- */
 class MainActivity : BaseActivity(TAG) {
 
    override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,10 +62,15 @@ class MainActivity : BaseActivity(TAG) {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die Activity startet Theme und Navigation. Zustand und Datenzugriffe liegen
+ * in den ViewModels.
  *
- * Die Activity stellt Theme und Navigation als Compose-Einstieg bereit.
- * Sie lädt keine Personen und verwaltet keine Formular- oder Bildsession.
- * Sie zeigt die Navigation erst nach dem Seeding. So lädt die Liste
- * beim ersten Start bereits die Beispieldaten.
+ * Beim ersten Start füllt die App den leeren Server mit Beispieldaten. Die
+ * Liste lädt nur einmal, sobald sie erscheint. Käme sie zu früh, bliebe sie
+ * leer. Deshalb wartet die Activity auf das Ende des Seedings.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer Compose-App vom Code der Features trennen.
+ * - Sie können mit join auf einen laufenden Job warten.
  */

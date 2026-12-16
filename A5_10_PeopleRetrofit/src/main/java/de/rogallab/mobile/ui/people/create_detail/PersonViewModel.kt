@@ -207,9 +207,9 @@ class PersonViewModel(
  * Formular erhalten.
  *
  * Das Formular hält nur den Bildpfad. Erst Save lädt ein lokales Bild hoch
- * und speichert die Person auf dem Server. Cancel ändert weder den Server
- * noch vorhandene Dateien. Nicht mehr verwendete Bilddateien bleiben liegen.
- * Das nimmt dieses Projekt bewusst in Kauf.
+ * und speichert die Person auf dem Server. Danach löscht der Use Case die
+ * lokale Datei. Cancel ändert nichts. Eine schon gewählte Datei bleibt dann
+ * liegen. Das nimmt dieses Projekt bewusst in Kauf.
  *
  * Lernziele
  * - Sie können Intents, UiState, Effects und Result in einem ViewModel

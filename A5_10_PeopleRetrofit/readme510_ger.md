@@ -2,178 +2,170 @@
 
 [English](readme510.md) | Deutsch
 
-## Zielsetzung und Voraussetzungen
+## Ziel und Voraussetzungen
 
-**A5_10 führt [A5_01_PeopleRoom3](../A5_01_PeopleRoom3/readme501_ger.md) mit einer Web-API und serverseitiger Bildverwaltung fort.** UI, Use Cases und die Schnittstelle `IPersonRepository` bleiben vertraut. Personendaten werden als JSON übertragen; eigene Endpunkte der `PeopleImagesApi` übernehmen Bild-Upload und Bildlöschung. Der Server speichert das Bild und liefert seine URL zurück.
+Das Projekt speichert Personen und ihre Bilder auf einem Server. Es verwendet Retrofit und die `PeopleApi`. Oberfläche, Navigation und MVI sind dieselben wie in [A5_01_PeopleRoom3](../A5_01_PeopleRoom3/readme501_ger.md). Wer beide Projekte vergleicht, sieht nur die Unterschiede zwischen Room und REST.
 
-Vorausgesetzt werden Repository und Dependency Injection aus A5_01, Kotlin-Coroutines/Flow, Grundlagen von HTTP und JSON sowie die lokale Bildbearbeitung aus A5_01.
+Shared stellt fertige Infrastruktur bereit: Retrofit, OkHttp, Json, Fehlerklassen für das Netzwerk, Bildspeicher, Picker, Effect-Versand, `resultOf` und Navigation.
+
+Vorausgesetzt werden A5_01, Grundlagen von HTTP und JSON sowie Coroutines.
 
 ## Lernziele
 
-Nach der Bearbeitung können Studierende:
+- Sie können REST-Endpunkte als suspend-Funktionen mit Retrofit beschreiben.
+- Sie können einen einmaligen Abruf von einem Flow aus Room unterscheiden.
+- Sie können ein Bild als Multipart hochladen.
+- Sie können begründen, warum der Upload vor dem Speichern der Person kommt.
+- Sie können erklären, wann ein Use Case sinnvoll ist.
+- Sie können HTTP-Fehler in ein `Result` und in einen passenden Text übersetzen.
 
-- Erklären, warum ein lokaler Gerätepfad keine dauerhaft nutzbare Bildressource für andere Clients ist.
-- JSON-Anfragen für Personendaten von Multipart-Uploads und Bildlöschung trennen.
-- Einen temporären lokalen Bildpfad von einer HTTP(S)-URL eines Serverbilds unterscheiden.
-- Create-, Update- und Delete-Abläufe über Client-Dateien und Serverressourcen verfolgen.
-- Rollback nach einer fehlgeschlagenen zweiten Anfrage erklären und lokale Dateien erst nach Erfolg aufräumen.
-- Bildverhalten im Repository und in Use Cases ohne laufenden Server testen.
+## Unterschiede zu A5_01
 
-## Personendaten und beobachtbarer Zustand
-
-A5_10 verwendet Retrofit für den bestehenden PeopleImagesAPI-Vertrag. PersonDto wird für Listen direkt auf PersonListItem projiziert; Details und Schreiboperationen verwenden weiterhin Person und PersonForm. Repository und ReadModel sind fachlich zustandslos. Der Server bleibt der führende Datenbestand. Reaktiv ist der immutable PeopleUiState im ViewModel, nicht die HTTP-Datenquelle.
-
-Koin stellt die projektspezifische Schnittstelle `IPersonWebservice` und das Repository bereit. `Shared` liefert Retrofit, OkHttp, JSON-Konvertierung und `NetworkExceptionMapper`. Netzwerkfehler werden in Ergebnisse für die Domain übersetzt; Coroutine-Cancellation wird weitergegeben.
-
-Das separate C#-Projekt `PeopleImages` stellt den OpenAPI-v1-Vertrag der `PeopleImagesApi` bereit:
-
-| Methode und Pfad | Zweck | Erfolgsstatus |
+| Thema | A5_01 mit Room | A5_10 mit REST |
 | --- | --- | --- |
-| `GET /peopleapi/v1/people` | Alle Personen liefern | `200` |
-| `GET /peopleapi/v1/people/count` | Anzahl der Personen liefern | `200` |
-| `GET /peopleapi/v1/people/{id}` | Eine Person anhand ihrer UUID liefern | `200` |
-| `POST /peopleapi/v1/people` | Eine Person aus JSON anlegen | `201` |
-| `PUT /peopleapi/v1/people/{id}` | Bearbeitbare Felder per JSON ändern | `200` |
-| `DELETE /peopleapi/v1/people/{id}` | Eine Person löschen | `204` |
-| `POST /peopleapi/v1/people/{id}/image` | Ein Bild als Multipart-Feld `file` hochladen oder ersetzen | `200` |
-| `DELETE /peopleapi/v1/people/{id}/image` | Das Bild einer Person entfernen | `200` |
-| `GET /peopleapi/v1/images/{fileName}` | Gespeicherte Bilddaten herunterladen | `200` |
+| Datenquelle | DAO | Webservice |
+| Liste | Flow, Room meldet jede Änderung | Ein GET pro Abruf |
+| Neu laden | Nicht nötig | Wenn die Liste aktiv wird und nach dem Löschen |
+| Speichern | Ein Write, ohne Use Case | Upload und Person, koordiniert durch `PersonUcSave` |
+| `imagePath` | Pfad einer lokalen Datei | Lokaler Pfad vor dem Speichern, danach URL des Servers |
+| Fehler | Fester Text | Text passend zum Netzwerkfehler |
+| Wartezeiten | Künstlich, damit Laden sichtbar wird | Keine |
+| Beispieldaten | Beim Anlegen der Datenbank | Beim Start der App, falls der Server leer ist |
 
-Die ID im Pfad ist eine UUID. Das JSON-`PersonDto` verlangt nicht leere Werte für `firstName` und `lastName`; `email`, `phone` und `imageUrl` dürfen null sein. JSON-Create ignoriert ein mitgesendetes `imageUrl`; JSON-Update erhält die vorhandene Server-Bild-URL. Ein Upload kann bei leerer, zu großer oder nicht unterstützter Datei mit `400` scheitern; fehlende Personen oder Bilder führen zu `404`. Weitere ungültige Eingaben oder Konflikte beim Anlegen können `400` oder `409` mit `ProblemDetails` als Fehlerantwort ergeben.
+## Komponenten
 
-## Bildlebenszyklus in A5_10
-
-Person und Bild sind getrennte Serverressourcen. `IPersonWebservice` ergänzt `POST peopleapi/v1/people/{id}/image` mit einem Multipart-Part namens `file` und `DELETE peopleapi/v1/people/{id}/image`. Beide Bildoperationen liefern ein aktualisiertes `PersonDto`. Der Server verwaltet `imageUrl`; Create- und Update-JSON-Anfragen setzen diesen Wert nicht direkt. Beim Mapping landet die zurückgegebene URL in `Person.imagePath`. Dieselbe Domain-Eigenschaft kann daher vor dem Upload vorübergehend einen lokalen Pfad und danach eine Server-URL enthalten.
-
-Der Bild-Download-Endpunkt steht nicht in `IPersonWebservice`: Die App zeigt die zurückgegebene URL über ihren Bildlader an. Diese URL muss vom Android-Gerät aus erreichbar sein, nicht nur vom Rechner mit der API.
-
-| Operation | Ablauf |
+| Komponente | Aufgabe |
 | --- | --- |
-| Anlegen mit Bild | Person per JSON anlegen, danach die ausgewählte lokale Datei hochladen. Bei fehlgeschlagenem Upload versucht das Repository, die neu angelegte Person zu löschen. Die lokale Datei bleibt für einen erneuten Versuch erhalten. |
-| Ändern mit neuem lokalem Bild | Personendaten per JSON ändern, danach die Ersatzdatei hochladen. Die lokale temporäre Datei erst nach vollständigem Erfolg entfernen. |
-| Ändern mit vorhandener Server-URL | Personendaten ändern; das Serverbild beibehalten, ohne die URL als Datei hochzuladen. |
-| Ändern ohne Bild | Personendaten ändern, danach den Bild-Löschendpunkt aufrufen. |
-| Person löschen | Die Person auf dem Server löschen; das gespeicherte Bild gehört dem Server. Nur eine ausnahmsweise noch lokale temporäre Datei wird auf Android aufgeräumt. |
+| `MainApplication` | Startet Koin und das Seeding |
+| `MainActivity` | Wartet auf das Seeding und zeigt dann die Navigation |
+| `IPersonWebservice` | Endpunkte für Personen |
+| `IImageWebservice` | Endpunkt für den Bild-Upload |
+| `PersonDto`, `ImageUrlDto` | JSON der API |
+| `PersonRepository` | Lädt und schreibt einzelne Personen, ein Request pro Aufruf |
+| `ImageRepository` | Lädt ein Bild hoch und liefert die URL |
+| `PersonReadModel` | Lädt die Liste einmal pro Aufruf |
+| `PersonUcSave` | Lädt ein neues Bild hoch und speichert danach die Person |
+| `SeedApi`, `Seed` | Legen Beispieldaten auf einem leeren Server an |
+| `PersonViewModel` | Steuert Laden, Eingabe, Bildimport, Save und Cancel |
+| `PeopleViewModel` | Lädt die Liste und löscht nach einer Bestätigung |
+| Adapter, Screens, `AppNavigation` | Wie in A5_01 |
 
-`ImageRequestPart` prüft, ob die lokale Datei existiert, bestimmt den Medientyp und erzeugt den Multipart-Part. HTTP(S)-URLs werden abgewiesen. `PersonUcCreate` und `PersonUcUpdate` löschen eine temporäre Picker-Datei erst nach Erfolg; bei einem Fehler bleibt sie für einen erneuten Versuch bestehen. Die Schritte bestehen aus unabhängigen HTTP-Anfragen. Ein fehlgeschlagenes Update kann deshalb einen erneuten Versuch erfordern und ist keine atomare Transaktion.
+## Vertrag mit der PeopleApi
 
-`SeedApi` prüft zuerst `countAll()`. Bei leerer API legt es Beispielpersonen per JSON an und lädt ihre erzeugten Bilder getrennt hoch. Nach Erfolg aller Anfragen löscht es die lokalen Seed-Dateien. Bei einem Fehler versucht es, die in diesem Seed-Lauf angelegten Personen wieder zu entfernen.
+Alle Pfade beginnen mit `/peopleapi/v1`.
 
-## Collections, Sessions und Teilfehler
+| Anfrage | Zweck | Erfolg |
+| --- | --- | --- |
+| `GET /people` | Alle Personen, sortiert nach Nachname und Vorname | `200` |
+| `GET /people/count` | Anzahl der Personen | `200` |
+| `GET /people/{id}` | Eine Person | `200` |
+| `POST /people` | Person anlegen | `201` |
+| `PUT /people/{id}` | Person vollständig ersetzen | `200` |
+| `DELETE /people/{id}` | Person löschen | `204` |
+| `POST /images` | Bild hochladen, Multipart-Feld `file` | `201` mit `imageUrl` |
+| `GET /images/{fileName}` | Bild laden | `200` |
 
-IPersonReadModel.selectListItems() ist eine suspendierende One-Shot-Abfrage: genau ein GET pro Aufruf, direkte DTO-Projektion und Netzwerkfehlerklassifikation durch resultOf. Eine einfache Sortierung der jeweiligen Antwort nach Nachname und Vorname (ohne Beachtung der Großschreibung) erhält die bisherige Darstellung; sie speichert keinen Bestand. Ein zusätzlicher IO-Dispatcher ist für Retrofit-Suspend-Aufrufe nicht erforderlich.
+Das Bild lädt Coil direkt über die URL. Deshalb fehlt `GET /images` in `IImageWebservice`.
 
-Koin verbindet zustandslose Repositories und ReadModels mit demselben Webservice und NetworkExceptionMapper. Jeder Editor erhält eine isolierte Bildsession, die Delegate und Save-Use-Cases gemeinsam verwenden. HTTP(S)-URLs werden nicht als lokale Dateien gelöscht. Temporäre Upload-Dateien, Commit, Discard und Cleanup bleiben unverändert.
+PUT ersetzt die ganze Person. Auch ein unverändertes Bild gehört in den Request. Fehlt `imageUrl` oder ist der Wert `null`, hat die Person danach kein Bild. `Json` aus Shared lässt `null`-Werte weg. Für „kein Bild“ braucht die App deshalb keinen besonderen Code.
 
-Create-Kompensation bleibt best effort: Der vorhandene Rollback läuft in NonCancellable. Ein fehlgeschlagenes DELETE kann dennoch Serverressourcen hinterlassen. Update besitzt keinen atomaren Rollback über JSON und Bildoperationen; bei einem späteren Fehler können Sachdaten bereits geändert sein. Die weitergehende Untersuchung der Seed-, Bild- und Kompensationsfehlerpfade gehört zu AP 6f.2c.
+## Speichern mit Bild
 
-`findById()` behandelt HTTP 404 als erfolgreiches Fehlen. Andere Netzwerkfehler behalten über `NetworkExceptionMapper` Ursache und HTTP-Status. `userMessageOr` löst Benutzertexte aus Shared-Ressourcen auf. Persistente Ladefehler bleiben im UiState und werden dort protokolliert; einmalige Fehler laufen über EffectDispatcher. Cancellation wird weitergegeben statt angezeigt.
+`PersonUcSave` hält die Reihenfolge an einer Stelle fest:
 
-System-Back fordert Cancel an; der Toolbar-Pfeil fordert bei verfügbarem Formular Save an. Erst der Closing-Effect nach der Verarbeitung löst Navigation aus. Nur die Action der Löschbestätigung sendet ConfirmRemove; Verwerfen löscht keine Person. State-Collection und Effect-Verarbeitung besitzen getrennte Lebenszyklen.
+1. Ein neues lokales Bild hochladen. Die API liefert eine URL.
+2. Die Person mit dieser URL speichern.
+3. Nach dem Erfolg die lokale Datei löschen.
 
-AppNavigation besitzt den gemeinsamen SnackbarHostState und SnackbarController mit einem CoroutineScope oberhalb von NavDisplay. Der in AppNavigation definierte EntryProvider reicht den Zustand an beide Adapter weiter. Jeder Adapter besitzt sein Screen-Scaffold mit TopAppBar, SnackbarHost und bei People dem FAB-Slot. Der Controller reiht Meldungen ein; der aktive Adapter stellt sie dar. Screens bleiben zustandslos und kennen weder Navigation noch Snackbar-Verwaltung.
+| Fall | Requests |
+| --- | --- |
+| Neue Person mit Bild | `POST /images`, dann `POST /people` |
+| Neues Bild für eine vorhandene Person | `POST /images`, dann `PUT /people/{id}` |
+| Nur der Name ändert sich | `PUT` mit der bisherigen URL |
+| Bild entfernen | `PUT` ohne `imageUrl` |
 
-Der Provider liest das aktuelle Backstack-Ende erst im komponierten Entry und vergleicht den vollständigen Key-Wert einschließlich personId und entryId über SingleNavigationState.isActive. Das bleibt reaktiv, auch wenn der Provider erhalten bleibt und während einer Transition mehrere Einträge komponiert sind. Verschiedene Editor-Keys werden unterschieden; wiederhergestellte wertgleiche Keys bezeichnen denselben Navigation-3-Content. Nur der aktive Eintrag komponiert einen SnackbarHost. Predictive Back behält den bisherigen Besitzer bis zum tatsächlichen Pop; ein Gestenabbruch ändert ihn nicht.
+Scheitert der Upload, folgt kein Request für die Person. Der Server bleibt unverändert. Scheitert erst das Speichern der Person, bleibt das hochgeladene Bild ohne Verweis auf dem Server. In beiden Fällen bleiben Formular und lokale Datei erhalten, und der Nutzer kann erneut speichern.
 
-Material 3s SnackbarHost startet den vollständigen Timeout der aktuellen Meldung beim Eintritt eines neuen Hosts erneut. Hostwechsel können ihre Anzeigedauer daher verlängern. Das wird hier akzeptiert: Meldung, Action-Continuation und wartende Nachrichten bleiben im gemeinsamen State. Eine eigene Restzeitberechnung oder Nachrichtenqueue ist nicht erforderlich.
+In A5_01 genügt ein Aufruf des Repository. Hier gehören zwei Requests zusammen, und ihre Reihenfolge ist wichtig. Deshalb gibt es einen Use Case.
 
-PeopleAdapter überlässt den Abstand zwischen FAB und Snackbar dem Scaffold. PersonAdapter verwendet imePadding am gesamten Scaffold, damit Snackbar und scrollbares Formular oberhalb der Tastatur bleiben. Beide verwenden die Standard-Insets der TopAppBar, wenden innerPadding einmal an und konsumieren es. AppNavigation enthält weder Scaffold noch FAB-Größen, IME-Arithmetik oder manuelle Snackbar-Abstände. Ein Scaffold ist ein Layout-Container und keine Architekturgrenze. Diese UI-Struktur entspricht A5_01; Retrofit, explizite Reads und die Verwaltung von Serverbildern bleiben davon unabhängig.
+## Liste
 
-```text
-AppNavigation: SingleNavigationState + SingleNavigator + gemeinsamer Snackbar-State/Controller
-└─ SingleNavDisplay → NavDisplay + Entry-Decorators
-   ├─ PeopleAdapter: Scaffold → TopAppBar, aktiver SnackbarHost, FAB, Content
-   └─ PersonAdapter: Scaffold + IME → TopAppBar, aktiver SnackbarHost, Content/Overlay
-```
+Der `PeopleAdapter` sendet `Read`, sobald die Liste aktiv wird. Das gilt beim Start und nach der Rückkehr aus dem Editor. Nach dem Löschen lädt das ViewModel die Liste selbst neu.
 
-## Gemeinsame Single-Backstack-Navigation – AP 7b.2
+Ein neuer Abruf bricht den laufenden ab. Beim Neuladen bleibt die bisherige Liste sichtbar und behält ihre Scrollposition. Nur bei leerer Liste erscheint die große Ladeanzeige. Ein Ladefehler steht im UiState. „Erneut versuchen“ startet einen neuen Abruf.
 
-In der Anwendung verbleiben ausschließlich:
+Änderungen durch ein anderes Gerät sieht die App erst beim nächsten Abruf.
 
-```text
-ui/navigation/
-├── NavigationKeys.kt
-└── comp/
-    └── AppNavigation.kt
-```
+## Fehler
 
-Shared besitzt BackStackOperations, NavigationAnimations und PopReason sowie die getrennte Single-Variante:
+| Ergebnis | Bedeutung |
+| --- | --- |
+| `Result.success(person)` | Der Server hat die Person geliefert |
+| `Result.success(null)` | Der Server kennt diese ID nicht (HTTP 404) |
+| `Result.failure(…)` | Die Anfrage ist gescheitert |
 
-```text
-shared/ui/navigation/single/
-├── SingleNavigationState.kt
-├── SingleNavigator.kt
-└── SingleNavDisplay.kt
-```
+`resultOf` fängt die Exception ab. Der `NetworkExceptionMapper` ordnet sie ein, zum Beispiel als Timeout oder als HTTP-Fehler mit Statuscode. `userMessageOr` wählt daraus den Text für die Oberfläche. Eine `CancellationException` läuft immer weiter.
 
-AppNavigation übergibt PeopleKey an rememberSingleNavigationState und die AppTiming-Animationsdauer ausdrücklich an SingleNavDisplay. Der technische Code kennt weder konkrete Keys noch Koin, Room, Retrofit oder fachliche ViewModels. Es gibt keine lokalen technischen Kopien oder Wrapper.
+## Editor und Navigation
 
-SingleNavigationState stellt eine stabile, unveränderbare und reaktive Backstack-Ansicht bereit. Mutation und PopReason-Setter bleiben Shared-intern. SingleNavigator prüft beim Callback-Aufruf den vollständigen Visit-Key. Verdeckte, entfernte oder alte Besuche dürfen weder pushen noch schließen. Ein abgewiesener Pop ändert auch den PopReason nicht. System Back liefert am Root false; das bestehende Activity-Exit-Verhalten bleibt erhalten.
+`EditorMode`, Intents, Effects, Adapter, Screen und `AppNavigation` stimmen mit A5_01 überein. Die Erklärungen dazu stehen in der [Anleitung zu A5_01](../A5_01_PeopleRoom3/readme501_ger.md). Während `Saving` laufen hier Upload und Speichern. Beides gehört für den Nutzer zu einem Vorgang.
 
-SingleNavDisplay erhält SaveableStateHolder- und ViewModelStore-Decorators an einer dauerhaften Kompositionsstelle. Verdeckte Entries behalten Formular- und Scrollzustände sowie ViewModelStores. Erst ein endgültiger Pop räumt den Store auf; ein erneuter Besuch derselben Fach-ID hat eine neue entryId und ein frisches ViewModel. Save-/Cancel-Transitionen und Predictive Back bleiben unverändert.
+## Starten
 
-Das Listen-ViewModel lebt oberhalb der Entries, das Detail-ViewModel innerhalb seines dekorierten Entries. Fachliches Closing und Busy-Guards bleiben bei den Features. Gemeinsamer SnackbarHostState und langlebiger Controller bleiben in AppNavigation, lokale Scaffolds, FAB und IME bei den Adaptern. Nur der aktive Visit komponiert einen SnackbarHost.
-
-Die technischen Tests liegen in Shared: SingleNavigationStateTest, SingleNavigatorTest, SingleNavDisplayTest und SingleNavigationRestorationTest sowie BackStackOperationsTest. NavigationRestorationTest bleibt zusätzlich in dieser Anwendung und prüft mit echten PeopleKey/PersonKey die öffentliche Shared-Factory, vollständige Besuchshistorie und Guards über die Modulgrenze. Das ist Saveable-State-Restore, kein vollständiger Process-Death-Nachweis. AppNavigationTest und fachliche Effect-, Save-/Cancel-, Snackbar-, Geometrie- und Gestenprüfungen bleiben app-spezifisch.
-
-[Implementierung, aktuelle Modulprüfungen und Bilanz](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b2.md).
-
-## Ausführen und prüfen
-
-Starte das separate C#-Projekt `PeopleImages` auf dem Rechner mit der Bind-Adresse **`0.0.0.0:5081`**. `0.0.0.0` beschreibt, worauf der Server lauscht; diese Adresse gehört nicht in den Android-Client. Prüfe die API am Rechner mit `curl http://127.0.0.1:5081/peopleapi/v1/people/count`.
-
-### Android Virtual Device (AVD)
-
-Leite den Port des Emulators mit ADB zum Rechner weiter:
-
-```bash
-adb reverse tcp:5081 tcp:5081
-```
-
-Belasse `Globals.baseUrl` bei `http://127.0.0.1:5081/`. Durch `adb reverse` erreicht diese Adresse die API auf dem Rechner. Nach einem Neustart oder erneuten Verbinden des Emulators muss die Weiterleitung gegebenenfalls erneut eingerichtet werden.
-
-### Testhandy im selben WLAN
-
-Ermittle die **LAN-IP-Adresse des Rechners** in diesem WLAN, zum Beispiel `192.168.1.25`. Ändere `Globals.baseUrl` zu `http://192.168.1.25:5081/` und baue und installiere die App erneut. `127.0.0.1` auf dem Handy bezeichnet das Handy selbst. Für diesen WLAN-Zugriff ist kein `adb reverse` nötig. Erlaube eingehende Verbindungen auf TCP-Port 5081 in der Rechner-Firewall und prüfe, ob das WLAN Geräte voneinander isoliert. Ersetze die Beispiel-IP durch die tatsächliche Adresse.
-
-Prüfe auch die zurückgegebene `imageUrl`: Enthält sie einen vom Handy nicht erreichbaren Hostnamen oder eine solche Adresse, können die Personendaten geladen werden, während das Bild fehlt. Die Bild-URL muss auf die API unter einer vom Handy erreichbaren Adresse zeigen, zum Beispiel der Rechner-LAN-IP. Das Manifest erlaubt den für dieses Lehrbeispiel verwendeten HTTP-Verkehr. Öffne diesen Ordner als eigenständiges Android-Studio-Projekt oder führe hier den Wrapper aus:
+**1. PeopleApi starten.** Sie ist ein eigenes Projekt. Im Ordner `PeopleApi`:
 
 ```bash
-./gradlew assembleDebug
+dotnet run --project PeopleApi/PeopleApi.csproj
+curl http://127.0.0.1:5081/peopleapi/v1/people/count
+```
+
+**2. Verbindung wählen.** `Globals.baseUrl` legt die Adresse fest.
+
+| Gerät | `baseUrl` | Vorbereitung |
+| --- | --- | --- |
+| Emulator | `http://127.0.0.1:5081/` | `adb reverse tcp:5081 tcp:5081` |
+| Handy im WLAN | `http://<IP des Rechners>:5081/` | Port 5081 in der Firewall des Rechners freigeben |
+
+Nach einem Neustart des Emulators muss `adb reverse` erneut laufen. Das Manifest erlaubt für dieses Lehrbeispiel HTTP ohne Verschlüsselung.
+
+**3. App starten.** Ist der Server leer, legt die App 26 Beispielpersonen an. Das dauert beim ersten Start einige Sekunden. So lange erscheint eine Ladeanzeige.
+
+Für einen neuen Anfang stoppen Sie die API. Löschen Sie dann `PeopleApi.db` samt den Dateien `-wal` und `-shm` sowie den Ordner `App_Data/images`.
+
+**Requests mitlesen:** Der Filter `package:mine tag:OkHttp` in Logcat zeigt Methode, URL, Status und Größe. Für JSON stellen Sie in Shared das Level vorübergehend auf `BODY`. Dann erscheinen bei einem Upload auch die Bilddaten.
+
+## Bewusst akzeptierte Einschränkungen
+
+- **Bilder ohne Verweis bleiben auf dem Server.** Das gilt nach dem Ersetzen oder Entfernen eines Bildes, nach dem Löschen einer Person und nach einem gescheiterten Speichern. Eine echte Anwendung müsste sie aufräumen.
+- **Lokale Dateien nach Cancel bleiben liegen.** Nur ein erfolgreiches Speichern löscht die hochgeladene Datei.
+- **Ein Abbruch kann unklar enden.** Bricht die Verbindung beim Speichern ab, kann der Server die Person schon gespeichert haben. Die Liste zeigt nach dem nächsten Abruf den tatsächlichen Stand.
+- **Ein abgebrochenes Seeding wird nicht fortgesetzt.** Danach ist der Server nicht mehr leer.
+- **Große Bilder und andere Formate:** Die API akzeptiert JPEG, PNG und WebP bis 20 MiB. Alles andere lehnt sie mit HTTP 400 ab.
+- **Meldung bei gestoppter API:** Mit `adb reverse` erscheint „Netzwerkanfrage fehlgeschlagen“ statt „Server nicht erreichbar“. Der Emulator kann sich verbinden, bekommt aber keine Antwort.
+
+## Tests
+
+| Bereich | Inhalt |
+| --- | --- |
+| Kurstests | Formular, `PersonUcSave`, Editor, Liste, Compose, Bildimport und Navigation |
+| `validation`-Pakete | Reihenfolge und Fehler beim Speichern, Cancellation, Seeding, Netzwerkmeldungen, Navigation und State Restoration |
+| `WebserviceContractTest` | Prüft mit einem MockWebServer, welche Requests die App wirklich sendet |
+
+Kein Test braucht die laufende API. Stoppen Sie die API trotzdem vor den Android-Tests. Diese starten die App und damit auch das Seeding.
+
+```bash
 ./gradlew testDebugUnitTest
-./gradlew connectedDebugAndroidTest # Gerät oder Emulator erforderlich
+./gradlew connectedDebugAndroidTest
 ```
 
-`PersonRepositoryImageTest` verwendet einen Fake-Webservice und prüft Create/Upload, Rollback, Wiederverwendung von Server-URLs, Ersatz-Upload und Bildlöschung. Weitere lokale Tests prüfen Mapping, Use Cases, ViewModel-Verhalten, Navigation sowie erfolgreiches und fehlgeschlagenes Löschen im Repository. Sie benötigen keine laufende API. Instrumentierte Tests prüfen Swipe-Aktionen, kontrollierte Galerieimporte, Save/Cancel und Overlay-Sperren, Snackbar-Positionierung, wartende Meldungen über Hostwechsel hinweg, Action-Callbacks, Editoridentität, Timeout-Neustart sowie Abschluss und Abbruch von Predictive Back. Diese UI-Tests verwenden isolierte Datenports und benötigen keine laufende API. Bei einem Netzwerkfehler prüfe, ob der Dienst läuft und ob die AVD-Weiterleitung oder die in der App eingetragene Rechner-LAN-IP zur gewählten Variante passt.
+## Lernpfad
 
-## Effect-Verarbeitung
+1. Vergleichen Sie `IPersonDao` aus A5_01 mit `IPersonWebservice`.
+2. Vergleichen Sie `PersonReadModel` in beiden Projekten. Was fehlt hier, und wer übernimmt es?
+3. Verfolgen Sie ein neues Bild vom Picker über `PersonUcSave` bis zur URL in der Liste.
+4. Sagen Sie für jeden Fall in „Speichern mit Bild“ die Requests voraus. Prüfen Sie Ihre Antwort in Logcat.
+5. Stoppen Sie die API und speichern Sie. Erklären Sie, was erhalten bleibt.
+6. Erklären Sie, warum A5_01 keinen Use Case braucht und A5_10 einen.
+7. Ändern Sie eine Person in `People.http` der PeopleApi. Wann sieht die App die Änderung?
 
-Beide ViewModels verwenden den EffectDispatcher aus Shared wie A3_02 und A4_01. launchShowError, launchShowMessage und launchEmit starten Versand aus Intents; showError, showMessage und emit bleiben in laufenden Operationen. Speicherbestätigung und Navigation werden sequenziell gesendet. Ladefehler bleiben im UiState, die Löschbestätigung behält Text, Action-Label und ID. Bild-Session, Guards, UNDISPATCHED-Starts und try/catch/finally bleiben erhalten. Bereits in Shared protokollierte Camera-Cleanup-Fehler werden ohne Throwable weitergereicht. PersonForm und PersonListItem sowie die UI-Abläufe stimmen mit der Room-/Retrofit-Referenz überein; die Persistenz bleibt projektspezifisch.
-
-## Vorgeschlagener Lernpfad
-
-1. `IPersonDao` aus A5_01 mit `IPersonWebservice` vergleichen. JSON-Endpunkte für Personendaten und getrennte Endpunkte für Bild-Upload und Bildlöschung zuordnen.
-2. Eine ausgewählte lokale Datei über `ImageRequestPart`, Multipart-Upload, das zurückgegebene `PersonDto.imageUrl` und das UI-Bild verfolgen.
-3. Create mit fehlgeschlagenem Upload verfolgen und Rollback sowie Erhalt der lokalen Datei erklären.
-4. Update mit lokalem Pfad, Server-URL und ohne Bild vergleichen. Die HTTP-Anfragen für jeden Fall vorhersagen.
-5. Erklären, wem nach erfolgreichem Upload welche Ressource gehört und warum eine Server-URL nicht als lokale Datei gelöscht werden darf.
-
-## Explizite Aktivierung, Retry und Delete
-
-PeopleAdapter sendet Read beim Eintritt in die aktive Destination und CancelRead beim Verlassen. DisposableEffect ist an ViewModel und isActiveDestination gebunden: Recomposition erzeugt keinen weiteren GET. Verdeckte Entries und abgebrochene Predictive-Back-Vorschauen aktivieren die Liste nicht. Im ViewModel gibt es keinen parallelen initialen Read. Save und Cancel führen über die unveränderten Closing-Effects zurück; die erneute Listenaktivierung lädt die Daten.
-
-Read und RetryLoad verwenden dieselbe Funktion. Ein neuer Job bricht den alten ab; ensureActive verhindert verspätete Ergebnisse. Nur der aktuelle Job setzt isLoading zurück, auch bei Abbruch vor dem Coroutine-Start. Ladefehler bleiben in loadFailure, erhalten die letzten listItems und erzeugen keine zusätzliche Fehler-Snackbar. Die bestehende Fehleransicht mit Retry bleibt erhalten.
-
-Erst die Snackbar-Bestätigungsaktion sendet ConfirmRemove. Nach erfolgreicher Löschung startet ein eigenständiger Read; ein anschließender GET-Fehler ist ein Ladefehler, kein Delete-Fehler. Retry wiederholt dann nur den GET.
-
-## Tests und Lehrmaterialien
-
-ReadModel-Tests prüfen Request-Anzahl, direkte Projektion, Sortierung, leere Antworten, wiederholte Reads, Netzwerk-/HTTP-Fehler und Cancellation. ViewModel-Tests verwenden Gates für Konkurrenz, späte Antworten und Abbruch. Adapter-/Navigationstests zählen Reads bei Save, Cancel, Recomposition und Predictive Back. Bild-, Closing-, Snackbar-, Geometrie- und technische Navigationstests bleiben erhalten. Aktuelle Laufdaten stehen im [Prüfbericht](../TeachingMaterials/05_Retrofit/Validation.md).
-
-[Lehrmaterialien](../TeachingMaterials/README.md) enthalten vollständige Codebeispiele, Mermaid-Diagramme, deutsche Erläuterungen, Folientexte, Quellen und den [Room-Vergleich](../TeachingMaterials/11_ArchitectureComparison/RoomVsRetrofit.md). Nicht die Persistenzschicht muss reaktiv sein; die UI reagiert reaktiv auf ihren UiState.
-
-## Keine künstlichen REST-Verzögerungen
-
-Listenabruf, Detailabruf, Save und Delete starten ohne delayRead oder delayWrite. AppTiming enthält ausschließlich die unveränderte Animationsdauer; PeopleViewModel und PersonViewModel haben keine Timing-Abhängigkeit. Tests koordinieren laufende Requests durch kontrollierte Gates. Die zentralen Architektur- und Pflegevorgaben stehen in [AGENTS.md](../AGENTS.md).
-
-Navigations-Abnahme AP 7b.4: 13 technische Shared-Dateien, je zwei lokale Integrationsdateien pro Referenzanwendung. Technische Tests liegen in Shared; echte App-Key-Restoration, fachliche Pfade und Layout-/Gestenfälle bleiben lokal. Aktuelle Laufzahlen und offene Befunde: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).
+Weitere Erklärungen stehen in den [Lehrmaterialien zu Retrofit](../TeachingMaterials/05_Retrofit/README.md) und im [Vergleich von Room und Retrofit](../TeachingMaterials/11_ArchitectureComparison/RoomVsRetrofit.md).

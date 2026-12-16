@@ -15,3 +15,15 @@ interface IImageWebservice {
       @Part file: MultipartBody.Part,
    ): ImageUrlDto
 }
+
+/*
+ * Didaktik
+ * Ein Bild ist eine Datei und passt nicht gut in JSON. Multipart überträgt die
+ * Datei unverändert. Der Name "file" ist Teil des Vertrags mit der API.
+ *
+ * Bild und Person sind zwei getrennte Ressourcen mit eigenen Adressen. Darum
+ * gibt es auch zwei Interfaces.
+ *
+ * Lernziele
+ * - Sie können eine Datei mit Retrofit als Multipart hochladen.
+ */

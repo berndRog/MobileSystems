@@ -19,14 +19,10 @@ import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
-/**
- * Registriert die Infrastruktur aus Shared und die Abhängigkeiten
- * der Anwendung. Das Seeding läuft im IO-Scope der Anwendung und ist
- * von den ViewModels unabhängig. SupervisorJob isoliert Fehler einzelner Jobs.
- * SeedApi behandelt Fehler beim Seeding.
- */
 class MainApplication : Application() {
 
+   // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
+   // Jobs, wenn ein Job scheitert.
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    // MainActivity wartet auf diesen Job. Nur die Anwendung setzt ihn.
@@ -44,7 +40,7 @@ class MainApplication : Application() {
          isComp = false,
       )
 
-      // Koin stellt die Abhängigkeiten der Anwendung bereit.
+      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
       Alog.i(TAG, "onCreate(): startKoin{...}")
       startKoin {
          androidLogger(Level.DEBUG)
@@ -58,7 +54,7 @@ class MainApplication : Application() {
             )
          )
 
-         // A5_10 ergänzt den Effect-Transport für seine ViewModels.
+         // Jedes ViewModel erhält seinen eigenen EffectDelegate.
          modules(effectModule())
 
          // Shared stellt Hilfsdienste und den lokalen Bildspeicher bereit.
@@ -67,9 +63,8 @@ class MainApplication : Application() {
          modules(appModule())
       }
 
-      // SeedApi prüft vor dem Seeding, ob die Personentabelle
-      // auf dem Server leer ist. Der appScope überlebt eine Drehung
-      // des Geräts. Das Seeding bricht deshalb nicht ab.
+      // Der appScope überlebt eine Drehung des Geräts. Das Seeding bricht
+      // deshalb nicht ab.
       val seedApi: SeedApi = get()
       seedJob = appScope.launch {
          seedApi.seedPeople()
@@ -82,24 +77,16 @@ class MainApplication : Application() {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * MainApplication ist der erste eigene Code der App. Sie startet Koin mit den
+ * Modulen der App und von Shared. Shared liefert Retrofit, OkHttp und Json. Die
+ * App gibt nur die Basis-URL vor.
  *
- * - A5_10_PeopleRetrofit übernimmt UI, Navigation und UDF aus A5_01 und
- *     ergänzt PeopleApi sowie die getrennte Übertragung von Bilddateien.
+ * Beim Start legt die App Beispieldaten an, falls der Server noch leer ist.
+ * Das Seeding läuft im Scope der Application. Dieser Scope lebt so lange wie
+ * der Prozess. MainActivity wartet auf den Job und zeigt erst danach die Liste.
  *
- * - networkModule() aus Shared stellt HttpLoggingInterceptor,
- *     OkHttpClient, Json und Retrofit bereit. Base-URL und Debug-Status
- *     kommen aus der konkreten App.
- *
- * - appModule() ergänzt darauf die Schnittstellen IPersonWebservice und
- *     IImageWebservice. Retrofit erzeugt daraus die Clients.
- *
- * - Die Beispieldaten werden vom Android-Client initialisiert:
- *     SeedApi prüft zunächst GET /people/count und sendet die Personen
- *     nur an einen leeren Server.
- *
- * - imageStorageModule() bleibt erhalten, weil Galerie, Kamera und Seed
- *     zunächst private lokale Dateien liefern. Nach erfolgreichen
- *     Uploads versucht der Client, die temporären Dateien zu löschen.
- *     Die API verwaltet die Serverbilder.
+ * Lernziele
+ * - Sie können den Einstieg einer App mit Koin erklären.
+ * - Sie können begründen, warum das Seeding in den Application-Scope gehört.
  */

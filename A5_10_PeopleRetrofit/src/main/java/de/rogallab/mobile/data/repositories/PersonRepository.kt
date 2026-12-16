@@ -20,14 +20,13 @@ class PersonRepository(
       resultOf(
          block = {
             try {
-               // Ruft die Person über ihre ID ab.
                val person = _webservice.getById(id).toPerson()
                Alog.d(TAG, "findById: $person")
                person
             }
             catch (exception: HttpException) {
-               // HTTP 404 bedeutet, dass es zur ID keinen Datensatz gibt.
-               // Das Repository meldet in diesem Fall Result.success(null).
+               // HTTP 404 bedeutet: Der Server kennt diese ID nicht. Das ist
+               // hier kein Fehler.
                if (exception.code() == 404) null
                else throw exception
             }
@@ -61,8 +60,7 @@ class PersonRepository(
    override suspend fun remove(id: String): Result<Unit> =
       resultOf(
          block = {
-            // Bei Response<Unit> wertet das Repository
-            // den HTTP-Status selbst aus.
+            // Response<Unit> wirft bei einem HTTP-Fehler keine Exception.
             val response = _webservice.delete(id)
             if (!response.isSuccessful)
                throw HttpException(response)
@@ -77,11 +75,21 @@ class PersonRepository(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Repository ist die Grenze zwischen Domain und HTTP. Nach außen arbeitet
+ * es mit Person, nach innen mit PersonDto. ViewModels kennen dadurch weder
+ * Pfade noch Statuscodes.
  *
- * Das Repository führt Einzelabrufe und REST-Schreiboperationen aus.
- * Jede Operation sendet genau einen Request. Bild-Upload und Person-Request
- * koordiniert PersonUcSave. Die Personenliste lädt das ViewModel nach einem
- * expliziten Listen-Read. HTTP 404 ergibt beim Einzelabruf null.
- * resultOf reicht Cancellation weiter.
+ * An dieser Grenze wird aus einer Exception ein Result. resultOf übernimmt die
+ * Umwandlung. Der NetworkExceptionMapper ordnet technische Fehler ein, zum
+ * Beispiel Timeout oder HTTP 500. Die UI kann dazu passende Texte zeigen.
+ *
+ * Nicht jeder HTTP-Fehler ist ein Fehler der App. HTTP 404 beim Laden heißt nur,
+ * dass es die Person nicht gibt. Das Repository meldet dafür success mit null,
+ * so wie das Repository in A5_01.
+ *
+ * Lernziele
+ * - Sie können Fehler an der Grenze zu HTTP in ein Result umwandeln.
+ * - Sie können HTTP-Status fachlich deuten.
+ * - Sie können die Repositories von A5_01 und A5_10 vergleichen.
  */

@@ -95,14 +95,14 @@ class Seed(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Feste IDs und Namen machen die Beispieldaten reproduzierbar. Sie entsprechen
+ * den 26 Personen aus A5_01. So lassen sich beide Apps direkt vergleichen.
  *
- * - Seed erzeugt dieselben deterministischen 26 Personen wie die lokalen
- *   Beispiele, damit Room- und Retrofit-Variante direkt vergleichbar bleiben.
- * - Die Seed-Daten entstehen im Android-Client.
- *   PeopleApi muss keine fachlichen Beispieldaten kennen oder beim
- *   Start automatisch anlegen.
- * - Die vorhandenen Drawable-Portraits werden in lokale JPEG-Dateien
- *   umgewandelt. SeedApi speichert jede Person über PersonUcSave. Der Use Case
- *   lädt das Bild hoch und löscht danach die lokale Datei.
+ * Die Daten entstehen in der App und nicht auf dem Server. Die Bilder liegen
+ * als Drawables bereit. Seed schreibt daraus lokale JPEG-Dateien. SeedApi lädt
+ * sie danach wie jedes andere neue Bild hoch.
+ *
+ * Lernziele
+ * - Sie können reproduzierbare Beispieldaten erzeugen.
  */

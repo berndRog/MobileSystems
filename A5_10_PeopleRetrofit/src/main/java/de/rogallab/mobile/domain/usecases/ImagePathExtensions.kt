@@ -1,23 +1,18 @@
 package de.rogallab.mobile.domain.usecases
 
-// Jeder nicht leere Wert ohne HTTP(S)-Präfix gilt hier als lokaler Pfad.
-// Die Klassifikation prüft weder die Existenz noch die Herkunft der Datei.
+// Jeder Wert ohne http:// oder https:// gilt als lokaler Pfad. Ob die Datei
+// existiert, prüft erst der Upload.
 internal fun String?.isLocalImagePath(): Boolean =
    !isNullOrBlank() &&
       !startsWith("http://", ignoreCase = true) &&
       !startsWith("https://", ignoreCase = true)
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Formular kennt nur einen Bildpfad. Er bezeichnet eine neue lokale Datei
+ * oder ein Bild auf dem Server. Diese Funktion unterscheidet beide Fälle an
+ * einer einzigen Stelle. Nur lokale Dateien müssen hochgeladen werden.
  *
- * - Das Prädikat ist die einzige Stelle, die einen lokalen Pfad von einer
- *   URL des Servers unterscheidet. PersonUcSave lädt nur lokale Dateien hoch.
- *
- * - HTTP(S)-URLs bezeichnen Ressourcen der PeopleApi; alle anderen nicht
- *   leeren Werte werden in diesem Beispiel als lokale App-Dateipfade behandelt.
- *
- * Lernziele:
- *
- * - Wiederholte fachliche Regeln an einer Stelle ausdrücken.
- * - Client-Dateien und Serverressourcen anhand ihrer Referenz unterscheiden.
+ * Lernziele
+ * - Sie können eine Regel mit mehreren Aufrufern an einer Stelle ausdrücken.
  */

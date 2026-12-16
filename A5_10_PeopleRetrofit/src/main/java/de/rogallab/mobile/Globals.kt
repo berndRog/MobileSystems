@@ -14,20 +14,20 @@ object Globals {
    // Internet
    // const val baseUrl = "http:www....:5081/"           // ConnectionPolicy.INTERNET
 
-   // Hier liegen temporäre Bilddateien für den Upload an PeopleApi.
+   // Hier liegen neue Bilder bis zum Upload an die PeopleApi.
    const val imageDirectoryName = "people510"
 
    const val animationDuration = 1000
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Für ein Gerät bedeutet 127.0.0.1 immer das Gerät selbst. adb reverse leitet
+ * den Port 5081 deshalb an den Rechner weiter. Dann erreicht die App die
+ * PeopleApi unter derselben Adresse wie der Rechner.
  *
- * - Retrofit benötigt eine Base-URL, die mit '/' endet.
- * - A5_10 verwendet adb reverse. Dadurch kann der Android-Client
- *     die lokale PeopleApi über 127.0.0.1:5081 ansprechen,
- *     obwohl sie auf dem Mac läuft.
- * - Das lokale Bildverzeichnis nimmt temporäre Picker- und Seed-Dateien
- *     auf. Nach erfolgreichem Upload liefert PeopleApi
- *     die URL des Serverbilds.
+ * Ein Handy im WLAN braucht stattdessen die IP-Adresse des Rechners.
+ *
+ * Lernziele
+ * - Sie können die passende Basis-URL für Emulator und Handy wählen.
  */
