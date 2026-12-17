@@ -116,6 +116,7 @@ class PersonViewModel(
          effectsOut.launchShowError(error)
          return
       }
+      // Der Write verwendet genau diesen geprüften Snapshot.
       val person = form.toPerson()
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       setMode(EditorMode.Saving)
@@ -156,8 +157,8 @@ class PersonViewModel(
  * allows prüft an einer Stelle, ob der EditorMode ihn erlaubt. Danach ändert
  * das ViewModel den UiState, und Compose zeichnet den Screen neu.
  *
- * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören das Formular,
- * der Modus und ein Ladefehler.
+ * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,
+ * Modus und Ladefehler.
  *
  * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das
  * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt eine
@@ -169,8 +170,8 @@ class PersonViewModel(
  * Coroutine und erreicht keinen der beiden Zweige.
  *
  * Save läuft in einer festen Reihenfolge: aufbereiten, prüfen, sperren,
- * schreiben. Nur ein Erfolg schließt den Editor. Nach einem Fehler bleiben die
- * Eingaben erhalten.
+ * schreiben. Nur ein Erfolg schließt den Editor. Nach einem Fehler bleibt das
+ * Formular erhalten.
  *
  * Lernziele
  * - Sie können Intents, UiState, Effects und Result in einem ViewModel

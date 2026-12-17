@@ -18,6 +18,7 @@ Prerequisites are `LazyColumn`, state hoisting, MVI with UiState and effects, an
 - You can explain why deleting needs two intents.
 - You can explain why a `LazyColumn` needs stable keys.
 - You can derive the allowed actions from an `EditorMode`.
+- You can distinguish form values from a valid person.
 
 ## Components
 
@@ -30,12 +31,23 @@ Prerequisites are `LazyColumn`, state hoisting, MVI with UiState and effects, an
 | `PeopleViewModel` | Observes the list, asks and deletes |
 | `PersonAdapter`, `PersonScreen` | Show the editor |
 | `PersonViewModel` | Controls loading, input, Save and Cancel |
+| `PersonForm` | Holds the input, even if unfinished |
 | `PersonValidator` | Returns `null` or an error message |
 | `PersonRepository` | Observes the list, loads and writes single people |
 | `SeedDatabase`, `Seed` | Fill an empty database at app start |
 | `AppNavigation` | Connects navigation, ViewModels and Snackbar |
 
-List and editor use the same class `Person`. The images are fixed sample images.
+The images are fixed sample images.
+
+## Three person models
+
+| Model | Place | Responsibility | Email and phone |
+| --- | --- | --- | --- |
+| `PersonForm` | Editor | Input while typing | `String`, empty instead of `null` |
+| `Person` | Domain, also in the list | Validated record | `String?`, `null` means: not given |
+| `PersonDto` (Shared) | Room | Row of the table | `String?` |
+
+Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the user types, every text stays unchanged. Otherwise it would be impossible to enter `Anna Lena` or `0511 123`. Only Save removes spaces at the edges.
 
 ## Two gestures
 
@@ -78,7 +90,7 @@ If the Snackbar disappears without the action, the person remains. The ViewModel
 
 `allows()` checks these rules in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
 
-**Save:** normalize the person → validate → repository → DAO. After a success the ViewModel sends `Saved`. After an error the input is kept.
+**Save:** normalize the form → validate → convert to `Person` → repository → DAO. After a success the ViewModel sends `Saved`. After an error the input is kept.
 
 **Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. System Back triggers the same intent.
 
@@ -108,8 +120,8 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 
 | Area | Content |
 | --- | --- |
-| Course tests | Both swipe gestures, list, deletion, loading and normalizing the input, navigation |
-| `validation` packages | Failures while loading, saving and deleting, cancellation, retry, System Back and state restoration |
+| Course tests | Both swipe gestures, list, deletion, loading, converting form and person, navigation |
+| `validation` packages | Normalizing the input, failures while loading, saving and deleting, cancellation, retry, System Back and state restoration |
 
 `SwipeCourseTest` checks which intent each gesture triggers. Shared tests the technical part of `SwipeCard`.
 
@@ -125,8 +137,9 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 3. Swipe left and let the Snackbar disappear. What has happened, and what has not?
 4. Confirm the deletion. At which point does the row disappear, and who triggers it?
 5. Explain why `RequestRemove` and `ConfirmRemove` are two intents.
-6. Use `SwipeCard` with a different card. What do you have to change?
-7. Read `SwipeCourseTest` and `PeopleDeleteCourseTest`. Which part of the flow does each one cover?
+6. Enter `Anna Lena`. Which values does `PersonForm` contain one after the other, and when is a `Person` created?
+7. Use `SwipeCard` with a different card. What do you have to change?
+8. Read `SwipeCourseTest` and `PeopleDeleteCourseTest`. Which part of the flow does each one cover?
 
 ## Continue with A3_05
 

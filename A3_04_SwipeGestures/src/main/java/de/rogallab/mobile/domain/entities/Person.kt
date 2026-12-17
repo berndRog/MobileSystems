@@ -20,9 +20,12 @@ data class Person(
  * Person ist das fachliche Modell der App. Es kennt weder Room noch Compose.
  * Die Domain bleibt dadurch unabhängig von der Technik.
  *
- * Liste, Formular und Repository verwenden hier dieselbe Klasse. Nur die
- * Tabelle hat mit PersonDto ein eigenes Modell.
+ * Eine Person erscheint in drei Formen. PersonForm hält die Eingaben. Person
+ * beschreibt den geprüften Datensatz. PersonDto ist eine Zeile der Tabelle.
+ *
+ * Die Liste braucht kein eigenes Modell. Sie zeigt fast alle Werte einer
+ * Person.
  *
  * Lernziele
- * - Sie können eine Entity der Domain von einem DTO unterscheiden.
+ * - Sie können die drei Personenmodelle ihren Schichten zuordnen.
  */

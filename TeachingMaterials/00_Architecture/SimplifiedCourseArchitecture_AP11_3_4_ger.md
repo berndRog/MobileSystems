@@ -1660,7 +1660,7 @@ Testreferenzen zu prüfen.
 | --- | --- | --- |
 | Shared | Result, privater Storage, Picker, Bildanzeige, Session-APIs, Effects, Navigation | Storage, Picker, Effects und Navigation bleiben. Erst nach Umstellung aller aktiven Nutzer können Session-Dateien und die Session-Factory aus dem Storage-Modul entfallen. |
 | A3_03_Navigation | ImageFileStorage und Storage-Modul für statische Beispielbilder | Bildpfade und Navigation bleiben. Keine Editor-Session zu migrieren. |
-| A3_04_SwipeGestures | Single Navigation aus Shared, feste Beispielbilder | Seit AP 11.11 umgesetzt. Der Editor hat vier Modi, `ImportingImage` fehlt. Swipe und Rückfrage bleiben das Lernziel. |
+| A3_04_SwipeGestures | Single Navigation aus Shared, feste Beispielbilder | Seit AP 11.11 umgesetzt. Der Editor hält Eingaben in `PersonForm` und hat vier Modi, `ImportingImage` fehlt. Swipe und Rückfrage bleiben das Lernziel. |
 | A3_05_SwipeDeleteUndo | Statische Bildbereitstellung und eigenes Undo-Lernziel | Undo und der Erhalt statischer Bilder bleiben eigenständige Lernziele. |
 | A4_01_ImagePicker | Single Navigation, Storage und Picker ohne Session | Seit AP 11.10 umgesetzt. Der Editor stimmt mit A5_01 überein. Datenbank und DAO kommen weiter aus Shared. |
 | A4_02_CameraXPermissions | Privater Storage, MediaStore und CameraX-Lifecycle | Eigenständiges Permissions-/CameraX-Beispiel. Die Session-Schnittstelle erscheint als Import, kein aktiver Editor-Session-Aufruf wurde gefunden. Capture und Export bleiben. |
@@ -1670,6 +1670,11 @@ Testreferenzen zu prüfen.
 | A5_11_NewsApiRetrofit | Multiple Navigation, keine Bilddateien | Umgesetzt. Ladefehler stehen im UiState, eine neue Suche ersetzt die laufende. Use Cases fehlen, weil jede Aktion aus einem Schritt besteht. |
 | A5_12_NewsApiPagingRetrofit | Multiple Navigation, Paging und Bild-Cache | Umgesetzt. Bis auf Paging und Bild-Cache stimmt der Code mit A5_11 überein. `PagingData` steht bewusst in der Domain. |
 | A5_13_UsedCarsRetrofit | Gallery/Camera, Mehrbild-Picker und Session | Erst alle neuen Bilder hochladen. Geordnete URL-Liste speichern. Spätere Migration eigener Navigation/Editor-Integration bleibt separat. |
+
+Ab A3_01 hält der Personen-Editor seine Eingaben in `PersonForm`.
+A3_04 ist umgestellt, A3_01, A3_02, A3_03 und A3_05 folgen. A2_03
+und A2_04 bleiben bei `Person`. Dort gibt es nur Vor- und Nachnamen
+und keine Prüfung.
 
 Das ReadModel-Prinzip gilt in allen Ausbaustufen. Room liefert
 weiterhin reaktive Flows. Retrofit behält seine One-Shot Reads.
