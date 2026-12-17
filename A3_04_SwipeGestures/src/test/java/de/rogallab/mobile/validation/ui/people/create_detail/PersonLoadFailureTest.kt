@@ -14,10 +14,11 @@ import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.FakeStringProvider
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.toPersonForm
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -102,7 +103,7 @@ class PersonLoadFailureTest {
       advanceUntilIdle()
 
       assertEquals(2, findCalls)
-      assertEquals(person, viewModel.stateFlow.value.person)
+      assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
       assertNull(viewModel.stateFlow.value.loadFailure)
       assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
    }

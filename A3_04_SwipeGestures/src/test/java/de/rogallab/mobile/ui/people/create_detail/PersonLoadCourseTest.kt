@@ -9,7 +9,6 @@ import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.FakeStringProvider
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -41,7 +40,7 @@ class PersonLoadCourseTest {
          assertTrue(viewModel.stateFlow.value.mode == EditorMode.Loading)
          advanceUntilIdle()
 
-         assertEquals(person, viewModel.stateFlow.value.person)
+         assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
          assertNull(viewModel.stateFlow.value.loadFailure)
          assertEquals(EditorMode.Ready, viewModel.stateFlow.value.mode)
          expectNoEvents()

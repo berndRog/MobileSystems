@@ -98,7 +98,7 @@ fun PersonAdapter(
       },
       snackbarHost = {
          if (isActiveDestination) {
-            val personId = state.person.id.takeUnless { state.isNew }
+            val personId = state.form.id.takeUnless { state.isNew }
             SnackbarHost(
                hostState = snackbarHostState,
                modifier = Modifier.testTag("personSnackbarHost:$personId"),

@@ -1,9 +1,8 @@
-package de.rogallab.mobile.ui.people
+package de.rogallab.mobile.ui.people.create_detail
 
 import android.content.Context
 import android.util.Patterns
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 
 // null bedeutet gültig. Ein String enthält die Fehlermeldung.
@@ -50,12 +49,12 @@ class PersonValidator(
    // Der Elvis-Operator liefert den ersten Fehler in der Reihenfolge der
    // Felder.
    fun validatePerson(
-      person: Person,
+      form: PersonForm,
    ): String? =
-      validateFirstName(person.firstName)
-         ?: validateLastName(person.lastName)
-         ?: validateEmail(person.email.orEmpty())
-         ?: validatePhone(person.phone.orEmpty())
+      validateFirstName(form.firstName)
+         ?: validateLastName(form.lastName)
+         ?: validateEmail(form.email.orEmpty())
+         ?: validatePhone(form.phone.orEmpty())
 
    fun validateFirstName(
       firstName: String,
@@ -155,7 +154,7 @@ class PersonValidator(
 /*
  * Didaktik
  * Screen und ViewModel nutzen dieselben Regeln. Der Screen zeigt früh einen
- * Hinweis am Feld. Das ViewModel prüft vor Save alle Felder. So kann
+ * Hinweis am Feld. Das ViewModel prüft vor Save das ganze Formular. So kann
  * kein ungültiger Wert in die Datenbank gelangen.
  *
  * null bedeutet gültig. Ein String enthält die Meldung. Dadurch lassen sich

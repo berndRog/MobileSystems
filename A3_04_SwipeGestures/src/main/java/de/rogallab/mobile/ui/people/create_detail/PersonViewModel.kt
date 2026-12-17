@@ -5,15 +5,11 @@ import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import de.rogallab.mobile.ui.people.PersonValidator
-import de.rogallab.mobile.ui.people.normalized
-import de.rogallab.mobile.ui.people.toNullableInput
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,7 +41,7 @@ class PersonViewModel(
    // eine vorhandene Person (Update).
    private val state = MutableStateFlow(
       PersonUiState(
-         person = if (id == null) Person() else Person(id = id),
+         form = if (id == null) PersonForm() else PersonForm(id = id),
          isNew = id == null,
       ),
    )
@@ -66,10 +62,10 @@ class PersonViewModel(
       val current = state.value
       if (isFinished || !allows(intent, current)) return
       when (intent) {
-         is PersonIntent.FirstNameChange -> updatePerson { it.copy(firstName = intent.firstName) }
-         is PersonIntent.LastNameChange -> updatePerson { it.copy(lastName = intent.lastName) }
-         is PersonIntent.EmailChange -> updatePerson { it.copy(email = intent.email) }
-         is PersonIntent.PhoneChange -> updatePerson { it.copy(phone = intent.phone) }
+         is PersonIntent.FirstNameChange -> updateForm { it.copy(firstName = intent.firstName) }
+         is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
+         is PersonIntent.EmailChange -> updateForm { it.copy(email = intent.email) }
+         is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
          PersonIntent.RetryLoad -> load(checkNotNull(id))
          PersonIntent.Save -> save(current)
          PersonIntent.Cancel -> {
@@ -103,7 +99,7 @@ class PersonViewModel(
                   strings.getString(R.string.error_person_not_found),
                ))
             } else {
-               state.update { it.copy(person = person, mode = EditorMode.Ready) }
+               state.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
             }
          }.onFailure {
             Alog.e("<-PersonViewModel", "Failed to load person", it)
@@ -114,12 +110,13 @@ class PersonViewModel(
 
    // Create legt eine neue Person an. Update ändert die vorhandene Person.
    private fun save(current: PersonUiState) {
-      val person = current.person.normalized()
-      updatePerson { person }
-      validator.validatePerson(person)?.let { error ->
+      val form = current.form.normalized()
+      updateForm { form }
+      validator.validatePerson(form)?.let { error ->
          effectsOut.launchShowError(error)
          return
       }
+      val person = form.toPerson()
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       setMode(EditorMode.Saving)
 
@@ -138,8 +135,8 @@ class PersonViewModel(
       }
    }
 
-   private fun updatePerson(change: (Person) -> Person) {
-      state.update { it.copy(person = change(it.person)) }
+   private fun updateForm(change: (PersonForm) -> PersonForm) {
+      state.update { it.copy(form = change(it.form)) }
    }
 
    private fun setMode(mode: EditorMode) {
@@ -159,7 +156,7 @@ class PersonViewModel(
  * allows prüft an einer Stelle, ob der EditorMode ihn erlaubt. Danach ändert
  * das ViewModel den UiState, und Compose zeichnet den Screen neu.
  *
- * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören die Person,
+ * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören das Formular,
  * der Modus und ein Ladefehler.
  *
  * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das

@@ -36,15 +36,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.shared.ui.images.ImageRenderer
 import de.rogallab.mobile.ui.people.create_detail.EditorMode
+import de.rogallab.mobile.ui.people.create_detail.PersonForm
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
 import de.rogallab.mobile.ui.people.create_detail.PersonLoadFailure
 import de.rogallab.mobile.ui.people.create_detail.PersonUiState
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import org.koin.compose.koinInject
 
 @Composable
@@ -88,7 +88,7 @@ fun PersonScreen(
          }
          else -> {
             PersonFields(
-               person = state.person,
+               form = state.form,
                actionsEnabled = actionsEnabled,
                canCancel = isActiveDestination && state.mode != EditorMode.Saving,
                onIntent = onIntent,
@@ -118,7 +118,7 @@ fun PersonScreen(
 
 @Composable
 private fun PersonFields(
-   person: Person,
+   form: PersonForm,
    actionsEnabled: Boolean,
    canCancel: Boolean,
    onIntent: (PersonIntent) -> Unit,
@@ -127,7 +127,7 @@ private fun PersonFields(
 ) {
    Column(modifier = modifier) {
       InputValueString(
-         value = person.firstName,
+         value = form.firstName,
          onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
          label = stringResource(R.string.firstname),
          leadingIcon = Icons.Default.AccountCircle,
@@ -136,7 +136,7 @@ private fun PersonFields(
          imeAction = ImeAction.Next,
       )
       InputValueString(
-         value = person.lastName,
+         value = form.lastName,
          onValueChange = { onIntent(PersonIntent.LastNameChange(it)) },
          label = stringResource(R.string.lastname),
          leadingIcon = Icons.Default.Person,
@@ -145,16 +145,16 @@ private fun PersonFields(
          imeAction = ImeAction.Next,
       )
       InputValueString(
-         value = person.email.orEmpty(),
+         value = form.email,
          onValueChange = { onIntent(PersonIntent.EmailChange(it)) },
          label = stringResource(R.string.email),
          leadingIcon = Icons.Default.Email,
          validate = validator::validateEmail,
-         keyboardType = KeyboardType.Text,
+         keyboardType = KeyboardType.Email,
          imeAction = ImeAction.Next,
       )
       InputValueString(
-         value = person.phone.orEmpty(),
+         value = form.phone,
          onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
          label = stringResource(R.string.phone),
          leadingIcon = Icons.Default.Phone,
@@ -165,8 +165,8 @@ private fun PersonFields(
       ImageRenderer(
          modifier = Modifier.padding(vertical = 16.dp).height(220.dp).fillMaxWidth(),
          imageVector = Icons.Default.AccountCircle,
-         imagePath = person.imagePath,
-         contentDescription = person.fullName,
+         imagePath = form.imagePath,
+         contentDescription = "${form.firstName} ${form.lastName}".trim(),
       )
       Row(
          modifier = Modifier.fillMaxWidth(),
@@ -180,7 +180,7 @@ private fun PersonFields(
          }
          Button(
             onClick = { onIntent(PersonIntent.Save) },
-            enabled = actionsEnabled && person.firstName.isNotEmpty() && person.lastName.isNotEmpty(),
+            enabled = actionsEnabled && form.firstName.isNotEmpty() && form.lastName.isNotEmpty(),
          ) {
             Text(stringResource(R.string.action_save))
          }
