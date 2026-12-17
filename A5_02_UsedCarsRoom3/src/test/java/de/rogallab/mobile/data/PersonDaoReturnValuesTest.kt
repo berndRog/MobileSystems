@@ -102,13 +102,13 @@ class PersonDaoReturnValuesTest {
    fun delete_existingRow_returnsOneAndRemovesRow() = runTest {
       dao.insert(person)
 
-      assertEquals(1, dao.delete(person))
+      assertEquals(1, dao.deleteById(person.id))
       assertNull(dao.findById(person.id))
    }
 
    @Test
    fun delete_missingRow_returnsZero() = runTest {
-      assertEquals(0, dao.delete(person))
+      assertEquals(0, dao.deleteById(person.id))
       assertEquals(0, dao.count())
    }
 }

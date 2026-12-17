@@ -6,162 +6,122 @@ import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
-import de.rogallab.mobile.domain.usecases.PersonUcDelete
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 
 class PeopleViewModel(
-   private val _readModel: IPersonReadModel,
-   private val _personUcDelete: PersonUcDelete,
-   private val _stringProvider: IStringProvider,
-   private val _effectDelegate: EffectDelegate<PeopleEffect>,
-   private val _timing: AppTiming = AppTiming(),
-) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
-
-   // Der Dispatcher verwendet den ViewModel-Scope. Suspendierende Aufrufe
-   // lassen sich in fester Reihenfolge senden.
-   private val _effects = EffectDispatcher<PeopleEffect>(
+   private val readModel: IPersonReadModel,
+   private val repository: IPersonRepository,
+   private val strings: IStringProvider,
+   effectDelegate: EffectDelegate<PeopleEffect>,
+   private val timing: AppTiming,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
+) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
+   private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { PeopleEffect.ShowError(it) },
       _messageEffect = { PeopleEffect.ShowMessage(it) },
-      _tag = TAG,
+      _tag = "<-PeopleViewModel",
    )
-
-   private val _stateFlow = MutableStateFlow(PeopleUiState())
-   val stateFlow: StateFlow<PeopleUiState> = _stateFlow.asStateFlow()
-   private var _observeJob: Job? = null
+   private val state = MutableStateFlow(PeopleUiState())
+   val stateFlow = state.asStateFlow()
+   private var observation: Job? = null
 
    init {
       observePeople()
    }
 
    fun onIntent(intent: PeopleIntent) {
-      Alog.d(TAG, "intent: $intent")
+      Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
-         PeopleIntent.RetryLoad ->
-            if (!_stateFlow.value.isLoading && _stateFlow.value.loadFailure != null) {
-               observePeople()
-            }
-         PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
-         is PeopleIntent.Detail -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) observePeople()
+         PeopleIntent.Create -> effectsOut.launchEmit(PeopleEffect.NavigateTo(null))
+         is PeopleIntent.Detail -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
          is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
       }
    }
 
-   // Der Ladefehler wird vor der Bereinigung angezeigt.
-   // Retry wartet auf die bisherige Collection.
    private fun observePeople() {
-      val previousJob = _observeJob
-      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
-      _observeJob = viewModelScope.launch {
-         previousJob?.cancelAndJoin()
-         try {
-            delay(_timing.delayRead)
-            _readModel.observeListItems().collect { result: Result<List<PersonListItem>> ->
-               currentCoroutineContext().ensureActive()
-               result
-                  .onSuccess { items ->
-                     _stateFlow.update {
-                        it.copy(listItems = items, isLoading = false, loadFailure = null)
-                     }
-                  }
-                  .onFailure { throwable ->
-                     if (throwable is CancellationException) throw throwable
-                     _stateFlow.update {
-                        it.copy(isLoading = false,
-                           loadFailure = _stringProvider.getString(R.string.error_people_observe))
-                     }
-                     currentCoroutineContext().cancel()
-                     currentCoroutineContext().ensureActive()
-                  }
-            }
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            _stateFlow.update {
-               it.copy(isLoading = false,
-                  loadFailure = _stringProvider.getString(R.string.error_people_observe))
+      // Retry beendet zuerst die alte Beobachtung.
+      observation?.cancel()
+      state.update { it.copy(isLoading = true, loadFailure = null) }
+      observation = viewModelScope.launch {
+         delay(timing.delayRead)
+         readModel.observeListItems().collect { result ->
+            result.onSuccess { items ->
+               state.update { it.copy(listItems = items, isLoading = false) }
+            }.onFailure {
+               Alog.e("<-PeopleViewModel", "Failed to observe people", it)
+               val message = strings.getString(R.string.error_people_observe)
+               state.update { it.copy(loadFailure = message, isLoading = false) }
             }
          }
       }
    }
 
-
-   // Eine Wischgeste fordert zunächst die Löschbestätigung an.
-   private fun requestRemove(personId: String) {
-      val item = findItem(personId) ?: return
-      viewModelScope.launch {
-         val message = _stringProvider.getString(
-            R.string.message_person_remove_confirm,
-            item.fullName,
-         )
-         val actionLabel = _stringProvider.getString(R.string.action_confirm)
-         _effects.emit(PeopleEffect.ConfirmRemove(message, actionLabel, item.id))
-      }
+   private fun requestRemove(id: String) {
+      val item = findPerson(id) ?: return
+      effectsOut.launchEmit(
+         PeopleEffect.ConfirmRemove(
+            message = strings.getString(R.string.message_person_remove_confirm, item.fullName),
+            actionLabel = strings.getString(R.string.action_confirm),
+            personId = item.id,
+         ),
+      )
    }
 
-   // Die bestätigte Aktion übergibt die ID. Der Use Case lädt
-   // die aktuelle Domain-Entität.
-   private fun confirmRemove(personId: String) {
-      val item = findItem(personId) ?: return
+   private fun confirmRemove(id: String) {
+      val item = findPerson(id) ?: return
       viewModelScope.launch {
-         delay(_timing.delayWrite)
-
-         _personUcDelete(item.id)
-            .onSuccess {
-               _effects.showMessage(R.string.message_person_removed, item.fullName)
-            }
-            .onFailure { throwable ->
-               _effects.showError(R.string.error_person_remove, throwable)
-            }
-         // Nach erfolgreicher Löschung liefert der ReadModel-Flow
-         // die aktualisierte Liste.
+         delay(timing.delayWrite)
+         repository.remove(id)
+            .onSuccess { effectsOut.showMessage(R.string.message_person_removed, item.fullName) }
+            .onFailure { effectsOut.showError(R.string.error_person_delete, it) }
       }
    }
-
-   private fun findItem(personId: String): PersonListItem? {
-      val item = _stateFlow.value.listItems.find { it.id == personId }
-      if (item == null) _effects.launchShowError(R.string.error_person_not_found)
+   // Die Liste kann sich seit der Geste geändert haben.
+   private fun findPerson(id: String): PersonListItem? {
+      val item = state.value.listItems.find { it.id == id }
+      if (item == null) effectsOut.launchShowMessage(R.string.error_person_not_found)
       return item
    }
-
-
-
-   companion object { private const val TAG = "<-PeopleViewModel" }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die Liste ist reaktiv. Das ViewModel beobachtet einen Flow aus dem
+ * ReadModel. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
+ * Änderungen aus dem Editor.
  *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische
- *   Cleanup-Abläufe bleiben erhalten. Ein Fehler wird am Aufrufer nicht
- *   zusätzlich protokolliert.
+ * Deshalb entfernt confirmRemove die Person nicht selbst aus dem UiState. Es
+ * löscht nur die Zeile in Room. Room bleibt damit die einzige maßgebliche
+ * Datenquelle.
  *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand
- *    typisierter Effects erhalten.
+ * Löschen braucht zwei Intents. RequestRemove fragt über einen Effect nach.
+ * Erst ConfirmRemove löscht. Dazwischen entscheidet der Nutzer in der
+ * Snackbar.
+ *
+ * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar.
+ * Retry startet eine neue Beobachtung.
+ *
+ * Lernziele
+ * - Sie können einen Flow aus Room mit einem UiState verbinden.
+ * - Sie können begründen, warum die Liste nach einem Write nicht neu geladen
+ *   wird.
+ * - Sie können eine Rückfrage vor dem Löschen umsetzen.
  */

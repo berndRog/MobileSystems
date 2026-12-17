@@ -4,17 +4,12 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 import de.rogallab.mobile.shared.domain.utilities.sanitizePhoneInput
 
-// Eine leere Angabe wird beim Mapping zu null.
-// fun String.toNullableInput(): String? {
-//    val value = trim()
-//    return if (value.isEmpty()) null else value
-// }
-// takeUnless drückt die Umwandlung ohne eigenen if-Zweig aus.
+// Ein leeres optionales Feld wird in der Domain zu null.
 fun String.toNullableInput(): String? =
-   // takeUnless liefert null, wenn der bereinigte String leer ist.
    trim().takeUnless(String::isEmpty)
 
-// Erzeugt für Save eine normalisierte Kopie des Formulars.
+// Erst Save entfernt Leerzeichen an den Rändern. Während der Eingabe würde
+// das Doppelnamen stören.
 fun PersonForm.normalized(): PersonForm = copy(
       firstName = firstName.trim(),
       lastName = lastName.trim(),
@@ -22,7 +17,7 @@ fun PersonForm.normalized(): PersonForm = copy(
       phone = sanitizePhoneInput(phone.trim()),
    )
 
-// Domain → Formular: null wird zu "", damit TextFields einen String haben.
+// Ein Textfeld braucht einen String. Aus null wird deshalb ein leerer Text.
 fun Person.toPersonForm(): PersonForm = PersonForm(
    id = id,
    firstName = firstName,
@@ -32,8 +27,7 @@ fun Person.toPersonForm(): PersonForm = PersonForm(
    imagePath = imagePath,
 )
 
-// Formular → Domain: erst nach erfolgreicher Validierung aufrufen.
-// Dazu werden leere optionale Kontaktwerte als null abgebildet.
+// Save ruft dieses Mapping erst nach der Validierung auf.
 fun PersonForm.toPerson(): Person = Person(
    id = id,
    firstName = firstName,
@@ -42,3 +36,20 @@ fun PersonForm.toPerson(): Person = Person(
    phone = phone.toNullableInput(),
    imagePath = imagePath,
 )
+
+/*
+ * Didaktik
+ * Diese Funktionen verbinden Formular und Domain. Beim Laden wird aus einer
+ * Person ein Formular. Beim Speichern entsteht aus dem geprüften Formular
+ * wieder eine Person.
+ *
+ * Diese neue Person ist ein Snapshot. Sie ist unveränderlich und gehört zu
+ * genau einem Write. Spätere Änderungen am Formular betreffen sie nicht.
+ *
+ * Das Mapping speichert nichts und prüft nichts. Deshalb lässt es sich mit
+ * einfachen Unit-Tests prüfen.
+ *
+ * Lernziele
+ * - Sie können den Weg vom Formular zum Snapshot beschreiben.
+ * - Sie können mit takeUnless einen Wert bedingt durch null ersetzen.
+ */

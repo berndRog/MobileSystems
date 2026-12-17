@@ -1,5 +1,7 @@
 package de.rogallab.mobile.ui.navigation
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.isEnabled
 import android.content.Context
 import android.graphics.Bitmap
 import android.view.View
@@ -26,8 +28,9 @@ import de.rogallab.mobile.di.carsEffectQualifier
 import de.rogallab.mobile.di.carEffectQualifier
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.people.list.PeopleEffect
+import de.rogallab.mobile.ui.common.EditorMode
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
-import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.common.BackReason
 import de.rogallab.mobile.ui.cars.list.CarsEffect
 import de.rogallab.mobile.ui.cars.input_detail.CarEffect
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -403,12 +406,12 @@ class AppNavigationLayoutTest {
       val old = personEffects.single()
       compose.mainClock.autoAdvance = false
       val started = compose.mainClock.currentTime
-      runBlocking { old.emit(PersonEffect.NavigateBack(BackReason.Cancel)) }
+      runBlocking { old.emit(PersonEffect.Cancelled) }
       advanceUntil { compose.onAllNodesWithTag("peopleCreateFab").fetchSemanticsNodes().isNotEmpty() }
       runBlocking { peopleEffects.emit(PeopleEffect.NavigateTo("person")) }
       advanceUntil { personEffects.size == 2 }
       assertTrue("The old visit must still be transitioning", compose.mainClock.currentTime - started < 600)
-      runBlocking { old.emit(PersonEffect.NavigateBack(BackReason.Cancel)) }
+      runBlocking { old.emit(PersonEffect.Cancelled) }
       checkHostFrames()
       compose.mainClock.autoAdvance = true
       awaitText(text(R.string.person_detail))
@@ -430,7 +433,7 @@ class AppNavigationLayoutTest {
       val started = compose.mainClock.currentTime
       runBlocking { oldCar.emit(CarEffect.NavigateBack(BackReason.Cancel)) }
       advanceUntil { compose.onAllNodesWithText(text(R.string.person_detail)).fetchSemanticsNodes().isNotEmpty() }
-      runBlocking { oldPerson.emit(PersonEffect.NavigateBack(BackReason.Cancel)) }
+      runBlocking { oldPerson.emit(PersonEffect.Cancelled) }
       advanceUntil { compose.onAllNodesWithTag("bottomNavigationBar").fetchSemanticsNodes().isNotEmpty() }
       compose.onNode(hasText(text(R.string.navigation_cars)) and hasClickAction())
          .performSemanticsAction(SemanticsActions.OnClick) { it() }
@@ -548,7 +551,9 @@ class AppNavigationLayoutTest {
          clickSave(imeVisible = false)
          compose.waitUntil(15_000) { data.startedWrites.size == index + 1 }
          compose.onNodeWithContentDescription(text(R.string.action_save)).assertIsNotEnabled()
-         compose.onNodeWithText(text(R.string.action_cancel)).assertDoesNotExist()
+         // The form may stay visible below the progress, but Cancel is blocked.
+         compose.onAllNodes(hasText(text(R.string.action_cancel)) and isEnabled())
+            .assertCountEquals(0)
          assertProgressBelowToolbar(section.editTitle)
          compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
          Espresso.pressBack()
@@ -647,7 +652,7 @@ class AppNavigationLayoutTest {
             carVm.onIntent(CarIntent.CameraImageTaken(source.imagePath))
          }
          withTimeout(5_000) {
-            personVm.stateFlow.first { it.form.imagePath == source.imagePath && !it.isEditingImages }
+            personVm.stateFlow.first { it.form.imagePath == source.imagePath && it.mode == EditorMode.Ready }
          }
          withTimeout(5_000) {
             carVm.stateFlow.first { source.imagePath in it.form.imagePaths && !it.isEditingImages }
@@ -853,8 +858,8 @@ class AppNavigationLayoutTest {
             save(Write(R.string.navigation_people, person.id)) {
                people.value = people.value.map { if (it.id == person.id) person else it }
             }
-         override suspend fun remove(person: Person): Result<Unit> {
-            removeCount++; people.value = people.value.filterNot { it.id == person.id }
+         override suspend fun remove(id: String): Result<Unit> {
+            removeCount++; people.value = people.value.filterNot { it.id == id }
             return Result.success(Unit)
          }
       }

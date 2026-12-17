@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.people.create_detail
 
+// Bei NotFound hilft kein neuer Versuch. Nur Failed erlaubt Retry.
 sealed interface PersonLoadFailure {
    val message: String
 

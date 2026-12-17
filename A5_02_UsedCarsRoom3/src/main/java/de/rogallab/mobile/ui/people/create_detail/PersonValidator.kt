@@ -3,26 +3,17 @@ package de.rogallab.mobile.ui.people.create_detail
 import android.content.Context
 import android.util.Patterns
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 
-/**
- * Bündelt die Validierung der Personenfelder.
- *
- * Bei gültiger Eingabe liefert die jeweilige Prüffunktion null, sonst eine
- * lokalisierte Meldung. Die UI prüft einzelne Felder. Vor dem Speichern kann
- * das ViewModel dieselben Prüfregeln für das vollständige Formular anwenden.
- *
- * @param context Android-Context für den Zugriff auf lokalisierte Ressourcen.
- */
+// null bedeutet gültig. Ein String enthält die Fehlermeldung.
 class PersonValidator(
    context: Context,
 ) {
-   // Der Validator speichert den Application Context,
-   // damit er keine kurzlebige Activity referenziert.
+   // Der Validator lebt länger als eine Activity. Deshalb hält er nur den
+   // Application Context.
    private val _context = context.applicationContext
 
-   // Die Ressourcen legen Mindest- und Höchstlänge der Namen fest.
+   // by lazy liest eine Ressource erst bei der ersten Verwendung.
    private val _charMin: Int by lazy {
       _context.resources.getInteger(R.integer.char_min)
    }
@@ -31,7 +22,6 @@ class PersonValidator(
       _context.resources.getInteger(R.integer.char_max)
    }
 
-   // Lokalisierte Meldungen zur Prüfung des Vornamens.
    private val _firstNameTooShort: String by lazy {
       _context.getString(R.string.error_firstname_too_short)
    }
@@ -40,7 +30,6 @@ class PersonValidator(
       _context.getString(R.string.error_firstname_too_long)
    }
 
-   // Lokalisierte Meldungen zur Prüfung des Nachnamens.
    private val _lastNameTooShort: String by lazy {
       _context.getString(R.string.error_lastname_too_short)
    }
@@ -57,22 +46,21 @@ class PersonValidator(
       _context.getString(R.string.error_phone)
    }
 
-   // Die Felder werden in Formularreihenfolge geprüft.
-   // Der erste Fehler beendet die Prüfung. null meldet ein gültiges Formular.
+   // Der Elvis-Operator liefert den ersten Fehler in der Reihenfolge der
+   // Felder.
    fun validatePerson(
-      person: PersonForm,
+      form: PersonForm,
    ): String? =
-      validateFirstName(person.firstName)
-         ?: validateLastName(person.lastName)
-         ?: validateEmail(person.email.orEmpty())
-         ?: validatePhone(person.phone.orEmpty())
+      validateFirstName(form.firstName)
+         ?: validateLastName(form.lastName)
+         ?: validateEmail(form.email.orEmpty())
+         ?: validatePhone(form.phone.orEmpty())
 
-   // Prüft die Länge des Vornamens anhand der konfigurierten Grenzwerte.
    fun validateFirstName(
       firstName: String,
    ): String? {
 
-      // Leerzeichen an den Rändern zählen bei der Prüfung nicht mit.
+      // Save entfernt Leerzeichen an den Rändern. Sie zählen hier nicht mit.
       val value = firstName.trim()
 
       return when {
@@ -82,12 +70,11 @@ class PersonValidator(
       }
    }
 
-   // Prüft die Länge des Nachnamens anhand der konfigurierten Grenzwerte.
    fun validateLastName(
       lastName: String,
    ): String? {
 
-      // Leerzeichen an den Rändern zählen bei der Prüfung nicht mit.
+      // Save entfernt Leerzeichen an den Rändern. Sie zählen hier nicht mit.
       val value = lastName.trim()
 
       return when {
@@ -97,46 +84,35 @@ class PersonValidator(
       }
    }
 
-   // Die E-Mail-Adresse ist optional.
-   // Die Prüfung funktioniert auch ohne vorangestellten
-   // Eingabefilter in der UI.
    fun validateEmail(
       email: String,
    ): String? {
 
-      // Für die Prüfung wird der Text an den Rändern bereinigt.
       val value = email.trim()
 
-      // Ein leerer Wert ist für dieses optionale Feld gültig.
+      // Das Feld ist optional.
       if (value.isBlank())
          return null
 
-      // Die Prüfung verwendet eine bereinigte Kopie.
-      // Der Formularwert bleibt unverändert.
+      // Die Prüfung bereinigt eine Kopie. Der Wert im Formular bleibt gleich.
       val sanitizedEmail = sanitizeEmailInput(email)
 
-      // Das Android-Muster prüft die gesamte bereinigte Adresse.
       return if (Patterns.EMAIL_ADDRESS.matcher(sanitizedEmail).matches())
          null
       else
          _emailInvalid
    }
 
-   // Die Telefonnummer ist optional.
-   // Die Prüfung arbeitet mit einer lokalen Kopie des Eingabewerts.
    fun validatePhone(
       phone: String,
    ): String? {
 
-      // Für die Prüfung wird der Text an den Rändern bereinigt.
       val value = phone.trim()
 
-      // Ein leerer Wert ist für dieses optionale Feld gültig.
+      // Das Feld ist optional.
       if (value.isBlank())
          return null
 
-      // Die Telefonnummer darf nur Ziffern und die hier
-      // aufgeführten Formatierungszeichen enthalten.
       val hasAllowedCharacters = value.all { character ->
          character.isDigit() ||
             character == '+' ||
@@ -148,8 +124,7 @@ class PersonValidator(
             character == ')'
       }
 
-      // Ein Pluszeichen ist optional. Wenn es vorkommt,
-      // steht es genau einmal am Anfang.
+      // Ein Pluszeichen darf nur einmal und nur am Anfang stehen.
       val plusCount = value.count { character ->
          character == '+'
       }
@@ -158,11 +133,9 @@ class PersonValidator(
          plusCount == 0 ||
             (plusCount == 1 && value.startsWith('+'))
 
-      // Für die Länge der Telefonnummer zählen nur Ziffern.
-      // Leerzeichen und andere Formatierungszeichen bleiben unberücksichtigt.
+      // Trennzeichen zählen nicht zur Länge der Nummer.
       val digitCount = value.count(Char::isDigit)
 
-      // Die Funktion liefert die erste passende Fehlermeldung oder null.
       return when {
          !hasAllowedCharacters -> _phoneInvalid
          !hasValidPlus -> _phoneInvalid
@@ -173,50 +146,24 @@ class PersonValidator(
 
    private companion object {
 
-      // Die Grenzwerte beziehen sich auf die Anzahl der Ziffern.
       const val PHONE_DIGITS_MIN = 6
       const val PHONE_DIGITS_MAX = 15
    }
 }
 
 /*
- * Didaktik / Lernziele:
+ * Didaktik
+ * Screen und ViewModel nutzen dieselben Regeln. Der Screen zeigt früh einen
+ * Hinweis am Feld. Das ViewModel prüft vor Save das ganze Formular. So kann
+ * kein ungültiger Wert in die Datenbank gelangen.
  *
- * - PersonValidator bündelt alle Validierungsregeln für eine Person an einer
- *   zentralen Stelle. Dadurch können dieselben Regeln sowohl in der UI als
- *   auch im ViewModel vor dem Speichern verwendet werden.
+ * null bedeutet gültig. Ein String enthält die Meldung. Dadurch lassen sich
+ * die Prüfungen mit dem Elvis-Operator verketten. Die erste Meldung gewinnt.
  *
- * - Der Validator erhält einen Context nur zum Zugriff auf Android-Ressourcen.
- *   Intern wird der applicationContext gespeichert, damit keine Activity oder
- *   andere kurzlebige UI-Komponente festgehalten wird.
+ * Grenzwerte und Texte stehen in den Ressourcen. Die App kann sie deshalb
+ * übersetzen, ohne den Code zu ändern.
  *
- * - Grenzwerte und Fehlermeldungen werden aus Ressourcen gelesen. Dadurch
- *   bleiben konfigurierbare Werte und lokalisierte Texte außerhalb des Codes.
- *
- * - Die Validatoren verwenden ein einheitliches Rückgabekonzept:
- *   null   -> Eingabe ist gültig
- *   String -> Eingabe ist ungültig; der String enthält die Fehlermeldung.
- *
- * - validatePerson() kombiniert die einzelnen Prüfungen mit dem Elvis-Operator
- *   ?: und liefert die erste gefundene Fehlermeldung zurück.
- *
- * - Sanitizing und Validierung bleiben bewusst getrennte Aufgaben.
- *   sanitizeEmailInput() und sanitizePhoneInput() verändern bzw. filtern
- *   Benutzereingaben bereits in der UI.
- *
- * - validateEmail() und validatePhone() prüfen dagegen den tatsächlich
- *   vorhandenen Wert erneut und verlassen sich nicht darauf, dass zuvor
- *   ein Sanitizer verwendet wurde. Dadurch bleiben die Validatoren auch für
- *   Werte aus Datenbanken, Tests, Importen oder anderen Eingabequellen nutzbar.
- *
- * - Optionale Werte wie E-Mail-Adresse und Telefonnummer dürfen leer sein.
- *   Ein leerer String wird deshalb als gültig behandelt.
- *
- * - Bei Telefonnummern werden Formatierungszeichen zugelassen, für die
- *   Längenprüfung zählen jedoch ausschließlich die enthaltenen Ziffern.
- *
- * - Die Klasse zeigt außerdem, wann eine eigene Validator-Komponente sinnvoll
- *   ist: wenn dieselbe Validierungslogik einschließlich lokalisierter
- *   Fehlermeldungen von mehreren Schichten wiederverwendet werden soll.
+ * Lernziele
+ * - Sie können Regeln für Eingaben an einer Stelle bündeln.
+ * - Sie können mehrere Prüfungen mit dem Elvis-Operator verketten.
  */
-

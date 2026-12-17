@@ -51,7 +51,7 @@ import de.rogallab.mobile.ui.cars.input_detail.CarIntent
 import de.rogallab.mobile.ui.cars.input_detail.CarValidator
 import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
 import de.rogallab.mobile.ui.cars.input_detail.MAX_CAR_IMAGE_COUNT
-import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.common.BackReason
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)

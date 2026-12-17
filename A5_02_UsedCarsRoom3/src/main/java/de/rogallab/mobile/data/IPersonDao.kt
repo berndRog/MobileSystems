@@ -1,7 +1,6 @@
 package de.rogallab.mobile.data
 
 import androidx.room3.Dao
-import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
@@ -29,8 +28,8 @@ interface IPersonDao {
    suspend fun insert(personDto: PersonDto): Long
    @Update
    suspend fun update(personDto: PersonDto): Int
-   @Delete
-   suspend fun delete(personDto: PersonDto): Int
+   @Query("DELETE FROM Person WHERE id = :personId")
+   suspend fun deleteById(personId: String): Int
 
    // ─────────────────────────────────────────────────────────────
    // Abfragen für SeedDatabase und Tests

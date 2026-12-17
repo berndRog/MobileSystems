@@ -1,6 +1,6 @@
 package de.rogallab.mobile.ui.cars.input_detail
 
-import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.common.BackReason
 
 sealed interface CarEffect {
    data class ShowMessage(val message: String) : CarEffect

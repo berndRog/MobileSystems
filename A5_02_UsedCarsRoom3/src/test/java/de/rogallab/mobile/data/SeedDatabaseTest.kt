@@ -180,7 +180,7 @@ class SeedDatabaseTest {
       val tDrive = seed.createsTestDriveDtos().first()
       database.createTDriveDao().delete(tDrive)
       database.createCarDao().delete(car)
-      database.createPersonDao().delete(person)
+      database.createPersonDao().deleteById(person.id)
       database.close()
       open()
       requestOpen()
@@ -260,7 +260,7 @@ class SeedDatabaseTest {
       requestOpen()
       val seller = seed.createPersonDtos().first()
       try {
-         database.createPersonDao().delete(seller)
+         database.createPersonDao().deleteById(seller.id)
          fail("Foreign key RESTRICT must reject deleting a seller")
       }
       catch (_: SQLiteException) {

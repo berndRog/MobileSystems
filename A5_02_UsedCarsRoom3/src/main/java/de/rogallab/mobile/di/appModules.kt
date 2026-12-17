@@ -25,9 +25,6 @@ import de.rogallab.mobile.domain.readmodels.ITDriveReadModel
 import de.rogallab.mobile.domain.usecases.CarUcCreate
 import de.rogallab.mobile.domain.usecases.CarUcDelete
 import de.rogallab.mobile.domain.usecases.CarUcUpdate
-import de.rogallab.mobile.domain.usecases.PersonUcCreate
-import de.rogallab.mobile.domain.usecases.PersonUcDelete
-import de.rogallab.mobile.domain.usecases.PersonUcUpdate
 import de.rogallab.mobile.domain.usecases.TDriveUcDelete
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.images.IImageEdit
@@ -151,13 +148,6 @@ fun appModule(
    single { TDriveValidator(context = androidContext()) }
 
    // Koin erzeugt die zustandslosen Use Cases bei Bedarf.
-   Alog.i(tag, "factory   -> PersonUcDelete")
-   factory {
-      PersonUcDelete(
-         _repository = get<IPersonRepository>(),
-         _imageFileStorage = get<IImageFileStorage>()
-      )
-   }
    Alog.i(tag, "factory   -> CarUcDelete")
    factory {
       CarUcDelete(
@@ -169,41 +159,26 @@ fun appModule(
    factory { TDriveUcDelete(_repository = get()) }
 
 
+   // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
    viewModel { parameters ->
-      // Die beiden Use Cases zum Speichern verwenden dieselbe
-      // Editor-Session wie das ViewModel.
-      val imageEdit = get<IImageEdit>()
-
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         _repository = get<IPersonRepository>(),
-         _carReadModel = get<ICarReadModel>(),
-         _stringProvider = get<IStringProvider>(),
-         _validator = get<PersonValidator>(),
-         _images = ImageEditDelegate(
-            session = imageEdit, storage = get<IImageFileStorage>(),
-            mode = ImageSelectionMode.REPLACE, maxImages = 1,
-         ),
-         _personUcCreate = PersonUcCreate(get<IPersonRepository>(), imageEdit),
-         _personUcUpdate = PersonUcUpdate(get<IPersonRepository>(), imageEdit),
-         _timing = get<AppTiming>(),
-         _effectDelegate =
-            get<EffectDelegate<PersonEffect>>(personEffectQualifier),
+         repository = get(),
+         carReadModel = get(),
+         storage = get(),
+         strings = get(),
+         validator = get(),
+         effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
+         timing = get(),
       )
    }
-
    viewModel {
-      val repository = get<IPersonRepository>()
-
       PeopleViewModel(
-         _readModel = get<IPersonReadModel>(),
-         _personUcDelete = PersonUcDelete(
-            _repository = repository,
-            _imageFileStorage = get<IImageFileStorage>(),
-         ),
-         _stringProvider = get<IStringProvider>(),
-         _timing = get<AppTiming>(),
-         _effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
+         readModel = get(),
+         repository = get(),
+         strings = get(),
+         effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
+         timing = get(),
       )
    }
 
@@ -280,16 +255,11 @@ fun appModule(
  * - SeedDatabase läuft als Room-Erstellungs-Callback. Seed erhält den
  *   IImageFileStorage per Dependency Injection.
  *
- * - PersonUcCreate und PersonUcUpdate teilen dieselbe IImageEdit-Instanz mit
- *   PersonViewModel. PersonUcDelete koordiniert das Room-Repository mit der
- *   Bilddateiverwaltung und respektiert dabei relationale Löschfehler.
- *
  * - Jeder Feature-Bereich besitzt einen eigenen EffectDelegate. Ein globales
  *   CoordinatorViewModel ist weder für Navigation noch für Meldungen notwendig.
  *
  * Lernziele:
  *
  * - Zustandsbehaftete Abhängigkeiten im Composition Root bewusst teilen.
- * - Use Cases für zusammengesetzte Personenoperationen einsetzen.
  * - Relationale Room-Regeln und Dateiverwaltung gemeinsam berücksichtigen.
  */

@@ -16,7 +16,7 @@ import de.rogallab.mobile.testing.FakeCarReadModel
 import de.rogallab.mobile.testing.FakeStringProvider
 import de.rogallab.mobile.testing.FakeTDriveRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.common.BackReason
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation

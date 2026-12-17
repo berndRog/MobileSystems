@@ -40,7 +40,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
-import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.common.BackReason
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEffect
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveLoadFailure
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveIntent

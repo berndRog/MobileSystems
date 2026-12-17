@@ -34,10 +34,10 @@ class FakePersonDao : IPersonDao {
       _people.value = _people.value.map { if (it.id == personDto.id) personDto else it }
       return rowsAffected
    }
-   override suspend fun delete(personDto: PersonDto): Int {
+   override suspend fun deleteById(personId: String): Int {
       deleteFailure?.let { throw it }
-      val rowsAffected = _people.value.count { it.id == personDto.id }
-      _people.value = _people.value.filterNot { it.id == personDto.id }
+      val rowsAffected = _people.value.count { it.id == personId }
+      _people.value = _people.value.filterNot { it.id == personId }
       return rowsAffected
    }
 }

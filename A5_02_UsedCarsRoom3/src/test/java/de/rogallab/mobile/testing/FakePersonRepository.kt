@@ -4,7 +4,6 @@ import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 
 class FakePersonRepository : IPersonRepository {
-
    var findResult: Result<Person?> = Result.success(null)
    var createResult: Result<Unit> = Result.success(Unit)
    var updateResult: Result<Unit> = Result.success(Unit)
@@ -12,7 +11,7 @@ class FakePersonRepository : IPersonRepository {
 
    val created = mutableListOf<Person>()
    val updated = mutableListOf<Person>()
-   val removed = mutableListOf<Person>()
+   val removed = mutableListOf<String>()
 
    override suspend fun findById(id: String): Result<Person?> = findResult
 
@@ -26,8 +25,10 @@ class FakePersonRepository : IPersonRepository {
       return updateResult
    }
 
-   override suspend fun remove(person: Person): Result<Unit> {
-      if (removeResult.isSuccess) removed += person
+   override suspend fun remove(id: String): Result<Unit> {
+      if (removeResult.isSuccess) {
+         removed += id
+      }
       return removeResult
    }
 }

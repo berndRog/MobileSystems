@@ -77,13 +77,13 @@ class PersonRepositoryTest {
       dao.updateFailure = IllegalStateException("update failed")
       dao.deleteFailure = IllegalStateException("delete failed")
       assertTrue(repository.update(person).isFailure)
-      assertTrue(repository.remove(person).isFailure)
+      assertTrue(repository.remove(person.id).isFailure)
       assertEquals(person, repository.findById(person.id).getOrThrow())
 
       dao.updateFailure = null
       dao.deleteFailure = null
       assertEquals(Unit, repository.update(person).getOrThrow())
-      assertEquals(Unit, repository.remove(person).getOrThrow())
+      assertEquals(Unit, repository.remove(person.id).getOrThrow())
       assertEquals(null, repository.findById(person.id).getOrThrow())
    }
 
@@ -103,11 +103,11 @@ class PersonRepositoryTest {
       for (rows in listOf(-1, 0, 2)) {
          val dao = object : IPersonDao by FakePersonDao() {
             override suspend fun update(personDto: PersonDto): Int = rows
-            override suspend fun delete(personDto: PersonDto): Int = rows
+            override suspend fun deleteById(personId: String): Int = rows
          }
          val repository = PersonRepository(dao)
          assertTrue(repository.update(person).exceptionOrNull() is IllegalStateException)
-         assertTrue(repository.remove(person).exceptionOrNull() is IllegalStateException)
+         assertTrue(repository.remove(person.id).exceptionOrNull() is IllegalStateException)
       }
    }
 
@@ -124,7 +124,7 @@ class PersonRepositoryTest {
       val operations: List<suspend () -> Result<Unit>> = listOf(
          { repository.create(person) },
          { repository.update(person) },
-         { repository.remove(person) },
+         { repository.remove(person.id) },
       )
       for (operation in operations) {
          try {

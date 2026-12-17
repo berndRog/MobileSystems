@@ -5,325 +5,238 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
 import de.rogallab.mobile.domain.repositories.IPersonRepository
-import de.rogallab.mobile.domain.usecases.PersonUcCreate
-import de.rogallab.mobile.domain.usecases.PersonUcUpdate
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.shared.domain.images.IImageEditDelegate
-import de.rogallab.mobile.shared.domain.images.ImageChange
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import de.rogallab.mobile.ui.common.EditorMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 import de.rogallab.mobile.shared.R as SharedR
 
 class PersonViewModel(
-   val personId: String?,
-   private val _repository: IPersonRepository,
-   private val _carReadModel: ICarReadModel,
-   private val _stringProvider: IStringProvider,
-   private val _validator: PersonValidator,
-   private val _images: IImageEditDelegate,
-   private val _personUcCreate: PersonUcCreate,
-   private val _personUcUpdate: PersonUcUpdate,
-   private val _effectDelegate: EffectDelegate<PersonEffect>,
-   private val _timing: AppTiming = AppTiming(),
-) : ViewModel(), IEffectSource<PersonEffect> by _effectDelegate {
+   personId: String?,
+   private val repository: IPersonRepository,
+   private val carReadModel: ICarReadModel,
+   private val storage: IImageFileStorage,
+   private val strings: IStringProvider,
+   private val validator: PersonValidator,
+   effectDelegate: EffectDelegate<PersonEffect>,
+   private val timing: AppTiming,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
+) : ViewModel(), IEffectSource<PersonEffect> by effectDelegate {
 
-   // Der Dispatcher verwendet den ViewModel-Scope. Suspendierende Aufrufe
-   // lassen sich in fester Reihenfolge senden.
-   private val _effects = EffectDispatcher<PersonEffect>(
+   private val id = personId?.toNullableInput()
+
+   private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { PersonEffect.ShowError(it) },
-      _messageEffect = { PersonEffect.ShowMessage(it) },
       _tag = "<-PersonViewModel",
    )
 
-   private val _personId = personId?.toNullableInput()
-   private val _isNew = _personId == null
-   // Der Closing-Guard sperrt weitere Aktionen nach einem
-   // akzeptierten Abschluss.
-   private var _isClosing = false
+   // Ohne id legt der Editor eine neue Person an (Create).
+   // Mit id ändert er eine vorhandene Person (Update).
+   private val state = MutableStateFlow(
+      PersonUiState(
+         form = if (id == null) PersonForm() else PersonForm(id = id),
+         isNew = id == null,
+      ),
+   )
+   val stateFlow = state.asStateFlow()
 
-   // Ein neuer Editor beginnt mit einem leeren Formular.
-   // Beim Bearbeiten wird die Person zuerst geladen.
-   private val _initialState =
-      if (_isNew) PersonUiState(form = PersonForm(), isNew = true)
-      else PersonUiState(isNew = false, isLoading = true)
-
-   private val _stateFlow = MutableStateFlow(_initialState)
-   val stateFlow: StateFlow<PersonUiState> = _stateFlow.asStateFlow()
+   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen.
+   // Der Guard sperrt in dieser Zeit weitere Intents.
+   private var isFinished = false
 
    init {
-      if (_isNew) _images.start(emptyList())
-      else loadPerson(_personId!!)
+      // Nur beim Update lädt der Editor zuerst die Person aus Room.
+      if (id != null) load(id)
    }
 
+   // onIntent ist der einzige Eingang für Aktionen der UI.
+   // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
-      // Die Bildbearbeitung allein sperrt Text- und Auswahländerungen nicht.
-      if ((_stateFlow.value.isSaving || _isClosing) &&
-         (intent is PersonIntent.FirstNameChange ||
-            intent is PersonIntent.LastNameChange ||
-            intent is PersonIntent.EmailChange ||
-            intent is PersonIntent.PhoneChange)) return
-
+      val current = state.value
+      if (isFinished || !allows(intent, current)) return
       when (intent) {
-         is PersonIntent.FirstNameChange -> changeFirstName(intent.firstName)
-         is PersonIntent.LastNameChange -> changeLastName(intent.lastName)
-         is PersonIntent.EmailChange -> changeEmail(intent.email)
-         is PersonIntent.PhoneChange -> changePhone(intent.phone)
-         is PersonIntent.GalleryImageSelected -> storeGalleryImage(intent.sourceUri)
-         is PersonIntent.CameraImageTaken -> storeCameraImage(intent.imagePath)
-         is PersonIntent.RemoveImage -> removeImage(intent.imagePath)
-         is PersonIntent.ImageFailed -> _effects.launchShowError(intent.message)
-         PersonIntent.RetryLoad ->
-            if (!_isNew && !_stateFlow.value.isLoading &&
-               _stateFlow.value.loadFailure is PersonLoadFailure.Failed) {
-               loadPerson(_personId!!)
-            }
-         PersonIntent.CarsRequested -> loadCars()
-         PersonIntent.RetryCars ->
-            if (!_stateFlow.value.isCarsLoading && _stateFlow.value.carsLoadFailure != null) {
-               loadCars()
-            }
-         PersonIntent.Save -> save()
-         PersonIntent.Cancel -> cancel()
+         is PersonIntent.FirstNameChange -> updateForm { it.copy(firstName = intent.firstName) }
+         is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
+         is PersonIntent.EmailChange -> updateForm { it.copy(email = intent.email) }
+         is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
+         is PersonIntent.GalleryImageSelected -> importImage(intent.sourceUri)
+         // Der Picker hat die Datei schon gespeichert und geprüft.
+         is PersonIntent.CameraImageTaken ->
+            updateForm { it.copy(imagePath = intent.imagePath) }
+         is PersonIntent.ImageFailed -> effectsOut.launchShowError(intent.message)
+         PersonIntent.RemoveImage -> updateForm { it.copy(imagePath = null) }
+         PersonIntent.RetryLoad -> load(checkNotNull(id))
+         PersonIntent.CarsRequested -> loadCars(checkNotNull(id))
+         PersonIntent.Save -> save(current)
+         PersonIntent.Cancel -> {
+            isFinished = true
+            effectsOut.launchEmit(PersonEffect.Cancelled)
+         }
       }
    }
 
-   // isLoading sperrt überlappende Abrufe. Retry verwendet
-   // dieselbe Personen-ID.
-   private fun loadPerson(id: String) {
-      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+   // Der EditorMode bestimmt, welche Intents erlaubt sind.
+   private fun allows(
+      intent: PersonIntent,
+      current: PersonUiState,
+   ): Boolean = when (intent) {
+      PersonIntent.Cancel -> current.mode != EditorMode.Saving
+      PersonIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
+         current.loadFailure is PersonLoadFailure.Failed
+      // Eine neue Person hat noch keine Fahrzeuge.
+      PersonIntent.CarsRequested -> current.mode == EditorMode.Ready &&
+         !current.isNew && !current.isCarsLoading
+      is PersonIntent.FirstNameChange,
+      is PersonIntent.LastNameChange,
+      is PersonIntent.EmailChange,
+      is PersonIntent.PhoneChange -> current.mode == EditorMode.Ready ||
+         current.mode == EditorMode.ImportingImage
+      else -> current.mode == EditorMode.Ready
+   }
+
+   // load überträgt die gespeicherte Person in das Formular.
+   // Auch Retry verwendet diese Funktion.
+   private fun load(id: String) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
       viewModelScope.launch {
-         try {
-            delay(_timing.delayRead)
-            val person = _repository.findById(id).getOrThrow()
-            currentCoroutineContext().ensureActive()
+         delay(timing.delayRead)
+         repository.findById(id).onSuccess { person ->
             if (person == null) {
-               _stateFlow.update {
-                  it.copy(isLoading = false, loadFailure = PersonLoadFailure.NotFound(
-                     _stringProvider.getString(R.string.error_person_not_found)))
-               }
+               failLoad(PersonLoadFailure.NotFound(
+                  strings.getString(R.string.error_person_not_found),
+               ))
             } else {
-               _images.start(listOfNotNull(person.imagePath))
-               _stateFlow.update {
-                  it.copy(form = person.toPersonForm(),
-                     isLoading = false, loadFailure = null)
-               }
+               state.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
             }
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            _stateFlow.update {
-               it.copy(isLoading = false, loadFailure = PersonLoadFailure.Failed(
-                  _stringProvider.getString(R.string.error_person_load)))
-            }
+         }.onFailure {
+            Alog.e("<-PersonViewModel", "Failed to load person", it)
+            failLoad(PersonLoadFailure.Failed(strings.getString(R.string.error_person_load)))
          }
       }
    }
 
-   // Das Bottom Sheet lädt die angebotenen Fahrzeuge auf Anforderung einmalig.
-   private fun loadCars() {
-      val id = _personId ?: return
-      val state = _stateFlow.value
-      if (state.isCarsLoading || state.isLoading || state.loadFailure != null ||
-         state.isSaving || state.isEditingImages || _isClosing) return
-      _stateFlow.update { it.copy(isCarsLoading = true, carsLoadFailure = null) }
+   // Die Fahrzeuge kommen bei jedem Antippen neu aus Room. Nach einem
+   // Fehler versucht es ein zweites Antippen erneut.
+   private fun loadCars(id: String) {
+      // isCarsLoading wechselt vor launch. Ein zweiter Intent sieht es sofort.
+      state.update { it.copy(isCarsLoading = true) }
       viewModelScope.launch {
-         try {
-            delay(_timing.delayRead)
-            val cars = _carReadModel.findBySellerId(id).getOrThrow()
-            currentCoroutineContext().ensureActive()
-            _stateFlow.update { it.copy(cars = cars, isCarsLoading = false) }
-            if (!_isClosing) _effects.emit(PersonEffect.ShowCars)
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            val error = _stringProvider.getString(R.string.error_cars_load)
-            _stateFlow.update { it.copy(isCarsLoading = false, carsLoadFailure = error) }
-            _effects.showError(error, exception)
+         delay(timing.delayRead)
+         carReadModel.findBySellerId(id).onSuccess { cars ->
+            state.update { it.copy(cars = cars, isCarsLoading = false) }
+            // Nach Cancel soll sich kein BottomSheet mehr öffnen.
+            if (!isFinished) effectsOut.emit(PersonEffect.ShowCars)
+         }.onFailure {
+            state.update { it.copy(isCarsLoading = false) }
+            if (!isFinished) effectsOut.showError(R.string.error_cars_load, it)
          }
       }
    }
 
-   // Das Formular hält bis zu Save die Rohwerte.
-   private fun changeFirstName(firstName: String) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(firstName = firstName))
-      }
-
-   private fun changeLastName(lastName: String) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(lastName = lastName))
-      }
-
-   private fun changeEmail(email: String) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(email = email))
-      }
-
-   private fun changePhone(phone: String) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(phone = phone))
-      }
-
-   private fun changeImagePath(imagePath: String?) {
-      if (_stateFlow.value.isSaving || _isClosing) return
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(imagePath = imagePath))
-      }
-   }
-
-   // Die Bildaktionen und ihre Guards laufen wie die übrigen
-   // Intents auf dem Main Thread.
-   private fun beginImageChange(): Boolean {
-      val state = _stateFlow.value
-      if (state.isEditingImages || state.isSaving || state.isLoading ||
-         state.loadFailure != null || _isClosing) return false
-      _stateFlow.update { it.copy(isEditingImages = true) }
-      return true
-   }
-
-   private fun changeImages(operation: suspend () -> Result<ImageChange>) {
-      if (!beginImageChange()) return
-      viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-         try {
-            currentCoroutineContext().ensureActive()
-            operation()
-               .onSuccess { change ->
-                  currentCoroutineContext().ensureActive()
-                  change.paths?.let { paths -> changeImagePath(paths.firstOrNull()) }
-                  if (change.failedImports > 0) {
-                     _effects.showError(SharedR.string.error_image_save)
-                  }
-               }
-               .onFailure { error ->
-                  currentCoroutineContext().ensureActive()
-                  if (error is CancellationException) throw error
-                  _effects.showError(SharedR.string.error_image_save, error)
-               }
-         }
-         finally {
-            _stateFlow.update { it.copy(isEditingImages = false) }
-         }
-      }
-   }
-
-   private fun storeGalleryImage(uri: Uri) =
-      changeImages { _images.importGallery(listOf(uri)) }
-
-   private fun storeCameraImage(path: String) {
-      val state = _stateFlow.value
-      if (state.isEditingImages || state.isSaving || state.isLoading ||
-         state.loadFailure != null || _isClosing) {
-         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            _images.rejectCamera(path).onFailure { error ->
-               if (error is CancellationException) throw error
-               if (!_isClosing) _effects.showError(SharedR.string.error_image_save)
+   // Die Galerie liefert nur eine Content-URI auf ein fremdes Bild.
+   // Der Storage kopiert es deshalb in das private Verzeichnis der App.
+   // Das Formular erhält den Pfad dieser Kopie.
+   private fun importImage(uri: Uri) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      setMode(EditorMode.ImportingImage)
+      viewModelScope.launch {
+         storage.copyImageToAppStorage(uri)
+            .onSuccess { path -> updateForm { it.copy(imagePath = path) } }
+            .onFailure {
+               // Nach Cancel soll kein Fehler mehr auf der Liste erscheinen.
+               if (!isFinished) effectsOut.showError(SharedR.string.error_image_save, it)
             }
-         }
-      } else changeImages { _images.acceptCamera(path) }
+         setMode(EditorMode.Ready)
+      }
    }
 
-   private fun removeImage(path: String?) {
-      val imagePath = path ?: _stateFlow.value.form.imagePath ?: return
-      changeImages { _images.remove(imagePath) }
-   }
-
-   private fun save() {
-      val state = _stateFlow.value
-      if (state.isSaving || state.isEditingImages || _isClosing || state.isLoading || state.loadFailure != null) return
-
-      // Der Schreibvorgang verwendet genau den normalisierten
-      // und geprüften Formularwert.
-      val form = state.form.normalized()
-      _stateFlow.update { it.copy(form = form) }
-      val error = _validator.validatePerson(form)
-      if (error != null) {
-         _effects.launchShowError(error)
+   // Create legt eine neue Person an. Update ändert die vorhandene Person.
+   private fun save(current: PersonUiState) {
+      val form = current.form.normalized()
+      updateForm { form }
+      validator.validatePerson(form)?.let { error ->
+         effectsOut.launchShowError(error)
          return
       }
-      val person: Person = form.toPerson()
+      // Der Write verwendet genau diesen geprüften Snapshot.
+      val person = form.toPerson()
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      setMode(EditorMode.Saving)
 
-      // Das Busy-Flag wird synchron vor dem Start
-      // der Schreib-Coroutine gesetzt.
-      _stateFlow.update { it.copy(isSaving = true) }
-      // UNDISPATCHED betritt den try-Block sofort, damit finally das Busy-Flag
-      // auch bei Abbruch zurücksetzt.
-      viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-         try {
-            delay(_timing.delayWrite)
-            val result =
-               if (_isNew) _personUcCreate(person)
-               else _personUcUpdate(person)
-
-            result.getOrThrow()
-            currentCoroutineContext().ensureActive()
-            _isClosing = true
-            _effects.showMessage(R.string.message_person_saved, person.fullName)
-            _effects.emit(PersonEffect.NavigateBack(BackReason.Save))
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            _effects.showError(R.string.error_person_save, exception)
-         }
-         finally {
-            _stateFlow.update { it.copy(isSaving = false) }
-         }
-      }
-   }
-
-   private fun cancel() {
-      if (_stateFlow.value.isSaving || _stateFlow.value.isEditingImages || _isClosing) return
-      // Der Closing-Guard sperrt Save sofort, sobald Cancel angenommen wurde.
-      _isClosing = true
       viewModelScope.launch {
-         try {
-            _images.discard().getOrThrow()
-            _effects.emit(PersonEffect.NavigateBack(BackReason.Cancel))
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            _isClosing = false
-            _effects.showError(SharedR.string.error_image_save, exception)
+         delay(timing.delayWrite)
+         val result = if (current.isNew) repository.create(person)
+            else repository.update(person)
+         result.onSuccess {
+            isFinished = true
+            // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
+            effectsOut.emit(PersonEffect.Saved(person.fullName))
+         }.onFailure {
+            setMode(EditorMode.Ready)
+            effectsOut.showError(R.string.error_person_save, it)
          }
       }
    }
 
+   private fun updateForm(change: (PersonForm) -> PersonForm) {
+      state.update { it.copy(form = change(it.form)) }
+   }
 
+   private fun setMode(mode: EditorMode) {
+      state.update { it.copy(mode = mode) }
+   }
 
+   private fun failLoad(failure: PersonLoadFailure) {
+      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
+      // Zwischenstand.
+      state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
+   }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen
+ * Intent. allows prüft an einer Stelle, ob der EditorMode ihn erlaubt. Danach
+ * ändert das ViewModel den UiState, und Compose zeichnet den Screen neu.
  *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische
- *   Cleanup-Abläufe bleiben erhalten. Ein Fehler wird am Aufrufer nicht
- *   zusätzlich protokolliert.
+ * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,
+ * Modus und Ladefehler.
  *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand
- *    typisierter Effects erhalten.
+ * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das
+ * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt
+ * eine Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
+ * erscheint dort die Erfolgsmeldung.
+ *
+ * Repository und Storage liefern ein Result. onSuccess und onFailure
+ * behandeln beide Fälle direkt am Aufruf. Cancellation ist kein Fehler. Sie
+ * beendet die Coroutine und erreicht keinen der beiden Zweige.
+ *
+ * Save läuft in einer festen Reihenfolge: aufbereiten, prüfen, sperren,
+ * schreiben. Nur ein Erfolg schließt den Editor. Nach einem Fehler bleibt das
+ * Formular erhalten.
+ *
+ * Das Formular hält nur den Bildpfad. Erst Save schreibt ihn in Room. Cancel
+ * ändert weder Room noch vorhandene Dateien. Nicht mehr verwendete
+ * Bilddateien bleiben liegen. Das nimmt dieses Projekt bewusst in Kauf.
+ *
+ * Lernziele
+ * - Sie können Intents, UiState, Effects und Result in einem ViewModel
+ *   verbinden.
+ * - Sie können erlaubte Aktionen aus einem Modus ableiten.
+ * - Sie können den gespeicherten Bildpfad vom Lebenslauf der Datei trennen.
  */

@@ -6,6 +6,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.entryProvider
 import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.R
+import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
@@ -23,7 +25,7 @@ import de.rogallab.mobile.ui.navigation.PersonKey
 import de.rogallab.mobile.ui.navigation.TDriveKey
 import de.rogallab.mobile.ui.navigation.TDrivesKey
 import de.rogallab.mobile.ui.navigation.topLevelKeys
-import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.common.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.list.PeopleIntent
@@ -43,6 +45,7 @@ fun AppNavigation() {
    // Der Host hält Navigationszustand und Navigator oberhalb
    // der einzelnen Entries.
    val timing = koinInject<AppTiming>()
+   val strings = koinInject<IStringProvider>()
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
@@ -97,16 +100,22 @@ fun AppNavigation() {
                viewModel = viewModel,
                snackbarHostState = snackbarHostState,
                isActiveDestination = navigationState.isActive(owner = owner, key = key),
-               onMessage = snackbarController::showMessage,
-               onError = snackbarController::showError,
-               onNavigateBack = { reason ->
-                  // Das Feature hat Save oder Cancel und seine
-                  // Busy- und Closing-Guards verarbeitet.
-                  navigator.navigateBack(
-                     owner = owner,
-                     from = key,
-                     reason = reason.toPopReason(),
-                  )
+               onSaved = { fullName ->
+                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+                  // false. Dann erscheint auch keine Meldung.
+                  if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
+                     snackbarController.showMessage(
+                        strings.getString(R.string.message_person_saved, fullName),
+                     )
+                  }
+               },
+               onCancelled = {
+                  navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
+               },
+               onError = { message ->
+                  if (navigationState.isActive(owner = owner, key = key)) {
+                     snackbarController.showError(message)
+                  }
                },
                onNavigateToCar = { carId ->
                   // Das vom Personenformular geöffnete Fahrzeug bleibt

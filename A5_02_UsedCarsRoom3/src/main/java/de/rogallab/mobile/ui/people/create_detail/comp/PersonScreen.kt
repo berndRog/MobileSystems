@@ -1,9 +1,13 @@
 package de.rogallab.mobile.ui.people.create_detail.comp
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -35,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -44,52 +51,120 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.shared.ui.images.ImageRenderer
 import de.rogallab.mobile.shared.ui.images.ImageSelection
+import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.ui.people.create_detail.PersonForm
+import de.rogallab.mobile.ui.people.create_detail.PersonIntent
+import de.rogallab.mobile.ui.people.create_detail.PersonLoadFailure
+import de.rogallab.mobile.ui.people.create_detail.PersonUiState
 import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import org.koin.compose.koinInject
 
 @Composable
 fun PersonScreen(
-   isNew: Boolean,
-   isLoading: Boolean,
-   isSaving: Boolean,
-   isEditingImages: Boolean = false,
-   firstName: String = "",
-   onFirstNameChange: (String) -> Unit = {},
-   lastName: String = "",
-   onLastNameChange: (String) -> Unit = {},
-   email: String? = "",
-   onEmailChange: (String) -> Unit = {},
-   phone: String? = "",
-   onPhoneChange: (String) -> Unit = {},
-   imagePath: String? = null,
-   imageActionsEnabled: Boolean = true,
-   onSelectPhoto: () -> Unit = {},
-   onTakePhoto: () -> Unit = {},
-   onRemovePhoto: () -> Unit = {},
-   cars: List<SellerCarItem> = emptyList(),
-   isCarsLoading: Boolean = false,
-   carsLoadFailure: String? = null,
-   onRetryCars: () -> Unit = {},
-   showCars: Boolean = false,
-   onCarsRequested: () -> Unit = {},
-   onDismissCars: () -> Unit = {},
-   onCarClick: (String) -> Unit = {},
-   onSave: () -> Unit = {},
-   onCancel: () -> Unit = {},
+   state: PersonUiState,
+   isActiveDestination: Boolean,
+   cameraBusy: Boolean,
+   actionsEnabled: Boolean,
+   onIntent: (PersonIntent) -> Unit,
+   onSelectPhoto: () -> Unit,
+   onTakePhoto: () -> Unit,
+   showCars: Boolean,
+   onDismissCars: () -> Unit,
+   onCarClick: (String) -> Unit,
    modifier: Modifier = Modifier,
+) {
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
+   val nComp = remember { mutableIntStateOf(1) }
+   SideEffect { Alog.c("<-PersonScreen", "Composition #${nComp.intValue++}") }
+
+   val failure = state.loadFailure
+   Box(modifier = modifier) {
+      when (state.mode) {
+         EditorMode.Loading -> CircularProgressIndicator(
+            modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
+         )
+         EditorMode.LoadFailed -> {
+            checkNotNull(failure)
+            Column(
+               modifier = Modifier.align(Alignment.Center).padding(24.dp),
+               horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+               Text(
+                  text = failure.message,
+                  style = MaterialTheme.typography.bodyLarge,
+                  fontWeight = FontWeight.Bold,
+                  modifier = Modifier.padding(bottom = 16.dp),
+               )
+               val retry = failure is PersonLoadFailure.Failed
+               Button(
+                  enabled = isActiveDestination,
+                  onClick = { onIntent(if (retry) PersonIntent.RetryLoad else PersonIntent.Cancel) },
+               ) {
+                  Text(stringResource(if (retry) R.string.action_retry else R.string.action_back))
+               }
+            }
+         }
+         else -> {
+            PersonFields(
+               form = state.form,
+               isNew = state.isNew,
+               isCarsLoading = state.isCarsLoading,
+               actionsEnabled = actionsEnabled,
+               canCancel = isActiveDestination && state.mode != EditorMode.Saving,
+               importing = state.mode == EditorMode.ImportingImage || cameraBusy,
+               onIntent = onIntent,
+               onSelectPhoto = onSelectPhoto,
+               onTakePhoto = onTakePhoto,
+               modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+                  .verticalScroll(rememberScrollState()),
+            )
+            if (state.mode == EditorMode.Saving) {
+               Box(
+                  // Das leere clickable fängt Berührungen während des
+                  // Speicherns ab.
+                  modifier = Modifier.matchParentSize()
+                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
+                     .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                     ),
+                  contentAlignment = Alignment.TopCenter,
+               ) {
+                  CircularProgressIndicator(modifier = Modifier.size(64.dp))
+               }
+            }
+            if (showCars && state.mode == EditorMode.Ready) {
+               CarsBottomSheet(
+                  cars = state.cars,
+                  onDismiss = onDismissCars,
+                  onCarClick = onCarClick,
+               )
+            }
+         }
+      }
+   }
+}
+
+@Composable
+private fun PersonFields(
+   form: PersonForm,
+   isNew: Boolean,
+   isCarsLoading: Boolean,
+   actionsEnabled: Boolean,
+   canCancel: Boolean,
+   importing: Boolean,
+   onIntent: (PersonIntent) -> Unit,
+   onSelectPhoto: () -> Unit,
+   onTakePhoto: () -> Unit,
+   modifier: Modifier,
    validator: PersonValidator = koinInject(),
 ) {
-   val tag = "<-PersonScreen"
-   val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
-
-   val enableSave = firstName.isNotEmpty() && lastName.isNotEmpty()
-
    Column(modifier = modifier) {
-      if (isEditingImages) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+      if (importing) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
       InputValueString(
-         value = firstName,
-         onValueChange = onFirstNameChange,
+         value = form.firstName,
+         onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
          label = stringResource(R.string.firstname),
          leadingIcon = Icons.Default.AccountCircle,
          validate = validator::validateFirstName,
@@ -97,8 +172,8 @@ fun PersonScreen(
          imeAction = ImeAction.Next,
       )
       InputValueString(
-         value = lastName,
-         onValueChange = onLastNameChange,
+         value = form.lastName,
+         onValueChange = { onIntent(PersonIntent.LastNameChange(it)) },
          label = stringResource(R.string.lastname),
          leadingIcon = Icons.Default.Person,
          validate = validator::validateLastName,
@@ -106,8 +181,8 @@ fun PersonScreen(
          imeAction = ImeAction.Next,
       )
       InputValueString(
-         value = email.orEmpty(),
-         onValueChange = onEmailChange,
+         value = form.email.orEmpty(),
+         onValueChange = { onIntent(PersonIntent.EmailChange(it)) },
          label = stringResource(R.string.email),
          leadingIcon = Icons.Default.Email,
          validate = validator::validateEmail,
@@ -115,47 +190,44 @@ fun PersonScreen(
          imeAction = ImeAction.Next,
       )
       InputValueString(
-         value = phone.orEmpty(),
-         onValueChange = onPhoneChange,
+         value = form.phone.orEmpty(),
+         onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
          label = stringResource(R.string.phone),
          leadingIcon = Icons.Default.Phone,
          validate = validator::validatePhone,
          keyboardType = KeyboardType.Phone,
          imeAction = ImeAction.Done,
       )
-
       ImageSelection(
-         fullName = "$firstName $lastName".trim(),
-         imagePath = imagePath,
-         imageActionsEnabled = imageActionsEnabled && !isEditingImages && !isSaving,
+         fullName = "${form.firstName} ${form.lastName}".trim(),
+         imagePath = form.imagePath,
+         imageActionsEnabled = actionsEnabled,
          height = 200.dp,
          onSelectPhoto = onSelectPhoto,
          onTakePhoto = onTakePhoto,
-         onRemovePhoto = onRemovePhoto,
+         onRemovePhoto = { onIntent(PersonIntent.RemoveImage) },
       )
-
       Row(
          modifier = Modifier.fillMaxWidth(),
-         horizontalArrangement = Arrangement.spacedBy(
-            40.dp,
-            Alignment.CenterHorizontally,
-         ),
+         horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
       ) {
-         OutlinedButton(onClick = onCancel, enabled = !isSaving && !isEditingImages) {
-            Text(text = stringResource(R.string.action_cancel))
+         OutlinedButton(
+            onClick = { onIntent(PersonIntent.Cancel) },
+            enabled = canCancel,
+         ) {
+            Text(stringResource(R.string.action_cancel))
          }
          Button(
-            onClick = onSave,
-            enabled = enableSave && !isLoading && !isSaving && !isEditingImages,
+            onClick = { onIntent(PersonIntent.Save) },
+            enabled = actionsEnabled && form.firstName.isNotEmpty() && form.lastName.isNotEmpty(),
          ) {
-            Text(text = stringResource(R.string.action_save))
+            Text(stringResource(R.string.action_save))
          }
       }
-
       if (!isNew) {
          OutlinedButton(
-            onClick = if (carsLoadFailure == null) onCarsRequested else onRetryCars,
-            enabled = !isCarsLoading && !isSaving && !isEditingImages,
+            onClick = { onIntent(PersonIntent.CarsRequested) },
+            enabled = actionsEnabled && !isCarsLoading,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
          ) {
             if (isCarsLoading) {
@@ -163,29 +235,16 @@ fun PersonScreen(
                   modifier = Modifier.size(20.dp),
                   strokeWidth = 2.dp,
                )
-            }
-            else {
+            } else {
                Icon(
                   imageVector = Icons.Default.DirectionsCar,
                   contentDescription = null,
                )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = stringResource(
-               if (carsLoadFailure == null) R.string.person_offered_cars else R.string.action_retry
-            ))
+            Text(stringResource(R.string.person_offered_cars))
          }
-         carsLoadFailure?.let { Text(text = it, color = MaterialTheme.colorScheme.error) }
       }
-
-   }
-
-   if (showCars && !isSaving && !isEditingImages) {
-      CarsBottomSheet(
-         cars = cars,
-         onDismiss = onDismissCars,
-         onCarClick = onCarClick,
-      )
    }
 }
 
@@ -196,29 +255,22 @@ private fun CarsBottomSheet(
    onDismiss: () -> Unit,
    onCarClick: (String) -> Unit,
 ) {
-   ModalBottomSheet(
-      onDismissRequest = onDismiss,
-   ) {
+   ModalBottomSheet(onDismissRequest = onDismiss) {
       Text(
          text = stringResource(R.string.person_offered_cars),
          style = MaterialTheme.typography.titleLarge,
          modifier = Modifier.padding(horizontal = 16.dp),
       )
-
       if (cars.isEmpty()) {
          Text(
             text = stringResource(R.string.person_offered_cars_empty),
             modifier = Modifier.padding(16.dp),
          )
-      }
-      else {
+      } else {
          LazyColumn(
             modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
          ) {
-            items(
-               items = cars,
-               key = { car -> car.id },
-            ) { car ->
+            items(items = cars, key = { car -> car.id }) { car ->
                ListItem(
                   onClick = { onCarClick(car.id) },
                   leadingContent = {
@@ -231,12 +283,11 @@ private fun CarsBottomSheet(
                   },
                   supportingContent = {
                      car.price?.let { price ->
-                        Text(text = stringResource(R.string.car_offer_price, price))
+                        Text(stringResource(R.string.car_offer_price, price))
                      }
                   },
                ) {
-                  // Der nachgestellte Content-Slot zeigt den Fahrzeugnamen.
-                  Text(text = car.displayName)
+                  Text(car.displayName)
                }
             }
          }
@@ -245,19 +296,18 @@ private fun CarsBottomSheet(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Screen ist reine Darstellung. Er erhält den UiState und zeichnet ihn.
+ * Eingaben meldet er als Intents. Eigene Formularwerte hält er nicht. Dieses
+ * Muster heißt State Hoisting.
  *
- * - PersonScreen bleibt zustandslos und enthält nur die Eingabemaske sowie die
- *   Darstellung der bereits geladenen Relationsdaten.
- * - Die Fahrzeuge werden nicht beim Öffnen des PersonScreen geladen. Erst der
- *   Klick auf "Angebotene Fahrzeuge" löst onCarsRequested aus.
- * - Das ModalBottomSheet wird erst nach erfolgreichem Laden
- *   über showCars eingeblendet. Seine LazyColumn ist vom scrollbaren
- *   Personenformular getrennt.
- * - Ein Klick auf ein Fahrzeug wird über onCarClick nach außen delegiert und
- *   kann dadurch in AppNavigation zu CarKey(carId) navigieren.
- * - TopAppBar und Ladeanzeige liegen im PersonAdapter; der SnackbarHost
- *   liegt navigationweit in AppNavigation. Save und Cancel bleiben während
- *   eines laufenden Speichervorgangs gesperrt.
- * - UI-Aktionen werden ausschließlich über Callback-Funktionen weitergegeben.
+ * Der EditorMode entscheidet, was sichtbar ist: Fortschritt, Fehlertext oder
+ * Formular. Weil immer genau ein Modus gilt, genügt ein when.
+ *
+ * Deaktivierte Buttons helfen dem Nutzer. Sie ersetzen aber keine Prüfung.
+ * Über einen Intent entscheidet immer das ViewModel.
+ *
+ * Lernziele
+ * - Sie können die Darstellung aus einem Modus ableiten.
+ * - Sie können einen Screen ohne eigenen fachlichen Zustand aufbauen.
  */

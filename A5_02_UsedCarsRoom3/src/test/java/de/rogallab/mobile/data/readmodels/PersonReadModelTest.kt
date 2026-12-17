@@ -74,7 +74,7 @@ class PersonReadModelTest {
          assertEquals(listOf(graceItem, adaItem), awaitItem().getOrThrow())
          dao.update(ada.copy(lastName = "Byron"))
          assertEquals(listOf(graceItem, adaItem.copy(fullName = "Ada Byron")), awaitItem().getOrThrow())
-         dao.delete(grace)
+         dao.deleteById(grace.id)
          assertEquals(listOf(adaItem.copy(fullName = "Ada Byron")), awaitItem().getOrThrow())
          cancelAndIgnoreRemainingEvents()
       }
