@@ -41,6 +41,10 @@ interface ITDriveDao {
    """)
    suspend fun findById(testDriveId: String): TDriveDto?
 
+   // Liefert alle Probefahrten eines Fahrzeugs für die Prüfung des Abstands.
+   @Query("SELECT * FROM TDrive WHERE carId = :carId")
+   suspend fun findByCarId(carId: String): List<TDriveDto>
+
    @Insert(onConflict = OnConflictStrategy.ABORT)
    suspend fun insert(tDriveDto: TDriveDto): Long
 

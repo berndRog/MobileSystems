@@ -881,6 +881,8 @@ class AppNavigationLayoutTest {
       }
       val tDriveRepository = object : ITDriveRepository {
          override suspend fun findById(id: String) = find(drives.value.find { it.id == id })
+         override suspend fun findByCarId(carId: String): Result<List<TDrive>> =
+            Result.success(drives.value.filter { it.carId == carId })
          override suspend fun create(tDrive: TDrive) =
             save(Write(R.string.navigation_test_drives, tDrive.id)) { drives.value += tDrive }
          override suspend fun update(tDrive: TDrive) =

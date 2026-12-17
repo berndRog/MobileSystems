@@ -7,6 +7,7 @@ import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.readmodels.CarSelectItem
 import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
+import de.rogallab.mobile.domain.usecases.TDriveUcSave
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveValidator
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveViewModel
@@ -24,6 +25,7 @@ class TDriveEditorFixture {
    ): TDriveViewModel = TDriveViewModel(
       tDriveId = id,
       repository = repository,
+      tDriveUcSave = TDriveUcSave(_repository = repository),
       personReadModel = people,
       carReadModel = cars,
       strings = strings,

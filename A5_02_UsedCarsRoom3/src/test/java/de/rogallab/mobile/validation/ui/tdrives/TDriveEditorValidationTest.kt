@@ -12,6 +12,7 @@ import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEffect
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveIntent
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveLoadFailure
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveViewModel
+import de.rogallab.mobile.ui.tdrives.input_detail.toTDrive
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -24,6 +25,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.datetime.TimeZone
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -109,6 +112,7 @@ class TDriveEditorValidationTest {
    }
 
    // Room rejects a second test drive of the same car at the same start.
+   // The editor then shows the general save error.
    @Test fun rejectedSaveKeepsTheInput() = runTest(main.testDispatcher) {
       fixture.repository.createResult =
          Result.failure(IllegalStateException("UNIQUE constraint failed"))
@@ -121,6 +125,26 @@ class TDriveEditorValidationTest {
          assertEquals(fixture.strings.getString(R.string.error_test_drive_save), error.message)
          assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
          assertEquals(form, editor.stateFlow.value.form)
+         expectNoEvents()
+      }
+   }
+
+   @Test fun bookedCarShowsTheBookedMessageAndKeepsTheInput() = runTest(main.testDispatcher) {
+      val editor = fixture.open().withValidInput()
+      val form = editor.stateFlow.value.form
+      // Another person drives the same car 20 minutes later.
+      val start = form.toTDrive(TimeZone.currentSystemDefault()).start
+      fixture.repository.drives = listOf(
+         TDrive("other", "p2", "c1", start + 20.minutes, isCompleted = false),
+      )
+
+      editor.effects.test {
+         editor.onIntent(TDriveIntent.Save)
+         val error = awaitItem() as TDriveEffect.ShowError
+         assertEquals(fixture.strings.getString(R.string.error_test_drive_car_booked), error.message)
+         assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+         assertEquals(form, editor.stateFlow.value.form)
+         assertTrue(fixture.repository.created.isEmpty())
          expectNoEvents()
       }
    }

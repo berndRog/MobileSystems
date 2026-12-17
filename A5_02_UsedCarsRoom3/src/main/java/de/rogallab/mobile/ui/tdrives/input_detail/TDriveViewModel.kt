@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.CarAlreadyBookedException
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
+import de.rogallab.mobile.domain.usecases.TDriveUcSave
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.Alog
@@ -29,6 +31,7 @@ import kotlin.time.Clock
 class TDriveViewModel(
    tDriveId: String?,
    private val repository: ITDriveRepository,
+   private val tDriveUcSave: TDriveUcSave,
    private val personReadModel: IPersonReadModel,
    private val carReadModel: ICarReadModel,
    private val strings: IStringProvider,
@@ -192,15 +195,15 @@ class TDriveViewModel(
 
       viewModelScope.launch {
          delay(timing.delayWrite)
-         val result = if (current.isNew) repository.create(tDrive)
-            else repository.update(tDrive)
-         result.onSuccess {
+         tDriveUcSave(tDrive = tDrive, isNew = current.isNew).onSuccess {
             isFinished = true
             // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
             effectsOut.emit(TDriveEffect.Saved)
          }.onFailure {
             setMode(EditorMode.Ready)
-            effectsOut.showError(R.string.error_test_drive_save, it)
+            val message = if (it is CarAlreadyBookedException) R.string.error_test_drive_car_booked
+               else R.string.error_test_drive_save
+            effectsOut.showError(message, it)
          }
       }
    }

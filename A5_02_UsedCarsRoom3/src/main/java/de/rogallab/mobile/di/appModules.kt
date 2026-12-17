@@ -22,6 +22,7 @@ import de.rogallab.mobile.domain.readmodels.ITDriveReadModel
 import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
+import de.rogallab.mobile.domain.usecases.TDriveUcSave
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.cars.input_detail.CarEffect
 import de.rogallab.mobile.ui.cars.input_detail.CarValidator
@@ -96,6 +97,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
       )
    }
    single { TDriveValidator(context = androidContext()) }
+   factory { TDriveUcSave(_repository = get()) }
 
    // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
    viewModel { parameters ->
@@ -148,6 +150,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
       TDriveViewModel(
          tDriveId = parameters.getOrNull<String>(),
          repository = get(),
+         tDriveUcSave = get(),
          personReadModel = get(),
          carReadModel = get(),
          strings = get(),

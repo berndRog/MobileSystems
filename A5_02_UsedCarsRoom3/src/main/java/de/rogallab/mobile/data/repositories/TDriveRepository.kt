@@ -18,6 +18,9 @@ class TDriveRepository(
    override suspend fun findById(id: String): Result<TDrive?> =
       resultOf(block = { _dao.findById(id)?.toTestDrive() })
 
+   override suspend fun findByCarId(carId: String): Result<List<TDrive>> =
+      resultOf(block = { _dao.findByCarId(carId).map { it.toTestDrive() } })
+
    override suspend fun create(tDrive: TDrive): Result<Unit> =
       resultOf(block = {
          checkInserted(_dao.insert(tDrive.toTestDriveDto()))
