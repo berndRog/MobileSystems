@@ -36,7 +36,11 @@ class PeopleViewModel(
       _messageEffect = { PeopleEffect.ShowMessage(it) },
       _tag = "<-PeopleViewModel",
    )
+
+   // Der Delegate merkt sich, welche Personen ausgeblendet sind. Er löscht
+   // nichts.
    private val visualRemoval = VisualRemovalDelegate(Person::id)
+
    private val state = MutableStateFlow(PeopleUiState())
    val stateFlow = state.asStateFlow()
    private var observation: Job? = null
@@ -68,6 +72,8 @@ class PeopleViewModel(
          delay(timing.delayRead)
          repository.observeAll().collect { result ->
             result.onSuccess { items ->
+               // Auch eine neue Liste aus Room zeigt ausgeblendete Personen
+               // nicht.
                visualRemoval.update(items)
                state.update { it.copy(people = visualRemoval.visibleItems(), isLoading = false) }
             }.onFailure {
@@ -81,6 +87,7 @@ class PeopleViewModel(
 
    private fun removeVisually(id: String) {
       val person = findPerson(id) ?: return
+      // Ein zweites Wischen für dieselbe Person bleibt ohne Wirkung.
       if (!visualRemoval.remove(person)) return
       publishVisiblePeople()
       effectsOut.launchEmit(
@@ -93,6 +100,7 @@ class PeopleViewModel(
    }
 
    private fun commitRemove(id: String) {
+      // Nach Undo gibt es nichts mehr zu löschen.
       if (visualRemoval.pending(id) == null) return
       viewModelScope.launch {
          delay(timing.delayWrite)
@@ -122,20 +130,22 @@ class PeopleViewModel(
 
 /*
  * Didaktik
- * Die Liste ist reaktiv. Das ViewModel beobachtet einen Flow aus dem
- * Repository. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
- * Änderungen aus dem Editor.
+ * Wischen löscht hier scheinbar sofort. Die Zeile verschwindet, und die
+ * Snackbar bietet Rückgängig an. In Room steht die Person aber noch. Erst wenn
+ * die Snackbar ohne Undo endet, löscht CommitRemove sie wirklich.
  *
- * Eine Wischgeste kommt hier als Intent an. Detail öffnet die Person.
- * Remove blendet die Person aus. Die Snackbar bietet Undo an. Undo blendet
- * sie ohne Write wieder ein. Erst CommitRemove löscht sie im Repository.
- * Bei einem Fehler blendet das ViewModel die Person wieder ein.
+ * Undo ist dadurch einfach. Das ViewModel blendet die Person wieder ein. Es
+ * muss nichts neu anlegen, und die ID bleibt dieselbe. Wäre die Zeile schon
+ * gelöscht, müsste ein zweiter Write sie zurückholen. Auch dieser könnte
+ * scheitern.
  *
- * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar. Retry
- * startet eine neue Beobachtung.
+ * Die sichtbare Liste entsteht aus zwei Teilen: der Liste aus Room und den
+ * ausgeblendeten IDs. Den zweiten Teil verwaltet VisualRemovalDelegate aus
+ * Shared. Schlägt das Löschen fehl, erscheint die Person wieder und dazu eine
+ * Fehlermeldung.
  *
  * Lernziele
- * - Sie können eine Geste als Intent verarbeiten.
- * - Sie können verzögertes Löschen mit Undo umsetzen.
- * - Sie können einen Flow aus Room mit einem UiState verbinden.
+ * - Sie können Ausblenden und Löschen voneinander trennen.
+ * - Sie können begründen, warum Undo hier keinen Write braucht.
+ * - Sie können nach einem Fehler den sichtbaren Zustand wiederherstellen.
  */

@@ -8,12 +8,21 @@ data class PeopleUiState(
    val isLoading: Boolean = false,
    val people: List<Person> = emptyList(),
    val loadFailure: String? = null,
+   // Diese Person ist gerade wieder erschienen. Die Liste scrollt zu ihr.
    val restoredPersonId: String? = null,
 )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der UiState enthält alles, was der Screen zeigt. people enthält nur die
+ * sichtbaren Personen. Eine ausgeblendete Person fehlt hier, obwohl sie noch in
+ * Room steht.
  *
- * - Ein Ladefehler bleibt als Zustand sichtbar, bis ein neuer Versuch beginnt.
- * - Eine erfolgreich geladene leere Liste ist ein gültiger Datenbestand.
+ * restoredPersonId ist ein Auftrag an die Liste. Er gilt nur einmal. Der Screen
+ * führt ihn aus und meldet RestoreHandled. Dann setzt das ViewModel den Wert
+ * zurück. Ohne diese Meldung würde die Liste später noch einmal scrollen.
+ *
+ * Lernziele
+ * - Sie können sichtbare Daten von gespeicherten Daten unterscheiden.
+ * - Sie können einen einmaligen Auftrag im UiState ablegen und bestätigen.
  */

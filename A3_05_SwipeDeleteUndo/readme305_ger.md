@@ -1,68 +1,155 @@
 # A3_05_SwipeDeleteUndo
 
-## Zielsetzung und Voraussetzungen
+[English](readme305.md) | Deutsch
 
-Diese optionale Vertiefung baut auf **A3_04_SwipeGestures** auf. A3_04 fordert vor dem Löschen eine Bestätigung an. A3_05 verändert die Interaktion: **Ein Swipe blendet die Person sofort aus; eine Snackbar bietet Undo an. Das Löschen im Repository wird verschoben, bis die Snackbar ohne Undo endet.**
+## Ziel und Voraussetzungen
 
-Liste (`PeopleAdapter`/`PeopleScreen`), Formular (`PersonAdapter`/`PersonScreen`), Navigation 3 und die wiederverwendbare `SwipeCard` werden weiterverwendet. Vorausgesetzt werden die Gesten-, Intent-, ViewModel-, Effect- und Snackbar-Abläufe der vorherigen Module.
+Das Projekt ersetzt die Rückfrage vor dem Löschen durch Undo. Wischen nach links blendet eine Person sofort aus. Eine Snackbar bietet Rückgängig an. Erst wenn sie ohne Undo endet, löscht die App die Person. Das Projekt ist eine optionale Vertiefung zu [A3_04_SwipeGestures](../A3_04_SwipeGestures/readme304_ger.md).
+
+Shared stellt fertige Infrastruktur bereit: `SwipeCard`, `VisualRemovalDelegate`, `ScrollToItemIfNotVisible`, Datenbank mit DAO, Effect-Versand, `resultOf` und Navigation.
+
+Vorausgesetzt wird der Ablauf aus A3_04: Geste, Intent, ViewModel, Effect und Snackbar. Der Editor ist derselbe wie dort.
 
 ## Lernziele
 
-Nach der Bearbeitung können Studierende:
+- Sie können Ausblenden und Löschen voneinander trennen.
+- Sie können `Remove`, `ShowUndo`, `UndoRemove` und `CommitRemove` im Ablauf einordnen.
+- Sie können begründen, warum Undo hier keinen Write braucht.
+- Sie können nach einem Fehler den sichtbaren Zustand wiederherstellen.
+- Sie können einen einmaligen Auftrag im UiState ablegen und bestätigen.
+- Sie können Rückfrage und Undo aus Sicht des Nutzers vergleichen.
 
-- Sofortiges visuelles Entfernen vom späteren Löschen im Repository unterscheiden.
-- `Remove`, `ShowUndo`, `UndoRemove` und `CommitRemove` ihren jeweiligen Intent- und Effect-Pfaden zuordnen.
-- Erklären, warum Undo in dieser Implementierung keinen ausgleichenden Schreibzugriff auf das Repository benötigt.
-- Mit `IVisualRemoval<Person>` und `VisualRemovalDelegate<T>` temporären Entfernungszustand von Persistenz und Snackbar-Ausgabe trennen.
-- Nach fehlgeschlagenem Löschen den sichtbaren Eintrag wiederherstellen und den Fehler über `ShowError` ausgeben.
-- Erklären, wie stabile Keys, Item-Animation und Scrollen einen wiederhergestellten Eintrag sichtbar machen.
+## Komponenten
 
-## Konkreter Swipe-to-Delete/Undo-Ablauf
+| Komponente | Aufgabe |
+| --- | --- |
+| `SwipeCard` (Shared) | Erkennt die Geste und zeigt Farbe und Symbol |
+| `VisualRemovalDelegate` (Shared) | Merkt sich, welche Einträge ausgeblendet sind |
+| `ScrollToItemIfNotVisible` (Shared) | Scrollt zu einer Zeile, wenn sie nicht zu sehen ist |
+| `PeopleScreen` | Zeigt Ladeanzeige, Fehler oder Liste und meldet Gesten über Callbacks |
+| `PersonCard` | Zeigt eine Person |
+| `PeopleAdapter` | Macht aus Callbacks Intents und gibt Effects weiter |
+| `PeopleViewModel` | Beobachtet die Liste, blendet Personen aus und wieder ein, löscht zuletzt |
+| `PersonAdapter`, `PersonScreen` | Zeigen den Editor |
+| `PersonViewModel` | Steuert Laden, Eingabe, Save und Cancel |
+| `PersonForm` | Hält die Eingaben, auch unfertige |
+| `PersonValidator` | Liefert `null` oder eine Fehlermeldung |
+| `PersonRepository` | Beobachtet die Liste, lädt und schreibt einzelne Personen |
+| `SeedDatabase`, `Seed` | Füllen eine leere Datenbank beim Start |
+| `AppNavigation` | Verbindet Navigation, ViewModels und Snackbar |
 
-`EndToStart` ruft den Delete-Callback auf. `PeopleAdapter` ermittelt die Person und sendet `PeopleIntent.Remove(person)`. Das ViewModel blendet sie über `IVisualRemoval` aus, veröffentlicht die sichtbare Liste und gibt `PeopleEffect.ShowUndo(message, actionLabel, personId)` aus.
+Die Bilder sind feste Beispielbilder.
 
-**Swipe → `Remove`-Intent → visuelles Entfernen + `ShowUndo`-Effect → Adapter → Action-Snackbar**
+## Rückfrage und Undo im Vergleich
 
-Der Effect geht vom ViewModel aus und fordert eine UI-Aktion an. `PeopleAdapter` leitet ihn über `onUndo` weiter; `AppNavigation` ruft `SnackbarController.showAction()` auf. Das Snackbar-Ergebnis bestimmt den nächsten Intent:
-
-| Ergebnis | Intent zurück an das ViewModel | Folge |
+| | A3_04 | A3_05 |
 | --- | --- | --- |
-| Benutzer wählt Undo | `UndoRemove(personId)` | Sichtbarkeit wiederherstellen; kein Löschen im Repository |
-| Snackbar wird ohne Undo geschlossen oder läuft ab | `CommitRemove(personId)` | `repository.remove(person)` aufrufen |
-| Löschen im Repository schlägt fehl | — | Sichtbarkeit wiederherstellen und `ShowError` ausgeben |
+| Nach dem Wischen | Die Zeile bleibt stehen | Die Zeile verschwindet sofort |
+| Aktion der Snackbar | Löscht die Person | Holt die Person zurück |
+| Ende ohne Aktion | Die Person bleibt erhalten | Die App löscht die Person |
+| Intents | `RequestRemove`, `ConfirmRemove` | `Remove`, `UndoRemove`, `CommitRemove` |
 
-`StartToEnd` öffnet weiterhin das Detailformular einer vorhandenen Person. Neue Personen werden weiterhin über den FAB angelegt.
+Wischen nach rechts öffnet wie bisher den Editor.
 
-## Didaktischer Ansatz
+## Löschen mit Undo
 
-Der Vergleich mit A3_04 führt zwei getrennte Zustände ein: die zuletzt empfangenen Repository-Daten und die aktuell sichtbare Liste. `VisualRemovalDelegate<T>` in `Shared` verwaltet Ausgangsdaten, ausgeblendete IDs und ausstehende Löschungen. `visibleItems()` filtert ausgeblendete Einträge aus der Ausgangsliste. Repository-Emissionen aktualisieren die Ausgangsdaten, ohne ausstehende Löschungen vorzeitig wieder sichtbar zu machen.
+1. Wischen nach links sendet `Remove`.
+2. Das ViewModel blendet die Person aus und sendet den Effect `ShowUndo`.
+3. `AppNavigation` zeigt eine Snackbar mit Rückgängig.
+4. Das Ergebnis der Snackbar bestimmt den nächsten Intent:
 
-Undo entfernt den Pending-/Hidden-Zustand; eine persistente Löschung hat noch nicht stattgefunden. Nach erfolgreichem Commit bleibt die ID ausgeblendet, bis die beobachtete Ausgangsliste das Entfernen bestätigt. Dadurch werden beide Reihenfolgen von Repository-Emission und Operationsabschluss berücksichtigt. Der Delegate kennt weder Repository noch Compose, Coroutines oder Effects; das ViewModel koordiniert diese Verantwortlichkeiten.
+| Ergebnis | Intent | Folge |
+| --- | --- | --- |
+| Rückgängig | `UndoRemove` | Die Person erscheint wieder. Das Repository wird nicht aufgerufen |
+| Snackbar endet ohne Aktion | `CommitRemove` | Das Repository löscht die Person |
 
-`PeopleViewModel` und Snackbar-Infrastruktur werden in `AppNavigation` oberhalb von `NavDisplay` bezogen. Ausstehende Snackbar-Callbacks erreichen dadurch bei Zielwechseln dasselbe ViewModel. Der Adapter beobachtet State lifecycle-aware.
+Scheitert das Löschen, erscheint die Person wieder. Dazu kommt eine Fehlermeldung.
 
-Nach Undo oder fehlgeschlagenem Commit kennzeichnet `restoredPersonId` den wiederhergestellten Eintrag. `PeopleScreen` macht ihn bei Bedarf mit `ScrollToItemIfNotVisible` sichtbar. Anschließend löscht `RestoreHandled` das Ziel. Stabile Personen-IDs und `animateItem()` unterstützen Entfernen, Wiedereinfügen und Verschieben.
+Undo braucht keinen Write, denn in Room steht die Person noch. Sie behält deshalb auch ihre ID.
 
-## Generalisierte Effect-Verarbeitung
+## Zwei Listen
 
-Wie in A3_02 verwendet jedes ViewModel einen `EffectDispatcher` mit seinem bestehenden `EffectDelegate`. `launchShowError` und `launchEmit` starten den Versand außerhalb einer Coroutine; `showError`, `showMessage` und `emit` werden innerhalb der bereits laufenden Coroutine verwendet. Die Speicherbestätigung wird vor der Rücknavigation gesendet. Der Completion-Handler setzt ausschließlich `isSaving` zurück, auch bei Cancellation; er startet keine Coroutine.
+Das ViewModel unterscheidet zwei Dinge: die Personen aus Room und die Personen, die zu sehen sind. Den Unterschied verwaltet `VisualRemovalDelegate`. Er merkt sich die ausgeblendeten IDs.
 
-Ressourcen für einfache Meldungen und deren Fehlerlogging übernimmt der Dispatcher. Dauerhafte Ladefehler bleiben im UiState. Text und Aktionslabel von `ShowUndo` bleiben im ViewModel. VisualRemoval, Commit und Wiederherstellung werden weiterhin dort koordiniert; der Dispatcher übernimmt nur den Versand. Cancellation erzeugt keine Benutzermeldung.
+`visibleItems()` liefert die Liste für den UiState. Schickt Room in der Zwischenzeit eine neue Liste, bleibt die Person trotzdem ausgeblendet.
 
-## Vorgeschlagener Lernpfad und optionale Vertiefung
+Der Delegate kennt weder Repository noch Compose. Er löscht nichts und zeigt nichts an. Beides steuert das ViewModel.
 
-**Kern, wenn die Lehrzeit knapp ist:**
+## Zurück zur Person scrollen
 
-1. Bestätigung in A3_04 mit sofortigem visuellem Entfernen in A3_05 vergleichen.
-2. Einen Swipe über `Remove` und `ShowUndo` verfolgen; Undo mit dem Ablauf der Snackbar vergleichen.
-3. Erklären, wann das Repository verändert wird und warum Undo kein erneutes Einfügen in die Datenbank benötigt.
+Nach Undo oder nach einem Fehler kann die Zeile außerhalb des sichtbaren Bereichs liegen. Das ViewModel setzt dann `restoredPersonId` im UiState. `ScrollToItemIfNotVisible` scrollt bei Bedarf zu dieser Zeile. Danach meldet der Screen `RestoreHandled`, und der Wert wird wieder `null`.
 
-**Vertiefung, wenn Zeit bleibt:**
+Stabile Keys sind dafür nötig. Ein Index zeigt nach dem Entfernen vielleicht schon auf eine andere Person.
 
-- `VisualRemovalDelegate` und die Reihenfolge von Ausgangsdaten-Updates und Commit-Abschluss untersuchen.
-- In `PeopleViewModelSwipeTest` visuelles Entfernen ohne Repository-Zugriff, Undo, verzögerten Commit, Wiederherstellung nach Fehler und doppelte Löschanforderungen nachvollziehen.
-- In `PeopleScreenRestoreTest` untersuchen, wie wiederhergestellte Einträge am Listenanfang/-ende sichtbar gemacht und bestätigt werden.
+## Editor
 
-Als Lernnachweis eignet sich eine Ablaufskizze mit sichtbarer Liste und Repository-Inhalt für jeden Schritt. Das Kapitel kann zunächst demonstriert werden; Delegate-Interna und Scrollbehandlung eignen sich als spätere Vertiefung.
+Der Editor stimmt mit A3_04 überein. Dort stehen auch die [drei Personenmodelle](../A3_04_SwipeGestures/readme304_ger.md#drei-personenmodelle).
 
-Quellcodebasis: [MobileSystems, Revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A3_05_SwipeDeleteUndo), einschließlich Entfernungs-, Scroll- und Snackbar-Infrastruktur in `Shared`.
+| Modus | Bedeutung | Erlaubte Aktionen |
+| --- | --- | --- |
+| `Loading` | Die Person wird geladen | Cancel |
+| `LoadFailed` | Die Person fehlt oder das Laden ist gescheitert | Cancel, bei `Failed` auch Retry |
+| `Ready` | Das Formular ist bereit | Alle außer Retry |
+| `Saving` | Room speichert die Person | Keine |
+
+`allows()` prüft diese Regeln an einer Stelle. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
+
+**Save:** Formular aufbereiten → prüfen → in `Person` umwandeln → Repository → DAO. Nach einem Erfolg sendet das ViewModel `Saved`. Bei einem Fehler bleiben die Eingaben erhalten.
+
+**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back löst denselben Intent aus.
+
+Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
+
+## Effects und Navigation
+
+| Effect | `AppNavigation` |
+| --- | --- |
+| `NavigateTo(personId)` | Öffnet den Editor, ohne ID für eine neue Person |
+| `ShowUndo(…)` | Snackbar mit Rückgängig |
+| `Saved(fullName)` | `navigateBack(…, PopReason.SAVE)`, danach Snackbar |
+| `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
+| `ShowMessage`, `ShowError` | Snackbar |
+
+Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md).
+
+## Bewusst akzeptierte Einschränkungen
+
+- **Ungespeicherte Eingaben gehen verloren,** wenn Android den Prozess beendet. Der Backstack wird wiederhergestellt, das Formular nicht.
+- **Eine Drehung beendet die Snackbar ohne Ergebnis.** Die Person bleibt dann ausgeblendet, aber in Room erhalten. Nach einem Neustart der App ist sie wieder da.
+- **Auch ein Ende der App löscht nicht.** Solange die Snackbar sichtbar ist, steht die Person in Room.
+- **Mehrere Snackbars warten aufeinander.** Wer schnell mehrere Personen wischt, sieht die Meldungen nacheinander.
+- **Bilddateien bleiben liegen,** wenn Sie eine Person löschen.
+- **Ein Update ohne Treffer fällt nicht auf.** Das DAO aus Shared meldet nicht, wie viele Zeilen es geändert hat.
+- **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
+- **Künstliche Wartezeiten** machen Laden und Speichern sichtbar. `AppTiming` legt sie fest, Unit-Tests setzen sie auf null.
+
+## Tests
+
+| Bereich | Inhalt |
+| --- | --- |
+| Kurstests | Beide Wischgesten, Liste, Undo ohne Write, Laden, Formular und Person umwandeln, Navigation |
+| `validation`-Pakete | Aufbereiten der Eingaben, Fehlerfälle beim Laden, Speichern und Löschen, Cancellation, Retry, System Back, State Restoration, Löschen nach Ablauf der Snackbar, Scrollen nach Undo |
+
+`PeopleUndoCourseTest` prüft, dass Undo ohne Write auskommt. `PeopleUndoValidationTest` prüft das Löschen nach Ablauf und den Fehlerfall.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
+```
+
+## Lernpfad
+
+1. Wischen Sie eine Person nach links. Was ändert sich auf dem Bildschirm, und was in Room?
+2. Wählen Sie Rückgängig. Verfolgen Sie `UndoRemove` bis zur sichtbaren Liste.
+3. Wischen Sie erneut und warten Sie das Ende der Snackbar ab. Wann ruft das ViewModel das Repository auf?
+4. Vergleichen Sie `showAction` in `AppNavigation` mit A3_04. Welche Rolle hat `onDismiss` hier?
+5. Wechseln Sie zum Editor, während die Snackbar sichtbar ist. Warum kommt `CommitRemove` trotzdem an?
+6. Lesen Sie `VisualRemovalDelegate`. Warum braucht er ausgeblendete IDs und vorgemerkte Einträge?
+7. Lesen Sie `PeopleUndoCourseTest`. Woran erkennt der Test, dass kein Write stattfand?
+8. Wann ist eine Rückfrage besser als Undo? Nennen Sie je ein Beispiel.
+
+Wenn die Zeit knapp ist, genügen die Schritte 1 bis 4.
+
+## Weiter mit A4_01
+
+[A4_01_ImagePicker](../A4_01_ImagePicker/readme401_ger.md) ergänzt den Editor um Bilder aus Galerie und Kamera. Dort wird das Löschen wieder mit einer Rückfrage bestätigt.

@@ -139,6 +139,9 @@ fun AppNavigation() {
  * oberhalb der Entries und bleibt erhalten. Das ViewModel des Editors gehört
  * zu seinem Entry und endet mit ihm.
  *
+ * Das ist für Undo wichtig. Die Snackbar bleibt auch sichtbar, wenn der Nutzer
+ * zum Editor wechselt. Ihr Ergebnis erreicht trotzdem das ViewModel der Liste.
+ *
  * Lernziele
  * - Sie können fachliche Effects mit der technischen Navigation verbinden.
  * - Sie können einen Callback an seinen Visit binden.

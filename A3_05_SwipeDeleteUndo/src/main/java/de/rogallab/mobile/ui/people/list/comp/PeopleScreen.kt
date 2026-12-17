@@ -77,6 +77,8 @@ private fun PeopleList(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
+   // Nach Undo liegt die Zeile vielleicht außerhalb des sichtbaren Bereichs.
+   // Dann scrollt die Liste zu ihr.
    val listState = rememberLazyListState()
    ScrollToItemIfNotVisible(
       listState = listState,
@@ -97,8 +99,8 @@ private fun PeopleList(
          key = { person: Person -> person.id },
       ) { person ->
 
-         // Wischen nach rechts öffnet die Person. Wischen nach links fragt vor
-         // dem Löschen nach.
+         // Wischen nach rechts öffnet die Person. Wischen nach links blendet
+         // sie aus.
          SwipeCard(
             onDetail = { onDetail(person.id) },
             onDelete = { onDelete(person.id) },
@@ -120,20 +122,18 @@ private fun PeopleList(
 
 /*
  * Didaktik
- * SwipeCard kommt aus Shared. Sie erkennt die Geste und zeigt während des
- * Wischens Farbe und Symbol. Was die Geste bedeutet, weiß sie nicht. Den Inhalt
- * der Karte erhält sie als Lambda. Deshalb passt sie auch zu anderen Listen.
+ * Der Screen gibt beide Gesten nur über Callbacks weiter. Er weiß nicht, ob
+ * eine Person gelöscht oder nur ausgeblendet ist. Er zeigt die Liste aus dem
+ * UiState.
  *
- * Der Screen gibt beide Gesten nur über Callbacks weiter. Er löscht nichts. Die
- * Karte springt nach der Geste zurück. Der UiState blendet die Zeile während
- * Undo aus. animateItem zeigt diese Änderung als Bewegung.
+ * animateItem zeigt das Verschwinden und das Zurückkehren einer Zeile als
+ * Bewegung. Dafür braucht jede Zeile einen stabilen Key. Mit der Position als
+ * Key würde Compose nach Undo die falsche Zeile bewegen.
  *
- * LazyColumn erzeugt nur die sichtbaren Zeilen. Auch lange Listen bleiben
- * dadurch flüssig. Die ID dient als stabiler Key. Compose erkennt damit eine
- * Zeile wieder, wenn sich die Liste ändert.
+ * ScrollToItemIfNotVisible kommt aus Shared. Es scrollt nur, wenn die Zeile
+ * nicht zu sehen ist. Danach ruft es onRestoreHandled auf.
  *
  * Lernziele
- * - Sie können Zeilen einer Liste mit SwipeCard um Gesten ergänzen.
- * - Sie können eine Geste als Callback weitergeben.
- * - Sie können begründen, wozu eine LazyColumn stabile Keys braucht.
+ * - Sie können eine Änderung der Liste mit animateItem sichtbar machen.
+ * - Sie können gezielt zu einem Element einer LazyColumn scrollen.
  */
