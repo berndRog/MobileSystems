@@ -12,6 +12,7 @@ import org.koin.core.component.KoinComponent
 import java.util.Locale
 import kotlin.random.Random
 
+// Feste IDs und Random(0) erzeugen immer dieselben Beispieldaten.
 class Seed(
    private val _imageFileStorage: IImageFileStorage,
    private val _withImages: Boolean = true
@@ -39,7 +40,7 @@ class Seed(
          val firstName = firstNames[index]
          val lastName = lastNames[index]
 
-         val provider = emailProvider[index % emailProvider.size]   // rotiert bei Überlauf wieder von vorne
+         val provider = emailProvider[index % emailProvider.size]
          val email = sanitizeEmailInput(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
             "${lastName.lowercase(locale = Locale.ROOT)}@" +
@@ -55,7 +56,8 @@ class Seed(
          people.add(person)
       }
 
-      // convert the drawables into image files
+      // Die Beispielbilder liegen als Ressourcen in der App. Sie werden wie
+      // Fotos als Dateien gespeichert.
       if (_withImages) runBlocking { createImages() }
    }
 
@@ -85,6 +87,8 @@ class Seed(
             format = ImageFileFormat.Jpeg,
             quality = 90,
          )
+         // Ein Fehler beendet das Seeding. So entsteht keine Person mit einem
+         // ungültigen Bildpfad.
          .getOrElse { throwable ->
             val message = throwable.localizedMessage
                ?: "Failed to create seed image: $uuidString"
@@ -93,9 +97,17 @@ class Seed(
          }
          Alog.d("<-Seed", "Uri: $imagePath")
 
-         // Update the person with the image path
+         // Die Person erhält nur den Pfad, nicht das Bild selbst.
          people[index] = people[index].copy(imagePath = imagePath)
 
       }
    }
 }
+
+/*
+ * Didaktik
+ * Feste Personen-IDs und Dateinamen machen die Beispielbilder reproduzierbar.
+ *
+ * Lernziele
+ * - Sie können einer Beispielperson dauerhaft eine Bilddatei zuordnen.
+ */

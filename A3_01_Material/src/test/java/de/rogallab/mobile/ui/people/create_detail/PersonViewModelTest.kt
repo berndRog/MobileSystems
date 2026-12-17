@@ -64,7 +64,7 @@ class PersonViewModelTest {
       val viewModel = PersonViewModel(null, repository, stringProvider, validator)
       val name = "Anna Lena"
 
-      // Check every keystroke, including "Anna " before the next letter is typed.
+      // Check every keystroke, including "Anna " before the next letter.
       for (length in 0..name.length) {
          val input = name.take(length)
          viewModel.onIntent(PersonIntent.FirstNameChange(input))
@@ -79,7 +79,7 @@ class PersonViewModelTest {
       val viewModel = PersonViewModel(null, repository, stringProvider, validator)
       val name = "Meyer Schmidt"
 
-      // The separator in "Meyer " must survive until the second name is entered.
+      // The space in "Meyer " must survive until the second name follows.
       for (length in 0..name.length) {
          val input = name.take(length)
          viewModel.onIntent(PersonIntent.LastNameChange(input))
@@ -133,12 +133,9 @@ class PersonViewModelTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * Input intents keep the raw text. Leading, trailing and inner spaces belong to
+ * the value while the user types. "Anna " must survive, otherwise "Lena" could
+ * not be added. The tests therefore check every prefix of a double name.
  *
- * - Eingabe-Intents übernehmen Rohwerte unverändert in den UI-State. Führende,
- *   nachgestellte und innere Leerzeichen gehören während der Eingabe zum Wert.
- * - Der Zwischenzustand "Anna " ist notwendig, um danach "Lena" anzuhängen.
- *   Deshalb prüfen die Tests jeden Präfix eines Doppelvor- und Doppelnachnamens.
- * - Diese synchronen Eingabetests prüfen keine Normalisierung. Erst Save darf
- *   die äußeren Leerzeichen entfernen; dafür gibt es separate Save-Tests.
+ * Only Save may remove the outer spaces. Separate Save tests cover this rule.
  */

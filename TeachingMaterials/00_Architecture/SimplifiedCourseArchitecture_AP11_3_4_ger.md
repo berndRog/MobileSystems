@@ -1659,6 +1659,7 @@ Testreferenzen zu prüfen.
 | Projekt | Heutige Infrastruktur | Spätere Auswirkung des Kursentwurfs |
 | --- | --- | --- |
 | Shared | Result, privater Storage, Picker, Bildanzeige, Session-APIs, Effects, Navigation | Storage, Picker, Effects und Navigation bleiben. Erst nach Umstellung aller aktiven Nutzer können Session-Dateien und die Session-Factory aus dem Storage-Modul entfallen. |
+| A3_01_Material | Datenbank, DAO und `InputValueString` aus Shared, feste Beispielbilder | Umgesetzt. Formular, Mapping und Repository stimmen mit A3_02 überein. Effects fehlen noch, Meldungen stehen im Log. |
 | A3_02_EffectHandling | Effects und Snackbar aus Shared, feste Beispielbilder | Seit AP 11.14 umgesetzt. Formular, Mapping und Repository stimmen mit A3_03 überein. Ohne Navigation bleibt der Editor nach Save geöffnet. |
 | A3_03_Navigation | Single Navigation aus Shared, feste Beispielbilder | Seit AP 11.13 umgesetzt. Der Editor stimmt mit A3_04 überein. Navigation bleibt das Lernziel: Keys, Entries und Backstack. |
 | A3_04_SwipeGestures | Single Navigation aus Shared, feste Beispielbilder | Seit AP 11.11 umgesetzt. Der Editor hält Eingaben in `PersonForm` und hat vier Modi, `ImportingImage` fehlt. Swipe und Rückfrage bleiben das Lernziel. |
@@ -1673,7 +1674,7 @@ Testreferenzen zu prüfen.
 | A5_13_UsedCarsRetrofit | Gallery/Camera, Mehrbild-Picker und Session | Erst alle neuen Bilder hochladen. Geordnete URL-Liste speichern. Spätere Migration eigener Navigation/Editor-Integration bleibt separat. |
 
 Ab A3_01 hält der Personen-Editor seine Eingaben in `PersonForm`.
-A3_02 bis A3_05 sind umgestellt, A3_01 folgt. A2_03 und A2_04
+Die A3-Projekte sind damit vollständig umgestellt. A2_03 und A2_04
 bleiben bei `Person`. Dort gibt es nur Vor- und Nachnamen und
 keine Prüfung.
 

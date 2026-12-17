@@ -17,19 +17,24 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
+      // Inhalte dürfen hinter den Systemleisten liegen. Die Scaffolds halten
+      // über Insets den nötigen Abstand.
       enableEdgeToEdge()
 
       setContent {
 
-         // DetailScreen
+         // Das ViewModel für den Editor. null legt eine neue Person an. Mit der
+         // auskommentierten ID öffnet der Editor eine vorhandene Person.
          val personViewModel = koinViewModel<PersonViewModel> {
-            parametersOf(null) // New Person
+            parametersOf(null)
          // parametersOf("01000000-0000-0000-0000-000000000000")
          }
 
-         // ListScreen
+         // Das ViewModel für die Liste
          val peopleViewModel = koinViewModel<PeopleViewModel>()
 
+         // Navigation gibt es hier noch nicht. Für die Liste kommentieren Sie
+         // PersonAdapter aus und PeopleAdapter ein.
          AppTheme {
 
             PersonAdapter(
@@ -48,3 +53,21 @@ class MainActivity : BaseActivity(TAG) {
       private const val TAG = "<-MainActivity"
    }
 }
+
+/*
+ * Didaktik
+ * Die Activity ist der Einstieg in die Oberfläche. Sie holt die ViewModels aus
+ * Koin und setzt das Theme. Danach zeigt sie genau einen Screen: den Editor
+ * oder die Liste. Den Screen wählen Sie im Code aus.
+ *
+ * koinViewModel bindet ein ViewModel an die Activity. Nach einer Drehung des
+ * Geräts ist die Activity neu, das ViewModel aber dasselbe. Eingaben bleiben
+ * deshalb erhalten.
+ *
+ * Die ID der Person gelangt mit parametersOf in das ViewModel.
+ *
+ * Lernziele
+ * - Sie können ein Composable mit Theme und ViewModel in einer Activity
+ *   anzeigen.
+ * - Sie können einem ViewModel über Koin einen Parameter übergeben.
+ */

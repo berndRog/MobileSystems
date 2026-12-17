@@ -189,6 +189,10 @@ private fun PersonFields(
  * Eingaben meldet er als Intents. Eigene Formularwerte hält er nicht. Dieses
  * Muster heißt State Hoisting.
  *
+ * Vier Felder nutzen dieselbe Komponente InputValueString aus Shared.
+ * Beschriftung, Icon, Tastatur und Prüfung kommen als Parameter. Die Komponente
+ * kennt deshalb weder Personen noch Sprachen.
+ *
  * Der EditorMode entscheidet, was sichtbar ist: Fortschritt, Fehlertext oder
  * Formular. Weil immer genau ein Modus gilt, genügt ein when.
  *
@@ -196,6 +200,7 @@ private fun PersonFields(
  * einen Intent entscheidet immer das ViewModel.
  *
  * Lernziele
+ * - Sie können eine Eingabekomponente für verschiedene Felder wiederverwenden.
  * - Sie können die Darstellung aus einem Modus ableiten.
  * - Sie können einen Screen ohne eigenen fachlichen Zustand aufbauen.
  */

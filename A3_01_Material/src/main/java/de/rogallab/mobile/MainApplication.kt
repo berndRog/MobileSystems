@@ -19,12 +19,13 @@ import org.koin.core.logger.Level
 
 class MainApplication : Application() {
 
+   // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
+   // Jobs, wenn ein Job scheitert.
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
       super.onCreate()
 
-      // Setup logging for the application.
       Alog.set(
          useAndroidLog = true,
          isVerbose = true,
@@ -33,27 +34,25 @@ class MainApplication : Application() {
          isComp = false
       )
 
-      // Initialize Koin dependency injection
       Alog.i(TAG, "onCreate(): startKoin{...}")
+      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
       startKoin {
-         // Use Koin Android Logger
          androidLogger(Level.DEBUG)
-         // Reference to Android context
          androidContext(androidContext = this@MainApplication)
-         // Load modules
          modules(appModule())
          modules(utilitiesModule())
          modules(databaseModulePerson(Globals.databaseName))
          modules(imageStorageModule(directoryName = Globals.imageDirectoryName))
       }
 
-      // Seed the database with initial data
       val seedDatabase: SeedDatabase = get()
+      // Eine leere Datenbank erhält die Beispieldaten. Der Main Thread bleibt
+      // dabei frei.
       val job = appScope.launch {
          seedDatabase.seedPerson()
       }
       appScope.launch {
-         job.join()   // waits until seeding is finished
+         job.join()
       }
 
    }
@@ -62,3 +61,25 @@ class MainApplication : Application() {
       private const val TAG = "<-MainApplication"
    }
 }
+
+/*
+ * Didaktik
+ * MainApplication ist der erste eigene Code der App. Sie startet Koin mit den
+ * Modulen der App und von Shared. Danach kann jede Klasse ihre Abhängigkeiten
+ * über den Konstruktor erhalten.
+ *
+ * Datenbank und Bildspeicher kommen als fertige Module aus Shared. Die App legt
+ * nur den Namen der Datenbank und das Bildverzeichnis fest.
+ *
+ * Die Beispieldaten entstehen beim Start im Hintergrund. Beim ersten Start ist
+ * die Liste zuerst leer. Sie füllt sich, sobald Room die neuen Personen meldet.
+ *
+ * Der Scope der Application lebt so lange wie der Prozess. Ein viewModelScope
+ * endet mit seinem ViewModel. Arbeit für die ganze App gehört deshalb in den
+ * Application-Scope.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer App mit Koin erklären.
+ * - Sie können Application-Scope und viewModelScope unterscheiden.
+ * - Sie können fertige Module aus einer Library einbinden.
+ */

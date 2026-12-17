@@ -100,3 +100,20 @@ fun PersonCard(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Eine Card fasst zusammen, was zu einer Person gehört. Row und Column ordnen
+ * den Inhalt an. Mit weight teilen sich Bild, Text und Button die Breite.
+ *
+ * Die Textgrößen kommen aus MaterialTheme.typography. Der Name verwendet
+ * bodyLarge, E-Mail und Telefon verwenden bodySmall. Wichtiges fällt dadurch
+ * zuerst auf.
+ *
+ * PersonCard erhält nur einzelne Werte und Callbacks. Sie kennt weder Person
+ * noch ViewModel.
+ *
+ * Lernziele
+ * - Sie können den Inhalt einer Card mit Row, Column und weight anordnen.
+ * - Sie können Textstile aus dem Theme statt fester Größen verwenden.
+ */

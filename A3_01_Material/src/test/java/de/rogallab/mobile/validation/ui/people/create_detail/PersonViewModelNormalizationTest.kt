@@ -95,7 +95,7 @@ class PersonViewModelNormalizationTest {
 
          viewModel.onIntent(PersonIntent.Save)
 
-         // Normalization is visible in the UI before the queued repository write.
+         // The UI shows the normalized form before the queued write runs.
          val normalized = viewModel.stateFlow.value.form
          assertEquals("Anna  Lena", normalized.firstName)
          assertEquals("Meyer  Schmidt", normalized.lastName)
@@ -156,13 +156,9 @@ class PersonViewModelNormalizationTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * Save normalizes the whole form before validation and persistence. The UI
+ * state shows the normalized snapshot, even if the validation fails. In that
+ * case the repository is not called.
  *
- * - Save normalisiert den vollständigen Datensatz vor Validierung und Persistenz.
- *   Der normalisierte Snapshot erscheint zugleich im UI-State.
- * - Nur äußere Leerzeichen werden aus Namen entfernt. Innere Leerzeichen,
- *   einschließlich mehrerer aufeinanderfolgender Leerzeichen, bleiben erhalten.
- * - Der vorhandene Test für ungültige Eingaben sichert zusätzlich ab, dass die
- *   Normalisierung auch bei gescheiterter Validierung sichtbar wird und kein
- *   Repository-Schreibzugriff erfolgt.
+ * Only the outer spaces of a name are removed. Inner spaces stay unchanged.
  */

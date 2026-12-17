@@ -24,7 +24,7 @@ Die Projekte bauen aufeinander auf. Jeder Schritt ergänzt einen fachlichen Schw
 - `A2_02_Layout`: Inhalte mit `Column`, `Row`, `Box` und `FlowRow` anordnen und Bildskalierung vergleichen.
 - `A2_03_TextField`: Texteingaben an Stateholder, MVVM und MVI anbinden.
 - `A2_04_LazyColumn`: Listen mit stabilen Schlüsseln darstellen und Listenereignisse mit beobachteten Room-Daten verbinden.
-- `A3_01_Material`: ein Material-Formular, Mapping und Validierung ergänzen.
+- `A3_01_Material`: ein Formular mit Material 3 bauen, Eingaben prüfen, Texte in zwei Sprachen anbieten.
 - `A3_02_EffectHandling`: dauerhaften UI-Zustand von einmaligen Meldungen und Fehlern trennen.
 - `A3_03_Navigation`: Liste und Editor mit Navigation 3 und einem Backstack verbinden.
 - `A3_04_SwipeGestures`: Personen durch Wischen öffnen oder nach einer Rückfrage löschen.
@@ -56,7 +56,7 @@ Zu jedem App-Projekt und zur Library `Shared` gibt es eine englische und eine de
 | `A2_02_Layout` | `Column`, `Row`, `Box`, `FlowRow` und Bilder | [English](A2_02_Layout/readme202.md) · [Deutsch](A2_02_Layout/readme202_ger.md) |
 | `A2_03_TextField` | Texteingaben mit Stateholder-, MVVM- und MVI-Variante | [English](A2_03_TextField/readme203.md) · [Deutsch](A2_03_TextField/readme203_ger.md) |
 | `A2_04_LazyColumn` | Personenliste mit stabilen Schlüsseln, Room-Beobachtung und Listenereignisse | [English](A2_04_LazyColumn/readme204.md) · [Deutsch](A2_04_LazyColumn/readme204_ger.md) |
-| `A3_01_Material` | Material-Formular, Mapping und Validierung | [English](A3_01_Material/readme301.md) · [Deutsch](A3_01_Material/readme301_ger.md) |
+| `A3_01_Material` | Formular mit Material 3, Validierung und zwei Sprachen | [English](A3_01_Material/readme301.md) · [Deutsch](A3_01_Material/readme301_ger.md) |
 | `A3_02_EffectHandling` | Einmalige UI-Effects | [English](A3_02_EffectHandling/readme302.md) · [Deutsch](A3_02_EffectHandling/readme302_ger.md) |
 | `A3_03_Navigation` | Navigation 3 mit einem Backstack | [English](A3_03_Navigation/readme303.md) · [Deutsch](A3_03_Navigation/readme303_ger.md) |
 | `A3_04_SwipeGestures` | Swipe-Aktionen und Löschbestätigung | [English](A3_04_SwipeGestures/readme304.md) · [Deutsch](A3_04_SwipeGestures/readme304_ger.md) |
@@ -78,7 +78,7 @@ Die Tests verwenden die üblichen Android-Source-Sets: `src/test/java` für loka
 - `A2_02_Layout`: ein instrumentierter Test prüft Überschrift und vertikale Reihenfolge der drei Boxen; das Layout-Beispiel hat keinen eigenen lokalen JVM-Test.
 - `A2_03_TextField`: lokale Tests der MVVM-/MVI-Zustände und ein instrumentierter Formular-Test für die Aktivierung des Speichern-Buttons.
 - `A2_04_LazyColumn`: lokaler Test des Personen-Mappings und instrumentierter Test der Interaktionen mit einer Listenkarte.
-- `A3_01_Material`: Mapping, Validierung und grundlegender ViewModel-Zustand.
+- `A3_01_Material`: Mapping, Validierung, Editor, Liste und Repository, Formular und Liste auf dem Gerät.
 - `A3_02_EffectHandling`: Effects im ViewModel, Snackbar auf dem Gerät, Editor, Liste und Repository.
 - `A3_03_Navigation`: Wechsel zum Editor und zurück, Predictive Back, State Restoration, Editor, Liste und Repository.
 - `A3_04_SwipeGestures`: beide Wischgesten, Löschen mit Rückfrage, Editor, Repository und Navigation.

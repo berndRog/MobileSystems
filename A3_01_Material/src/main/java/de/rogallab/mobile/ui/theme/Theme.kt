@@ -17,7 +17,7 @@ private val DarkColorScheme: ColorScheme = darkColorScheme()
 @Composable
 fun AppTheme(
    darkTheme: Boolean = isSystemInDarkTheme(),
-   // Dynamic color is available on Android 12+
+   // Dynamic Color gibt es erst ab Android 12.
    dynamicColor: Boolean = true,
    content: @Composable () -> Unit
 ) {
@@ -36,3 +36,21 @@ fun AppTheme(
       content = content
    )
 }
+
+/*
+ * Didaktik
+ * Ein Theme legt Farben und Textstile an einer Stelle fest. Die Composables
+ * fragen sie über MaterialTheme ab. Feste Farbwerte im Screen sind dadurch
+ * selten nötig.
+ *
+ * Material 3 benennt Farben nach ihrer Aufgabe, zum Beispiel surface oder
+ * secondary. Welche Farbe dahinter steht, entscheidet das ColorScheme. So passt
+ * derselbe Screen zum hellen und zum dunklen Modus.
+ *
+ * Mit Dynamic Color leitet Android die Farben aus dem Hintergrundbild ab. Auf
+ * älteren Geräten gilt eines der beiden festen Farbschemata.
+ *
+ * Lernziele
+ * - Sie können Farben und Textstile über MaterialTheme abfragen.
+ * - Sie können erklären, wie AppTheme das passende ColorScheme auswählt.
+ */

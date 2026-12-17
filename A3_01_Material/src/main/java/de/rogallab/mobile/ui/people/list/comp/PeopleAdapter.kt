@@ -90,3 +90,21 @@ fun PeopleAdapter(
       )
    }
 }
+
+/*
+ * Didaktik
+ * Der Adapter verbindet PeopleViewModel und PeopleScreen. Er sammelt den
+ * UiState und gibt ihn an den Screen weiter. Aus den Callbacks des Screens
+ * macht er Intents. Ein Klick auf den Löschbutton wird so zu Remove.
+ *
+ * Der UiState wird nur gesammelt, solange die App sichtbar ist. Das spart
+ * Arbeit im Hintergrund. Das ViewModel beobachtet Room trotzdem weiter. Beim
+ * Zurückkehren ist die Liste deshalb sofort aktuell.
+ *
+ * Das Scaffold ordnet TopAppBar, FAB und Liste an. Der Adapter gibt nur das
+ * innerPadding an den Inhalt weiter.
+ *
+ * Lernziele
+ * - Sie können UiState und Scaffold in einem Adapter verbinden.
+ * - Sie können erklären, wozu collectAsStateWithLifecycle dient.
+ */

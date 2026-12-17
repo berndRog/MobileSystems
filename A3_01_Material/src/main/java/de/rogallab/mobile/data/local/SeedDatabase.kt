@@ -13,6 +13,7 @@ class SeedDatabase(
    private val _seed: Seed
 ) : KoinComponent {
 
+   // Das Seeding läuft bei jedem Start. Nur eine leere Tabelle wird gefüllt.
    suspend fun seedPerson(): Boolean {
       try {
          _personDao.count().let { count ->
@@ -34,3 +35,17 @@ class SeedDatabase(
       return false
    }
 }
+
+/*
+ * Didaktik
+ * Die Datenbank gehört zu Shared. Die App füllt sie deshalb von außen über das
+ * DAO. Bei jedem Start zählt sie zuerst die Personen. Wer alle Personen löscht,
+ * erhält beim nächsten Start wieder Beispieldaten.
+ *
+ * Jede Person ist ein eigener Write. Endet die App mitten im Seeding, bleibt
+ * die Liste unvollständig. Der nächste Start ergänzt sie nicht, denn die
+ * Tabelle ist dann nicht mehr leer.
+ *
+ * Lernziele
+ * - Sie können eine leere Datenbank über ein DAO mit Beispieldaten füllen.
+ */

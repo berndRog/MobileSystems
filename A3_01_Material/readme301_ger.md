@@ -1,64 +1,192 @@
 # A3_01_Material
 
-## Zielsetzung und Voraussetzungen
+[English](readme301.md) | Deutsch
 
-Dieses Android-Lehrmodul verbindet **Material 3 und Jetpack Compose** mit einer Personenverwaltung. Zwei Schwerpunkte werden exemplarisch vertieft: die Entwicklung der wiederverwendbaren Komponente **`InputValueString`** aus einem Material-`OutlinedTextField` und eine **multilinguale App mit Englisch und Deutsch**. 
+## Ziel und Voraussetzungen
 
-Liste (`PeopleAdapter`/`PeopleScreen`) und Formular (`PersonAdapter`/`PersonScreen`) zum Anlegen beziehungsweise Bearbeiten verbinden diese Themen mit Validierung und ViewModel-State.
+Das Projekt zeigt ein Formular und eine Liste mit Material 3. Zwei Themen stehen im Mittelpunkt: die wiederverwendbare Eingabekomponente `InputValueString` und eine App in zwei Sprachen. Dazu kommen Validierung und ein Editor, der in Room speichert. Das Projekt baut auf [A2_03_TextField](../A2_03_TextField/readme203_ger.md) und [A2_04_LazyColumn](../A2_04_LazyColumn/readme204_ger.md) auf.
 
-Empfohlen werden Kenntnisse in Kotlin, einfachen Compose-Layouts, Texteingaben und `LazyColumn`, wie sie die vorherigen A2-Beispiele behandeln.
+Shared stellt fertige Bausteine bereit: `InputValueString`, `ImageRenderer`, Datenbank mit DAO und `resultOf`.
+
+Vorausgesetzt werden einfache Layouts, `LazyColumn`, State Hoisting, `StateFlow` und Intents.
 
 ## Lernziele
 
-Nach der Bearbeitung können Studierende:
+- Sie können einen Screen mit `Scaffold`, `TopAppBar`, FAB, `Card` und Buttons aufbauen.
+- Sie können aus einem `OutlinedTextField` eine wiederverwendbare Komponente entwickeln.
+- Sie können Texte einer App in Deutsch und Englisch bereitstellen.
+- Sie können Farben und Textstile über `MaterialTheme` abfragen.
+- Sie können Eingaben am Feld und vor dem Speichern mit denselben Regeln prüfen.
+- Sie können den Weg vom Intent bis zum neuen UiState verfolgen.
+- Sie können Formularwerte von einer gültigen Person unterscheiden.
 
-- Eine Oberfläche mit `Scaffold`, `TopAppBar`, `Card`, Buttons, einem erweiterten Floating Action Button und Ladeindikatoren strukturieren.
-- `InputValueString` in `Shared` aus einem `OutlinedTextField` entwickeln: mit Labels, Icons, Tastaturoptionen, Fokussteuerung und Validierungsrückmeldungen; die Komponente für unterschiedliche Formularfelder wiederverwenden.
-- Englische und deutsche String-Ressourcen unter denselben Ressourcen-IDs bereitstellen und lokalisierte Labels, Aktionen und Validierungsmeldungen ohne Änderung der UI-Logik abrufen.
-- Erklären, wie `MaterialTheme` Farben und Typografie bereitstellt, und helle/dunkle Themes sowie dynamische Farben ab Android 12 vergleichen.
-- Den unidirektionalen Datenfluss **UI-Callback → Intent → ViewModel → UiState → UI** nachvollziehen und `StateFlow` lifecycle-aware beobachten.
-- Anwendungszustand im ViewModel von lokalem Darstellungszustand unterscheiden, etwa der Sichtbarkeit einer Validierungsmeldung.
-- Validierungsregeln bei der Eingabe und vor dem Speichern wiederverwenden sowie Normalisierung, Bereinigung und Validierung unterscheiden.
-- Die Abbildung optionaler Domain-Werte auf Textfeld-Strings und die Rolle des Repository beim Laden, Speichern und Löschen erklären.
+## Vom OutlinedTextField zu InputValueString
 
-## Didaktischer Ansatz
+Die Komponente entsteht in Schritten:
 
-Das Beispiel führt von einzelnen Compose-Elementen zu einer strukturierten Anwendung. Dieselben Personendaten verbinden Gestaltung und Architektur. Dadurch bleibt der fachliche Kontext vertraut, während neue Verantwortlichkeiten hinzukommen.
+| Schritt | Ergänzung | Wozu? |
+| --- | --- | --- |
+| 1 | `value`, `onValueChange` | Der Text kommt von außen. Das Feld meldet nur Änderungen |
+| 2 | `label`, `leadingIcon` | Der Nutzer erkennt das Feld |
+| 3 | `keyboardType`, `imeAction` | Die Tastatur passt zur Eingabe |
+| 4 | Fokussteuerung | Next springt zum nächsten Feld, Done beendet die Eingabe |
+| 5 | `validate` | Das Feld zeigt eine Fehlermeldung |
 
-`PeopleAdapter` und `PersonAdapter` verbinden ViewModels über Werte und Callbacks mit den Screens. Die Screens erhalten kein ViewModel; die Adapter übersetzen ihre Callbacks in Intents. So werden State Hoisting und die Architekturgrenze sichtbar.
+`PersonScreen` verwendet die Komponente viermal:
 
-### Vom TextField zu InputValueString
+| Feld | Prüfung | Tastatur | Aktion |
+| --- | --- | --- | --- |
+| Vorname | 2 bis 16 Zeichen | `Text` | `Next` |
+| Nachname | 2 bis 16 Zeichen | `Text` | `Next` |
+| E-Mail | Optional, gültige Adresse | `Email` | `Next` |
+| Telefon | Optional, 6 bis 15 Ziffern | `Phone` | `Done` |
 
-Das `TextField` wird anhand der Material-Variante `OutlinedTextField` intensiv untersucht. Die Entwicklung erfolgt schrittweise: zunächst `value` und `onValueChange`, dann Labels und Icons, anschließend `KeyboardType`, `ImeAction`, Fokussteuerung und Validierungsrückmeldungen. Daraus entsteht `InputValueString` als wiederverwendbare Komponente in `Shared`. `PersonScreen` nutzt sie für Vorname, Nachname, E-Mail und Telefonnummer.
+Zwei Arten von Zustand sind beteiligt:
 
-Der Eingabewert kommt von außen; lokaler Zustand steuert, wann ein Fehler erscheint. Validiert wird bei Fokusverlust oder Next/Done; erneutes Bearbeiten blendet den vorhandenen Fehler aus. `PersonValidator` liefert wiederverwendbare Regeln. `PersonViewModel` normalisiert und bereinigt die Werte und prüft die gesamte Person vor dem Speichern. Rückmeldung am Feld und abschließende Speicherprüfung werden miteinander verglichen.
+| Zustand | Ort | Beispiel |
+| --- | --- | --- |
+| Eingabewert | `PersonForm` im ViewModel | `firstName` |
+| Darstellung | Lokal in `InputValueString` | Ist die Fehlermeldung sichtbar? |
 
-### Multilinguale App: Englisch und Deutsch
+Die Meldung erscheint, wenn das Feld den Fokus verliert oder der Nutzer Next oder Done drückt. Beim Tippen verschwindet sie wieder.
 
-Mehrsprachigkeit wird bereits beim Komponentenentwurf berücksichtigt. `InputValueString` erhält ein fertig lokalisiertes Label und eine Validierungsfunktion; die Komponente entscheidet nicht selbst über die Sprache. `PersonScreen` liest Labels mit `stringResource(R.string.firstname)`, während `PersonValidator` lokalisierte Fehlertexte aus Android-Ressourcen bezieht.
+## Zwei Sprachen
 
-In A3_01 enthält `res/values/strings.xml` die englischen Standardtexte; `res/values-de-rDE/strings.xml` enthält die deutschen Entsprechungen für Deutschland. Auch `Shared` stellt Ressourcen in `values` und `values-de` bereit. Übereinstimmende Ressourcen-IDs halten die UI-Logik unabhängig von der Übersetzung. Durch Umstellen der Geräte-/Emulatorsprache werden englische und deutsche Labels, Aktionen und Fehler verglichen und die Auswirkungen unterschiedlicher Textlängen auf das Layout untersucht.
-
-## Vorgeschlagener Lernpfad
-
-1. **Formular erkunden:** In `ui/MainActivity.kt` den `PersonAdapter` statt des `PeopleAdapter` auswählen. Genau einen ViewModel-Parameter übergeben: `null` für eine neue Person oder eine vorhandene ID für den Detailmodus.
-2. **Entwickeln und wiederverwenden:** `InputValueString` schrittweise aus `OutlinedTextField` entwickeln. Die vier Verwendungen in `PersonScreen` hinsichtlich Validatoren, Tastaturtypen und Next-/Done-Aktionen vergleichen.
-3. **Validieren:** Leere, ungültige und gültige Eingaben, Fokusverlust und erneutes Bearbeiten vergleichen. Begründen, warum ein aktivierter Speichern-Button die vollständige Validierung nicht ersetzt.
-4. **Sprache wechseln:** Die App auf Englisch und Deutsch (Deutschland) vergleichen. Ein Label und eine Validierungsmeldung von der Ressourcen-ID bis zu beiden Übersetzungen verfolgen; längere Texte im Layout prüfen.
-5. **Verbindung zur Liste herstellen:** `PeopleAdapter` auswählen, die Typografie der `Card` untersuchen und einen Lösch-Callback durch Adapter, Intent, ViewModel und Repository bis zur aktualisierten Liste verfolgen.
-
-Die vorhandenen Tests unter `src/test/java` veranschaulichen Formularnormalisierung, Validierung und grundlegendes ViewModel-Verhalten. Als Lernnachweis eignen sich eine kommentierte Datenflussskizze, eine Erklärung der Komponentenwiederverwendung und ein Vergleich des Formulars in beiden Sprachen.
-
-## Einordnung in die Lernprogression
-
-| Modul | Zusätzlicher Schwerpunkt |
+| Datei | Sprache |
 | --- | --- |
-| **A3_01_Material** | Material-Oberfläche, wiederverwendbares TextField, en/de-Ressourcen, Validierung, Mapping und State |
-| A3_02_EffectHandling | Einmalige Meldungs-/Fehler-Effects und Snackbar-Verarbeitung |
-| A3_03_Navigation | Navigation-3-Backstack zur Verbindung von Liste und Formular |
-| A3_04_SwipeGestures | Swipe-to-Detail und Swipe-to-Delete mit Snackbar-Bestätigung |
-| A3_05_SwipeDeleteUndo (optional) | Sofortiges visuelles Entfernen, Undo, verzögertes Löschen im Repository und Wiederherstellung |
+| [values/strings.xml](src/main/res/values/strings.xml) | Englisch, zugleich der Standard |
+| [values-de-rDE/strings.xml](src/main/res/values-de-rDE/strings.xml) | Deutsch |
 
-In A3_01 zeigt `MainActivity` aktuell die Liste. Die Navigation zum Anlegen beziehungsweise Bearbeiten ist noch nicht verbunden; zur Demonstration wird das Formular manuell ausgewählt. Operationsmeldungen erscheinen im Log. Die Abbrechen-Aktion des Formulars leert Vor- und Nachnamen. Diese Details verdeutlichen die Abgrenzung zu den späteren Lernschritten.
+Beide Dateien enthalten dieselben Namen. Android wählt die Datei nach der Sprache des Geräts. Der Code verwendet nur den Namen:
 
-Quellcodebasis: [MobileSystems, Revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A3_01_Material), einschließlich `InputValueString` und Sprachressourcen in `Shared`.
+| Ort | Zugriff |
+| --- | --- |
+| Composable | `stringResource(R.string.firstname)` |
+| `PersonValidator` | `context.getString(R.string.error_email)` |
+| ViewModel | `strings.getString(R.string.error_person_load)` über `IStringProvider` |
+
+`InputValueString` erhält die fertige Beschriftung. Die Komponente kennt die Sprache nicht.
+
+## Theme
+
+`AppTheme` wählt ein `ColorScheme`: ab Android 12 passend zum Hintergrundbild, sonst hell oder dunkel. Die Composables fragen nach Aufgaben wie `surface` oder `bodyLarge`, nicht nach festen Werten.
+
+## Der Weg der Daten
+
+`PersonScreen` → Intent → `PersonViewModel` → `PersonUiState` → `PersonAdapter` → `PersonScreen`
+
+Die Liste arbeitet genauso. Dort ändert Room den Zustand: Nach jedem Schreiben sendet der Flow eine neue Liste.
+
+## Komponenten
+
+| Komponente | Aufgabe |
+| --- | --- |
+| `MainActivity` | Zeigt Editor oder Liste |
+| `AppTheme` | Legt Farben und Textstile fest |
+| `PersonAdapter`, `PersonScreen` | Zeigen den Editor |
+| `PersonViewModel` | Steuert Laden, Eingabe, Save und Cancel |
+| `PeopleAdapter`, `PeopleScreen`, `PersonCard` | Zeigen die Liste |
+| `PeopleViewModel` | Beobachtet die Liste und löscht |
+| `PersonForm` | Hält die Eingaben, auch unfertige |
+| `PersonValidator` | Liefert `null` oder eine Fehlermeldung |
+| `PersonRepository` | Beobachtet die Liste, lädt und schreibt einzelne Personen |
+| `SeedDatabase`, `Seed` | Füllen eine leere Datenbank beim Start |
+
+Die Bilder sind feste Beispielbilder.
+
+## Einen Screen auswählen
+
+Die App hat noch keine Navigation. Den Screen wählen Sie in `MainActivity`:
+
+| Änderung | Ergebnis |
+| --- | --- |
+| Keine, `parametersOf(null)` | Neue Person anlegen |
+| `parametersOf("01000000-…")` einkommentieren, `parametersOf(null)` auskommentieren | Vorhandene Person ändern |
+| `PeopleAdapter` einkommentieren, `PersonAdapter` auskommentieren | Liste |
+
+Ein Klick auf eine Karte und der FAB haben deshalb noch keine Wirkung. Das ändert sich in A3_03.
+
+## Drei Personenmodelle
+
+| Modell | Ort | Aufgabe | E-Mail und Telefon |
+| --- | --- | --- | --- |
+| `PersonForm` | Editor | Eingaben während des Tippens | `String`, leer statt `null` |
+| `Person` | Domain, auch in der Liste | Geprüfter Datensatz | `String?`, `null` heißt: nicht angegeben |
+| `PersonDto` (Shared) | Room | Zeile der Tabelle | `String?` |
+
+Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg.
+
+## Editor
+
+| Modus | Bedeutung | Erlaubte Aktionen |
+| --- | --- | --- |
+| `Loading` | Die Person wird geladen | Keine |
+| `LoadFailed` | Die Person fehlt oder das Laden ist gescheitert | Retry, Cancel |
+| `Ready` | Das Formular ist bereit | Alle außer Retry |
+| `Saving` | Room speichert die Person | Keine |
+
+`allows()` prüft diese Regeln an einer Stelle. Bei `LoadFailed` zeigt der Screen nur den Button für Retry. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
+
+**Save** läuft in vier Schritten:
+
+| Schritt | Funktion | Beispiel |
+| --- | --- | --- |
+| Aufbereiten | `normalized()` | `" Anna Lena "` wird zu `"Anna Lena"` |
+| Prüfen | `validatePerson()` | Die E-Mail `abc` ist ungültig |
+| Umwandeln | `toPerson()` | Ein leeres Telefon wird zu `null` |
+| Schreiben | `create()` oder `update()` | Room speichert die Person |
+
+Beim Tippen bleibt jeder Text unverändert. Nur so lassen sich `Anna Lena` und `0511 123` eingeben.
+
+Der Editor bleibt nach Save geöffnet:
+
+| Ergebnis | Formular danach |
+| --- | --- |
+| Neue Person gespeichert | Leer, mit neuer ID für die nächste Person |
+| Vorhandene Person gespeichert | Die gespeicherten Werte |
+| Eingabe ungültig oder Schreiben gescheitert | Die aufbereiteten Eingaben |
+
+**Cancel** verwirft die Eingaben, ohne in Room zu schreiben. Bei einer neuen Person erscheint ein leeres Formular mit neuer ID. Bei einer vorhandenen Person lädt der Editor die gespeicherten Daten erneut.
+
+Der Pfeil in der TopAppBar speichert ebenfalls.
+
+## Bewusst akzeptierte Einschränkungen
+
+- **Meldungen stehen nur im Log.** Die App zeigt nicht an, ob Speichern oder Löschen gelungen ist. Das ändert sich in A3_02.
+- **Save kann still abgelehnt werden.** Hat das fehlerhafte Feld noch den Fokus, ist seine Meldung noch nicht sichtbar.
+- **Es gibt noch keine Navigation.** Liste und Editor sind nicht verbunden.
+- **Der Löschbutton löscht sofort,** ohne Rückfrage.
+- **Bilddateien bleiben liegen,** wenn Sie eine Person löschen.
+- **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
+- **Künstliche Wartezeiten** machen das Laden sichtbar.
+
+## Tests
+
+| Bereich | Inhalt |
+| --- | --- |
+| Kurstests | Formular und Person umwandeln, Validierung, Eingabe von Doppelnamen, Save, Laden |
+| Gerätetest | Anlegen, ungültige E-Mail, Cancel, Löschen in der Liste |
+| `validation`-Pakete | Aufbereiten der Eingaben, zwei neue Personen nacheinander, Fehler beim Laden und Speichern, Retry, gesperrte Aktionen, Liste, Repository |
+
+`PersonViewModelTest` prüft das ViewModel ohne UI. `MaterialCourseTest` bedient die Oberfläche auf dem Gerät.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
+```
+
+## Lernpfad
+
+1. Geben Sie `A` als Vornamen ein und drücken Sie Next. Wann erscheint die Meldung, und wann verschwindet sie?
+2. Vergleichen Sie die vier Verwendungen von `InputValueString` in `PersonScreen`. Was unterscheidet sie?
+3. Entwickeln Sie `InputValueString` aus einem `OutlinedTextField` selbst. Folgen Sie den fünf Schritten oben.
+4. Stellen Sie das Gerät auf Englisch um. Verfolgen Sie eine Beschriftung und eine Fehlermeldung bis zu beiden Dateien.
+5. Aktivieren Sie den dunklen Modus. Welche Farben ändern sich ohne eine Änderung am Code?
+6. Geben Sie ` Anna Lena ` mit Leerzeichen am Rand ein und speichern Sie. Welcher Schritt von Save entfernt sie?
+7. Geben Sie die E-Mail `abc` ein und speichern Sie. Warum reicht ein aktiver Button für Save als Prüfung nicht aus?
+8. Öffnen Sie eine vorhandene Person, ändern Sie den Namen und drücken Sie Cancel. Woher kommt der alte Name?
+9. Zeigen Sie die Liste und löschen Sie eine Person. Verfolgen Sie den Klick von `PersonCard` bis zur neuen Liste.
+
+## Weiter mit A3_02
+
+[A3_02_EffectHandling](../A3_02_EffectHandling/readme302_ger.md) zeigt Erfolg und Fehler als Snackbar. Dafür erhält das ViewModel einen zweiten Ausgang: Effects.

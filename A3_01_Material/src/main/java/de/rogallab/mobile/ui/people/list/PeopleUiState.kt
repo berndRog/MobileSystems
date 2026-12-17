@@ -16,9 +16,9 @@ data class PeopleUiState(
  * Liste, Ladeanzeige und Ladefehler. Nach einer Drehung des Geräts zeigt
  * Compose dieselben Werte erneut.
  *
- * Eine Meldung erscheint dagegen nur einmal. Im UiState würde sie nach der
- * Drehung noch einmal erscheinen. Sie ist deshalb ein Effect.
+ * Beim Löschen steht das Ergebnis nur im Log. Es gehört zu einer einzelnen
+ * Aktion und nicht zum dauerhaften Zustand.
  *
  * Lernziele
- * - Sie können zwischen UiState und Effect wählen.
+ * - Sie können begründen, welche Werte in den UiState gehören.
  */

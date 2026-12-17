@@ -1,62 +1,192 @@
 # A3_01_Material
 
+English | [Deutsch](readme301_ger.md)
+
 ## Purpose and prerequisites
 
-This Android teaching module combines **Material 3 and Jetpack Compose** with a person-management example. Two teaching priorities are explored in depth: developing the reusable **`InputValueString`** component from a Material `OutlinedTextField`, and building a **multilingual English/German app**. A list (`PeopleAdapter`/`PeopleScreen`) and a create/detail form (`PersonAdapter`/`PersonScreen`) connect these topics with validation and ViewModel state.
+This project shows a form and a list with Material 3. It focuses on two topics: the reusable input component `InputValueString` and an app in two languages. Validation and an editor that stores data in Room complete the example. The project builds on [A2_03_TextField](../A2_03_TextField/readme203.md) and [A2_04_LazyColumn](../A2_04_LazyColumn/readme204.md).
 
-Recommended prerequisites are Kotlin, basic Compose layouts, text input, and `LazyColumn`, as introduced by the preceding A2 examples.
+Shared provides ready-made building blocks: `InputValueString`, `ImageRenderer`, database with DAO and `resultOf`.
+
+Prerequisites are simple layouts, `LazyColumn`, state hoisting, `StateFlow` and intents.
 
 ## Learning objectives
 
-After studying the module, students should be able to:
+- You can build a screen with `Scaffold`, `TopAppBar`, FAB, `Card` and buttons.
+- You can develop a reusable component from an `OutlinedTextField`.
+- You can provide the texts of an app in German and English.
+- You can read colors and text styles from `MaterialTheme`.
+- You can validate input at the field and before saving with the same rules.
+- You can trace the way from an intent to the new UiState.
+- You can distinguish form values from a valid person.
 
-- Structure a screen using `Scaffold`, `TopAppBar`, `Card`, buttons, an extended floating action button, and loading indicators.
-- Develop `InputValueString` in `Shared` from an `OutlinedTextField`, with labels, icons, keyboard options, focus handling, and validation feedback; reuse it for different form fields.
-- Provide English and German string resources under the same resource IDs and retrieve localized labels, actions, and validation messages without changing the UI logic.
-- Explain how `MaterialTheme` supplies colors and typography; compare light/dark themes and dynamic colors on Android 12 or later.
-- Trace the unidirectional flow **UI callback → Intent → ViewModel → UiState → UI**, including lifecycle-aware collection of `StateFlow`.
-- Separate ViewModel-backed application state from local presentation state, such as when an input field displays validation feedback.
-- Reuse validation rules during input and before saving, and distinguish normalization, sanitizing, and validation.
-- Explain the mapping between optional domain values and text-field strings, and the role of the repository in loading, saving, and removing people.
+## From OutlinedTextField to InputValueString
 
-## Didactic approach
+The component is developed in steps:
 
-The example moves from individual Compose elements towards a structured application. The same person data connects the visual and architectural topics, keeping the domain familiar while introducing new responsibilities.
+| Step | Addition | Purpose |
+| --- | --- | --- |
+| 1 | `value`, `onValueChange` | The text comes from outside. The field only reports changes |
+| 2 | `label`, `leadingIcon` | The user recognizes the field |
+| 3 | `keyboardType`, `imeAction` | The keyboard fits the input |
+| 4 | Focus handling | Next moves to the next field, Done ends the input |
+| 5 | `validate` | The field shows an error message |
 
-`PeopleAdapter` and `PersonAdapter` connect ViewModels to screens through values and callbacks. The screens receive no ViewModel; adapters translate their callbacks into intents. This makes state hoisting and the architecture boundary visible.
+`PersonScreen` uses the component four times:
 
-### From TextField to InputValueString
+| Field | Validation | Keyboard | Action |
+| --- | --- | --- | --- |
+| First name | 2 to 16 characters | `Text` | `Next` |
+| Last name | 2 to 16 characters | `Text` | `Next` |
+| Email | Optional, valid address | `Email` | `Next` |
+| Phone | Optional, 6 to 15 digits | `Phone` | `Done` |
 
-Study `TextField` in depth through the Material `OutlinedTextField` variant. Develop the example step by step: start with `value` and `onValueChange`, add labels and icons, configure `KeyboardType` and `ImeAction`, and introduce focus handling and validation feedback. Extract the reusable component as `InputValueString` into `Shared` and use it in `PersonScreen` for first name, last name, email, and phone.
+Two kinds of state are involved:
 
-The input value comes from outside; local state controls when an error appears. Validation runs on focus loss or Next/Done; editing hides the existing error. `PersonValidator` supplies reusable rules. `PersonViewModel` normalizes and sanitizes values and validates the whole person before persistence. Compare field feedback with this final save check.
+| State | Place | Example |
+| --- | --- | --- |
+| Input value | `PersonForm` in the ViewModel | `firstName` |
+| Presentation | Local in `InputValueString` | Is the error message visible? |
 
-### Multilingual app: English and German
+The message appears when the field loses focus or the user presses Next or Done. It disappears while the user types.
 
-Treat multilingual support as part of component design. `InputValueString` receives an already localized label and a validation function; it does not decide which language to display. `PersonScreen` retrieves labels with `stringResource(R.string.firstname)`, while `PersonValidator` obtains localized error texts from Android resources.
+## Two languages
 
-In A3_01, `res/values/strings.xml` contains the default English texts and `res/values-de-rDE/strings.xml` their German counterparts for Germany. `Shared` also provides resources in `values` and `values-de`. Matching resource IDs keep UI logic independent of the translation. Compare English and German labels, actions, and errors by changing the device/emulator language, and inspect how text length affects the layout.
-
-## Suggested learning path
-
-1. **Explore the form:** In `ui/MainActivity.kt`, select `PersonAdapter` instead of `PeopleAdapter`. Supply one ViewModel parameter: `null` for a new person or an existing ID for detail mode.
-2. **Develop and reuse:** Build up `InputValueString` from `OutlinedTextField`. Compare its four uses in `PersonScreen`, including validators, keyboard types, and Next/Done actions.
-3. **Validate:** Compare empty, invalid, and valid inputs, focus loss, and renewed editing. Explain why an enabled Save button does not replace full validation.
-4. **Switch language:** Compare the app in English and German (Germany). Trace one label and one validation message from their resource ID to both translations; check longer texts in the layout.
-5. **Connect to the list:** Select `PeopleAdapter`, inspect `Card` typography, and trace a delete callback through the adapter, intent, ViewModel, and repository back to the observed list.
-
-The existing tests under `src/test/java` illustrate form normalization, validation, and basic ViewModel behavior. A suitable learning outcome is an annotated data-flow sketch, an explanation of component reuse, and a comparison of the form in both languages.
-
-## Position in the learning sequence
-
-| Module | Added focus |
+| File | Language |
 | --- | --- |
-| **A3_01_Material** | Material UI, reusable TextField, English/German resources, validation, mapping, and state |
-| A3_02_EffectHandling | One-time message/error effects and Snackbar handling |
-| A3_03_Navigation | Navigation 3 back stack connecting list and form |
-| A3_04_SwipeGestures | Swipe-to-detail and swipe-to-delete with Snackbar confirmation |
-| A3_05_SwipeDeleteUndo (optional) | Immediate visual removal, Undo, delayed repository deletion, and restoration |
+| [values/strings.xml](src/main/res/values/strings.xml) | English, also the default |
+| [values-de-rDE/strings.xml](src/main/res/values-de-rDE/strings.xml) | German |
 
-In A3_01, `MainActivity` currently displays the list. Create/detail navigation is not connected; the form is selected manually for teaching. Operation feedback is logged. The form's Cancel action clears first and last name. These details help distinguish this module from the later stages.
+Both files contain the same names. Android chooses the file by the language of the device. The code only uses the name:
 
-Source basis: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A3_01_Material), including `InputValueString` and language resources in `Shared`.
+| Place | Access |
+| --- | --- |
+| Composable | `stringResource(R.string.firstname)` |
+| `PersonValidator` | `context.getString(R.string.error_email)` |
+| ViewModel | `strings.getString(R.string.error_person_load)` through `IStringProvider` |
+
+`InputValueString` receives the finished label. The component does not know the language.
+
+## Theme
+
+`AppTheme` chooses a `ColorScheme`: matching the wallpaper on Android 12 and later, otherwise light or dark. The composables ask for roles such as `surface` or `bodyLarge`, not for fixed values.
+
+## The way of the data
+
+`PersonScreen` → intent → `PersonViewModel` → `PersonUiState` → `PersonAdapter` → `PersonScreen`
+
+The list works the same way. There, Room changes the state: after every write, the Flow sends a new list.
+
+## Components
+
+| Component | Responsibility |
+| --- | --- |
+| `MainActivity` | Shows editor or list |
+| `AppTheme` | Defines colors and text styles |
+| `PersonAdapter`, `PersonScreen` | Show the editor |
+| `PersonViewModel` | Controls loading, input, Save and Cancel |
+| `PeopleAdapter`, `PeopleScreen`, `PersonCard` | Show the list |
+| `PeopleViewModel` | Observes the list and deletes |
+| `PersonForm` | Holds the input, even if unfinished |
+| `PersonValidator` | Returns `null` or an error message |
+| `PersonRepository` | Observes the list, loads and writes single people |
+| `SeedDatabase`, `Seed` | Fill an empty database at app start |
+
+The images are fixed sample images.
+
+## Choosing a screen
+
+The app has no navigation yet. You choose the screen in `MainActivity`:
+
+| Change | Result |
+| --- | --- |
+| None, `parametersOf(null)` | Create a new person |
+| Uncomment `parametersOf("01000000-…")`, comment out `parametersOf(null)` | Change an existing person |
+| Uncomment `PeopleAdapter`, comment out `PersonAdapter` | List |
+
+A click on a card and the FAB therefore have no effect yet. This changes in A3_03.
+
+## Three person models
+
+| Model | Place | Responsibility | Email and phone |
+| --- | --- | --- | --- |
+| `PersonForm` | Editor | Input while typing | `String`, empty instead of `null` |
+| `Person` | Domain, also in the list | Validated record | `String?`, `null` means: not given |
+| `PersonDto` (Shared) | Room | Row of the table | `String?` |
+
+Loading turns a `Person` into a `PersonForm`. Save goes the other way.
+
+## Editor
+
+| Mode | Meaning | Allowed actions |
+| --- | --- | --- |
+| `Loading` | The person is being loaded | None |
+| `LoadFailed` | The person is missing or loading failed | Retry, Cancel |
+| `Ready` | The form is ready | All except Retry |
+| `Saving` | Room is storing the person | None |
+
+`allows()` checks these rules in one place. In `LoadFailed`, the screen only shows the Retry button. The mode changes before the coroutine starts, so a second click on Save has no effect.
+
+**Save** runs in four steps:
+
+| Step | Function | Example |
+| --- | --- | --- |
+| Normalize | `normalized()` | `" Anna Lena "` becomes `"Anna Lena"` |
+| Validate | `validatePerson()` | The email `abc` is invalid |
+| Convert | `toPerson()` | An empty phone number becomes `null` |
+| Write | `create()` or `update()` | Room stores the person |
+
+While the user types, every text stays unchanged. Otherwise it would be impossible to enter `Anna Lena` or `0511 123`.
+
+The editor stays open after Save:
+
+| Result | Form afterwards |
+| --- | --- |
+| New person stored | Empty, with a new id for the next person |
+| Existing person stored | The stored values |
+| Invalid input or failed write | The normalized input |
+
+**Cancel** discards the input without writing to Room. For a new person, it opens an empty form with a new id. For an existing person, it reloads the stored data.
+
+The arrow in the TopAppBar also saves.
+
+## Deliberately accepted limitations
+
+- **Messages only appear in the log.** The app does not show whether saving or deleting succeeded. This changes in A3_02.
+- **Save can be rejected silently.** If the invalid field still has the focus, its message is not visible yet.
+- **There is no navigation yet.** List and editor are not connected.
+- **The delete button deletes at once,** without asking.
+- **Image files remain** when you delete a person.
+- **Sample data returns.** If you delete all people, the next start fills the database again.
+- **Artificial delays** make loading visible.
+
+## Tests
+
+| Area | Content |
+| --- | --- |
+| Course tests | Converting form and person, validation, typing double names, Save, loading |
+| Device test | Creating, invalid email, Cancel, deleting in the list |
+| `validation` packages | Normalizing the input, two new people in a row, failures while loading and saving, Retry, blocked actions, list, repository |
+
+`PersonViewModelTest` checks the ViewModel without a UI. `MaterialCourseTest` operates the user interface on the device.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
+```
+
+## Learning path
+
+1. Enter `A` as the first name and press Next. When does the message appear, and when does it disappear?
+2. Compare the four uses of `InputValueString` in `PersonScreen`. How do they differ?
+3. Develop `InputValueString` from an `OutlinedTextField` yourself. Follow the five steps above.
+4. Switch the device to German. Trace one label and one error message to both files.
+5. Turn on dark mode. Which colors change without a change in the code?
+6. Enter ` Anna Lena ` with spaces at the edges and save. Which step of Save removes them?
+7. Enter the email `abc` and save. Why is an enabled Save button not enough as a check?
+8. Open an existing person, change the name and press Cancel. Where does the old name come from?
+9. Show the list and delete a person. Trace the click from `PersonCard` to the new list.
+
+## Continue with A3_02
+
+[A3_02_EffectHandling](../A3_02_EffectHandling/readme302.md) shows success and failure as a Snackbar. For this, the ViewModel gets a second output: effects.

@@ -69,3 +69,20 @@ fun PersonAdapter(
       )
    }
 }
+
+/*
+ * Didaktik
+ * Der Adapter steht zwischen ViewModel und Screen. Er sammelt den UiState und
+ * gibt ihn an den PersonScreen weiter. Die Intents des Screens reicht er an das
+ * ViewModel weiter. Der Screen kennt das ViewModel deshalb nicht.
+ *
+ * Das Scaffold ordnet TopAppBar und Inhalt an. Es berechnet den Abstand zu den
+ * Systemleisten und zur TopAppBar. Der Adapter gibt ihn als padding weiter.
+ *
+ * Der Titel kommt aus den Ressourcen. Android wählt den Text passend zur
+ * Sprache des Geräts.
+ *
+ * Lernziele
+ * - Sie können die Aufgaben von ViewModel, Adapter und Screen unterscheiden.
+ * - Sie können einen Screen mit Scaffold und TopAppBar aufbauen.
+ */

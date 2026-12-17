@@ -21,14 +21,15 @@ class PersonViewModel(
 
    private val id = personId?.toNullableInput()
 
-   // Ohne id legt der Editor eine neue Person an (Create). Mit id ändert er
-   // eine vorhandene Person (Update).
-   private val state = MutableStateFlow(
-      PersonUiState(
-         form = if (id == null) PersonForm() else PersonForm(id = id),
-         isNew = id == null,
-      ),
+   // Der Startwert für den UiState. Ohne id legt der Editor eine neue Person
+   // an (Create). Mit id ändert er eine vorhandene Person (Update).
+   val personUiState = PersonUiState(
+      form = if (id == null) PersonForm() else PersonForm(id = id),
+      isNew = id == null
    )
+
+   // Nur das ViewModel ändert den Zustand. Die UI liest ihn über stateFlow.
+   private val state = MutableStateFlow(personUiState)
    val stateFlow = state.asStateFlow()
 
    init {
@@ -48,6 +49,8 @@ class PersonViewModel(
          is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
          PersonIntent.RetryLoad -> load(checkNotNull(id))
          PersonIntent.Save -> save(current)
+         // Cancel verwirft die Eingaben. Eine neue Person beginnt wieder leer.
+         // Eine vorhandene Person liest der Editor noch einmal aus Room.
          PersonIntent.Cancel -> {
             if (id == null) state.value = PersonUiState()
             else load(id)
@@ -95,6 +98,8 @@ class PersonViewModel(
       val form = current.form.normalized()
       updateForm { form }
       validator.validatePerson(form)?.let { error ->
+         // Das Feld zeigt den Fehler, sobald es den Fokus verliert. Hier genügt
+         // das Log.
          Alog.d("<-PersonViewModel", "error: $error")
          return
       }
@@ -135,3 +140,23 @@ class PersonViewModel(
       state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
    }
 }
+
+/*
+ * Didaktik
+ * Die Daten laufen in eine Richtung. Der Screen meldet einen Intent. Das
+ * ViewModel ändert den UiState. Compose zeichnet danach den neuen Zustand.
+ * Dieses Muster heißt Unidirectional Data Flow.
+ *
+ * Beim Tippen übernimmt das ViewModel jeden Text unverändert. Erst Save
+ * entfernt Leerzeichen am Rand, prüft das Formular und bildet daraus eine
+ * Person.
+ *
+ * Das Repository liefert ein Result. onSuccess und onFailure behandeln beide
+ * Fälle direkt am Aufruf. Ein Ladefehler steht im UiState. Das Ergebnis von
+ * Save steht nur im Log.
+ *
+ * Lernziele
+ * - Sie können den Weg vom Intent bis zum neuen UiState verfolgen.
+ * - Sie können die Schritte von Save in der richtigen Reihenfolge nennen.
+ * - Sie können erlaubte Aktionen aus einem Modus ableiten.
+ */

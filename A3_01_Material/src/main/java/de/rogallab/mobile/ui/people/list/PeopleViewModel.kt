@@ -58,6 +58,8 @@ class PeopleViewModel(
 
    private fun remove(id: String) {
       val item = findPerson(id) ?: return
+      // Nach dem Write sendet Room eine neue Liste. Deshalb ändert remove den
+      // UiState nicht.
       viewModelScope.launch {
          repository.remove(id)
             .onSuccess { Alog.d("<-PeopleViewModel", strings.getString(R.string.message_person_removed, item.fullName)) }
@@ -72,3 +74,20 @@ class PeopleViewModel(
       return item
    }
 }
+
+/*
+ * Didaktik
+ * Die Liste ist reaktiv. Das ViewModel beobachtet einen Flow aus dem
+ * Repository. Nach jedem Write sendet Room eine neue Liste.
+ *
+ * Beim Löschen ruft das ViewModel nur das Repository auf. Danach ändert sich
+ * der UiState über den Flow. Scheitert das Löschen, bleibt die Liste
+ * unverändert.
+ *
+ * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar. Retry
+ * startet eine neue Beobachtung.
+ *
+ * Lernziele
+ * - Sie können einen Flow aus Room mit einem UiState verbinden.
+ * - Sie können erklären, warum die Liste nach dem Löschen von selbst stimmt.
+ */
