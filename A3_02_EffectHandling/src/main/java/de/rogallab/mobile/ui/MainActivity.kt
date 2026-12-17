@@ -20,12 +20,16 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
+      // Inhalte dürfen hinter den Systemleisten liegen. Die Scaffolds halten
+      // über Insets den nötigen Abstand.
       enableEdgeToEdge()
 
       setContent {
+         // Der Zustand enthält die sichtbare und die wartenden Meldungen.
          val snackbarHostState = remember { SnackbarHostState() }
          val snackbarController = rememberSnackbarController(snackbarHostState)
-         // Die Demo wählt hier zwischen Liste und Editor.
+         // true zeigt die Liste, false den Editor. Navigation gibt es hier noch
+         // nicht.
          val showPeople = false
 
          AppTheme {
@@ -38,6 +42,7 @@ class MainActivity : BaseActivity(TAG) {
                )
             } else {
                val personViewModel = koinViewModel<PersonViewModel> {
+                  // Mit null statt einer ID legt der Editor eine Person an.
                   parametersOf("01000000-0000-0000-0000-000000000000")
                }
                PersonAdapter(
@@ -57,20 +62,15 @@ class MainActivity : BaseActivity(TAG) {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die Activity zeigt genau einen Screen: die Liste oder den Editor. So steht
+ * der Weg eines Effects im Mittelpunkt. Den Screen wählen Sie im Code aus.
  *
- * - Die Demo wählt genau einen Screen. showPeople zeigt die Liste.
- *   Der Parameter des PersonViewModels bestimmt Create oder Detail.
+ * Der SnackbarController übernimmt die Anzeige. showSnackbar ist suspendierend
+ * und braucht eine Coroutine. Der Controller startet sie. Die Adapter rufen
+ * deshalb nur gewöhnliche Funktionen auf.
  *
- * - Deshalb ist noch kein Coordinator erforderlich. Ein SnackbarController
- *   reicht aus, weil kein Screenwechsel eine Meldung überleben muss.
- *
- * - Effects transportieren bereits aufgelöste Strings. String-Ressourcen
- *   werden im jeweiligen ViewModel über IStringProvider aufgelöst.
- *
- * Lernziele:
- *
- * - Effect-Handling unabhängig von Navigation kennenlernen.
- * - String-Ressourcen im ViewModel über IStringProvider auflösen.
- * - Snackbar-Ausgabe kapseln, ohne selbst CoroutineScope.launch aufzurufen.
+ * Lernziele
+ * - Sie können eine Snackbar mit Zustand und Controller einrichten.
+ * - Sie können Callbacks eines Adapters mit der Snackbar verbinden.
  */

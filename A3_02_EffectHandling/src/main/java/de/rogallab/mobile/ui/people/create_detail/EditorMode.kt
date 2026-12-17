@@ -18,9 +18,8 @@ enum class EditorMode {
  * dadurch nicht. Der Modus bestimmt die Darstellung im Screen und die erlaubten
  * Intents im ViewModel.
  *
- * Einen Modus für das Schließen gibt es nicht. Der Screen zeigt bis zum Ende
- * der Animation den letzten Modus. Weitere Intents sperrt das ViewModel mit
- * isFinished.
+ * Nach dem Speichern bleibt der Editor geöffnet. Er kehrt von Saving zu Ready
+ * zurück.
  *
  * Lernziele
  * - Sie können den Ablauf eines Editors als Zustandsautomat beschreiben.

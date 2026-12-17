@@ -168,8 +168,6 @@ class PeopleViewModelEffectTest {
 }
 
 /*
- * Didaktik und Lernziele
- *
- * - Erfolgreiche Room-Emissionen aktualisieren den State fortlaufend.
- * - Nach einem Ladefehler startet erst RetryLoad einen neuen Collector.
+ * Room emissions keep the state up to date. After a load failure, only
+ * RetryLoad starts a new collector.
  */

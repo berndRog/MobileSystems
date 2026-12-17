@@ -25,6 +25,8 @@ class PeopleViewModel(
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
+   // Der Dispatcher löst String-Ressourcen auf, schreibt Fehler ins Log und
+   // sendet den Effect.
    private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -45,6 +47,7 @@ class PeopleViewModel(
       Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
          PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) observePeople()
+         // Ohne Navigation haben diese beiden Intents noch keine Wirkung.
          PeopleIntent.Create, is PeopleIntent.Detail -> Unit
          is PeopleIntent.Remove -> remove(intent.personId)
       }
@@ -55,6 +58,7 @@ class PeopleViewModel(
       observation?.cancel()
       state.update { it.copy(isLoading = true, loadFailure = null) }
       observation = viewModelScope.launch {
+         // Die Wartezeit macht das Laden sichtbar.
          delay(1000)
          repository.observeAll().collect { result ->
             result.onSuccess { items ->
@@ -88,19 +92,16 @@ class PeopleViewModel(
 /*
  * Didaktik
  * Die Liste ist reaktiv. Das ViewModel beobachtet einen Flow aus dem
- * Repository. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
- * Änderungen aus dem Editor.
+ * Repository. Nach jedem Write sendet Room eine neue Liste.
  *
- * Die Demo legt fest, welcher Screen angezeigt wird. Create und Detail
- * lösen hier keinen Wechsel aus.
- *
- * remove entfernt die Person nicht selbst aus dem UiState. Es löscht nur die
- * Zeile in Room. Room bleibt damit die einzige maßgebliche Datenquelle.
+ * Löschen zeigt beide Ausgänge des ViewModels. Room sendet eine neue Liste, und
+ * der UiState ändert sich. Dazu kommt ein Effect mit der Meldung. Scheitert das
+ * Löschen, bleibt die Liste unverändert, und es kommt nur die Fehlermeldung.
  *
  * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar. Retry
  * startet eine neue Beobachtung.
  *
  * Lernziele
  * - Sie können einen Flow aus Room mit einem UiState verbinden.
- * - Sie können einen Klick in einen Navigation-Effect übersetzen.
+ * - Sie können Ladefehler und Aktionsfehler verschieden behandeln.
  */

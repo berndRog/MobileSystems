@@ -1,70 +1,171 @@
 # A3_02_EffectHandling
 
-## Zielsetzung und Voraussetzungen
+[English](readme302.md) | Deutsch
 
-Dieses Modul erweitert **A3_01_Material** um **Effects, die vom ViewModel ausgehen**. Ein Effect teilt der UI mit, welche Aktion sie aufgrund eines Ergebnisses oder einer Entscheidung im ViewModel ausführen soll. In A3_02 werden damit Meldungen oder Fehler in einer Snackbar ausgegeben. Ab A3_03 werden Effects zusätzlich genutzt, um die Navigation zwischen Screens anzufordern.
+## Ziel und Voraussetzungen
 
-Beispiel: Nach erfolgreichem Speichern einer Person gibt `PersonViewModel` einen `ShowMessage`-Effect aus. Schlägt das Speichern fehl, gibt es `ShowError` aus. Der Adapter empfängt den Effect und leitet dessen Text an die Snackbar-Ausgabe weiter. Der Anstoß kommt vom ViewModel; die UI führt die Aktion aus.
+Das Projekt zeigt, wie ein ViewModel einmalige Ereignisse an die UI meldet. „Ada Lovelace wurde gespeichert“ soll genau einmal erscheinen. Dafür gibt es Effects. Sie ergänzen den UiState aus [A3_01_Material](../A3_01_Material/readme301_ger.md).
 
-Vorausgesetzt werden Kenntnisse in Compose, State Hoisting, der Trennung von Adapter und Screen, Intents und der grundlegenden Verwendung von `StateFlow` aus A3_01.
+Shared stellt fertige Infrastruktur bereit: `EffectDelegate`, `EffectDispatcher`, `EffectHandler`, `SnackbarController`, Datenbank mit DAO und `resultOf`.
+
+Vorausgesetzt werden State Hoisting, `StateFlow`, Intents sowie die Trennung von Adapter und Screen.
 
 ## Lernziele
 
-Nach der Bearbeitung können Studierende:
+- Sie können zwischen UiState und Effect wählen.
+- Sie können Effects in einem sealed interface modellieren.
+- Sie können einen Effect vom ViewModel bis zur Snackbar verfolgen.
+- Sie können Ladefehler und Aktionsfehler verschieden behandeln.
+- Sie können `showError` und `launchShowError` unterscheiden.
+- Sie können aus einem `EditorMode` ableiten, welche Aktionen erlaubt sind.
+- Sie können Formularwerte von einer gültigen Person unterscheiden.
 
-- `UiState`, der den aktuellen Screen-Zustand beschreibt, von Effects unterscheiden, mit denen das ViewModel eine UI-Aktion anfordert: `ShowMessage` zeigt eine Meldung in einer Snackbar, `ShowError` einen Fehler. Erklären, wie Navigationseffekte diesen Mechanismus in A3_03 erweitern.
-- Feature-spezifische Effects mit sealed Interfaces modellieren (`PersonEffect`, `PeopleEffect`).
-- Erklären, wie `EffectDelegate<E>` einen gepufferten `Channel` über `receiveAsFlow()` bereitstellt und Kotlin-Interfacedelegation mit `by` wiederholte Infrastruktur in den ViewModels vermeidet.
-- EffectDispatcher für Ressourcen, Formatargumente, typisierte Meldungen und zentrales Fehlerlogging einsetzen.
-- Suspendierende Aufrufe von launchShowError, launchShowMessage und launchEmit unterscheiden.
-- Generisches Sammeln von Effects und deren Feature-spezifische Verarbeitung im Adapter trennen.
-- Meldungs-Callbacks über `SnackbarController` und `SnackbarHostState` mit der Snackbar-Ausgabe von Material 3 verbinden.
-- Ladefehler im State sichtbar halten, einen expliziten Retry anbieten und State-Änderungen getrennt von ausgegebenen Effects testen.
+## UiState oder Effect?
 
-## Didaktischer Ansatz
-
-Die Architektur aus A3_01 bleibt erhalten. Hinzu kommt ein zweiter Ausgabepfad des ViewModel:
-
-**Benutzeraktion → Intent → ViewModel → EffectDispatcher → EffectDelegate/IEffectSource → EffectHandler im Adapter → SnackbarController**
-
-Intents transportieren Benutzeraktionen zum ViewModel. Effects transportieren daraus entstehende Anforderungen vom ViewModel zur UI. Beim erfolgreichen Speichern lautet der konkrete Ablauf: `PersonIntent.Save` → Speichern im Repository → `PersonEffect.ShowMessage` → `onMessage` → `SnackbarController.showMessage()`. Bei einem Speicherfehler werden stattdessen `ShowError`, `onError` und `showError()` verwendet. In A3_03 erweitern `NavigateTo` und `NavigateBack` diesen Ausgabepfad um Navigation; die Navigationsschicht verändert daraufhin den Backstack.
-
-| Information | Beispiel | Verarbeitung |
+| Frage | UiState | Effect |
 | --- | --- | --- |
-| Dauerhafter State | Personendaten, `isLoading`, `isSaving`, `loadFailure` | `StateFlow` → Adapter → Screen |
-| Einmaliger Effect | Speicherbestätigung oder Aktionsfehler | Effect-Flow → Adapter → Meldungs-Callback → Snackbar |
+| Wie lange gilt die Information? | Bis sich der Zustand ändert | Genau einmal |
+| Was geschieht nach einer Drehung? | Er wird wieder angezeigt | Er wird nicht wiederholt |
+| Technik | `StateFlow` | `Channel` als Flow |
+| Beispiele | Formular, Liste, Modus, Ladefehler | „gespeichert“, „Löschen gescheitert“ |
 
-Ein Ladefehler bleibt relevant, bis ein weiterer Ladeversuch erfolgreich ist. Er gehört deshalb in den State und wird zusammen mit Retry angezeigt. Eine Speicherbestätigung oder ein Fehler beim Speichern beziehungsweise Löschen betrifft eine einzelne Aktion und wird als Effect ausgegeben. Die Validierungsrückmeldung am Formular bleibt bestehen; die abschließende Prüfung vor dem Speichern kann zusätzlich `ShowError` auslösen.
+Zwei Fehler werden deshalb verschieden behandelt:
 
-`EffectHandler` sammelt den Effect-Flow in `LaunchedEffect`. Der Adapter wertet den konkreten Effect aus und ruft `onMessage` oder `onError` auf. `SnackbarController` kapselt die Coroutine für den suspendierenden Aufruf von `showSnackbar()`. Meldungen erscheinen kurz; Fehler länger und mit einer Möglichkeit zum Schließen. Der EffectDispatcher löst Meldungsressourcen über `IStringProvider` auf; Effects transportieren fertige Strings. Persistente Ladefehler werden weiterhin im ViewModel lokalisiert und im UiState gespeichert.
+| Fehler | Ort | Grund |
+| --- | --- | --- |
+| Laden gescheitert | UiState, mit Button für Retry | Er gilt, bis ein neuer Versuch gelingt |
+| Speichern oder Löschen gescheitert | Effect, als Snackbar | Er gehört zu einer einzelnen Aktion |
 
-Pro Feature-Effect-Flow ist ein UI-Consumer vorgesehen: Der zugrunde liegende Channel verteilt Ereignisse zwischen mehreren Consumern, statt jedes Ereignis an alle zu senden.
+## Der Weg eines Effects
 
-## Referenzimplementierung mit EffectDispatcher
+`PersonViewModel` → `EffectDispatcher` → `EffectDelegate` → `EffectHandler` im `PersonAdapter` → `onMessage` → `SnackbarController` → Snackbar
 
-A3_02 führt die generalisierte Effect-Verarbeitung bereits zusammen mit EffectDelegate, IEffectSource, EffectHandler und SnackbarController ein. Die direkte Delegate-Verwendung wird in den Vorlesungsunterlagen als Grundlage erklärt. Die nachfolgenden Projekte übernehmen dieses Muster nach gesonderter Freigabe.
+| Baustein (Shared) | Aufgabe |
+| --- | --- |
+| `EffectDispatcher` | Löst String-Ressourcen auf, schreibt Fehler ins Log, sendet den Effect |
+| `EffectDelegate` | Hält den Channel. Er speichert Effects, bis die UI sie abholt |
+| `EffectHandler` | Sammelt die Effects in der UI |
+| `SnackbarController` | Startet die Coroutine für die Anzeige |
 
-Jedes ViewModel erzeugt einen lokalen `EffectDispatcher<PersonEffect>` beziehungsweise `EffectDispatcher<PeopleEffect>`. Factory-Funktionen erzeugen die Feature-Effects. Dispatcher und die per `by` delegierte IEffectSource verwenden dieselbe injizierte EffectDelegate-Instanz. Koin, Effect-Definitionen, Adapter und SnackbarController bleiben unverändert.
+Das ViewModel sagt, was geschehen soll. Es kennt keine Snackbar.
 
-Innerhalb der laufenden Coroutine genügen `_effects.showError(R.string.error_person_save, throwable)` und `_effects.showMessage(R.string.message_person_saved, person.fullName)`. Außerhalb einer Coroutine startet `_effects.launchShowError(error)` den Versand eines Validierungstextes. Nur die launch-Methoden starten neue Coroutines; die suspendierenden Methoden bleiben im Kontext des Aufrufers.
+Es gibt zwei Arten zu senden:
 
-Der Dispatcher protokolliert einen übergebenen technischen Fehler einmal. Der Aufrufer loggt denselben Meldungsfehler nicht erneut. Validierungstexte ohne Throwable erzeugen keinen zusätzlichen Fehlerlog. Cancellation wird weder als Snackbar noch als persistenter Ladefehler ausgegeben. Ein Completion-Handler setzt beim Speichern ausschließlich isSaving zurück, auch nach Cancellation; er sendet keine Effects. Unerwartete Exceptions werden hier weiterhin nicht umfassend behandelt.
+| Funktion | Verwendung |
+| --- | --- |
+| `showError`, `showMessage` | In einer laufenden Coroutine, zum Beispiel nach dem Speichern |
+| `launchShowError` | In einer gewöhnlichen Funktion, zum Beispiel nach der Prüfung der Eingaben |
 
-Die Shared-Tests prüfen Ressourcenargumente, Factories, Logging, optionale Message-Factory, Cancellation, Scope-Verhalten, Buffering und Effect-Reihenfolge. Die ViewModel-Tests sichern Fachverhalten, getrennte Kanäle, einmalige Fehlermeldungen und dauerhafte Ladefehler ab. PersonSnackbarTest prüft den vollständigen UI-Pfad.
+Ein Effect geht immer nur an einen Empfänger. Deshalb sammelt genau ein Adapter die Effects eines ViewModels.
 
-## Vorgeschlagener Lernpfad
+## Interface Delegation mit by
 
-1. **Mit A3_01 vergleichen:** Die Löschaktion der Liste verfolgen und erkennen, wo Logging um `ShowMessage` beziehungsweise `ShowError` ergänzt wird.
-2. **Beide Pfade verfolgen:** Eine State-Änderung und einen Meldungs-Effect vom ViewModel bis zur jeweiligen Verarbeitung in der UI nachvollziehen.
-3. **Speichern untersuchen:** In `ui/MainActivity.kt` den `PersonAdapter` statt des `PeopleAdapter` auswählen und die Snackbar-Parameter sowie Callbacks beibehalten. Als Personen-ID `null` für den Anlegemodus oder eine vorhandene ID für den Detailmodus verwenden. Ungültige Eingaben und erfolgreiches Speichern vergleichen.
-4. **Fehlerfälle untersuchen:** `PersonViewModelEffectTest` und `PeopleViewModelEffectTest` lesen. Die getesteten Unterschiede zwischen dauerhaftem Ladefehler, Retry, Speicherfehler-Effect und gesperrten Aktionen während des Speicherns erklären.
+```kotlin
+class PersonViewModel(
+   …
+   effectDelegate: EffectDelegate<PersonEffect>,
+) : ViewModel(), IEffectSource<PersonEffect> by effectDelegate
+```
 
-Als Lernnachweis eignen sich eine kommentierte Darstellung beider Ausgabepfade und die begründete Einordnung eines Ladefehlers sowie eines Aktionsergebnisses.
+`IEffectSource` verlangt die Property `effects`. Mit `by` liefert sie der Delegate. Das ViewModel braucht dafür keinen eigenen Code.
 
-## Einordnung in die Lernprogression
+## Komponenten
 
-A3_01 vermittelt Material-Oberfläche, Validierung, Mapping und State. **A3_02 ergänzt EffectHandling unabhängig von Navigation.** `MainActivity` zeigt aktuell die Liste; Anlege-/Detail-Screen werden manuell ausgewählt. Create- und Detail-Intents navigieren noch nicht; der Toolbar-Pfeil des Formulars löst Save aus. Cancel leert Vor- und Nachnamen.
+| Komponente | Aufgabe |
+| --- | --- |
+| `MainActivity` | Zeigt Liste oder Editor und verbindet die Snackbar |
+| `PeopleAdapter`, `PeopleScreen`, `PersonCard` | Zeigen die Liste |
+| `PeopleViewModel` | Beobachtet die Liste und löscht |
+| `PersonAdapter`, `PersonScreen` | Zeigen den Editor |
+| `PersonViewModel` | Steuert Laden, Eingabe, Save und Cancel |
+| `PersonEffect`, `PeopleEffect` | Beschreiben die Meldungen eines Features |
+| `PersonForm` | Hält die Eingaben, auch unfertige |
+| `PersonValidator` | Liefert `null` oder eine Fehlermeldung |
+| `PersonRepository` | Beobachtet die Liste, lädt und schreibt einzelne Personen |
+| `SeedDatabase`, `Seed` | Füllen eine leere Datenbank beim Start |
 
-A3_03 verbindet die Screens über Navigation 3 und Navigationseffekte. A3_04 ergänzt Swipe-Gesten mit Snackbar-Bestätigung vor dem Löschen; Undo folgt in A3_05.
+Die Bilder sind feste Beispielbilder.
 
-Quellcodebasis: [MobileSystems, Revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A3_02_EffectHandling), einschließlich der Effect-Infrastruktur in `Shared`.
+## Einen Screen auswählen
+
+Die App hat noch keine Navigation. Den Screen wählen Sie in `MainActivity`:
+
+| Einstellung | Ergebnis |
+| --- | --- |
+| `showPeople = true` | Liste |
+| `showPeople = false`, `parametersOf("01000000-…")` | Vorhandene Person ändern |
+| `showPeople = false`, `parametersOf(null)` | Neue Person anlegen |
+
+Ein Klick auf eine Karte und der FAB haben deshalb noch keine Wirkung. Das ändert sich in A3_03.
+
+## Drei Personenmodelle
+
+| Modell | Ort | Aufgabe | E-Mail und Telefon |
+| --- | --- | --- | --- |
+| `PersonForm` | Editor | Eingaben während des Tippens | `String`, leer statt `null` |
+| `Person` | Domain, auch in der Liste | Geprüfter Datensatz | `String?`, `null` heißt: nicht angegeben |
+| `PersonDto` (Shared) | Room | Zeile der Tabelle | `String?` |
+
+Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg. Beim Tippen bleibt jeder Text unverändert. Nur so lassen sich `Anna Lena` und `0511 123` eingeben. Leerzeichen am Rand entfernt erst Save.
+
+## Editor
+
+| Modus | Bedeutung | Erlaubte Aktionen |
+| --- | --- | --- |
+| `Loading` | Die Person wird geladen | Cancel |
+| `LoadFailed` | Die Person fehlt oder das Laden ist gescheitert | Retry, Cancel |
+| `Ready` | Das Formular ist bereit | Alle außer Retry |
+| `Saving` | Room speichert die Person | Keine |
+
+`allows()` prüft diese Regeln an einer Stelle. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
+
+**Save:** Formular aufbereiten → prüfen → in `Person` umwandeln → Repository → DAO. Danach sendet das ViewModel `ShowMessage` oder `ShowError`. Der Editor bleibt geöffnet:
+
+| Ergebnis | Formular danach |
+| --- | --- |
+| Neue Person gespeichert | Leer, mit neuer ID für die nächste Person |
+| Vorhandene Person gespeichert | Unverändert |
+| Fehler | Unverändert |
+
+**Cancel** leert die Felder. Room bleibt unverändert.
+
+Der Pfeil in der TopAppBar speichert ebenfalls.
+
+## Bewusst akzeptierte Einschränkungen
+
+- **Es gibt noch keine Navigation.** Liste und Editor sind nicht verbunden.
+- **Nach Cancel bleibt die ID erhalten.** Geben Sie danach einen anderen Namen ein und speichern, ändern Sie dieselbe Person.
+- **Der Löschbutton löscht sofort,** ohne Rückfrage.
+- **Bilddateien bleiben liegen,** wenn Sie eine Person löschen.
+- **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
+- **Künstliche Wartezeiten** machen das Laden sichtbar.
+
+## Tests
+
+| Bereich | Inhalt |
+| --- | --- |
+| Kurstests | Erfolgsmeldung, zwei neue Personen nacheinander, Liste, Formular und Person umwandeln, Snackbar auf dem Gerät |
+| `validation`-Pakete | Aufbereiten der Eingaben, Fehler beim Laden, Speichern und Löschen, Retry, gesperrte Aktionen, Cancellation |
+
+`PersonEffectCourseTest` prüft die Effects des ViewModels ohne UI. `PersonSnackbarTest` prüft den ganzen Weg bis zur sichtbaren Snackbar.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
+```
+
+## Lernpfad
+
+1. Ändern Sie eine Person und speichern Sie. Verfolgen Sie `ShowMessage` vom ViewModel bis zur Snackbar.
+2. Drehen Sie das Gerät nach dem Speichern. Was bleibt sichtbar, und was erscheint nicht noch einmal?
+3. Leeren Sie den Nachnamen und speichern Sie. Warum verwendet das ViewModel hier `launchShowError`?
+4. Ändern Sie die ID in `MainActivity` auf einen unbekannten Wert. Warum ist dieser Fehler kein Effect?
+5. Zeigen Sie die Liste und löschen Sie eine Person. Welche zwei Ausgänge des ViewModels sehen Sie?
+6. Verschieben Sie die Erfolgsmeldung gedanklich in den UiState. Welches Problem entsteht?
+7. Ergänzen Sie einen eigenen Effect. Wo meldet der Compiler einen fehlenden Fall?
+8. Geben Sie `Anna Lena` ein. Wann entsteht aus dem `PersonForm` eine `Person`?
+9. Lesen Sie `PersonEffectCourseTest`. Wie empfängt der Test einen Effect?
+
+## Weiter mit A3_03
+
+[A3_03_Navigation](../A3_03_Navigation/readme303_ger.md) verbindet Liste und Editor. Das ViewModel meldet auch den Wechsel des Screens als Effect.

@@ -94,8 +94,8 @@ private fun PeopleList(
 
 /*
  * Didaktik
- * Der Screen gibt Kartenklick und Löschaktion als Callbacks weiter. Die Demo
- * zeigt nur eine Ansicht. Der Kartenklick löst hier keinen Wechsel aus.
+ * Ein Klick auf die Karte und ein Klick auf den Löschbutton haben je einen
+ * Callback. Der Screen gibt beide nur weiter. Er kennt das ViewModel nicht.
  *
  * LazyColumn erzeugt nur die sichtbaren Zeilen. Auch lange Listen bleiben
  * dadurch flüssig. Die ID dient als stabiler Key. Compose erkennt damit eine

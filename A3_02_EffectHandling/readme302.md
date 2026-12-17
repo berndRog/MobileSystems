@@ -1,70 +1,171 @@
 # A3_02_EffectHandling
 
+English | [Deutsch](readme302_ger.md)
+
 ## Purpose and prerequisites
 
-This module extends **A3_01_Material** with **effects originating from the ViewModel**. An effect tells the UI which action to perform in response to a result or decision in the ViewModel. In A3_02, effects display informational or error messages in a Snackbar. A3_03 later uses effects to request navigation between screens.
+This project shows how a ViewModel reports one-time events to the UI. "Ada Lovelace was saved" should appear exactly once. Effects exist for this purpose. They complement the UiState from [A3_01_Material](../A3_01_Material/readme301.md).
 
-For example, after successfully saving a person, `PersonViewModel` emits `ShowMessage`. If saving fails, it emits `ShowError`. The adapter receives the effect and forwards its text to the Snackbar output. The ViewModel initiates the action; the UI performs it.
+Shared provides ready-made infrastructure: `EffectDelegate`, `EffectDispatcher`, `EffectHandler`, `SnackbarController`, database with DAO and `resultOf`.
 
-Students should understand Compose, state hoisting, the adapter–screen separation, intents, and basic `StateFlow` usage from A3_01.
+Prerequisites are state hoisting, `StateFlow`, intents, and the separation of adapter and screen.
 
 ## Learning objectives
 
-After studying the module, students should be able to:
+- You can choose between UiState and effect.
+- You can model effects in a sealed interface.
+- You can trace an effect from the ViewModel to the Snackbar.
+- You can handle load failures and action failures differently.
+- You can distinguish `showError` and `launchShowError`.
+- You can derive the allowed actions from an `EditorMode`.
+- You can distinguish form values from a valid person.
 
-- Distinguish `UiState`, which describes the current screen state, from effects through which the ViewModel requests a UI action: `ShowMessage` displays an informational Snackbar, and `ShowError` displays an error Snackbar. Explain how navigation effects extend this mechanism in A3_03.
-- Model feature-specific effects with sealed interfaces (`PersonEffect`, `PeopleEffect`).
-- Explain how `EffectDelegate<E>` exposes a buffered `Channel` through `receiveAsFlow()`, and how Kotlin interface delegation with `by` avoids repeating infrastructure in each ViewModel.
-- Use EffectDispatcher for resources, format arguments, typed messages, and centralized error logging.
-- Distinguish suspending calls from launchShowError, launchShowMessage, and launchEmit.
-- Separate generic effect collection from feature-specific handling in an adapter.
-- Connect message callbacks to Material 3 Snackbar output through `SnackbarController` and `SnackbarHostState`.
-- Keep load failures visible in state, offer an explicit retry, and test state changes separately from emitted effects.
+## UiState or effect?
 
-## Didactic approach
-
-The module preserves the architecture from A3_01 and adds a second output path from the ViewModel:
-
-**User action → Intent → ViewModel → EffectDispatcher → EffectDelegate/IEffectSource → EffectHandler in the adapter → SnackbarController**
-
-Intents carry user actions into the ViewModel. Effects carry resulting requests out of the ViewModel to the UI. For a successful save, the concrete path is: `PersonIntent.Save` → repository save → `PersonEffect.ShowMessage` → `onMessage` → `SnackbarController.showMessage()`. On a save failure, the path uses `ShowError`, `onError`, and `showError()` instead. In A3_03, `NavigateTo` and `NavigateBack` extend this output path to navigation; the navigation layer updates the back stack.
-
-| Information | Example | Processing |
+| Question | UiState | Effect |
 | --- | --- | --- |
-| Persistent state | Person data, `isLoading`, `isSaving`, `loadFailure` | `StateFlow` → adapter → screen |
-| One-time effect | Save confirmation or action error | Effect flow → adapter → message callback → Snackbar |
+| How long is the information valid? | Until the state changes | Exactly once |
+| What happens after a rotation? | It is shown again | It is not repeated |
+| Technique | `StateFlow` | `Channel` as a Flow |
+| Examples | Form, list, mode, load failure | "saved", "deletion failed" |
 
-A load failure remains relevant until another load attempt succeeds. It therefore belongs in state and is displayed with Retry. A save confirmation or save/delete failure concerns an individual action and is emitted as an effect. Form validation feedback remains in place; the final validation before saving can additionally emit `ShowError`.
+Two kinds of failure are therefore handled differently:
 
-`EffectHandler` collects the effect flow in `LaunchedEffect`. The adapter interprets the concrete effect and calls `onMessage` or `onError`. `SnackbarController` encapsulates the coroutine needed by the suspending `showSnackbar()` call. Messages are short; errors use a longer duration and offer dismissal. EffectDispatcher resolves message resources through `IStringProvider`; effects carry ready-to-display strings. Persistent load failures are still localized in the ViewModel and stored in UiState.
+| Failure | Place | Reason |
+| --- | --- | --- |
+| Loading failed | UiState, with a Retry button | It is valid until a new attempt succeeds |
+| Saving or deleting failed | Effect, as a Snackbar | It belongs to a single action |
 
-Use one UI consumer per feature effect flow: the underlying channel distributes events between consumers rather than broadcasting every event to all of them.
+## The way of an effect
 
-## Reference implementation with EffectDispatcher
+`PersonViewModel` → `EffectDispatcher` → `EffectDelegate` → `EffectHandler` in the `PersonAdapter` → `onMessage` → `SnackbarController` → Snackbar
 
-A3_02 introduces generalized effect handling together with EffectDelegate, IEffectSource, EffectHandler, and SnackbarController. Lecture material explains direct delegate usage as its foundation. Later projects adopt this pattern after separate approval.
+| Building block (Shared) | Responsibility |
+| --- | --- |
+| `EffectDispatcher` | Resolves string resources, logs errors, sends the effect |
+| `EffectDelegate` | Holds the channel. It keeps effects until the UI collects them |
+| `EffectHandler` | Collects the effects in the UI |
+| `SnackbarController` | Starts the coroutine for the display |
 
-Each ViewModel creates a local `EffectDispatcher<PersonEffect>` or `EffectDispatcher<PeopleEffect>`. Factory functions construct feature effects. The dispatcher and the IEffectSource delegated with `by` use the same injected EffectDelegate instance. Koin, effect definitions, adapters, and SnackbarController remain unchanged.
+The ViewModel says what should happen. It knows no Snackbar.
 
-Inside an existing coroutine, use `_effects.showError(R.string.error_person_save, throwable)` or `_effects.showMessage(R.string.message_person_saved, person.fullName)`. Outside a coroutine, `_effects.launchShowError(error)` starts sending a validation message. Only launch-prefixed methods start new coroutines; suspending methods retain the caller's context.
+There are two ways to send:
 
-The dispatcher logs a supplied technical failure once. Callers do not log the same message failure again. Validation strings without a Throwable produce no additional error log. Cancellation becomes neither a Snackbar nor a persistent load failure. A completion handler only resets isSaving, including after cancellation; it emits no effects. Unexpected exceptions are still not comprehensively handled here.
+| Function | Use |
+| --- | --- |
+| `showError`, `showMessage` | In a running coroutine, for example after saving |
+| `launchShowError` | In an ordinary function, for example after validating the input |
 
-Shared tests cover resource arguments, factories, logging, optional message support, cancellation, scope behavior, buffering, and effect order. ViewModel tests protect feature behavior, isolated channels, single error messages, and persistent load failures. PersonSnackbarTest verifies the complete UI path.
+An effect always goes to only one receiver. Therefore exactly one adapter collects the effects of a ViewModel.
 
-## Suggested learning path
+## Interface delegation with by
 
-1. **Compare with A3_01:** Trace the list's delete action and identify where logging is supplemented by `ShowMessage` or `ShowError`.
-2. **Follow both paths:** Trace a state update and a message effect from the ViewModel to their respective UI consumers.
-3. **Explore saving:** In `ui/MainActivity.kt`, select `PersonAdapter` instead of `PeopleAdapter`, retaining the Snackbar parameters and callbacks. Use `null` as the person ID for create mode or an existing ID for detail mode. Compare invalid input and successful saving.
-4. **Study failures:** Read `PersonViewModelEffectTest` and `PeopleViewModelEffectTest`. Explain the tested differences between a persistent load failure, Retry, a save error effect, and blocked actions during saving.
+```kotlin
+class PersonViewModel(
+   …
+   effectDelegate: EffectDelegate<PersonEffect>,
+) : ViewModel(), IEffectSource<PersonEffect> by effectDelegate
+```
 
-As a learning outcome, annotate both output paths and justify the classification of one load failure and one action result.
+`IEffectSource` requires the property `effects`. With `by`, the delegate provides it. The ViewModel needs no code of its own for this.
 
-## Position in the learning sequence
+## Components
 
-A3_01 establishes Material UI, validation, mapping, and state. **A3_02 adds effect handling independently of navigation.** `MainActivity` currently selects the list; create/detail screens are selected manually. Create and Detail intents do not yet navigate, and the form's toolbar arrow triggers Save. Cancel clears first and last name.
+| Component | Responsibility |
+| --- | --- |
+| `MainActivity` | Shows list or editor and connects the Snackbar |
+| `PeopleAdapter`, `PeopleScreen`, `PersonCard` | Show the list |
+| `PeopleViewModel` | Observes the list and deletes |
+| `PersonAdapter`, `PersonScreen` | Show the editor |
+| `PersonViewModel` | Controls loading, input, Save and Cancel |
+| `PersonEffect`, `PeopleEffect` | Describe the messages of a feature |
+| `PersonForm` | Holds the input, even if unfinished |
+| `PersonValidator` | Returns `null` or an error message |
+| `PersonRepository` | Observes the list, loads and writes single people |
+| `SeedDatabase`, `Seed` | Fill an empty database at app start |
 
-A3_03 connects the screens through Navigation 3 and navigation effects. A3_04 adds swipe gestures with Snackbar confirmation before deletion; Undo follows in A3_05.
+The images are fixed sample images.
 
-Source basis: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A3_02_EffectHandling), including the effect infrastructure in `Shared`.
+## Choosing a screen
+
+The app has no navigation yet. You choose the screen in `MainActivity`:
+
+| Setting | Result |
+| --- | --- |
+| `showPeople = true` | List |
+| `showPeople = false`, `parametersOf("01000000-…")` | Change an existing person |
+| `showPeople = false`, `parametersOf(null)` | Create a new person |
+
+A click on a card and the FAB therefore have no effect yet. This changes in A3_03.
+
+## Three person models
+
+| Model | Place | Responsibility | Email and phone |
+| --- | --- | --- | --- |
+| `PersonForm` | Editor | Input while typing | `String`, empty instead of `null` |
+| `Person` | Domain, also in the list | Validated record | `String?`, `null` means: not given |
+| `PersonDto` (Shared) | Room | Row of the table | `String?` |
+
+Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the user types, every text stays unchanged. Otherwise it would be impossible to enter `Anna Lena` or `0511 123`. Only Save removes spaces at the edges.
+
+## Editor
+
+| Mode | Meaning | Allowed actions |
+| --- | --- | --- |
+| `Loading` | The person is being loaded | Cancel |
+| `LoadFailed` | The person is missing or loading failed | Retry, Cancel |
+| `Ready` | The form is ready | All except Retry |
+| `Saving` | Room is storing the person | None |
+
+`allows()` checks these rules in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
+
+**Save:** normalize the form → validate → convert to `Person` → repository → DAO. Afterwards the ViewModel sends `ShowMessage` or `ShowError`. The editor stays open:
+
+| Result | Form afterwards |
+| --- | --- |
+| New person stored | Empty, with a new id for the next person |
+| Existing person stored | Unchanged |
+| Failure | Unchanged |
+
+**Cancel** clears the fields. Room stays unchanged.
+
+The arrow in the TopAppBar also saves.
+
+## Deliberately accepted limitations
+
+- **There is no navigation yet.** List and editor are not connected.
+- **The id remains after Cancel.** If you then enter a different name and save, you change the same person.
+- **The delete button deletes at once,** without asking.
+- **Image files remain** when you delete a person.
+- **Sample data returns.** If you delete all people, the next start fills the database again.
+- **Artificial delays** make loading visible.
+
+## Tests
+
+| Area | Content |
+| --- | --- |
+| Course tests | Success message, two new people in a row, list, converting form and person, Snackbar on the device |
+| `validation` packages | Normalizing the input, failures while loading, saving and deleting, Retry, blocked actions, cancellation |
+
+`PersonEffectCourseTest` checks the effects of the ViewModel without a UI. `PersonSnackbarTest` checks the whole way to the visible Snackbar.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
+```
+
+## Learning path
+
+1. Change a person and save. Trace `ShowMessage` from the ViewModel to the Snackbar.
+2. Rotate the device after saving. What stays visible, and what does not appear again?
+3. Clear the last name and save. Why does the ViewModel use `launchShowError` here?
+4. Change the id in `MainActivity` to an unknown value. Why is this failure not an effect?
+5. Show the list and delete a person. Which two outputs of the ViewModel do you see?
+6. Imagine the success message in the UiState. Which problem arises?
+7. Add an effect of your own. Where does the compiler report a missing case?
+8. Enter `Anna Lena`. When does the `PersonForm` become a `Person`?
+9. Read `PersonEffectCourseTest`. How does the test receive an effect?
+
+## Continue with A3_03
+
+[A3_03_Navigation](../A3_03_Navigation/readme303.md) connects list and editor. The ViewModel also reports the change of the screen as an effect.

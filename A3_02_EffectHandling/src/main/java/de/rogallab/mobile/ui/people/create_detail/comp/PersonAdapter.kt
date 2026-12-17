@@ -45,6 +45,7 @@ fun PersonAdapter(
 
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
+   // EffectHandler sammelt die Effects. Jeder Effect kommt genau einmal an.
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is PersonEffect.ShowMessage -> onMessage(effect.message)
@@ -84,3 +85,21 @@ fun PersonAdapter(
       )
    }
 }
+
+/*
+ * Didaktik
+ * Der Adapter steht zwischen ViewModel und Screen. Aus dem ViewModel kommen
+ * zwei Ströme. Den UiState gibt er an den PersonScreen weiter. Die Effects
+ * übersetzt er in Callbacks.
+ *
+ * Beide Ströme verhalten sich verschieden. Ein StateFlow liefert immer den
+ * letzten Wert, auch nach einer Drehung. Ein Effect ist nach dem Empfang
+ * verbraucht.
+ *
+ * Das Scaffold ordnet TopAppBar und Snackbar an. Der Adapter zeigt die Snackbar
+ * nicht selbst. Er meldet nur den Text über onMessage oder onError.
+ *
+ * Lernziele
+ * - Sie können UiState und Effects getrennt sammeln.
+ * - Sie können die Aufgaben von ViewModel, Adapter und Screen unterscheiden.
+ */

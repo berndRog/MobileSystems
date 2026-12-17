@@ -27,6 +27,8 @@ class PersonViewModel(
 
    private val id = personId?.toNullableInput()
 
+   // Der Dispatcher löst String-Ressourcen auf, schreibt Fehler ins Log und
+   // sendet den Effect.
    private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -63,6 +65,7 @@ class PersonViewModel(
          is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
          PersonIntent.RetryLoad -> load(checkNotNull(id))
          PersonIntent.Save -> save(current)
+         // Cancel leert die Felder. ID und Bild bleiben.
          PersonIntent.Cancel -> updateForm { PersonForm(id = it.id, imagePath = it.imagePath) }
       }
    }
@@ -84,6 +87,7 @@ class PersonViewModel(
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
       viewModelScope.launch {
+         // Die Wartezeit macht das Laden sichtbar.
          delay(1000)
          repository.findById(id).onSuccess { person ->
             if (person == null) {
@@ -105,6 +109,7 @@ class PersonViewModel(
       val form = current.form.normalized()
       updateForm { form }
       validator.validatePerson(form)?.let { error ->
+         // Hier läuft noch keine Coroutine. launchShowError startet eine.
          effectsOut.launchShowError(error)
          return
       }
@@ -119,6 +124,7 @@ class PersonViewModel(
          result.onSuccess {
             effectsOut.showMessage(R.string.message_person_saved, person.fullName)
             if (current.isNew) {
+               // Ein leeres Formular mit neuer ID für die nächste Person.
                state.value = PersonUiState()
             } else {
                setMode(EditorMode.Ready)
@@ -147,26 +153,23 @@ class PersonViewModel(
 
 /*
  * Didaktik
- * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen Intent.
- * allows prüft an einer Stelle, ob der EditorMode ihn erlaubt. Danach ändert
- * das ViewModel den UiState, und Compose zeichnet den Screen neu.
+ * Das ViewModel hat zwei Ausgänge. Der UiState beschreibt, was dauerhaft
+ * sichtbar ist: Formular, Modus und Ladefehler. Ein Effect meldet, was genau
+ * einmal geschieht: gespeichert oder gescheitert.
  *
- * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,
- * Modus und Ladefehler.
+ * Ein Ladefehler bleibt im UiState, bis ein neuer Versuch gelingt. Der Screen
+ * zeigt ihn zusammen mit dem Button für Retry. Ein Fehler beim Speichern ist
+ * ein Effect. Das Formular bleibt dabei ausgefüllt.
  *
- * Erfolg und Fehler einer Aktion sendet das ViewModel als einmalige Effects.
- * Der Adapter zeigt sie als Snackbar. Das Formular bleibt dabei geöffnet.
+ * Es gibt zwei Arten, einen Effect zu senden. showError und showMessage sind
+ * suspendierend. Sie passen in eine laufende Coroutine. launchShowError startet
+ * selbst eine Coroutine und passt in eine gewöhnliche Funktion.
  *
  * Das Repository liefert ein Result. onSuccess und onFailure behandeln beide
- * Fälle direkt am Aufruf. Cancellation ist kein Fehler. Sie beendet die
- * Coroutine und erreicht keinen der beiden Zweige.
- *
- * Save läuft in einer festen Reihenfolge: aufbereiten, prüfen, sperren,
- * schreiben. Nach erfolgreichem Create ist das Formular für die nächste
- * Person leer. Nach Update oder einem Fehler bleibt es ausgefüllt.
+ * Fälle direkt am Aufruf.
  *
  * Lernziele
- * - Sie können Intents, UiState, Effects und Result in einem ViewModel
- *   verbinden.
+ * - Sie können zwischen UiState und Effect wählen.
+ * - Sie können das Ergebnis eines Write als Effect melden.
  * - Sie können erlaubte Aktionen aus einem Modus ableiten.
  */
