@@ -27,10 +27,10 @@ class CarsViewModelDeleteTest {
 
    private fun create(repository: FakeCarRepository) = CarsViewModel(
       _readModel = repository,
-      _carUcDelete = de.rogallab.mobile.domain.usecases.CarUcDelete(repository, de.rogallab.mobile.testing.FakeImageFileStorage()),
+      _carUcDelete = de.rogallab.mobile.domain.usecases.CarUcDelete(repository),
       _stringProvider = strings,
       _effectDelegate = EffectDelegate(),
-   )
+   ).also { it.onIntent(CarsIntent.Read) }
 
    @Test
    fun requestRemove_emitsConfirmationWithoutDeleting() = runTest(mainDispatcherRule.testDispatcher) {

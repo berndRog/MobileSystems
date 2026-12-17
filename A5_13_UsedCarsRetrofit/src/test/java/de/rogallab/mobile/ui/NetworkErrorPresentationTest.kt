@@ -6,12 +6,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.usecases.PersonUcSave
+import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.testing.readSelection
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.usecases.PersonUcCreate
-import de.rogallab.mobile.domain.usecases.PersonUcUpdate
-import de.rogallab.mobile.domain.usecases.PersonUcDelete
 import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.HttpRequestException
 import de.rogallab.mobile.shared.data.network.NetworkTimeoutException
@@ -40,7 +39,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
-import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
 import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,7 +50,6 @@ class NetworkErrorPresentationTest {
    private val context = ApplicationProvider.getApplicationContext<Context>()
    private val strings = StringProvider(context)
    private val person = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
-   private val timing = AppTiming(delayRead = 0, delayWrite = 0)
 
    @Before fun setUp() { Alog.set(useAndroidLog = true) }
    @After fun tearDown() { store.clear(); ShadowLog.clear() }
@@ -84,14 +81,17 @@ class NetworkErrorPresentationTest {
    private fun createPerson(
       repository: FakePersonRepository,
       id: String?,
-      edit: FakeImageEdit = FakeImageEdit(),
+      storage: FakeImageFileStorage = FakeImageFileStorage(),
    ): PersonViewModel {
-      val storage = FakeImageFileStorage()
       return PersonViewModel(
-         id, repository, de.rogallab.mobile.testing.FakeCarReadModel(), strings, PersonValidator(context), ImageEditDelegate(edit, storage,
-            de.rogallab.mobile.shared.domain.images.ImageSelectionMode.REPLACE, 1),
-         PersonUcCreate(repository, edit, storage), PersonUcUpdate(repository, edit, storage),
-         EffectDelegate(), timing,
+         personId = id,
+         repository = repository,
+         carReadModel = FakeCarReadModel(),
+         storage = storage,
+         strings = strings,
+         validator = PersonValidator(context),
+         effectDelegate = EffectDelegate(),
+         savePerson = PersonUcSave(repository, FakeImageRepository(), storage),
       ).also { store.put("person", it) }
    }
 
@@ -99,15 +99,15 @@ class NetworkErrorPresentationTest {
       repository: FakePersonRepository,
       results: Flow<Result<List<Person>>>,
    ): PeopleViewModel {
-      val readModel = object : IPersonReadModel by FakePersonRepository() {
-         override fun observeListItems() = results.map { result ->
-            result.map { people -> people.map {
-               PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath)
-            } }
+      val readModel = object : IPersonReadModel by EmptyPersonReadModel {
+         override suspend fun selectListItems() = results.readSelection().map { people ->
+            people.map { PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath) }
          }
       }
-      return PeopleViewModel(readModel, PersonUcDelete(repository, FakeImageFileStorage()),
-         strings, EffectDelegate(), timing).also { store.put("people", it) }
+      return PeopleViewModel(readModel, repository, strings, EffectDelegate()).also {
+         store.put("people", it)
+         it.onIntent(PeopleIntent.Read)
+      }
    }
 
    @Test fun detailLoad_localizesPersistentFailure_withoutAnEffect_andRetryClearsIt() =
@@ -122,7 +122,7 @@ class NetworkErrorPresentationTest {
                else {
                   val loadFailure = vm.stateFlow.value.loadFailure as PersonLoadFailure.Failed
                   assertEquals(expected(failure, resource), loadFailure.message)
-                  assertFalse(vm.stateFlow.value.isLoading)
+                  assertEquals(EditorMode.LoadFailed, vm.stateFlow.value.mode)
                   repository.findResult = Result.success(person)
                   vm.onIntent(PersonIntent.RetryLoad)
                   advanceUntilIdle()
@@ -165,8 +165,9 @@ class NetworkErrorPresentationTest {
          for ((failure, resource) in failures(R.string.error_person_save)) {
             ShadowLog.clear()
             val repository = FakePersonRepository().apply { createResult = Result.failure(failure) }
-            val edit = FakeImageEdit()
-            val vm = createPerson(repository, null, edit)
+            val storage = FakeImageFileStorage()
+            val vm = createPerson(repository, null, storage)
+            vm.onIntent(PersonIntent.CameraImageTaken("/images/ada.jpg"))
             vm.onIntent(PersonIntent.FirstNameChange("Ada"))
             vm.onIntent(PersonIntent.LastNameChange("Lovelace"))
             vm.effects.test {
@@ -176,7 +177,7 @@ class NetworkErrorPresentationTest {
                   PersonEffect.ShowError(expected(failure, resource)), awaitItem())
                expectNoEvents()
             }
-            assertEquals(0, edit.commitCount)
+            assertTrue(storage.deletedPaths.isEmpty())
             assertLog("<-PersonViewModel", failure, resource)
             store.clear()
          }
@@ -195,8 +196,11 @@ class NetworkErrorPresentationTest {
             vm.effects.test {
                vm.onIntent(PeopleIntent.ConfirmRemove(person.id))
                advanceUntilIdle()
-               if (resource != null) assertEquals(
-                  PeopleEffect.ShowError(expected(failure, resource)), awaitItem())
+               if (resource != null) {
+                  val expectedResource = if (resource == SharedR.string.error_http_conflict)
+                     R.string.error_person_delete else resource
+                  assertEquals(PeopleEffect.ShowError(expected(failure, expectedResource)), awaitItem())
+               }
                expectNoEvents()
             }
             assertTrue(repository.removed.isEmpty())

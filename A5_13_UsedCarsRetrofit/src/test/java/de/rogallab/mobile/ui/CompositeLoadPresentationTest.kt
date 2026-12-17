@@ -50,7 +50,7 @@ class CompositeLoadPresentationTest {
          Alog.set(useAndroidLog = true)
          ShadowLog.clear()
          val vm = CarsViewModel(CarReadModel(cars, persons, dispatcher.testDispatcher),
-            CarUcDelete(cars, FakeImageFileStorage()), strings, EffectDelegate(), timing)
+            CarUcDelete(cars), strings, EffectDelegate(), timing).also { it.onIntent(CarsIntent.Read) }
          val store = ViewModelStore().also { it.put("cars", vm) }
          try {
             vm.effects.test {
@@ -68,7 +68,7 @@ class CompositeLoadPresentationTest {
          Alog.set(useAndroidLog = true)
          ShadowLog.clear()
          val vm = TDrivesViewModel(TDriveReadModel(drives, persons, cars, dispatcher.testDispatcher),
-            TDriveUcDelete(drives), strings, timing, EffectDelegate())
+            TDriveUcDelete(drives), strings, timing, EffectDelegate()).also { it.onIntent(TDrivesIntent.Read) }
          val store = ViewModelStore().also { it.put("drives", vm) }
          try {
             vm.effects.test {

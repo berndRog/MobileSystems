@@ -51,12 +51,9 @@ class TDrivesViewModel(
 
    private var _observeJob: Job? = null
 
-   init {
-      observeTDrives()
-   }
-
    fun onIntent(intent: TDrivesIntent) {
       when (intent) {
+         TDrivesIntent.Read -> observeTDrives()
          TDrivesIntent.RetryLoad ->
             if (!_stateFlow.value.isLoading && _stateFlow.value.loadFailure != null) {
                observeTDrives()
@@ -68,8 +65,7 @@ class TDrivesViewModel(
       }
    }
 
-   // The read model flow emits again whenever TDrive, Person or Car changes,
-   // so driver and car names stay current.
+   // Die Liste lädt beim Aktivieren und nach einem erfolgreichen Delete.
    private fun observeTDrives() {
       val previousJob = _observeJob
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
@@ -122,12 +118,13 @@ class TDrivesViewModel(
       }
    }
 
-   // The confirmed action passes only the id; the use case loads the aggregate.
+
    private fun confirmRemove(tDriveId: String) {
       val item = findItem(tDriveId) ?: return
       viewModelScope.launch {
          delay(_timing.delayWrite)
          _tDriveUcDelete(item.id)
+            .onSuccess { observeTDrives() }
             .onFailure { throwable ->
                _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_test_drive_delete), _stringProvider), throwable)
             }

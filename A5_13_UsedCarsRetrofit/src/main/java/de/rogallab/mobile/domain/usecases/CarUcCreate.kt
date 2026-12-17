@@ -1,6 +1,7 @@
 package de.rogallab.mobile.domain.usecases
 
 import de.rogallab.mobile.domain.repositories.ICarRepository
+import de.rogallab.mobile.domain.repositories.IImageRepository
 import de.rogallab.mobile.domain.entities.Car
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 import kotlin.coroutines.cancellation.CancellationException
@@ -12,14 +13,19 @@ class CarUcCreate(
    private val _repository: ICarRepository,
    private val _imageEdit: IImageEdit,
    private val _imageFileStorage: IImageFileStorage,
+   private val _imageRepository: IImageRepository,
 ) {
 
    suspend operator fun invoke(car: Car): Result<Unit> =
       resultOf(
          block = {
-            _repository.create(car).getOrThrow()
+            val imageUrls = car.imagePaths.map { path ->
+               if (path.isLocalImagePath()) _imageRepository.upload(path).getOrThrow()
+               else path
+            }
+            _repository.create(car.copy(imagePaths = imageUrls)).getOrThrow()
 
-            // Remove local transport state only after all server requests succeed.
+            // Lokale Dateien bleiben bis zum erfolgreichen Speichern erhalten.
             car.imagePaths.forEach { deleteLocalImageQuietly(it) }
             _imageEdit.commit()
          },

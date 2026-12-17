@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.tdrives.input_detail
 
+import de.rogallab.mobile.testing.readSelection
 import android.app.Application
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
@@ -58,9 +59,8 @@ class TDriveViewModelLoadTest {
 
    private fun create(id: String? = "t1"): TDriveViewModel {
       val peopleReadModel = object : IPersonReadModel {
-         override fun observeListItems() =
-            flowOf(Result.success(emptyList<de.rogallab.mobile.domain.readmodels.PersonListItem>()))
-         override fun observeSelectItems() = people.observe()
+         override suspend fun selectListItems() = Result.success(emptyList<de.rogallab.mobile.domain.readmodels.PersonListItem>())
+         override suspend fun selectSelectItems() = people.observe().readSelection()
       }
       val carReadModel = object : ICarReadModel by FakeCarReadModel() {
          override fun observeSelectItems() = cars.observe()
@@ -261,7 +261,7 @@ class TDriveViewModelLoadTest {
       assertEquals(listOf(PersonSelectItem("p2", "Hopper, Grace")), vm.stateFlow.value.people)
       upstream.value = Result.success(emptyList())
       runCurrent()
-      assertTrue(vm.stateFlow.value.people.isEmpty())
+      assertEquals(listOf(PersonSelectItem("p2", "Hopper, Grace")), vm.stateFlow.value.people)
       assertEquals(originalForm, vm.stateFlow.value.form)
       assertEquals(1, repository.findCalls.size)
       assertEquals(1, cars.collections)
@@ -279,21 +279,25 @@ class TDriveViewModelLoadTest {
       assertEquals(1, cars.collections)
    }
 
-   @Test fun repeatedPeopleRetries_waitForCleanupWithoutOverlap() = runTest(dispatcherRule.testDispatcher) {
-      people.cleanupDelay = 100
+   @Test fun repeatedPeopleRetries_startOnlyOnePendingRead() = runTest(dispatcherRule.testDispatcher) {
       people.upstream = flowOf(Result.failure(IllegalStateException("offline")))
       val vm = create()
       runCurrent()
-      people.upstream = MutableStateFlow(Result.success(listOf(PersonSelectItem("p2", "Hopper, Grace"))))
+      val gate = CompletableDeferred<Unit>()
+      val expected = listOf(PersonSelectItem("p2", "Hopper, Grace"))
+      people.upstream = flow {
+         gate.await()
+         emit(Result.success(expected))
+      }
       repeat(10) { vm.onIntent(TDriveIntent.RetryPeople) }
       runCurrent()
-      assertEquals(1, people.collections)
+      assertEquals(2, people.collections)
       assertTrue(vm.stateFlow.value.isPeopleLoading)
-      advanceTimeBy(100)
+      gate.complete(Unit)
       runCurrent()
       assertEquals(2, people.collections)
       assertEquals(1, people.maxActive)
-      assertEquals(listOf(PersonSelectItem("p2", "Hopper, Grace")), vm.stateFlow.value.people)
+      assertEquals(expected, vm.stateFlow.value.people)
    }
 
    @Test fun peopleThrownException_canBeRetried() = runTest(dispatcherRule.testDispatcher) {

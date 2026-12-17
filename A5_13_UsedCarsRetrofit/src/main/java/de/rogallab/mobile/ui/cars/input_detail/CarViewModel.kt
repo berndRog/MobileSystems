@@ -8,7 +8,6 @@ import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Car
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
-import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.domain.usecases.CarUcCreate
 import de.rogallab.mobile.domain.usecases.CarUcUpdate
@@ -74,7 +73,7 @@ class CarViewModel(
    val stateFlow: StateFlow<CarUiState> = _stateFlow.asStateFlow()
 
    init {
-      observePeople()
+      readPeople()
       if (_isNew) _images.start(emptyList())
       else loadCar(_carId!!)
    }
@@ -115,7 +114,7 @@ class CarViewModel(
             }
          CarIntent.RetryPeople ->
             if (!_isClosing && !_stateFlow.value.isPeopleLoading && _stateFlow.value.peopleLoadFailure != null) {
-               observePeople()
+               readPeople()
             }
          CarIntent.Save -> save()
          CarIntent.Cancel -> cancel()
@@ -158,46 +157,19 @@ class CarViewModel(
    }
 
    // Selection updates must not reload the edited form.
-   private fun observePeople() {
-      val previousJob = _peopleJob
-      // Set loading before launch: repeated Retry intents cannot start another attempt.
+   private fun readPeople() {
       _stateFlow.update { it.copy(isPeopleLoading = true, peopleLoadFailure = null) }
       _peopleJob = viewModelScope.launch {
-         previousJob?.cancelAndJoin()
-         try {
-            delay(_timing.delayRead)
-            _personReadModel.observeSelectItems().collect { result: Result<List<PersonSelectItem>> ->
-               currentCoroutineContext().ensureActive()
-               if (_isClosing) return@collect
-               result
-                  .onSuccess { items ->
-                     _stateFlow.update {
-                        it.copy(people = items, isPeopleLoading = false, peopleLoadFailure = null)
-                     }
-                  }
-                  .onFailure { throwable ->
-                     if (throwable is CancellationException) throw throwable
-                     Alog.e("<-CarViewModel", "Load failed", throwable)
-                     _stateFlow.update {
-                        it.copy(isPeopleLoading = false,
-                           peopleLoadFailure = throwable.userMessageOr(_stringProvider.getString(R.string.error_people_load), _stringProvider))
-                     }
-                     // Stop this collector, not a possibly newer job stored in the field.
-                     currentCoroutineContext().cancel()
-                     currentCoroutineContext().ensureActive()
-                  }
-            }
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
-            currentCoroutineContext().ensureActive()
-            if (_isClosing) return@launch
-            Alog.e("<-CarViewModel", "Load failed", e)
-            // Also handle a Flow that throws instead of emitting Result.failure.
-            _stateFlow.update {
-               it.copy(isPeopleLoading = false,
-                  peopleLoadFailure = e.userMessageOr(_stringProvider.getString(R.string.error_people_load), _stringProvider))
-            }
+         val result = _personReadModel.selectSelectItems()
+         // Ein geschlossener Editor übernimmt keine verspätete Auswahl.
+         currentCoroutineContext().ensureActive()
+         if (_isClosing) return@launch
+         result.onSuccess { items ->
+            _stateFlow.update { it.copy(people = items, isPeopleLoading = false) }
+         }.onFailure { throwable ->
+            val fallback = _stringProvider.getString(R.string.error_people_load)
+            val message = throwable.userMessageOr(fallback, _stringProvider)
+            _stateFlow.update { it.copy(isPeopleLoading = false, peopleLoadFailure = message) }
          }
       }
    }

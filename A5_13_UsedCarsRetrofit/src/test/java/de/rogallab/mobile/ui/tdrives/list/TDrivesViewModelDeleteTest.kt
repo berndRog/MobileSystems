@@ -34,7 +34,7 @@ class TDrivesViewModelDeleteTest {
       _tDriveUcDelete = de.rogallab.mobile.domain.usecases.TDriveUcDelete(repository),
       _stringProvider = FakeStringProvider(),
       _effectDelegate = EffectDelegate(),
-   )
+   ).also { it.onIntent(TDrivesIntent.Read) }
 
    @Test
    fun requestRemove_emitsConfirmationWithoutDeleting() = runTest(mainDispatcherRule.testDispatcher) {

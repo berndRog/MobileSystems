@@ -12,6 +12,7 @@ class FakeCarRepository(cars: List<Car> = emptyList()) : ICarRepository, ICarRea
    var createResult: Result<Unit> = Result.success(Unit)
    var updateResult: Result<Unit> = Result.success(Unit)
    val removed = mutableListOf<Car>()
+   val removeCalls = mutableListOf<String>()
    val created = mutableListOf<Car>()
    val updated = mutableListOf<Car>()
    val findCalls = mutableListOf<String>()
@@ -33,10 +34,14 @@ class FakeCarRepository(cars: List<Car> = emptyList()) : ICarRepository, ICarRea
       if (updateResult.isSuccess) updated += value
       return updateResult
    }
-   override suspend fun remove(value: Car): Result<Unit> {
+   override suspend fun remove(id: String): Result<Unit> {
+      removeCalls += id
+      val failure = removeResult.exceptionOrNull()
+      if (failure is kotlin.coroutines.cancellation.CancellationException) throw failure
       if (removeResult.isSuccess) {
-         removed += value
-         carsFlow.value = Result.success(carsFlow.value.getOrDefault(emptyList()).filterNot { it.id == value.id })
+         val items = carsFlow.value.getOrThrow()
+         items.find { it.id == id }?.let(removed::add)
+         carsFlow.value = Result.success(items.filterNot { it.id == id })
       }
       return removeResult
    }

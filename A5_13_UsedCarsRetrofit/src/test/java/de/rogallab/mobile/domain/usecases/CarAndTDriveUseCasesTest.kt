@@ -26,12 +26,19 @@ class CarAndTDriveUseCasesTest {
          val repository = FakeCarRepository()
          val storage = FakeImageFileStorage()
          val edit = FakeImageEdit()
-         val result = if (create) CarUcCreate(repository, edit, storage)(car)
-            else CarUcUpdate(repository, edit, storage)(car)
+         val images = FakeImageRepository()
+         val result = if (create) CarUcCreate(repository, edit, storage, images)(car)
+            else CarUcUpdate(repository, edit, storage, images)(car)
          result.getOrThrow()
          assertEquals(listOf("/images/a.jpg", "/images/b.jpg"), storage.deletedPaths)
          assertEquals(1, edit.commitCount)
-         assertEquals(listOf(car), if (create) repository.created else repository.updated)
+         assertEquals(listOf("/images/a.jpg", "/images/b.jpg"), images.uploaded)
+         val saved = car.copy(imagePaths = listOf(
+            "https://example.test/original.jpg",
+            images.uploadResult.getOrThrow(),
+            images.uploadResult.getOrThrow(),
+         ))
+         assertEquals(listOf(saved), if (create) repository.created else repository.updated)
       }
    }
 
@@ -48,8 +55,8 @@ class CarAndTDriveUseCasesTest {
          }
          val storage = FakeImageFileStorage()
          val edit = FakeImageEdit()
-         val result = if (create) CarUcCreate(repository, edit, storage)(car)
-            else CarUcUpdate(repository, edit, storage)(car)
+         val result = if (create) CarUcCreate(repository, edit, storage, de.rogallab.mobile.testing.FakeImageRepository())(car)
+            else CarUcUpdate(repository, edit, storage, de.rogallab.mobile.testing.FakeImageRepository())(car)
          assertSame(failure, result.exceptionOrNull())
          assertSame(cause, result.exceptionOrNull()?.cause)
          assertTrue(storage.deletedPaths.isEmpty())
@@ -67,8 +74,8 @@ class CarAndTDriveUseCasesTest {
          val storage = FakeImageFileStorage()
          val edit = FakeImageEdit()
          try {
-            if (create) CarUcCreate(repository, edit, storage)(car)
-            else CarUcUpdate(repository, edit, storage)(car)
+            if (create) CarUcCreate(repository, edit, storage, de.rogallab.mobile.testing.FakeImageRepository())(car)
+            else CarUcUpdate(repository, edit, storage, de.rogallab.mobile.testing.FakeImageRepository())(car)
             fail("Cancellation must propagate")
          } catch (actual: CancellationException) { assertSame(failure, actual) }
          assertTrue(storage.deletedPaths.isEmpty())
@@ -76,21 +83,19 @@ class CarAndTDriveUseCasesTest {
       }
    }
 
-   @Test fun carDelete_reloadsById_andCleansOnlyCurrentLocalPathsAfterServerSuccess() = runTest {
-      val current = car.copy(imagePaths = listOf("https://example.test/current.jpg", "/images/current.jpg"))
-      val repository = FakeCarRepository(listOf(car)).apply { find = { Result.success(current) } }
-      val storage = FakeImageFileStorage()
-      CarUcDelete(repository, storage)(car.id).getOrThrow()
-      assertEquals(listOf(car.id), repository.findCalls)
-      assertEquals(listOf(current), repository.removed)
-      assertEquals(listOf("/images/current.jpg"), storage.deletedPaths)
+   @Test fun carDelete_sendsOnlyTheIdWithoutLoadingTheCar() = runTest {
+      val repository = FakeCarRepository(listOf(car))
+      CarUcDelete(repository)(car.id).getOrThrow()
+      assertEquals(emptyList<String>(), repository.findCalls)
+      assertEquals(listOf(car.id), repository.removeCalls)
+      assertEquals(listOf(car), repository.removed)
    }
 
    @Test fun rejectedCarDelete_keepsEveryFileAndTheOriginalFailure() = runTest {
       val failure = HttpRequestException(409, "referenced by a test drive")
       val repository = FakeCarRepository(listOf(car)).apply { removeResult = Result.failure(failure) }
       val storage = FakeImageFileStorage()
-      assertSame(failure, CarUcDelete(repository, storage)(car.id).exceptionOrNull())
+      assertSame(failure, CarUcDelete(repository)(car.id).exceptionOrNull())
       assertTrue(repository.removed.isEmpty())
       assertTrue(storage.deletedPaths.isEmpty())
    }
@@ -105,20 +110,23 @@ class CarAndTDriveUseCasesTest {
          }
       }
       val edit = FakeImageEdit()
-      CarUcUpdate(FakeCarRepository(), edit, storage)(car).getOrThrow()
+      CarUcUpdate(FakeCarRepository(), edit, storage, FakeImageRepository())(car).getOrThrow()
       assertEquals(listOf("/images/a.jpg", "/images/b.jpg"), attempted)
       assertEquals(1, edit.commitCount)
    }
 
-   @Test fun testDriveDelete_usesTheCurrentAggregate_andHandlesMissingOrCancelledLookup() = runTest {
+   @Test fun testDriveDelete_sendsOnlyTheId_andPreservesFailuresAndCancellation() = runTest {
       val drive = TDrive("t1", "p1", "c1", Instant.parse("2026-11-29T12:00:00Z"), false)
       val repository = FakeTDriveRepository(listOf(drive))
       TDriveUcDelete(repository)(drive.id).getOrThrow()
-      assertEquals(listOf("t1"), repository.findCalls)
+      assertTrue(repository.findCalls.isEmpty())
+      assertEquals(listOf("t1"), repository.removeCalls)
       assertEquals(listOf(drive), repository.removed)
-      assertTrue(TDriveUcDelete(repository)("missing").exceptionOrNull() is NoSuchElementException)
-      val cancellation = CancellationException("lookup cancelled")
-      repository.find = { throw cancellation }
+      val notFound = HttpRequestException(404, "missing")
+      repository.removeResult = Result.failure(notFound)
+      assertSame(notFound, TDriveUcDelete(repository)("missing").exceptionOrNull())
+      val cancellation = CancellationException("delete cancelled")
+      repository.removeResult = Result.failure(cancellation)
       try {
          TDriveUcDelete(repository)("t1")
          fail("Cancellation must propagate")
@@ -132,6 +140,6 @@ class CarAndTDriveUseCasesTest {
  *
  * - Serverpersistenz kommt vor lokalem Transport-Cleanup und Session-Commit.
  * - Fehler erhalten Ursache und Dateien; Cancellation bleibt Kontrollfluss.
- * - Delete lädt den aktuellen Datensatz und bildet keine Server-Kaskaden im Client nach.
+ * - Delete sendet die ID. Der Server prüft die Beziehungen.
  * - HTTP(S)-URLs gehören dem Server und werden nie lokal gelöscht.
  */

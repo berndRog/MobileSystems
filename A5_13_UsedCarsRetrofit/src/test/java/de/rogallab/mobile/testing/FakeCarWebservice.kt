@@ -2,7 +2,6 @@ package de.rogallab.mobile.testing
 
 import de.rogallab.mobile.data.remote.ICarWebservice
 import de.rogallab.mobile.data.remote.dtos.CarDto
-import okhttp3.MultipartBody
 import retrofit2.Response
 
 class FakeCarWebservice : ICarWebservice {
@@ -10,7 +9,6 @@ class FakeCarWebservice : ICarWebservice {
    var current = carDto(imageUrls = listOf(IMAGE_URL))
    var createdDto: CarDto? = null
    var updatedDto: CarDto? = null
-   var uploadFailure: Throwable? = null
 
    override suspend fun getAll(): List<CarDto> = listOf(current)
    override suspend fun countAll(): Int = 1
@@ -28,20 +26,7 @@ class FakeCarWebservice : ICarWebservice {
    override suspend fun update(id: String, car: CarDto): CarDto {
       calls += "update:$id"
       updatedDto = car
-      current = car.copy(id = id, imageUrls = current.imageUrls)
-      return current
-   }
-
-   override suspend fun uploadImage(id: String, file: MultipartBody.Part): CarDto {
-      calls += "uploadImage:$id"
-      uploadFailure?.let { throwable -> throw throwable }
-      current = current.copy(imageUrls = current.imageUrls + UPLOADED_IMAGE_URL)
-      return current
-   }
-
-   override suspend fun deleteImage(id: String, fileName: String): CarDto {
-      calls += "deleteImage:$id:$fileName"
-      current = current.copy(imageUrls = current.imageUrls.filterNot { it.endsWith(fileName) })
+      current = car.copy(id = id)
       return current
    }
 

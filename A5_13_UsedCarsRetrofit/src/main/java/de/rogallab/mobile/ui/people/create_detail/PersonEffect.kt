@@ -1,23 +1,13 @@
 package de.rogallab.mobile.ui.people.create_detail
 
-enum class BackReason {
-   Save,
-   Cancel,
-}
-
 sealed interface PersonEffect {
-
-   // Shows a short informational message in the UI.
-   data class ShowMessage(val message: String) : PersonEffect
-
-   // Shows an error message that must be acknowledged by the user.
    data class ShowError(val message: String) : PersonEffect
-
-   // Opens the offered-cars bottom sheet after the cars were loaded.
+   // ShowCars öffnet das BottomSheet mit den geladenen Autos.
    data object ShowCars : PersonEffect
-
-   // Navigates back to the previous screen. Handled by the Navigation 3 layer.
-   data class NavigateBack(
-      val reason: BackReason,
-   ) : PersonEffect
+   // Saved und Cancelled beenden den Visit. AppNavigation wählt dazu den
+   // passenden PopReason.
+   data class Saved(val fullName: String) : PersonEffect
+   data object Cancelled : PersonEffect
 }
+
+enum class BackReason { Save, Cancel }

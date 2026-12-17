@@ -108,7 +108,7 @@ class TDriveRepositoryNetworkContractTest {
                   val result = when (operation) {
                      "create" -> repository.create(entity.copy(id = "new"))
                      "update" -> repository.update(entity)
-                     else -> repository.remove(entity)
+                     else -> repository.remove(entity.id)
                   }
                   assertTrue(result.isFailure)
                   if (failure is CancellationException) fail("Cancellation must not become Result.failure")
@@ -138,7 +138,7 @@ class TDriveRepositoryNetworkContractTest {
       }
       try {
          val before = observed.toList()
-         val actual = repository.remove(observed.last().getOrThrow().single())
+         val actual = repository.remove(observed.last().getOrThrow().single().id)
             .exceptionOrNull() as HttpRequestException
          assertEquals(409, actual.code)
          assertSame(response, (actual.cause as HttpException).response())

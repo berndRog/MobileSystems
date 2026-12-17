@@ -52,5 +52,5 @@ class MainApplication : Application() {
  * - Shared stellt die gemeinsame Retrofit-, OkHttp-, JSON- und
  *   Netzwerkfehler-Infrastruktur bereit. A5_12 ergänzt nur seine fachlichen
  *   Webservices und Repositories.
- * - Person- und Fahrzeugbilder werden nach dem JSON-Request separat hochgeladen.
+ * - Person- und Fahrzeugbilder werden vor dem JSON-Request hochgeladen.
  */

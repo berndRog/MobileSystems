@@ -6,13 +6,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rogallab.mobile.AppTiming
+import androidx.compose.ui.test.assertIsEnabled
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.*
 import de.rogallab.mobile.domain.repositories.*
 import de.rogallab.mobile.domain.readmodels.*
-import de.rogallab.mobile.shared.domain.images.IImageEdit
-import de.rogallab.mobile.shared.domain.images.IImageFileStorage
-import de.rogallab.mobile.shared.ui.images.ImageEdit
 import de.rogallab.mobile.shared.data.network.NetworkTimeoutException
 import de.rogallab.mobile.ui.navigation.comp.AppNavigation
 import de.rogallab.mobile.ui.theme.AppTheme
@@ -36,7 +34,6 @@ class AppNavigationTest {
    private val people = People()
    private val cars = Cars()
    private val drives = Drives()
-   private var discards = 0
    private val overrides = module {
       single<IPersonRepository> { people }
       single<IPersonReadModel> { people }
@@ -45,12 +42,6 @@ class AppNavigationTest {
       single<ITDriveRepository> { drives }
       single<ITDriveReadModel> { drives }
       single { AppTiming(delayRead = 0, delayWrite = 0, animationDuration = 10) }
-      factory<IImageEdit> {
-         val edit = ImageEdit(get<IImageFileStorage>())
-         object : IImageEdit by edit {
-            override suspend fun discard() { discards++; edit.discard() }
-         }
-      }
    }
 
    @Before fun setUp() {
@@ -63,7 +54,7 @@ class AppNavigationTest {
    @Test fun successfulPersonSave_returnsToList_andSnackbarRemainsAboveFab() {
       compose.onNodeWithTag("peopleCreateFab").performClick()
       fillPerson()
-      compose.onNodeWithText(context.getString(R.string.action_save), true).performScrollTo().performClick()
+      compose.onNodeWithText(context.getString(R.string.action_save), true).performScrollTo().assertIsEnabled().performClick()
       val message = context.getString(R.string.message_person_saved, "Anna Lena")
       awaitText(message)
       compose.onNodeWithText("Anna Lena").assertIsDisplayed()
@@ -73,13 +64,12 @@ class AppNavigationTest {
       compose.runOnIdle { assertEquals("Anna Lena", people.created.single().fullName) }
    }
 
-   @Test fun systemBack_usesCancelAndDiscardsThePersonSessionExactlyOnce() {
+   @Test fun systemBack_cancelsPersonWithoutSaving() {
       compose.onNodeWithTag("peopleCreateFab").performClick()
       awaitText(context.getString(R.string.person_create))
       Espresso.pressBack()
       awaitText("Test Person")
       compose.runOnIdle {
-         assertEquals(1, discards)
          assertTrue(people.created.isEmpty())
       }
    }
@@ -89,10 +79,9 @@ class AppNavigationTest {
       people.saveGate = gate
       compose.onNodeWithTag("peopleCreateFab").performClick()
       fillPerson()
-      compose.onNodeWithText(context.getString(R.string.action_save), true).performScrollTo().performClick()
+      compose.onNodeWithText(context.getString(R.string.action_save), true).performScrollTo().assertIsEnabled().performClick()
       Espresso.pressBack()
       compose.onNodeWithText(context.getString(R.string.person_create)).assertIsDisplayed()
-      compose.runOnIdle { assertEquals(0, discards) }
       gate.complete(Unit)
       awaitText("Anna Lena")
       compose.runOnIdle { assertEquals(1, people.created.size) }
@@ -102,6 +91,8 @@ class AppNavigationTest {
       val technical = "technical timeout details"
       compose.runOnIdle { people.rows.value = Result.failure(NetworkTimeoutException(technical)) }
       val message = context.getString(de.rogallab.mobile.shared.R.string.error_network_timeout)
+      compose.onNodeWithTag("nav-Cars").performClick()
+      compose.onNodeWithTag("nav-People").performClick()
       awaitText(message)
       compose.onNodeWithText(technical).assertDoesNotExist()
       assertEquals(1, compose.onAllNodesWithText(message).fetchSemanticsNodes().size)
@@ -120,7 +111,7 @@ class AppNavigationTest {
          .performScrollTo().performClick()
       awaitText("Person, Test")
       compose.onNodeWithText("Person, Test").performClick()
-      compose.onNodeWithText(context.getString(R.string.action_cancel), true).performScrollTo().performClick()
+      compose.onNodeWithText(context.getString(R.string.action_cancel), true).performScrollTo().assertIsEnabled().performClick()
       awaitText("Ford Focus")
       compose.runOnIdle { assertTrue(cars.created.isEmpty()) }
    }
@@ -137,7 +128,7 @@ class AppNavigationTest {
          .performScrollTo().performClick()
       awaitText("Ford Focus")
       compose.onNodeWithText("Ford Focus").performClick()
-      compose.onNodeWithText(context.getString(R.string.action_save), true).performScrollTo().performClick()
+      compose.onNodeWithText(context.getString(R.string.action_save), true).performScrollTo().assertIsEnabled().performClick()
       awaitText(context.getString(R.string.message_test_drive_saved))
       compose.runOnIdle {
          assertEquals("p1", drives.created.single().personId)
@@ -160,13 +151,12 @@ class AppNavigationTest {
       val rows = MutableStateFlow(Result.success(listOf(initial)))
       val created = mutableListOf<Person>()
       var saveGate: CompletableDeferred<Unit>? = null
-      override fun observeAll() = rows
-      override fun observeListItems() = rows.map { it.map { values -> values.map {
+      override suspend fun selectListItems() = rows.value.map { values -> values.map {
          PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath)
-      } } }
-      override fun observeSelectItems() = rows.map { it.map { values -> values.map {
+      } }
+      override suspend fun selectSelectItems() = rows.value.map { values -> values.map {
          PersonSelectItem(it.id, "${it.lastName}, ${it.firstName}")
-      } } }
+      } }
       override suspend fun findById(id: String) = Result.success(rows.value.getOrThrow().find { it.id == id })
       override suspend fun create(person: Person): Result<Unit> {
          saveGate?.await()
@@ -175,8 +165,8 @@ class AppNavigationTest {
          return Result.success(Unit)
       }
       override suspend fun update(person: Person) = Result.success(Unit)
-      override suspend fun remove(person: Person): Result<Unit> {
-         rows.value = Result.success(rows.value.getOrThrow().filterNot { it.id == person.id })
+      override suspend fun remove(id: String): Result<Unit> {
+         rows.value = Result.success(rows.value.getOrThrow().filterNot { it.id == id })
          return Result.success(Unit)
       }
    }
@@ -192,7 +182,7 @@ class AppNavigationTest {
       override suspend fun findById(id: String) = Result.success(car.takeIf { it.id == id })
       override suspend fun create(car: Car): Result<Unit> { created += car; return Result.success(Unit) }
       override suspend fun update(car: Car) = Result.success(Unit)
-      override suspend fun remove(car: Car) = Result.success(Unit)
+      override suspend fun remove(id: String) = Result.success(Unit)
    }
 
    private class Drives : ITDriveRepository, ITDriveReadModel {
@@ -208,7 +198,7 @@ class AppNavigationTest {
          return Result.success(Unit)
       }
       override suspend fun update(tDrive: TDrive) = Result.success(Unit)
-      override suspend fun remove(tDrive: TDrive) = Result.success(Unit)
+      override suspend fun remove(id: String) = Result.success(Unit)
    }
 }
 

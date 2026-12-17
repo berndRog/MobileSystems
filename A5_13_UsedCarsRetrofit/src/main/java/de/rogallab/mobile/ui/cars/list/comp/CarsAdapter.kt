@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import de.rogallab.mobile.ui.cars.list.CarsViewModel
 @Composable
 fun CarsAdapter(
    viewModel: CarsViewModel,
+   isActiveDestination: Boolean,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -44,6 +46,10 @@ fun CarsAdapter(
    val carsUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
    val lazyListState = rememberLazyListState()
    val loadFailure = carsUiState.loadFailure
+
+   LaunchedEffect(viewModel, isActiveDestination) {
+      if (isActiveDestination) viewModel.onIntent(CarsIntent.Read)
+   }
 
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {

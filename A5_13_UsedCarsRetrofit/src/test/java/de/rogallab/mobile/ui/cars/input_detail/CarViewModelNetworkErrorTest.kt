@@ -15,7 +15,7 @@ import de.rogallab.mobile.shared.data.network.NetworkTimeoutException
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakeCarRepository
-import de.rogallab.mobile.testing.FakePersonRepository
+import de.rogallab.mobile.testing.EmptyPersonReadModel
 import de.rogallab.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -76,12 +76,12 @@ class CarViewModelNetworkErrorTest {
    private fun create(repository: ICarRepository, id: String?): CarViewModel {
       val storage = ImageFileStorage(context, "car-network-test")
       val edit = ImageEdit(storage)
-      return CarViewModel(id, repository, FakePersonRepository(), strings,
+      return CarViewModel(id, repository, EmptyPersonReadModel, strings,
          CarValidator(context),
          de.rogallab.mobile.shared.ui.images.ImageEditDelegate(edit, storage,
             de.rogallab.mobile.shared.domain.images.ImageSelectionMode.APPEND, MAX_CAR_IMAGE_COUNT),
-         de.rogallab.mobile.domain.usecases.CarUcCreate(repository, edit, storage),
-         de.rogallab.mobile.domain.usecases.CarUcUpdate(repository, edit, storage), EffectDelegate(), timing)
+         de.rogallab.mobile.domain.usecases.CarUcCreate(repository, edit, storage, de.rogallab.mobile.testing.FakeImageRepository()),
+         de.rogallab.mobile.domain.usecases.CarUcUpdate(repository, edit, storage, de.rogallab.mobile.testing.FakeImageRepository()), EffectDelegate(), timing)
          .also { store.put("car", it) }
    }
 

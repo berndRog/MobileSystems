@@ -38,11 +38,11 @@ class CarsViewModelLoadTest {
       }
       return CarsViewModel(
          _readModel = readModel,
-         _carUcDelete = CarUcDelete(FakeCarRepository(), FakeImageFileStorage()),
+         _carUcDelete = CarUcDelete(FakeCarRepository()),
          _stringProvider = strings,
          _effectDelegate = EffectDelegate(),
          _timing = AppTiming(delayRead = 0, delayWrite = 0),
-      ).also { store.put("list", it) }
+      ).also { it.onIntent(CarsIntent.Read) }.also { store.put("list", it) }
    }
 
    @Test fun successfulObservation_keepsEmittingAndIgnoresRetryWhileHealthy() = runTest(dispatcherRule.testDispatcher) {

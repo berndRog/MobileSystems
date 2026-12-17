@@ -47,8 +47,6 @@ class TDriveReadModel(
  * Didaktik und Lernziele
  *
  * - Die Domain-Verträge entsprechen A5_02; Retrofit ersetzt die Datenbeschaffung.
- * - Repositories halten die einzigen Bestände und koordinieren initiale GETs und Retry.
  * - ReadModels projizieren ohne N+1-Abfragen oder eigene Bestandslisten.
- * - Namensänderungen erscheinen aus denselben Snapshots in allen Projektionen.
  * - Fehler bleiben Result.failure; Cancellation wird weitergereicht.
  */

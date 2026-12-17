@@ -1,5 +1,8 @@
 package de.rogallab.mobile.data.remote
 
+import de.rogallab.mobile.data.mapping.toPerson
+import de.rogallab.mobile.domain.repositories.IImageRepository
+import de.rogallab.mobile.domain.usecases.PersonUcSave
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import kotlin.coroutines.cancellation.CancellationException
@@ -10,6 +13,8 @@ class SeedApi(
    private val _tDriveWeb: ITDriveWebservice,
    private val _imageFileStorage: IImageFileStorage,
    private val _seed: Seed,
+   private val _savePerson: PersonUcSave,
+   private val _imageRepository: IImageRepository,
 ) {
    suspend fun seed(): Boolean {
       val personIds = mutableListOf<String>()
@@ -22,21 +27,16 @@ class SeedApi(
             _tDriveWeb.countAll() > 0) return false
 
          _seed.createPersonDtos().forEach { dto ->
-            val created = _personWeb.create(dto.copy(imageUrl = null))
-            personIds += created.id
-            dto.imageUrl?.let { imagePath ->
-               _personWeb.uploadImage(created.id, imagePath.toImageRequestPart())
-               localImages += imagePath
-            }
+            _savePerson(person = dto.toPerson(), isNew = true).getOrThrow()
+            personIds += dto.id
          }
 
          _seed.createCarDtos().forEach { dto ->
-            val created = _carWeb.create(dto.copy(imageUrls = emptyList()))
-            carIds += created.id
-            dto.imageUrls.forEach { imagePath ->
-               _carWeb.uploadImage(created.id, imagePath.toImageRequestPart())
-               localImages += imagePath
+            val imageUrls = dto.imageUrls.map { path ->
+               _imageRepository.upload(path).getOrThrow()
             }
+            carIds += _carWeb.create(dto.copy(imageUrls = imageUrls)).id
+            localImages += dto.imageUrls
          }
 
          _seed.createsTestDriveDtos().forEach { dto ->

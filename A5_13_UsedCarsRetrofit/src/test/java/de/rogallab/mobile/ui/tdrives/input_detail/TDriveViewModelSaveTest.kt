@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.tdrives.input_detail
 
+import de.rogallab.mobile.testing.readSelection
 import android.app.Application
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
@@ -65,8 +66,8 @@ class TDriveViewModelSaveTest {
 
    private fun create(id: String? = "t1", delayWrite: Long = 50): TDriveViewModel {
       val people = object : IPersonReadModel {
-         override fun observeListItems() = flowOf(Result.success(emptyList<PersonListItem>()))
-         override fun observeSelectItems() = flowOf(Result.success(emptyList<PersonSelectItem>()))
+         override suspend fun selectListItems() = Result.success(emptyList<de.rogallab.mobile.domain.readmodels.PersonListItem>())
+         override suspend fun selectSelectItems() = flowOf(Result.success(emptyList<PersonSelectItem>())).readSelection()
       }
       return TDriveViewModel(
          tDriveId = id,

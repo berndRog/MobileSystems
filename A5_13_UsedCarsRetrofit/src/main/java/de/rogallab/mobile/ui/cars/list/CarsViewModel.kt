@@ -3,6 +3,7 @@ package de.rogallab.mobile.ui.cars.list
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.shared.data.network.HttpRequestException
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.readmodels.CarListItem
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
@@ -48,13 +49,10 @@ class CarsViewModel(
    val stateFlow: StateFlow<CarsUiState> = _stateFlow.asStateFlow()
    private var _observeJob: Job? = null
 
-   init {
-      observeCars()
-   }
-
    fun onIntent(intent: CarsIntent) {
       Alog.d(TAG, "intent: $intent")
       when (intent) {
+         CarsIntent.Read -> observeCars()
          CarsIntent.RetryLoad ->
             if (!_stateFlow.value.isLoading && _stateFlow.value.loadFailure != null) {
                observeCars()
@@ -66,8 +64,7 @@ class CarsViewModel(
       }
    }
 
-   // The read model flow emits again whenever Car or Person changes,
-   // so seller names stay current without observing people separately.
+   // Die Liste lädt beim Aktivieren und nach einem erfolgreichen Delete.
    private fun observeCars() {
       val previousJob = _observeJob
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
@@ -121,17 +118,23 @@ class CarsViewModel(
       }
    }
 
-   // The confirmed action passes only the id; the use case loads the aggregate.
+
    private fun confirmRemove(carId: String) {
       val item = findItem(carId) ?: return
       viewModelScope.launch {
          delay(_timing.delayWrite)
 
          _carUcDelete(item.id)
+            .onSuccess { observeCars() }
             .onFailure { throwable ->
-               _effects.showError(throwable.userMessageOr(_stringProvider.getString(R.string.error_car_delete), _stringProvider), throwable)
+               val fallback = _stringProvider.getString(R.string.error_car_delete)
+               val message = if (throwable is HttpRequestException && throwable.code == 409) {
+                  fallback
+               } else {
+                  throwable.userMessageOr(fallback, _stringProvider)
+               }
+               _effects.showError(message, throwable)
             }
-         // On success the read model flow emits the list without this car.
       }
    }
 

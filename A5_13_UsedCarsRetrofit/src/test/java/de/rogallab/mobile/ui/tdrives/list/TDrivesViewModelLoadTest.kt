@@ -43,7 +43,7 @@ class TDrivesViewModelLoadTest {
          _stringProvider = strings,
          _effectDelegate = EffectDelegate(),
          _timing = AppTiming(delayRead = 0, delayWrite = 0),
-      ).also { store.put("list", it) }
+      ).also { it.onIntent(TDrivesIntent.Read) }.also { store.put("list", it) }
    }
 
    @Test fun successfulObservation_keepsEmittingAndIgnoresRetryWhileHealthy() = runTest(dispatcherRule.testDispatcher) {

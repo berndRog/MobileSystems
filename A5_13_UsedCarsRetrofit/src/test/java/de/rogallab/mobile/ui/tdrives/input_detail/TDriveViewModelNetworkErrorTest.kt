@@ -15,7 +15,7 @@ import de.rogallab.mobile.shared.data.network.NetworkTimeoutException
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakeTDriveRepository
-import de.rogallab.mobile.testing.FakePersonRepository
+import de.rogallab.mobile.testing.EmptyPersonReadModel
 import de.rogallab.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -71,7 +71,7 @@ class TDriveViewModelNetworkErrorTest {
    }
 
    private fun create(repository: ITDriveRepository, id: String?): TDriveViewModel =
-      TDriveViewModel(id, repository, FakePersonRepository(), FakeCarRepository(), strings,
+      TDriveViewModel(id, repository, EmptyPersonReadModel, FakeCarRepository(), strings,
          TDriveValidator(context), timing, EffectDelegate()).also { store.put("drive", it) }
 
    @Test fun loadFailure_isPersistentLocalizedAndHasNoErrorEffect() =

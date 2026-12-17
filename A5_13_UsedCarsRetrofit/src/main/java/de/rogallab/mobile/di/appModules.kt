@@ -9,6 +9,8 @@ import de.rogallab.mobile.data.readmodels.CarReadModel
 import de.rogallab.mobile.data.readmodels.PersonReadModel
 import de.rogallab.mobile.data.readmodels.TDriveReadModel
 import de.rogallab.mobile.data.repositories.CarRepository
+import de.rogallab.mobile.data.repositories.ImageRepository
+import de.rogallab.mobile.domain.repositories.IImageRepository
 import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.data.repositories.TDriveRepository
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
@@ -17,12 +19,11 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.domain.readmodels.ITDriveReadModel
+import de.rogallab.mobile.domain.usecases.PersonUcSave
+import de.rogallab.mobile.domain.usecases.isLocalImagePath
 import de.rogallab.mobile.domain.usecases.CarUcCreate
 import de.rogallab.mobile.domain.usecases.CarUcDelete
 import de.rogallab.mobile.domain.usecases.CarUcUpdate
-import de.rogallab.mobile.domain.usecases.PersonUcCreate
-import de.rogallab.mobile.domain.usecases.PersonUcDelete
-import de.rogallab.mobile.domain.usecases.PersonUcUpdate
 import de.rogallab.mobile.domain.usecases.TDriveUcDelete
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.images.IImageEdit
@@ -75,20 +76,23 @@ fun appModule(
       ) { "dispatcherIo must contain a CoroutineDispatcher" }
    }
 
+   single<IImageWebservice> { get<Retrofit>().create(IImageWebservice::class.java) }
+   single<IImageRepository> { ImageRepository(get(), get()) }
+   factory { PersonUcSave(get(), get(), get()) }
    single<IPersonWebservice> { get<Retrofit>().create(IPersonWebservice::class.java) }
    single<ICarWebservice> { get<Retrofit>().create(ICarWebservice::class.java) }
    single<ITDriveWebservice> { get<Retrofit>().create(ITDriveWebservice::class.java) }
 
    single { Seed(_imageFileStorage = get<IImageFileStorage>()) }
-   single { SeedApi(get(), get(), get(), get(), get()) }
+   single { SeedApi(get(), get(), get(), get(), get(), get(), get()) }
 
-   // Keep server URLs out of local file operations for both editor types.
+   // Die Session des Auto-Editors schützt Server-URLs bei Dateioperationen.
    factory<IImageEdit> {
       val storage = get<IImageFileStorage>()
       de.rogallab.mobile.shared.ui.images.ImageEdit(
          object : IImageFileStorage by storage {
             override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> =
-               if (imagePath?.isRemoteImageUrl() == true) Result.success(Unit)
+               if (imagePath != null && !imagePath.isLocalImagePath()) Result.success(Unit)
                else storage.deleteImageFromAppStorage(imagePath)
          }
       )
@@ -96,10 +100,7 @@ fun appModule(
 
    Alog.i(tag, "single    -> IPersonReadModel")
    single<IPersonReadModel> {
-      PersonReadModel(
-         _repository = get<PersonRepository>(),
-         _dispatcherIo = get<CoroutineDispatcher>(named("dispatcherIo"))
-      )
+      PersonReadModel(webservice = get(), networkExceptionMapper = get())
    }
    Alog.i(tag, "single    -> IPersonRepository")
    single<PersonRepository> { PersonRepository(get(), get<NetworkExceptionMapper>()) }
@@ -137,64 +138,33 @@ fun appModule(
    Alog.i(tag, "single    -> TDriveValidator")
    single { TDriveValidator(context = androidContext()) }
 
-   factory { parameters -> PersonUcCreate(get(), parameters.get<IImageEdit>(), get()) }
-   factory { parameters -> PersonUcUpdate(get(), parameters.get<IImageEdit>(), get()) }
-   factory { parameters -> CarUcCreate(get(), parameters.get<IImageEdit>(), get()) }
-   factory { parameters -> CarUcUpdate(get(), parameters.get<IImageEdit>(), get()) }
+   factory { parameters -> CarUcCreate(get(), parameters.get<IImageEdit>(), get(), get()) }
+   factory { parameters -> CarUcUpdate(get(), parameters.get<IImageEdit>(), get(), get()) }
 
-   // Stateless use cases: Koin creates them.
-   Alog.i(tag, "factory   -> PersonUcDelete")
-   factory {
-      PersonUcDelete(
-         _repository = get<IPersonRepository>(),
-         _imageFileStorage = get<IImageFileStorage>()
-      )
-   }
-   Alog.i(tag, "factory   -> CarUcDelete")
-   factory {
-      CarUcDelete(
-         _repository = get<ICarRepository>(),
-         _imageFileStorage = get<IImageFileStorage>()
-      )
-   }
+   factory { CarUcDelete(get()) }
    Alog.i(tag, "factory   -> TDriveUcDelete")
    factory { TDriveUcDelete(_repository = get()) }
 
 
    viewModel { parameters ->
-      // Both person save use cases must share the ViewModel's image edit session.
-      val imageEdit = get<IImageEdit>()
-
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         _repository = get<IPersonRepository>(),
-         _carReadModel = get<ICarReadModel>(),
-         _stringProvider = get<IStringProvider>(),
-         _validator = get<PersonValidator>(),
-         _images = ImageEditDelegate(
-            session = imageEdit, storage = get<IImageFileStorage>(),
-            mode = ImageSelectionMode.REPLACE, maxImages = 1,
-         ),
-         _personUcCreate = get<PersonUcCreate> { parametersOf(imageEdit) },
-         _personUcUpdate = get<PersonUcUpdate> { parametersOf(imageEdit) },
-         _timing = get<AppTiming>(),
-         _effectDelegate =
-            get<EffectDelegate<PersonEffect>>(personEffectQualifier),
+         repository = get(),
+         carReadModel = get(),
+         storage = get(),
+         strings = get(),
+         validator = get(),
+         effectDelegate = get(personEffectQualifier),
+         savePerson = get(),
       )
    }
 
    viewModel {
-      val repository = get<IPersonRepository>()
-
       PeopleViewModel(
-         _readModel = get<IPersonReadModel>(),
-         _personUcDelete = PersonUcDelete(
-            _repository = repository,
-            _imageFileStorage = get<IImageFileStorage>(),
-         ),
-         _stringProvider = get<IStringProvider>(),
-         _timing = get<AppTiming>(),
-         _effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
+         readModel = get(),
+         repository = get(),
+         strings = get(),
+         effectDelegate = get(peopleEffectQualifier),
       )
    }
 
@@ -261,10 +231,10 @@ fun appModule(
  *
  * - Netzwerk-Infrastruktur kommt unverändert aus Shared; hier werden die drei
  *   fachlichen Webservices, Repository-Singletons und ReadModels verbunden.
- * - Jeder Port und jedes ReadModel verwendet denselben konkreten Repository-Bestand.
- * - Pro Editor entsteht genau eine URL-geschützte IImageEdit-Session.
- * - Delegate und beide Save-Use-Cases teilen diese Session; andere Editoren
- *   erhalten isolierte Sessions. Die Factory wird nach imageStorageModule geladen.
+ * - Das ReadModel für Personen lädt Listen direkt vom Webservice.
+ * - Der Auto-Editor erhält eine URL-geschützte IImageEdit-Session.
+ * - Der Delegate und die Save-Use-Cases des Auto-Editors teilen die Session.
+ *   Der Person-Editor verwendet den Dateispeicher direkt.
  * - Personen ersetzen ein Bild, Fahrzeuge ergänzen Bilder bis zum vorhandenen Limit.
  * - ReadModels verwenden den injizierten Dispatcher; UI und Domain kennen keine DAOs.
  */

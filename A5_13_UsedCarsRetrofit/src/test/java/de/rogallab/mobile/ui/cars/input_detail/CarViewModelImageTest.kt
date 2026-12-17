@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.cars.input_detail
 
+import de.rogallab.mobile.testing.readSelection
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.ViewModelStore
@@ -11,6 +12,8 @@ import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import de.rogallab.mobile.domain.repositories.ICarRepository
+import de.rogallab.mobile.domain.repositories.IImageRepository
+import java.io.File
 import de.rogallab.mobile.domain.usecases.CarUcCreate
 import de.rogallab.mobile.domain.usecases.CarUcUpdate
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
@@ -78,14 +81,22 @@ class CarViewModelImageTest {
    private val edit = ImageEdit(storage)
    private val backing = FakeCarRepository(listOf(entity))
    private val writes = mutableListOf<Car>()
+   private fun uploaded(path: String) = "https://example.test/images/" + File(path).name
+   private val imageRepository = object : IImageRepository {
+      override suspend fun upload(imagePath: String): Result<String> {
+         assertTrue(imagePath in storage.files)
+         return Result.success(uploaded(imagePath))
+      }
+   }
    private var write: suspend (Car) -> Result<Unit> = { Result.success(Unit) }
    private val repository = object : ICarRepository by backing {
       override suspend fun create(car: Car) = persist(car)
       override suspend fun update(car: Car) = persist(car)
       private suspend fun persist(car: Car): Result<Unit> {
          writes += car
-         assertEquals(car.imagePaths, edit.add(emptyList()))
-         assertTrue(storage.files.containsAll(car.imagePaths))
+         val sessionPaths = edit.add(emptyList())
+         assertEquals(sessionPaths.map(::uploaded), car.imagePaths)
+         assertTrue(storage.files.containsAll(sessionPaths))
          return write(car).onSuccess { storage.events += "persisted" }
       }
    }
@@ -94,15 +105,15 @@ class CarViewModelImageTest {
 
    private fun create(id: String? = "c1"): CarViewModel {
       val people = object : IPersonReadModel {
-         override fun observeListItems() = flowOf(Result.success(emptyList<PersonListItem>()))
-         override fun observeSelectItems() = flowOf(Result.success(emptyList<PersonSelectItem>()))
+         override suspend fun selectListItems() = Result.success(emptyList<de.rogallab.mobile.domain.readmodels.PersonListItem>())
+         override suspend fun selectSelectItems() = flowOf(Result.success(emptyList<PersonSelectItem>())).readSelection()
       }
       val vm = CarViewModel(
          carId = id, _carRepository = repository, _personReadModel = people,
          _stringProvider = FakeStringProvider(),
          _validator = CarValidator(ApplicationProvider.getApplicationContext<android.content.Context>()),
          _images = ImageEditDelegate(edit, storage, ImageSelectionMode.APPEND, MAX_CAR_IMAGE_COUNT),
-         _carUcCreate = CarUcCreate(repository, edit, storage), _carUcUpdate = CarUcUpdate(repository, edit, storage),
+         _carUcCreate = CarUcCreate(repository, edit, storage, imageRepository), _carUcUpdate = CarUcUpdate(repository, edit, storage, imageRepository),
          _effectDelegate = EffectDelegate(), _timing = AppTiming(delayRead = 0, delayWrite = 0),
       )
       store.put("car", vm)
@@ -169,7 +180,7 @@ class CarViewModelImageTest {
       assertFalse(photo in storage.files)
       vm.onIntent(CarIntent.Save)
       advanceUntilIdle()
-      assertEquals(listOf(original), writes.single().imagePaths)
+      assertEquals(listOf(uploaded(original)), writes.single().imagePaths)
    }
 
    @Test fun save_freezesSession_rejectsLateResults_andCommitsOnlyAfterPersistence() = runTest(dispatcherRule.testDispatcher) {
@@ -194,7 +205,7 @@ class CarViewModelImageTest {
       assertTrue(original in storage.files)
       assertEquals(listOf(photo), vm.stateFlow.value.form.imagePaths)
       assertEquals(listOf(photo), edit.add(emptyList()))
-      assertEquals(listOf(photo), writes.single().imagePaths)
+      assertEquals(listOf(uploaded(photo)), writes.single().imagePaths)
       gate.complete(Result.success(Unit))
       runCurrent()
       assertFalse(original in storage.files)
@@ -259,7 +270,7 @@ class CarViewModelImageTest {
          assertTrue(awaitItem() is CarEffect.ShowError)
          vm.onIntent(CarIntent.Save)
          runCurrent()
-         assertEquals(vm.stateFlow.value.form.imagePaths, writes.single().imagePaths)
+         assertEquals(listOf(original, "/images/a.jpg", "/images/b.jpg").map(::uploaded), writes.single().imagePaths)
          assertTrue(awaitItem() is CarEffect.ShowMessage)
          assertEquals(CarEffect.NavigateBack(BackReason.Save), awaitItem())
       }
@@ -299,7 +310,7 @@ class CarViewModelImageTest {
          assertEquals(CarEffect.NavigateBack(BackReason.Save), awaitItem())
          assertFalse(original in storage.files)
          assertFalse(photo in storage.files)
-         assertEquals(2, writes.size)
+         assertEquals(listOf(listOf(uploaded(photo)), listOf(uploaded(photo))), writes.map { it.imagePaths })
       }
    }
 
@@ -328,7 +339,7 @@ class CarViewModelImageTest {
       addCamera(vm)
       vm.onIntent(CarIntent.Save)
       runCurrent()
-      assertEquals(listOf(photo), writes.single().imagePaths)
+      assertEquals(listOf(uploaded(photo)), writes.single().imagePaths)
       assertTrue(storage.files.isEmpty())
       assertEquals(listOf(photo), edit.add(emptyList()))
    }

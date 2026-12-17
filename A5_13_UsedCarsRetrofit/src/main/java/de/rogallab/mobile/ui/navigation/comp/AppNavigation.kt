@@ -1,6 +1,8 @@
 package de.rogallab.mobile.ui.navigation.comp
 
 import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.R
+import de.rogallab.mobile.shared.domain.IStringProvider
 import org.koin.compose.koinInject
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
@@ -56,6 +58,7 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AppNavigation(timing: AppTiming = koinInject()) {
 
+   val strings = koinInject<IStringProvider>()
    val navigationAnimations = remember(timing.animationDuration) {
       NavigationAnimations(timing.animationDuration)
    }
@@ -85,6 +88,7 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
          val viewModel = koinViewModel<PeopleViewModel>()
          PeopleAdapter(
             viewModel = viewModel,
+            isActiveDestination = navigationState.currentBackStack().lastOrNull() == key,
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
             onConfirmRemove = { message, actionLabel, personId ->
@@ -110,11 +114,22 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
          }
          PersonAdapter(
             viewModel = viewModel,
-            onMessage = snackbarController::showMessage,
-            onError = snackbarController::showError,
-            onNavigateBack = { reason ->
+            isActiveDestination = navigationState.currentBackStack().lastOrNull() == key,
+            onError = { message ->
                if (navigationState.currentBackStack().lastOrNull() == key) {
-                  currentPopReason = reason.toPopReason()
+                  snackbarController.showError(message)
+               }
+            },
+            onSaved = { fullName ->
+               if (navigationState.currentBackStack().lastOrNull() == key) {
+                  currentPopReason = PopReason.SAVE
+                  navigator.pop()
+                  snackbarController.showMessage(strings.getString(R.string.message_person_saved, fullName))
+               }
+            },
+            onCancelled = {
+               if (navigationState.currentBackStack().lastOrNull() == key) {
+                  currentPopReason = PopReason.CANCEL
                   navigator.pop()
                }
             },
@@ -130,6 +145,7 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
          val viewModel = koinViewModel<CarsViewModel>()
          CarsAdapter(
             viewModel = viewModel,
+            isActiveDestination = navigationState.currentBackStack().lastOrNull() == key,
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
             onConfirmRemove = { message, actionLabel, carId ->
@@ -170,6 +186,7 @@ fun AppNavigation(timing: AppTiming = koinInject()) {
          val viewModel = koinViewModel<TDrivesViewModel>()
          TDrivesAdapter(
             viewModel = viewModel,
+            isActiveDestination = navigationState.currentBackStack().lastOrNull() == key,
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
             onConfirmRemove = { message, actionLabel, tDriveId ->

@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.cars.input_detail
 
+import de.rogallab.mobile.testing.readSelection
 import android.app.Application
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
@@ -52,7 +53,7 @@ class CarViewModelLoadTest {
    private val store = ViewModelStore()
    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
    private val entity = Car(id = "c1", manufacturer = "Ford", model = "Focus", price = 10000,
-      imagePaths = listOf("/images/focus.jpg"), personId = "p1")
+      imagePaths = listOf("https://example.test/focus.jpg"), personId = "p1")
    private val repository = FakeCarRepository(listOf(entity))
    private val people = ObservationProbe(listOf(PersonSelectItem("p1", "Lovelace, Ada")))
    private val imageEdit = FakeImageEdit()
@@ -61,9 +62,8 @@ class CarViewModelLoadTest {
 
    private fun create(id: String? = "c1"): CarViewModel {
       val peopleReadModel = object : IPersonReadModel {
-         override fun observeListItems() =
-            flowOf(Result.success(emptyList<de.rogallab.mobile.domain.readmodels.PersonListItem>()))
-         override fun observeSelectItems() = people.observe()
+         override suspend fun selectListItems() = Result.success(emptyList<de.rogallab.mobile.domain.readmodels.PersonListItem>())
+         override suspend fun selectSelectItems() = people.observe().readSelection()
       }
       return CarViewModel(
          carId = id,
@@ -72,8 +72,8 @@ class CarViewModelLoadTest {
          _stringProvider = FakeStringProvider(),
          _validator = CarValidator(context),
          _images = ImageEditDelegate(imageEdit, FakeImageFileStorage(), ImageSelectionMode.APPEND, MAX_CAR_IMAGE_COUNT),
-         _carUcCreate = CarUcCreate(repository, imageEdit, de.rogallab.mobile.testing.FakeImageFileStorage()),
-         _carUcUpdate = CarUcUpdate(repository, imageEdit, de.rogallab.mobile.testing.FakeImageFileStorage()),
+         _carUcCreate = CarUcCreate(repository, imageEdit, de.rogallab.mobile.testing.FakeImageFileStorage(), de.rogallab.mobile.testing.FakeImageRepository()),
+         _carUcUpdate = CarUcUpdate(repository, imageEdit, de.rogallab.mobile.testing.FakeImageFileStorage(), de.rogallab.mobile.testing.FakeImageRepository()),
          _effectDelegate = EffectDelegate(),
          _timing = AppTiming(delayRead = 0, delayWrite = 0),
       ).also { store.put("detail", it) }
@@ -83,7 +83,7 @@ class CarViewModelLoadTest {
       vm.onIntent(CarIntent.ManufacturerChanged("Ford"))
       vm.onIntent(CarIntent.ModelChanged("Focus"))
       vm.onIntent(CarIntent.SellerChanged("p1"))
-      vm.onIntent(CarIntent.CameraImageTaken("/images/focus.jpg"))
+      vm.onIntent(CarIntent.CameraImageTaken("https://example.test/focus.jpg"))
    }
 
    @Test fun createMode_doesNotLoadExistingEntityAndUsesCreate() = runTest(dispatcherRule.testDispatcher) {
@@ -263,7 +263,7 @@ class CarViewModelLoadTest {
       assertEquals(listOf(PersonSelectItem("p2", "Hopper, Grace")), vm.stateFlow.value.people)
       upstream.value = Result.success(emptyList())
       runCurrent()
-      assertTrue(vm.stateFlow.value.people.isEmpty())
+      assertEquals(listOf(PersonSelectItem("p2", "Hopper, Grace")), vm.stateFlow.value.people)
       assertEquals(originalForm, vm.stateFlow.value.form)
       assertEquals(1, repository.findCalls.size)
    }
@@ -279,21 +279,25 @@ class CarViewModelLoadTest {
       assertEquals(2, people.collections)
    }
 
-   @Test fun repeatedPeopleRetries_waitForCleanupWithoutOverlap() = runTest(dispatcherRule.testDispatcher) {
-      people.cleanupDelay = 100
+   @Test fun repeatedPeopleRetries_startOnlyOnePendingRead() = runTest(dispatcherRule.testDispatcher) {
       people.upstream = flowOf(Result.failure(IllegalStateException("offline")))
       val vm = create()
       runCurrent()
-      people.upstream = MutableStateFlow(Result.success(listOf(PersonSelectItem("p2", "Hopper, Grace"))))
+      val gate = CompletableDeferred<Unit>()
+      val expected = listOf(PersonSelectItem("p2", "Hopper, Grace"))
+      people.upstream = flow {
+         gate.await()
+         emit(Result.success(expected))
+      }
       repeat(10) { vm.onIntent(CarIntent.RetryPeople) }
       runCurrent()
-      assertEquals(1, people.collections)
+      assertEquals(2, people.collections)
       assertTrue(vm.stateFlow.value.isPeopleLoading)
-      advanceTimeBy(100)
+      gate.complete(Unit)
       runCurrent()
       assertEquals(2, people.collections)
       assertEquals(1, people.maxActive)
-      assertEquals(listOf(PersonSelectItem("p2", "Hopper, Grace")), vm.stateFlow.value.people)
+      assertEquals(expected, vm.stateFlow.value.people)
    }
 
    @Test fun peopleThrownException_canBeRetried() = runTest(dispatcherRule.testDispatcher) {

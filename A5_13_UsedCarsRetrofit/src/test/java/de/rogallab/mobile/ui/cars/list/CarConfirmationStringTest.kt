@@ -58,11 +58,11 @@ class CarConfirmationStringTest {
                   override suspend fun findBySellerId(sellerId: String) =
                      Result.success(emptyList<de.rogallab.mobile.domain.readmodels.SellerCarItem>())
                },
-               _carUcDelete = CarUcDelete(repository, FakeImageFileStorage()),
+               _carUcDelete = CarUcDelete(repository),
                _stringProvider = StringProvider(context),
                _effectDelegate = EffectDelegate(),
                _timing = AppTiming(delayRead = 0, delayWrite = 0),
-            )
+            ).also { it.onIntent(CarsIntent.Read) }
             val store = ViewModelStore().also { it.put("people", viewModel) }
             try {
                advanceUntilIdle()

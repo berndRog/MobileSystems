@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import de.rogallab.mobile.ui.tdrives.list.TDrivesViewModel
 @Composable
 fun TDrivesAdapter(
    viewModel: TDrivesViewModel,
+   isActiveDestination: Boolean,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -44,6 +46,10 @@ fun TDrivesAdapter(
    val tDrivesUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
    val lazyListState = rememberLazyListState()
    val loadFailure = tDrivesUiState.loadFailure
+
+   LaunchedEffect(viewModel, isActiveDestination) {
+      if (isActiveDestination) viewModel.onIntent(TDrivesIntent.Read)
+   }
 
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {

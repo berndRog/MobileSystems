@@ -5,17 +5,18 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.usecases.PersonUcCreate
-import de.rogallab.mobile.domain.usecases.PersonUcUpdate
+import de.rogallab.mobile.domain.repositories.IImageRepository
+import de.rogallab.mobile.domain.usecases.PersonUcSave
+import de.rogallab.mobile.ui.common.EditorMode
+import kotlinx.coroutines.async
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import de.rogallab.mobile.shared.data.local.io.ImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.shared.ui.images.ImageEdit
-import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
-import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -45,27 +46,36 @@ class GalleryImageIntegrationTest {
          bitmap.recycle()
 
          val repository = EmptyRepository()
-         val imageEdit = ImageEdit(storage)
+         val imageUrl = "https://example.test/ada.jpg"
          val viewModel = PersonViewModel(
             personId = null,
-            _repository = repository,
-            _carReadModel = object : de.rogallab.mobile.domain.readmodels.ICarReadModel {
+            repository = repository,
+            carReadModel = object : de.rogallab.mobile.domain.readmodels.ICarReadModel {
                override fun observeListItems() = kotlinx.coroutines.flow.flowOf(Result.success(emptyList<de.rogallab.mobile.domain.readmodels.CarListItem>()))
                override fun observeSelectItems() = kotlinx.coroutines.flow.flowOf(Result.success(emptyList<de.rogallab.mobile.domain.readmodels.CarSelectItem>()))
                override suspend fun findBySellerId(sellerId: String) = Result.success(emptyList<de.rogallab.mobile.domain.readmodels.SellerCarItem>())
             },
-            _stringProvider = StringProvider(context),
-            _validator = PersonValidator(context),
-            _images = ImageEditDelegate(imageEdit, storage, ImageSelectionMode.REPLACE, 1),
-            _personUcCreate = PersonUcCreate(repository, imageEdit, _imageFileStorage = storage),
-            _personUcUpdate = PersonUcUpdate(repository, imageEdit, _imageFileStorage = storage),
-            _effectDelegate = EffectDelegate(),
-            _timing = AppTiming(delayRead = 10L, delayWrite = 10L, animationDuration = 10),
+            strings = StringProvider(context),
+            validator = PersonValidator(context),
+            storage = storage,
+            savePerson = PersonUcSave(
+               _personRepository = repository,
+               _imageRepository = object : IImageRepository {
+                  override suspend fun upload(imagePath: String): Result<String> {
+                     assertEquals(copiedPath, imagePath)
+                     return Result.success(imageUrl)
+                  }
+               },
+               _imageFileStorage = storage,
+            ),
+            effectDelegate = EffectDelegate(),
          )
 
-         viewModel.onIntent(PersonIntent.GalleryImageSelected(source.contentUri))
+         withContext(Dispatchers.Main) {
+            viewModel.onIntent(PersonIntent.GalleryImageSelected(source.contentUri))
+         }
          copiedPath = withTimeout(5_000) {
-            viewModel.stateFlow.first { it.form.imagePath != null }.form.imagePath
+            viewModel.stateFlow.first { it.mode == EditorMode.Ready && it.form.imagePath != null }.form.imagePath
          }
 
          val copied = File(requireNotNull(copiedPath))
@@ -77,11 +87,16 @@ class GalleryImageIntegrationTest {
          assertEquals(2, decoded.height)
          decoded.recycle()
          assertEquals(copied.absolutePath, viewModel.stateFlow.value.form.imagePath)
-         viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
-         viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
-         viewModel.onIntent(PersonIntent.Save)
-         withTimeout(5_000) { viewModel.stateFlow.first { !it.isSaving } }
-         assertEquals(copied.absolutePath, repository.saved?.imagePath)
+         val saved = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeout(5_000) { viewModel.effects.first() }
+         }
+         withContext(Dispatchers.Main) {
+            viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
+            viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
+            viewModel.onIntent(PersonIntent.Save)
+         }
+         assertEquals(PersonEffect.Saved("Ada Lovelace"), saved.await())
+         assertEquals(imageUrl, repository.saved?.imagePath)
          org.junit.Assert.assertFalse(copied.exists())
       } finally {
          storage.deleteImageFromAppStorage(copiedPath)
@@ -91,22 +106,12 @@ class GalleryImageIntegrationTest {
 
    private class EmptyRepository : IPersonRepository {
       var saved: Person? = null
-      override fun observeAll() = kotlinx.coroutines.flow.flowOf(Result.success(emptyList<Person>()))
       override suspend fun findById(id: String): Result<Person?> = Result.success(null)
       override suspend fun create(person: Person): Result<Unit> {
          saved = person
          return Result.success(Unit)
       }
       override suspend fun update(person: Person): Result<Unit> = Result.success(Unit)
-      override suspend fun remove(person: Person): Result<Unit> = Result.success(Unit)
+      override suspend fun remove(id: String): Result<Unit> = Result.success(Unit)
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Ein kontrollierter content-URI enthält echte JPEG-Daten ohne externe Galerie.
- * - Import und Bilddecodierung verwenden den produktiven lokalen Dateispeicher.
- * - Nach erfolgreicher Repository-Operation räumt der REST-Use-Case die Transportdatei auf.
- * - Der Repository-Vertrag wird kontrolliert erfüllt; eine laufende API ist nicht nötig.
- */

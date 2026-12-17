@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.domain.repositories.ICarRepository
+import kotlinx.coroutines.CompletableDeferred
 import de.rogallab.mobile.domain.usecases.*
 import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -34,14 +36,9 @@ class FormInputContractsTest {
 
    @Test fun doubleNamesAndOptionalInput_remainRawUntilSave_thenNormalizeInStateAndDomain() =
       runTest(dispatcher.testDispatcher) {
-         val repository = FakePersonRepository()
-         val edit = FakeImageEdit()
-         val storage = FakeImageFileStorage()
-         val vm = PersonViewModel(null, repository, FakeCarReadModel(), FakeStringProvider(),
-            PersonValidator(context), ImageEditDelegate(edit, storage, ImageSelectionMode.REPLACE, 1),
-            PersonUcCreate(repository, edit, storage), PersonUcUpdate(repository, edit, storage),
-            EffectDelegate(), AppTiming(delayWrite = 0))
-         val store = ViewModelStore().also { it.put("person", vm) }
+         val fixture = EditorFixture()
+         val repository = fixture.repository
+         val vm = fixture.open()
          try {
             for (prefix in listOf(" ", " A", " An", " Ann", " Anna", " Anna ", " Anna L",
                " Anna Le", " Anna Len", " Anna Lena", " Anna Lena ")) {
@@ -62,7 +59,7 @@ class FormInputContractsTest {
             assertNull(saved.email)
             assertNull(saved.phone)
             assertEquals(saved.toPersonForm(), vm.stateFlow.value.form)
-         } finally { store.clear() }
+         } finally { fixture.close() }
       }
 
    @Test fun priceInput_isNormalizedBeforeValidation_andChecksIntegerBounds() {
@@ -104,13 +101,21 @@ class FormInputContractsTest {
          val paths = mutableListOf("https://example.test/original.jpg")
          val entity = Car(id = "c1", manufacturer = "Ford", model = "Focus", personId = "p1",
             imagePaths = paths)
-         val repository = FakeCarRepository(listOf(entity))
+         val backing = FakeCarRepository(listOf(entity))
+         val writeGate = CompletableDeferred<Unit>()
+         val repository = object : ICarRepository by backing {
+            override suspend fun update(car: Car): Result<Unit> {
+               writeGate.await()
+               return backing.update(car)
+            }
+         }
          val edit = FakeImageEdit()
          val storage = FakeImageFileStorage()
-         val vm = CarViewModel("c1", repository, FakePersonRepository(), FakeStringProvider(),
+         val vm = CarViewModel("c1", repository, EmptyPersonReadModel, FakeStringProvider(),
             CarValidator(context), ImageEditDelegate(edit, storage, ImageSelectionMode.APPEND, MAX_CAR_IMAGE_COUNT),
-            CarUcCreate(repository, edit, storage), CarUcUpdate(repository, edit, storage),
-            EffectDelegate(), AppTiming(delayRead = 0, delayWrite = 50))
+            CarUcCreate(repository, edit, storage, FakeImageRepository()),
+            CarUcUpdate(repository, edit, storage, FakeImageRepository()),
+            EffectDelegate(), AppTiming())
          val store = ViewModelStore().also { it.put("car", vm) }
          try {
             advanceUntilIdle()
@@ -120,19 +125,12 @@ class FormInputContractsTest {
             assertTrue(vm.stateFlow.value.isSaving)
             assertEquals("12000", vm.stateFlow.value.form.priceInput)
             paths += "https://example.test/late.jpg"
+            assertTrue(backing.updated.isEmpty())
+            writeGate.complete(Unit)
             advanceUntilIdle()
-            val saved = repository.updated.single()
+            val saved = backing.updated.single()
             assertEquals(12000, saved.price)
             assertEquals(listOf("https://example.test/original.jpg"), saved.imagePaths)
          } finally { store.clear() }
       }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Rohwerte bleiben bis Save erhalten, einschließlich des Zwischenzustands Anna mit Leerzeichen.
- * - Die normalisierte Form steht vor Validierung und Domain-Konvertierung im UiState.
- * - Zahlen- und Zeitformate besitzen eigene Verträge; lokale Uhrzeit wird explizit in Instant übersetzt.
- * - Die Schreiboperation erhält eine defensive Bildliste statt einer veränderbaren Referenz.
- */

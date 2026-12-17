@@ -1,6 +1,7 @@
 package de.rogallab.mobile.ui.tdrives.list
 
 sealed interface TDrivesIntent {
+   data object Read : TDrivesIntent
    data object RetryLoad : TDrivesIntent
    data object Create : TDrivesIntent
    data class Detail(val tDriveId: String) : TDrivesIntent

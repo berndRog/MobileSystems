@@ -1,6 +1,7 @@
 package de.rogallab.mobile.ui.cars.list
 
 sealed interface CarsIntent {
+   data object Read : CarsIntent
    data object RetryLoad : CarsIntent
    data object Create : CarsIntent
    data class Detail(val carId: String) : CarsIntent

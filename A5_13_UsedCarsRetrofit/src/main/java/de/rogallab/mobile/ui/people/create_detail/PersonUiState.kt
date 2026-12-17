@@ -2,16 +2,16 @@ package de.rogallab.mobile.ui.people.create_detail
 
 import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.domain.readmodels.SellerCarItem
+import de.rogallab.mobile.ui.common.EditorMode
 
 @Immutable
 data class PersonUiState(
    val form: PersonForm = PersonForm(),
-   val cars: List<SellerCarItem> = emptyList(),   // loaded on demand via ICarReadModel
    val isNew: Boolean = true,
-   val isLoading: Boolean = false,
-   val isSaving: Boolean = false,
-   val isEditingImages: Boolean = false,
+   val mode: EditorMode = EditorMode.Ready,
+   // Nur LoadFailed setzt diesen Wert.
    val loadFailure: PersonLoadFailure? = null,
+   // Die Autos lädt erst der Button "Angebotene Fahrzeuge".
+   val cars: List<SellerCarItem> = emptyList(),
    val isCarsLoading: Boolean = false,
-   val carsLoadFailure: String? = null,
 )

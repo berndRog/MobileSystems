@@ -35,10 +35,10 @@ class TDriveRepositoryTest {
       _networkExceptionMapper = NetworkExceptionMapper(),
    )
 
-   @Test fun observeAllLoadsAndSortsOpenDrivesBeforeCompletedDrives() = runTest {
+   @Test fun observeAllPreservesTheServerOrder() = runTest {
       val drives = repository.observeAll().first().getOrThrow()
 
-      assertEquals(listOf("earlier", "later", "completed"), drives.map { it.id })
+      assertEquals(listOf("completed", "later", "earlier"), drives.map { it.id })
       assertEquals("p1", drives.first().personId)
       assertEquals("c1", drives.first().carId)
    }
@@ -51,9 +51,9 @@ class TDriveRepositoryTest {
       }
 
       val drive = repository.findById("earlier").getOrThrow()!!
-      assertTrue(repository.remove(drive).isFailure)
+      assertTrue(repository.remove(drive.id).isFailure)
       assertEquals("earlier", webservice.deletedId)
-      assertEquals(listOf("earlier", "later", "completed"), observed.last())
+      assertEquals(listOf("completed", "later", "earlier"), observed.last())
    }
 
    private fun drive(id: String, start: String, completed: Boolean = false) = TDriveDto(

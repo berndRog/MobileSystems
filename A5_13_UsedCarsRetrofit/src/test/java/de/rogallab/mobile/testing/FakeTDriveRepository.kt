@@ -12,6 +12,7 @@ class FakeTDriveRepository(tDrives: List<TDrive> = emptyList()) : ITDriveReposit
    var createResult: Result<Unit> = Result.success(Unit)
    var updateResult: Result<Unit> = Result.success(Unit)
    val removed = mutableListOf<TDrive>()
+   val removeCalls = mutableListOf<String>()
    val created = mutableListOf<TDrive>()
    val updated = mutableListOf<TDrive>()
    val findCalls = mutableListOf<String>()
@@ -33,10 +34,14 @@ class FakeTDriveRepository(tDrives: List<TDrive> = emptyList()) : ITDriveReposit
       if (updateResult.isSuccess) updated += value
       return updateResult
    }
-   override suspend fun remove(value: TDrive): Result<Unit> {
+   override suspend fun remove(id: String): Result<Unit> {
+      removeCalls += id
+      val failure = removeResult.exceptionOrNull()
+      if (failure is kotlin.coroutines.cancellation.CancellationException) throw failure
       if (removeResult.isSuccess) {
-         removed += value
-         tDrivesFlow.value = Result.success(tDrivesFlow.value.getOrDefault(emptyList()).filterNot { it.id == value.id })
+         val items = tDrivesFlow.value.getOrThrow()
+         items.find { it.id == id }?.let(removed::add)
+         tDrivesFlow.value = Result.success(items.filterNot { it.id == id })
       }
       return removeResult
    }

@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.cars.input_detail
 
+import de.rogallab.mobile.testing.readSelection
 import android.app.Application
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
@@ -50,7 +51,7 @@ class CarViewModelSaveTest {
    private val store = ViewModelStore()
    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
    private val entity = Car(id = "c1", manufacturer = "Ford", model = "Focus", price = 10000,
-      personId = "p1", imagePaths = listOf("/images/focus.jpg"))
+      personId = "p1", imagePaths = listOf("https://example.test/focus.jpg"))
    private val backing = FakeCarRepository(listOf(entity))
    private val creates = mutableListOf<Car>()
    private val updates = mutableListOf<Car>()
@@ -71,16 +72,16 @@ class CarViewModelSaveTest {
 
    private fun create(id: String? = "c1", delayWrite: Long = 50): CarViewModel {
       val people = object : IPersonReadModel {
-         override fun observeListItems() = flowOf(Result.success(emptyList<PersonListItem>()))
-         override fun observeSelectItems() = flowOf(Result.success(emptyList<PersonSelectItem>()))
+         override suspend fun selectListItems() = Result.success(emptyList<de.rogallab.mobile.domain.readmodels.PersonListItem>())
+         override suspend fun selectSelectItems() = flowOf(Result.success(emptyList<PersonSelectItem>())).readSelection()
       }
       return CarViewModel(
          carId = id,
          _carRepository = repository,
          _personReadModel = people,
          _images = ImageEditDelegate(imageEdit, FakeImageFileStorage(), ImageSelectionMode.APPEND, MAX_CAR_IMAGE_COUNT),
-         _carUcCreate = CarUcCreate(repository, imageEdit, de.rogallab.mobile.testing.FakeImageFileStorage()),
-         _carUcUpdate = CarUcUpdate(repository, imageEdit, de.rogallab.mobile.testing.FakeImageFileStorage()),
+         _carUcCreate = CarUcCreate(repository, imageEdit, de.rogallab.mobile.testing.FakeImageFileStorage(), de.rogallab.mobile.testing.FakeImageRepository()),
+         _carUcUpdate = CarUcUpdate(repository, imageEdit, de.rogallab.mobile.testing.FakeImageFileStorage(), de.rogallab.mobile.testing.FakeImageRepository()),
          _validator = CarValidator(context),
          _stringProvider = FakeStringProvider(),
          _effectDelegate = EffectDelegate(),
@@ -93,7 +94,7 @@ class CarViewModelSaveTest {
       vm.onIntent(CarIntent.ModelChanged(" Focus "))
       vm.onIntent(CarIntent.PriceChanged("10000"))
       vm.onIntent(CarIntent.SellerChanged("p1"))
-      vm.onIntent(CarIntent.CameraImageTaken("/images/focus.jpg"))
+      vm.onIntent(CarIntent.CameraImageTaken("https://example.test/focus.jpg"))
    }
 
    @Test fun createSave_setsStateSynchronouslyAndNavigatesExactlyOnce() = runTest(dispatcherRule.testDispatcher) {

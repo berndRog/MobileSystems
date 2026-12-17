@@ -9,7 +9,6 @@ import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.readmodels.CarSelectItem
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
-import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
@@ -84,7 +83,7 @@ class TDriveViewModel(
    val stateFlow: StateFlow<TDriveUiState> = _stateFlow.asStateFlow()
 
    init {
-      observePeople()
+      readPeople()
       observeCars()
       if (!_isNew) loadTDrive(_tDriveId!!)
    }
@@ -109,7 +108,7 @@ class TDriveViewModel(
             }
          TDriveIntent.RetryPeople ->
             if (!_isClosing && !_stateFlow.value.isPeopleLoading && _stateFlow.value.peopleLoadFailure != null) {
-               observePeople()
+               readPeople()
             }
          TDriveIntent.RetryCars ->
             if (!_isClosing && !_stateFlow.value.isCarsLoading && _stateFlow.value.carsLoadFailure != null) {
@@ -155,46 +154,19 @@ class TDriveViewModel(
    }
 
    // Selection updates must not reload the edited form.
-   private fun observePeople() {
-      val previousJob = _peopleJob
-      // Set loading before launch: repeated Retry intents cannot start another attempt.
+   private fun readPeople() {
       _stateFlow.update { it.copy(isPeopleLoading = true, peopleLoadFailure = null) }
       _peopleJob = viewModelScope.launch {
-         previousJob?.cancelAndJoin()
-         try {
-            delay(_timing.delayRead)
-            _personReadModel.observeSelectItems().collect { result: Result<List<PersonSelectItem>> ->
-               currentCoroutineContext().ensureActive()
-               if (_isClosing) return@collect
-               result
-                  .onSuccess { items ->
-                     _stateFlow.update {
-                        it.copy(people = items, isPeopleLoading = false, peopleLoadFailure = null)
-                     }
-                  }
-                  .onFailure { throwable ->
-                     if (throwable is CancellationException) throw throwable
-                     Alog.e("<-TDriveViewModel", "Load failed", throwable)
-                     _stateFlow.update {
-                        it.copy(isPeopleLoading = false,
-                           peopleLoadFailure = throwable.userMessageOr(_stringProvider.getString(R.string.error_people_load), _stringProvider))
-                     }
-                     // Stop this collector, not a possibly newer job stored in the field.
-                     currentCoroutineContext().cancel()
-                     currentCoroutineContext().ensureActive()
-                  }
-            }
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
-            currentCoroutineContext().ensureActive()
-            if (_isClosing) return@launch
-            Alog.e("<-TDriveViewModel", "Load failed", e)
-            // Also handle a Flow that throws instead of emitting Result.failure.
-            _stateFlow.update {
-               it.copy(isPeopleLoading = false,
-                  peopleLoadFailure = e.userMessageOr(_stringProvider.getString(R.string.error_people_load), _stringProvider))
-            }
+         val result = _personReadModel.selectSelectItems()
+         // Ein geschlossener Editor übernimmt keine verspätete Auswahl.
+         currentCoroutineContext().ensureActive()
+         if (_isClosing) return@launch
+         result.onSuccess { items ->
+            _stateFlow.update { it.copy(people = items, isPeopleLoading = false) }
+         }.onFailure { throwable ->
+            val fallback = _stringProvider.getString(R.string.error_people_load)
+            val message = throwable.userMessageOr(fallback, _stringProvider)
+            _stateFlow.update { it.copy(isPeopleLoading = false, peopleLoadFailure = message) }
          }
       }
    }
