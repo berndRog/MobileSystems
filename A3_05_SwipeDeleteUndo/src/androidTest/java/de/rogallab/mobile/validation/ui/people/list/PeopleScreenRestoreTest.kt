@@ -1,4 +1,7 @@
-package de.rogallab.mobile.ui.people.list.comp
+package de.rogallab.mobile.validation.ui.people.list
+
+import de.rogallab.mobile.ui.people.list.PeopleUiState
+import de.rogallab.mobile.ui.people.list.comp.PeopleScreen
 
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +43,8 @@ class PeopleScreenRestoreTest {
       composeRule.setContent {
          MaterialTheme {
             PeopleScreen(
-               people = people.value,
-               restoredPersonId = restoredPersonId.value,
+               state = PeopleUiState(people = people.value, restoredPersonId = restoredPersonId.value),
+               onRetry = {},
                onRestoreHandled = {
                   handledCount++
                   restoredPersonId.value = null
@@ -89,8 +92,8 @@ class PeopleScreenRestoreTest {
       composeRule.setContent {
          MaterialTheme {
             PeopleScreen(
-               people = people.value,
-               restoredPersonId = restoredPersonId.value,
+               state = PeopleUiState(people = people.value, restoredPersonId = restoredPersonId.value),
+               onRetry = {},
                onRestoreHandled = {
                   handledCount++
                   restoredPersonId.value = null
