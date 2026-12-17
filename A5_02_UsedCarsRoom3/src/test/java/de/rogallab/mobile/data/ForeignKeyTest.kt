@@ -54,7 +54,7 @@ class ForeignKeyTest {
       assertNotNull(database.carDao().findById(golf.id))
    }
 
-   @Test fun theSameTestDriveCannotBeCreatedTwice() = runTest {
+   @Test fun aCarCannotHaveTwoTestDrivesAtTheSameTime() = runTest {
       database.personDao().insert(listOf(seller, driver))
       database.carDao().insert(golf)
       val repository = TDriveRepository(database.tDriveDao())
@@ -62,10 +62,18 @@ class ForeignKeyTest {
       val first = TDrive("d1", driver.id, golf.id, start, isCompleted = false)
 
       assertTrue(repository.create(first).isSuccess)
-      // Same driver, car and start, but a new id.
-      val result = repository.create(first.copy(id = "d2"))
+      // Another person books the same car at the same start.
+      val sameTime = repository.create(first.copy(id = "d2", personId = seller.id))
 
-      assertTrue(result.isFailure)
+      assertTrue(sameTime.isFailure)
       assertEquals(1, database.tDriveDao().count())
+
+      // The same car at another start is allowed.
+      val otherTime = repository.create(
+         first.copy(id = "d3", personId = seller.id, start = Instant.parse("2026-08-04T14:00:00Z")),
+      )
+
+      assertTrue(otherTime.isSuccess)
+      assertEquals(2, database.tDriveDao().count())
    }
 }

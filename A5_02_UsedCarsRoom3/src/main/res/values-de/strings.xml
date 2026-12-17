@@ -93,7 +93,7 @@
   <string name="error_test_drive_load">Probefahrt konnte nicht geladen werden.</string>
   <string name="error_person_save">Person konnte nicht gespeichert werden.</string>
   <string name="error_car_save">Fahrzeug konnte nicht gespeichert werden.</string>
-  <string name="error_test_drive_save">Probefahrt konnte nicht gespeichert werden.</string>
+  <string name="error_test_drive_save">Probefahrt konnte nicht gespeichert werden. Prüfen Sie, ob das Fahrzeug zu dieser Zeit schon gebucht ist.</string>
   <string name="error_person_delete">Person konnte nicht gelöscht werden. Prüfen Sie Fahrzeuge und Probefahrten.</string>
   <string name="error_car_delete">Fahrzeug konnte nicht gelöscht werden. Prüfen Sie vorhandene Probefahrten.</string>
   <string name="error_test_drive_delete">Probefahrt konnte nicht gelöscht werden.</string>

@@ -5,6 +5,6 @@ object Globals {
    const val delayWrite = 750L
    const val imageDirectoryName = "usedcars52"
    const val databaseName = "usedcars52.db"
-   const val databaseVersion = 2
+   const val databaseVersion = 3
    const val animationDuration = 1000
 }

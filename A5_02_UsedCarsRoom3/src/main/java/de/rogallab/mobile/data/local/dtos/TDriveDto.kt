@@ -26,8 +26,9 @@ import kotlin.time.Instant
    ],
    indices = [
       Index(value = ["personId"]),
-      Index(value = ["carId"]),
-      Index(value = ["personId", "carId", "start"], unique = true),
+      // Ein Fahrzeug hat zu einer Startzeit höchstens eine Probefahrt.
+      // Der Index beginnt mit carId und ersetzt den einzelnen Index.
+      Index(value = ["carId", "start"], unique = true),
    ],
 )
 data class TDriveDto(
