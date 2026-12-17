@@ -117,7 +117,7 @@ Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg. Be
 | `Ready` | Das Formular ist bereit | Alle außer Retry |
 | `Saving` | Room speichert die Person | Keine |
 
-`allows()` prüft diese Regeln an einer Stelle. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
+`allows()` prüft diese Regeln an einer Stelle. Bei `LoadFailed` zeigt der Screen nur den Button für Retry. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
 
 **Save:** Formular aufbereiten → prüfen → in `Person` umwandeln → Repository → DAO. Danach sendet das ViewModel `ShowMessage` oder `ShowError`. Der Editor bleibt geöffnet:
 

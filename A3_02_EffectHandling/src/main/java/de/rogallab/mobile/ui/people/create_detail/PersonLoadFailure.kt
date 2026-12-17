@@ -1,6 +1,7 @@
 package de.rogallab.mobile.ui.people.create_detail
 
-// Bei NotFound hilft kein neuer Versuch. Nur Failed erlaubt Retry.
+// NotFound: Room kennt die ID nicht. Failed: Das Lesen ist gescheitert. Der
+// Screen zeigt in beiden Fällen die Meldung und den Button für Retry.
 sealed interface PersonLoadFailure {
    val message: String
 

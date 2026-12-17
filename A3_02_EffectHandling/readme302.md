@@ -117,7 +117,7 @@ Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the
 | `Ready` | The form is ready | All except Retry |
 | `Saving` | Room is storing the person | None |
 
-`allows()` checks these rules in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
+`allows()` checks these rules in one place. In `LoadFailed`, the screen only shows the Retry button. The mode changes before the coroutine starts, so a second click on Save has no effect.
 
 **Save:** normalize the form → validate → convert to `Person` → repository → DAO. Afterwards the ViewModel sends `ShowMessage` or `ShowError`. The editor stays open:
 

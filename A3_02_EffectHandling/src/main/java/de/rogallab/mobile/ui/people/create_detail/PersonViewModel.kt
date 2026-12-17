@@ -65,6 +65,8 @@ class PersonViewModel(
          is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
          PersonIntent.RetryLoad -> load(checkNotNull(id))
          PersonIntent.Save -> save(current)
+         // Cancel verwirft die Eingaben. Eine neue Person beginnt wieder leer.
+         // Eine vorhandene Person liest der Editor noch einmal aus Room.
          PersonIntent.Cancel -> {
             if (id == null) state.value = PersonUiState()
             else load(id)
