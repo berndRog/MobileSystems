@@ -1,35 +1,27 @@
 package de.rogallab.mobile.ui.people.list.comp
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,21 +38,21 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
+   snackbarHostState: SnackbarHostState,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
-   modifier: Modifier = Modifier
+   modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleAdapter"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Collect the persistent UI state from the ViewModel.
-   val peopleUiState: PeopleUiState by
-      viewModel.stateFlow.collectAsStateWithLifecycle()
-   val people = peopleUiState.people
-   val loadFailure = peopleUiState.loadFailure
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
+   // ViewModel beobachtet Room unabhängig davon.
+   val peopleUiState: PeopleUiState
+      by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Collect one-time effects and forward them to simple callbacks.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
@@ -71,9 +63,8 @@ fun PeopleAdapter(
    val activity = LocalActivity.current
 
    Scaffold(
-      modifier = modifier
-         .fillMaxSize()
-         .padding(horizontal = 16.dp),
+      modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
+      containerColor = colorScheme.surface,
       topBar = {
          TopAppBar(
             navigationIcon = {
@@ -88,88 +79,29 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
-      floatingActionButtonPosition = FabPosition.End,
+      snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
       floatingActionButton = {
          ExtendedFloatingActionButton(
             containerColor = colorScheme.secondary,
-            onClick = {
-               Alog.d(tag, "Create new person")
-               viewModel.onIntent(PeopleIntent.Create)
+            onClick = { viewModel.onIntent(PeopleIntent.Create) },
+            icon = {
+               Icon(imageVector = Icons.Default.Add,
+                  contentDescription = null)
             },
-            icon = { Icon(imageVector = Icons.Default.Add,
-               contentDescription = null) },
             text = { Text(text = stringResource(R.string.action_create)) },
          )
-      }
+      },
    ) { innerPadding ->
-
-      // Show loading, a persistent error, or the stateless PeopleScreen.
-      if (peopleUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp))
-         }
-      }
-      // Show a persistent error with a Retry button.
-      else if (loadFailure != null) {
-         Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-         ) {
-            Text(text = loadFailure)
-            Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
-               Text(text = stringResource(R.string.action_retry))
-            }
-         }
-      }
-      // Show PeopleScreen
-      else {
-         PeopleScreen(
-            people = people,
-            onDetail = { personId ->
-               viewModel.onIntent(PeopleIntent.Detail(personId))
-            },
-            onDelete = { personId ->
-               val person = people.find { it.id == personId }
-               if (person != null)
-                  viewModel.onIntent(PeopleIntent.Remove(person))
-            },
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding)
-               .padding(horizontal = 16.dp)
-         )
-      }
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
+      val contentModifier = Modifier.fillMaxSize()
+         .padding(innerPadding).consumeWindowInsets(innerPadding)
+      PeopleScreen(
+         state = peopleUiState,
+         onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
+         onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
+         onDelete = { viewModel.onIntent(PeopleIntent.Remove(it)) },
+         modifier = contentModifier,
+      )
    }
 }
-/*
- * Didaktik und Lernziele
- *
- * - Der PeopleAdapter verbindet PeopleViewModel und PeopleScreen.
- *
- * - Dauerhafter State wird mit collectAsStateWithLifecycle() beobachtet.
- *   Einmalige Effects werden getrennt mit dem generischen EffectHandler
- *   gesammelt.
- * - Laden, dauerhafter Fehler mit Retry und Liste sind getrennte UI-Zustände.
- *
- * - Der Adapter übersetzt feature-spezifische Effects in einfache Callbacks:
- *
- *      ShowMessage  -> onMessage()
- *      ShowError    -> onError()
- *
- * - Der lokale SnackbarHost zeigt Meldungen des ausgewählten Screens.
- *
- * - Create und Detail bleiben ohne Navigation; A3_03 führt den Backstack ein.
- *
- * Lernziele:
- *
- * - State und Effects getrennt verarbeiten.
- * - Funktionen als Parameter zur Entkopplung von UI-Schichten einsetzen.
- * - Einen generischen EffectHandler für unterschiedliche Features verwenden.
- * - State und Effects auch ohne Navigation getrennt halten.
- */

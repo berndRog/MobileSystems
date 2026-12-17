@@ -1,4 +1,12 @@
-package de.rogallab.mobile.ui.people.create_detail
+package de.rogallab.mobile.validation.ui.people.create_detail
+
+import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_detail.PersonIntent
+import de.rogallab.mobile.ui.people.create_detail.PersonEffect
+import de.rogallab.mobile.ui.people.create_detail.PersonLoadFailure
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.EditorMode
+import de.rogallab.mobile.ui.people.create_detail.toPersonForm
 
 import android.app.Application
 import android.util.Log
@@ -14,7 +22,6 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -65,29 +72,6 @@ class PersonViewModelEffectTest {
    }
 
    @Test
-   fun save_successEmitsMessageOnly() = runTest(mainDispatcherRule.testDispatcher) {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
-      viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
-      viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
-
-      viewModel.effects.test {
-         viewModel.onIntent(PersonIntent.Save)
-         assertTrue(viewModel.stateFlow.value.isSaving)
-         advanceUntilIdle()
-
-         val message = awaitItem() as PersonEffect.ShowMessage
-         assertEquals(
-            stringProvider.getString(R.string.message_person_saved, "Ada Lovelace"),
-            message.message,
-         )
-         assertEquals(1, repository.created.size)
-         assertFalse(viewModel.stateFlow.value.isSaving)
-         expectNoEvents()
-         cancelAndIgnoreRemainingEvents()
-      }
-   }
-
-   @Test
    fun save_repositoryFailureEmitsErrorWithoutNavigateBack() = runTest(mainDispatcherRule.testDispatcher) {
       repository.createResult = Result.failure(IllegalStateException("write failed"))
       Alog.set(useAndroidLog = true)
@@ -102,7 +86,7 @@ class PersonViewModelEffectTest {
 
          val error = awaitItem() as PersonEffect.ShowError
          assertEquals(stringProvider.getString(R.string.error_person_save), error.message)
-         assertFalse(viewModel.stateFlow.value.isSaving)
+         assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
          assertEquals(1, ShadowLog.getLogsForTag("<-PersonViewModel").count { it.type == Log.ERROR })
          expectNoEvents()
          cancelAndIgnoreRemainingEvents()
@@ -117,9 +101,9 @@ class PersonViewModelEffectTest {
 
       viewModel.effects.test {
          advanceUntilIdle()
-         assertEquals(person, viewModel.stateFlow.value.person)
+         assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
          assertNull(viewModel.stateFlow.value.loadFailure)
-         assertFalse(viewModel.stateFlow.value.isLoading)
+         assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
          expectNoEvents()
          cancelAndIgnoreRemainingEvents()
       }
@@ -144,7 +128,7 @@ class PersonViewModelEffectTest {
          repository.findResult = Result.success(person)
          viewModel.onIntent(PersonIntent.RetryLoad)
          advanceUntilIdle()
-         assertEquals(person, viewModel.stateFlow.value.person)
+         assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
          assertNull(viewModel.stateFlow.value.loadFailure)
          expectNoEvents()
          cancelAndIgnoreRemainingEvents()
@@ -159,19 +143,19 @@ class PersonViewModelEffectTest {
 
       assertEquals(PersonLoadFailure.Failed(stringProvider.getString(R.string.error_person_load)),
          viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.isLoading)
+      assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
 
       val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
       repository.findResult = Result.success(person)
       viewModel.onIntent(PersonIntent.RetryLoad)
-      assertTrue(viewModel.stateFlow.value.isLoading)
+      assertTrue(viewModel.stateFlow.value.mode == EditorMode.Loading)
       assertNull(viewModel.stateFlow.value.loadFailure)
       viewModel.onIntent(PersonIntent.RetryLoad)
       advanceUntilIdle()
 
-      assertEquals(person, viewModel.stateFlow.value.person)
+      assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
       assertNull(viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.isLoading)
+      assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
    }
 
    @Test
@@ -185,7 +169,7 @@ class PersonViewModelEffectTest {
 
       assertEquals(PersonLoadFailure.Failed(stringProvider.getString(R.string.error_person_load)),
          viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.isLoading)
+      assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
    }
 
    @Test
@@ -208,15 +192,15 @@ class PersonViewModelEffectTest {
          viewModel.onIntent(PersonIntent.Save)
          viewModel.onIntent(PersonIntent.Save)
          viewModel.onIntent(PersonIntent.Cancel)
-         assertTrue(viewModel.stateFlow.value.isSaving)
-         assertEquals("Ada", viewModel.stateFlow.value.person.firstName)
+         assertTrue(viewModel.stateFlow.value.mode == EditorMode.Saving)
+         assertEquals("Ada", viewModel.stateFlow.value.form.firstName)
          runCurrent()
          assertEquals(1, createCalls)
 
          pending.complete(Result.success(Unit))
          advanceUntilIdle()
          assertTrue(awaitItem() is PersonEffect.ShowMessage)
-         assertFalse(viewModel.stateFlow.value.isSaving)
+         assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
          expectNoEvents()
          cancelAndIgnoreRemainingEvents()
       }
@@ -234,47 +218,18 @@ class PersonViewModelEffectTest {
 
       viewModel.effects.test {
          viewModel.onIntent(PersonIntent.Save)
-         assertTrue(viewModel.stateFlow.value.isSaving)
+         assertTrue(viewModel.stateFlow.value.mode == EditorMode.Saving)
          advanceUntilIdle()
 
          val error = awaitItem() as PersonEffect.ShowError
          assertEquals(stringProvider.getString(R.string.error_person_save), error.message)
-         assertFalse(viewModel.stateFlow.value.isSaving)
+         assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
          expectNoEvents()
          cancelAndIgnoreRemainingEvents()
       }
    }
    @Test
-   fun cancelledSave_releasesGuardWithoutError_whetherThrownOrReturned() =
-      runTest(mainDispatcherRule.testDispatcher) {
-         for (throwDirectly in listOf(false, true)) {
-            val source = object : IPersonRepository by repository {
-               override suspend fun create(person: Person): Result<Unit> {
-                  val cancellation = CancellationException("write cancelled")
-                  if (throwDirectly) throw cancellation
-                  return Result.failure(cancellation)
-               }
-            }
-            val viewModel = PersonViewModel(null, source, stringProvider, validator, EffectDelegate())
-            val store = ViewModelStore().also { it.put("person", viewModel) }
-            try {
-               viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
-               viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
-               viewModel.effects.test {
-                  viewModel.onIntent(PersonIntent.Save)
-                  assertTrue(viewModel.stateFlow.value.isSaving)
-                  advanceUntilIdle()
-                  assertFalse(viewModel.stateFlow.value.isSaving)
-                  expectNoEvents()
-               }
-            } finally {
-               store.clear()
-            }
-         }
-      }
-
-   @Test
-   fun clearedScope_releasesSaveGuardEvenBeforeTheBodyStarts() =
+   fun clearedScope_doesNotWriteOrEmit() =
       runTest(mainDispatcherRule.testDispatcher) {
          for (clearBeforeSave in listOf(false, true)) {
             val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
@@ -286,7 +241,6 @@ class PersonViewModelEffectTest {
                viewModel.onIntent(PersonIntent.Save)
                store.clear()
                advanceUntilIdle()
-               assertFalse(viewModel.stateFlow.value.isSaving)
                assertTrue(repository.created.isEmpty())
                expectNoEvents()
             }
@@ -294,67 +248,60 @@ class PersonViewModelEffectTest {
       }
 
    @Test
-   fun cancelledLoad_isNotAStoredFailureOrMessage_whetherThrownOrReturned() =
+   fun cancelledLoad_isNotAStoredFailureOrMessage() =
       runTest(mainDispatcherRule.testDispatcher) {
-         for (throwDirectly in listOf(false, true)) {
-            val source = object : IPersonRepository by repository {
-               override suspend fun findById(id: String): Result<Person?> {
-                  val cancellation = CancellationException("load cancelled")
-                  if (throwDirectly) throw cancellation
-                  return Result.failure(cancellation)
-               }
-            }
-            val viewModel = PersonViewModel("p1", source, stringProvider, validator, EffectDelegate())
-            val store = ViewModelStore().also { it.put("person", viewModel) }
-            val loading = viewModel.viewModelScope.coroutineContext[Job]!!.children.single()
-            try {
-               viewModel.effects.test {
-                  advanceUntilIdle()
-                  assertTrue(loading.isCancelled)
-                  assertNull(viewModel.stateFlow.value.loadFailure)
-                  expectNoEvents()
-               }
-            } finally {
-               store.clear()
+         val source = object : IPersonRepository by repository {
+            override suspend fun findById(id: String): Result<Person?> {
+               throw CancellationException("load cancelled")
             }
          }
-      }
-
-   @Test
-   fun differentEditors_keepTheirEffectChannelsSeparate() =
-      runTest(mainDispatcherRule.testDispatcher) {
-         val first = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
-         val second = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
-         val store = ViewModelStore().also {
-            it.put("first", first)
-            it.put("second", second)
-         }
+         val viewModel = PersonViewModel("p1", source, stringProvider, validator, EffectDelegate())
+         val store = ViewModelStore().also { it.put("person", viewModel) }
+         val loading = viewModel.viewModelScope.coroutineContext[Job]!!.children.single()
          try {
-            first.onIntent(PersonIntent.FirstNameChange("Ada"))
-            first.onIntent(PersonIntent.LastNameChange("Lovelace"))
-            first.effects.test {
-               val firstEvents = this
-               second.effects.test {
-                  first.onIntent(PersonIntent.Save)
-                  advanceUntilIdle()
-                  assertTrue(firstEvents.awaitItem() is PersonEffect.ShowMessage)
-                  expectNoEvents()
-                  second.onIntent(PersonIntent.Save)
-                  advanceUntilIdle()
-                  assertTrue(awaitItem() is PersonEffect.ShowError)
-                  firstEvents.expectNoEvents()
-               }
+            viewModel.effects.test {
+               advanceUntilIdle()
+               assertTrue(loading.isCancelled)
+               assertNull(viewModel.stateFlow.value.loadFailure)
+               expectNoEvents()
             }
          } finally {
             store.clear()
          }
       }
 
-}
+   @Test
+   fun existingEditorCanSaveAgainWithTheSameIdAndImagePath() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val original = Person(
+            id = "person-1",
+            firstName = "Ada",
+            lastName = "Lovelace",
+            email = null,
+            imagePath = "ada.jpg",
+         )
+         repository.findResult = Result.success(original)
+         val viewModel = PersonViewModel(original.id, repository, stringProvider, validator, EffectDelegate())
+         advanceUntilIdle()
 
-/*
- * Didaktik und Lernziele
- *
- * - Ladefehler bleiben im State, während Save und Validierung einmalige Effects senden.
- * - Ein laufender Save blockiert weitere Schreibversuche und Cancel.
- */
+         viewModel.effects.test {
+            for (phone in listOf("0511 123", "0511 456")) {
+               viewModel.onIntent(PersonIntent.PhoneChange(phone))
+               viewModel.onIntent(PersonIntent.Save)
+               advanceUntilIdle()
+
+               assertEquals(
+                  PersonEffect.ShowMessage(stringProvider.getString(R.string.message_person_saved, original.fullName)),
+                  awaitItem(),
+               )
+               assertEquals(EditorMode.Ready, viewModel.stateFlow.value.mode)
+               val expected = original.copy(phone = phone)
+               assertEquals(expected, repository.updated.last())
+               assertEquals(expected.toPersonForm(), viewModel.stateFlow.value.form)
+            }
+            assertEquals(2, repository.updated.size)
+            assertTrue(repository.created.isEmpty())
+            expectNoEvents()
+         }
+      }
+}

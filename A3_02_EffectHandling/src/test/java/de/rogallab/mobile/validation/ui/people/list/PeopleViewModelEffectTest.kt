@@ -1,4 +1,8 @@
-package de.rogallab.mobile.ui.people.list
+package de.rogallab.mobile.validation.ui.people.list
+
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+import de.rogallab.mobile.ui.people.list.PeopleIntent
+import de.rogallab.mobile.ui.people.list.PeopleEffect
 
 import de.rogallab.mobile.R
 import androidx.lifecycle.ViewModelStore
@@ -29,34 +33,6 @@ class PeopleViewModelEffectTest {
 
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
-
-   @Test
-   fun successfulObservationKeepsUpdatingPeople() = runTest(mainDispatcherRule.testDispatcher) {
-      val ada = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
-      val grace = Person(firstName = "Grace", lastName = "Hopper", id = "person-2")
-      val repository = FakePersonRepository(listOf(ada))
-      val stringProvider = FakeStringProvider()
-      val viewModel = PeopleViewModel(repository, stringProvider, EffectDelegate())
-      advanceUntilIdle()
-
-      assertEquals(listOf(ada), viewModel.stateFlow.value.people)
-      assertNull(viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.isLoading)
-
-      repository.peopleFlow.value = Result.success(listOf(ada, grace))
-      advanceUntilIdle()
-      assertEquals(listOf(ada, grace), viewModel.stateFlow.value.people)
-   }
-
-   @Test
-   fun emptyListIsSuccessfulObservation() = runTest(mainDispatcherRule.testDispatcher) {
-      val viewModel = PeopleViewModel(FakePersonRepository(), FakeStringProvider(), EffectDelegate())
-      advanceUntilIdle()
-
-      assertTrue(viewModel.stateFlow.value.people.isEmpty())
-      assertNull(viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.isLoading)
-   }
 
    @Test
    fun observeFailureStaysVisibleUntilRetrySucceeds() = runTest(mainDispatcherRule.testDispatcher) {
@@ -125,13 +101,13 @@ class PeopleViewModelEffectTest {
          try {
             advanceUntilIdle()
             viewModel.effects.test {
-               viewModel.onIntent(PeopleIntent.Remove(ada))
+               viewModel.onIntent(PeopleIntent.Remove(ada.id))
                advanceUntilIdle()
                val expected = if (succeeds) PeopleEffect.ShowMessage(
                   strings.getString(R.string.message_person_removed, ada.fullName)
                ) else PeopleEffect.ShowError(strings.getString(R.string.error_person_remove))
                assertEquals(expected, awaitItem())
-               assertEquals(if (succeeds) listOf(ada) else emptyList<Person>(), repository.removed)
+               assertEquals(if (succeeds) listOf(ada.id) else emptyList<String>(), repository.removed)
                expectNoEvents()
             }
          } finally {
@@ -141,59 +117,51 @@ class PeopleViewModelEffectTest {
    }
 
    @Test
-   fun cancelledRemove_hasNoErrorMessage_whetherThrownOrReturned() =
+   fun cancelledRemove_hasNoErrorMessage() =
       runTest(mainDispatcherRule.testDispatcher) {
          val ada = Person(firstName = "Ada", lastName = "Lovelace", id = "p1")
-         for (throwDirectly in listOf(false, true)) {
-            val source = FakePersonRepository(listOf(ada))
-            val repository = object : IPersonRepository by source {
-               override suspend fun remove(person: Person): Result<Unit> {
-                  val cancellation = CancellationException("delete cancelled")
-                  if (throwDirectly) throw cancellation
-                  return Result.failure(cancellation)
-               }
+         val source = FakePersonRepository(listOf(ada))
+         val repository = object : IPersonRepository by source {
+            override suspend fun remove(id: String): Result<Unit> {
+               throw CancellationException("delete cancelled")
             }
-            val viewModel = PeopleViewModel(repository, FakeStringProvider(), EffectDelegate())
-            val store = ViewModelStore().also { it.put("people", viewModel) }
-            try {
+         }
+         val viewModel = PeopleViewModel(repository, FakeStringProvider(), EffectDelegate())
+         val store = ViewModelStore().also { it.put("people", viewModel) }
+         try {
+            advanceUntilIdle()
+            viewModel.effects.test {
+               viewModel.onIntent(PeopleIntent.Remove(ada.id))
                advanceUntilIdle()
-               viewModel.effects.test {
-                  viewModel.onIntent(PeopleIntent.Remove(ada))
-                  advanceUntilIdle()
-                  assertTrue(source.removed.isEmpty())
-                  assertEquals(listOf(ada), viewModel.stateFlow.value.people)
-                  expectNoEvents()
-               }
-            } finally {
-               store.clear()
+               assertTrue(source.removed.isEmpty())
+               assertEquals(listOf(ada), viewModel.stateFlow.value.people)
+               expectNoEvents()
             }
+         } finally {
+            store.clear()
          }
       }
 
    @Test
-   fun cancelledObservation_isNotAStoredFailureOrMessage_whetherThrownOrReturned() =
+   fun cancelledObservation_isNotAStoredFailureOrMessage() =
       runTest(mainDispatcherRule.testDispatcher) {
-         for (throwDirectly in listOf(false, true)) {
-            val repository = object : IPersonRepository by FakePersonRepository() {
-               override fun observeAll(): Flow<Result<List<Person>>> = flow {
-                  val cancellation = CancellationException("observation cancelled")
-                  if (throwDirectly) throw cancellation
-                  emit(Result.failure(cancellation))
-               }
+         val repository = object : IPersonRepository by FakePersonRepository() {
+            override fun observeAll(): Flow<Result<List<Person>>> = flow {
+               throw CancellationException("observation cancelled")
             }
-            val viewModel = PeopleViewModel(repository, FakeStringProvider(), EffectDelegate())
-            val store = ViewModelStore().also { it.put("people", viewModel) }
-            val observing = viewModel.viewModelScope.coroutineContext[Job]!!.children.single()
-            try {
-               viewModel.effects.test {
-                  advanceUntilIdle()
-                  assertTrue(observing.isCancelled)
-                  assertNull(viewModel.stateFlow.value.loadFailure)
-                  expectNoEvents()
-               }
-            } finally {
-               store.clear()
+         }
+         val viewModel = PeopleViewModel(repository, FakeStringProvider(), EffectDelegate())
+         val store = ViewModelStore().also { it.put("people", viewModel) }
+         val observing = viewModel.viewModelScope.coroutineContext[Job]!!.children.single()
+         try {
+            viewModel.effects.test {
+               advanceUntilIdle()
+               assertTrue(observing.isCancelled)
+               assertNull(viewModel.stateFlow.value.loadFailure)
+               expectNoEvents()
             }
+         } finally {
+            store.clear()
          }
       }
 

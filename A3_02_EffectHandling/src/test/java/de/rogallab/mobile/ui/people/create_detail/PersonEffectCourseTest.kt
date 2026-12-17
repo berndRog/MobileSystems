@@ -1,0 +1,95 @@
+package de.rogallab.mobile.ui.people.create_detail
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import app.cash.turbine.test
+import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.shared.domain.utilities.StringProvider
+import de.rogallab.mobile.testing.FakePersonRepository
+import de.rogallab.mobile.testing.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(
+   sdk = [35],
+   application = Application::class,
+)
+class PersonEffectCourseTest {
+
+   @get:Rule
+   val mainDispatcherRule = MainDispatcherRule()
+
+   private val repository = FakePersonRepository()
+   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val validator = PersonValidator(context)
+   private val stringProvider = StringProvider(context)
+
+   @Test
+   fun save_successEmitsMessageOnly() = runTest(mainDispatcherRule.testDispatcher) {
+      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+      viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
+      viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
+
+      viewModel.effects.test {
+         viewModel.onIntent(PersonIntent.Save)
+         assertTrue(viewModel.stateFlow.value.mode == EditorMode.Saving)
+         advanceUntilIdle()
+
+         val message = awaitItem() as PersonEffect.ShowMessage
+         assertEquals(
+            stringProvider.getString(R.string.message_person_saved, "Ada Lovelace"),
+            message.message,
+         )
+         assertEquals(1, repository.created.size)
+         assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
+         expectNoEvents()
+         cancelAndIgnoreRemainingEvents()
+      }
+   }
+
+   @Test
+   fun save_createsTwoPeopleWithDifferentIdsAndSuccessMessages() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+
+         viewModel.effects.test {
+            for ((firstName, lastName) in listOf("Ada" to "Lovelace", "Grace" to "Hopper")) {
+               val id = viewModel.stateFlow.value.form.id
+               viewModel.onIntent(PersonIntent.FirstNameChange(firstName))
+               viewModel.onIntent(PersonIntent.LastNameChange(lastName))
+               viewModel.onIntent(PersonIntent.Save)
+               advanceUntilIdle()
+
+               assertEquals(
+                  PersonEffect.ShowMessage(
+                     stringProvider.getString(R.string.message_person_saved, "$firstName $lastName"),
+                  ),
+                  awaitItem(),
+               )
+               val saved = repository.created.last()
+               assertEquals(id, saved.id)
+               assertEquals("$firstName $lastName", saved.fullName)
+               val nextState = viewModel.stateFlow.value
+               assertEquals(PersonUiState(form = PersonForm(id = nextState.form.id)), nextState)
+               assertTrue(id != nextState.form.id)
+            }
+            assertEquals(2, repository.created.map { it.id }.toSet().size)
+            assertEquals(2, repository.created.size)
+            assertTrue(repository.updated.isEmpty())
+            expectNoEvents()
+         }
+      }
+}

@@ -1,10 +1,7 @@
 package de.rogallab.mobile.ui.people.create_detail
 
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -24,7 +21,6 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
-import de.rogallab.mobile.ui.people.PersonValidator
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import de.rogallab.mobile.ui.theme.AppTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -99,14 +95,12 @@ class PersonSnackbarTest {
          val host = remember { SnackbarHostState() }
          val controller = rememberSnackbarController(host)
          AppTheme {
-            Scaffold(snackbarHost = { SnackbarHost(host) }) { padding ->
-               PersonAdapter(
-                  viewModel = viewModel,
-                  onMessage = controller::showMessage,
-                  onError = controller::showError,
-                  modifier = androidx.compose.ui.Modifier.padding(padding),
-               )
-            }
+            PersonAdapter(
+               viewModel = viewModel,
+               snackbarHostState = host,
+               onMessage = controller::showMessage,
+               onError = controller::showError,
+            )
          }
       }
    }
@@ -133,6 +127,6 @@ class PersonSnackbarTest {
          return result
       }
       override suspend fun update(person: Person): Result<Unit> = Result.success(Unit)
-      override suspend fun remove(person: Person): Result<Unit> = Result.success(Unit)
+      override suspend fun remove(id: String): Result<Unit> = Result.success(Unit)
    }
 }

@@ -7,7 +7,6 @@ import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -50,13 +49,13 @@ class PersonViewModelNormalizationTest {
 
          viewModel.onIntent(PersonIntent.Save)
 
-         assertEquals(original.copy(
+         assertEquals(original.toPersonForm().copy(
             firstName = "",
             lastName = "Lovelace",
             email = "mueller@example.de",
             phone = "+49123456",
-         ), viewModel.stateFlow.value.person)
-         assertFalse(viewModel.stateFlow.value.isSaving)
+         ), viewModel.stateFlow.value.form)
+         assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
          advanceUntilIdle()
          assertTrue(repository.created.isEmpty())
          assertTrue(repository.updated.isEmpty())
@@ -72,15 +71,15 @@ class PersonViewModelNormalizationTest {
          viewModel.onIntent(PersonIntent.PhoneChange(" +49abc123456 "))
 
          viewModel.onIntent(PersonIntent.Save)
-         val snapshot = viewModel.stateFlow.value.person
+         val snapshot = viewModel.stateFlow.value.form
          assertEquals("Ada", snapshot.firstName)
          assertEquals("Lovelace", snapshot.lastName)
          assertEquals("mueller@example.de", snapshot.email)
          assertEquals("+49123456", snapshot.phone)
-         assertTrue(viewModel.stateFlow.value.isSaving)
+         assertTrue(viewModel.stateFlow.value.mode == EditorMode.Saving)
 
          advanceUntilIdle()
-         assertEquals(snapshot, repository.created.single())
+         assertEquals(snapshot.toPerson(), repository.created.single())
       }
 
    @Test
@@ -93,8 +92,8 @@ class PersonViewModelNormalizationTest {
             val input = name.take(length)
             viewModel.onIntent(PersonIntent.FirstNameChange(input))
             viewModel.onIntent(PersonIntent.LastNameChange(input))
-            assertEquals(input, viewModel.stateFlow.value.person.firstName)
-            assertEquals(input, viewModel.stateFlow.value.person.lastName)
+            assertEquals(input, viewModel.stateFlow.value.form.firstName)
+            assertEquals(input, viewModel.stateFlow.value.form.lastName)
          }
       }
 
@@ -102,11 +101,11 @@ class PersonViewModelNormalizationTest {
       for (length in 0..phone.length) {
          val input = phone.take(length)
          viewModel.onIntent(PersonIntent.PhoneChange(input))
-         assertEquals(input, viewModel.stateFlow.value.person.phone)
+         assertEquals(input, viewModel.stateFlow.value.form.phone)
       }
 
       viewModel.onIntent(PersonIntent.EmailChange("ada@example.org "))
-      assertEquals("ada@example.org ", viewModel.stateFlow.value.person.email)
+      assertEquals("ada@example.org ", viewModel.stateFlow.value.form.email)
    }
 
    @Test
@@ -121,8 +120,8 @@ class PersonViewModelNormalizationTest {
          viewModel.onIntent(PersonIntent.Save)
          advanceUntilIdle()
 
-         assertNull(viewModel.stateFlow.value.person.email)
-         assertNull(viewModel.stateFlow.value.person.phone)
+         assertEquals("", viewModel.stateFlow.value.form.email)
+         assertEquals("", viewModel.stateFlow.value.form.phone)
          assertNull(repository.created.single().email)
          assertNull(repository.created.single().phone)
       }

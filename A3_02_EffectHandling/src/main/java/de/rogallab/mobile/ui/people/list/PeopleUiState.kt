@@ -11,8 +11,15 @@ data class PeopleUiState(
 )
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der UiState enthält alles, was der Screen dauerhaft zeigt. Dazu gehören
+ * Liste, Ladeanzeige und Ladefehler. Nach einer Drehung des Geräts zeigt
+ * Compose dieselben Werte erneut.
  *
- * - Ein Ladefehler bleibt als Zustand sichtbar, bis ein neuer Versuch beginnt.
- * - Eine erfolgreich geladene leere Liste ist ein gültiger Datenbestand.
+ * Eine Meldung oder ein Wechsel zum Editor gilt dagegen nur einmal. Im
+ * UiState würde beides nach der Drehung noch einmal ausgelöst. Darum
+ * sind es Effects.
+ *
+ * Lernziele
+ * - Sie können zwischen UiState und Effect wählen.
  */

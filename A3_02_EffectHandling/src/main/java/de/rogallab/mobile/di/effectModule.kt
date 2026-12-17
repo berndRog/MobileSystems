@@ -6,39 +6,34 @@ import de.rogallab.mobile.ui.people.list.PeopleEffect
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
+// Zur Laufzeit fehlen auf der JVM die Typargumente. Die Qualifier
+// unterscheiden deshalb die beiden EffectDelegates.
 val personEffectQualifier = named("personEffect")
 val peopleEffectQualifier = named("peopleEffect")
 
-/**
- * Provides a separate EffectDelegate for every feature ViewModel instance.
- */
 fun effectModule() = module {
 
-   // Creates a new PersonEffect delegate for each PersonViewModel.
+   // factory gibt jedem ViewModel einen eigenen Channel für seine Effects.
    factory<EffectDelegate<PersonEffect>>(personEffectQualifier) {
-      EffectDelegate()
+      EffectDelegate<PersonEffect>()
    }
 
-   // Creates a new PeopleEffect delegate for each PeopleViewModel.
    factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) {
-      EffectDelegate()
+      EffectDelegate<PeopleEffect>()
    }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Jedes ViewModel braucht einen eigenen EffectDelegate. Ein gemeinsamer
+ * Delegate würde Effects an den falschen Adapter liefern. Deshalb verwendet
+ * Koin hier factory und nicht single.
  *
- * - EffectDelegate ist generisch. Auf der JVM werden die generischen
- *   Typparameter zur Laufzeit jedoch nicht zur Unterscheidung von Koin-
- *   Definitionen verwendet.
+ * Beide Delegates haben dieselbe Klasse und unterscheiden sich nur im
+ * Typargument. Zur Laufzeit ist dieses Argument nicht mehr vorhanden. Der
+ * Qualifier gibt jeder Definition deshalb einen eigenen Namen.
  *
- * - Deshalb erhalten PersonEffect und PeopleEffect eindeutige Qualifier.
- *
- * - factory erzeugt für jede ViewModel-Instanz einen eigenen Delegate und
- *   damit einen eigenen Channel für einmalige Effects.
- *
- * Lernziele:
- *
- * - Generische Abhängigkeiten im DI-Container eindeutig registrieren.
- * - factory und Qualifier in Koin einsetzen.
+ * Lernziele
+ * - Sie können gleichartige generische Abhängigkeiten in Koin unterscheiden.
+ * - Sie können begründen, wann factory statt single passt.
  */
