@@ -1,13 +1,13 @@
 # Folientexte – 3.5 Navigation 3 mit Shared – Single-Backstack
 
-> **Arbeitsstand:** Code-Ausschnitte mit Shared und A5_01_PeopleRoom3 abgeglichen (AP 11.7k, deutsche Kommentare). Abgleich mit A3_03 folgt nach dessen Umstellung. Die SVG-Grafiken (Folie 6 und 10) müssen neben dieser Markdown-Datei liegen.
+> **Arbeitsstand:** Code-Ausschnitte mit Shared und A3_03_Navigation abgeglichen (AP 11.13k). Die SVG-Grafiken (Folie 6 und 10) müssen neben dieser Markdown-Datei liegen.
 
 Einordnung in Android-3-UI_Compose_M3_Navigation.pptx:
 - Folien 164–183 (Idee, Konzepte, BackStack, NavKey, entryProvider, NavDisplay) bleiben.
 - Dieser Block ersetzt die Folien 184–190 (AppNavEntryProvider, AppNavigation, BackStackOperations).
 - Folien 191–206 (Programmlauf) bleiben; add()/remove() werden durch navigator.navigateTo()/navigateBack() ersetzt.
-Referenzprojekt: A3_03_Navigation nach der Umstellung auf Shared.
-Die Folien zeigen eine für A3_03 reduzierte Integration auf Basis von A5_01_PeopleRoom3. In A5_01 sendet das ViewModel nach Speichern oder Abbrechen den Effect Saved oder Cancelled an den Adapter. A3_04 und A4_01 verwenden denselben Code. A3_03 verwendet bis zu seiner Umstellung noch BackReason. [Stand AP 10.2](SharedNavigationMigration10_2_ger.md)
+Referenzprojekt: A3_03_Navigation.
+Die Folien zeigen den Code aus A3_03, stellenweise gekürzt. Das ViewModel sendet nach Speichern oder Abbrechen den Effect Saved oder Cancelled an den Adapter. A3_04, A3_05, A4_01 und A5_01 verwenden dasselbe Muster. [Stand AP 10.2](SharedNavigationMigration10_2_ger.md)
 Format je Folie: Titel · Label · Text (Stichpunkte) · Code/Grafik · Kernaussage (eigener Kasten) · ggf. Sprechernotiz.
 
 ---
@@ -26,7 +26,7 @@ Zeile 3.5 im Inhaltsverzeichnis:
 **Titel:** 3.5 Navigation – Shared: Warum eine gemeinsame Navigation? Label: A3_03_Navigation
 
 **Text:**
-- Ab A3_03: alle weiteren Projekte mit Navigation 3 → A3_04, A3_05, A5_01, A5_10, …
+- Ab A3_03: alle weiteren Projekte mit Navigation 3 → A3_04, A3_05, A4_01, A5_01, A5_10, …
 - Technik in jedem Projekt identisch:
   - Backstack anlegen, speichern, wiederherstellen
   - Backstack ändern: push (add) und pop (remove)
@@ -641,7 +641,7 @@ NavDisplay.onBack → navigator.onSystemBack()
 > **Kernaussage:** Fachliches Back und System Back enden beide im Navigator. Nur der PopReason unterscheidet die Animation.
 
 
-**Sprechernotiz:** In A5_01 fängt der Editor System Back selbst ab (`NavigationBackHandler` → `PersonIntent.Cancel`). So kann Back den Visit nicht schließen, solange Room noch schreibt. Der Weg führt über `Cancelled` und `navigateBack()`, nicht über `NavDisplay.onBack`. A3_04 und A4_01 verhalten sich genauso. In A3_03 schließt System Back direkt über `NavDisplay.onBack` → `onSystemBack()`, außer während des Speicherns.
+**Sprechernotiz:** In A3_03 fängt der Editor System Back selbst ab (`NavigationBackHandler` → `PersonIntent.Cancel`). So kann Back den Visit nicht schließen, solange Room noch schreibt. Der Weg führt über `Cancelled` und `navigateBack()`, nicht über `NavDisplay.onBack`. Die späteren Projekte verhalten sich genauso.
 
 
 ---
@@ -673,7 +673,6 @@ Nach diesem Abschnitt können Studierende:
 
 ### Redaktionelle Prüfpunkte vor Freigabe
 
-- Code mit A3_03_Navigation abgleichen, sobald die Umstellung auf Shared abgeschlossen ist.
 - Verhalten am Root (Activity-Back, finish()-Fallback) und Predictive Back mit der eingesetzten Navigation-3-Version testen.
 - Prüfen, wann Entry-ViewModels nach Übergangsanimationen freigegeben werden.
 - Einordnung und Foliennummern der PowerPoint nach Einfügen des erweiterten Blocks aktualisieren.

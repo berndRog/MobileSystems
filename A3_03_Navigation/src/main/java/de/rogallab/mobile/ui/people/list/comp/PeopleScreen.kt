@@ -79,8 +79,6 @@ private fun PeopleList(
          key = { person: Person -> person.id },
       ) { person ->
 
-         // Wischen nach rechts öffnet die Person. Wischen nach links fragt vor
-         // dem Löschen nach.
          PersonCard(
             firstName = person.firstName,
             lastName = person.lastName,
@@ -96,14 +94,15 @@ private fun PeopleList(
 
 /*
  * Didaktik
- * Ein Klick auf die Karte öffnet die Person. Der Löschbutton hat einen
- * eigenen Callback. Die Liste ändert sich, sobald Room neue Daten liefert.
+ * Ein Klick auf die Karte öffnet die Person. Der Löschbutton hat einen eigenen
+ * Callback. Der Screen gibt beide Klicks nur weiter. Er kennt weder ViewModel
+ * noch Navigation.
  *
  * LazyColumn erzeugt nur die sichtbaren Zeilen. Auch lange Listen bleiben
  * dadurch flüssig. Die ID dient als stabiler Key. Compose erkennt damit eine
  * Zeile wieder, wenn sich die Liste ändert.
  *
  * Lernziele
- * - Sie können einen Klick auf eine Karte weitergeben.
+ * - Sie können Klicks auf eine Zeile über Callbacks weitergeben.
  * - Sie können begründen, wozu eine LazyColumn stabile Keys braucht.
  */

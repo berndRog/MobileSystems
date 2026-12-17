@@ -122,7 +122,10 @@ fun PeopleAdapter(
  * Didaktik
  * Der Adapter verbindet PeopleViewModel und PeopleScreen. Er sammelt den
  * UiState und gibt ihn an den Screen weiter. Aus den Callbacks des Screens
- * macht er Intents. Der Löschbutton sendet so Remove.
+ * macht er Intents. Ein Klick auf eine Karte wird so zu Detail.
+ *
+ * Den Effect NavigateTo gibt der Adapter über einen Callback weiter. Er kennt
+ * weder Backstack noch Navigator.
  *
  * Der UiState wird nur gesammelt, solange die App sichtbar ist. Das spart
  * Arbeit im Hintergrund. Das ViewModel beobachtet Room trotzdem weiter. Beim

@@ -16,9 +16,9 @@ data class PeopleUiState(
  * Liste, Ladeanzeige und Ladefehler. Nach einer Drehung des Geräts zeigt
  * Compose dieselben Werte erneut.
  *
- * Eine Rückfrage oder eine Meldung erscheint dagegen nur einmal. Im UiState
- * würde sie nach der Drehung noch einmal erscheinen. Sie ist deshalb ein
- * Effect.
+ * Eine Meldung oder ein Wechsel zum Editor gilt dagegen nur einmal. Im
+ * UiState würde beides nach der Drehung noch einmal ausgelöst. Darum
+ * sind es Effects.
  *
  * Lernziele
  * - Sie können zwischen UiState und Effect wählen.

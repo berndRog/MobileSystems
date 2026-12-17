@@ -48,6 +48,7 @@ fun AppNavigation() {
       navigator.logStack("initial")
    }
 
+   // Der entryProvider ordnet jedem Key einen Adapter zu.
    val provider = entryProvider<NavKey> {
       entry<PeopleKey> { key ->
          PeopleAdapter(
@@ -109,6 +110,10 @@ fun AppNavigation() {
  * AppNavigation verbindet die Features mit der Navigation. Hier treffen
  * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
  * anderes Feature.
+ *
+ * Der Backstack ist eine Liste von Keys. Der oberste Key bestimmt, was zu
+ * sehen ist. navigateTo fügt einen Key hinzu, navigateBack entfernt ihn.
+ * SingleNavDisplay beobachtet die Liste und zeigt den passenden Entry.
  *
  * Der Editor meldet Saved oder Cancelled. Das sind fachliche Ergebnisse.
  * Shared kennt nur den PopReason, und dieser wählt die Animation.

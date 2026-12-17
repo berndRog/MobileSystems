@@ -26,7 +26,7 @@ The projects build on one another. Each step adds one main concept to the previo
 - `A2_04_LazyColumn`: display keyed lists and connect list events to observed Room data.
 - `A3_01_Material`: add a Material form, mapping, and validation.
 - `A3_02_EffectHandling`: separate persistent UI state from one-time messages and errors.
-- `A3_03_Navigation`: route navigation effects through Navigation 3.
+- `A3_03_Navigation`: connect list and editor with Navigation 3 and a single back stack.
 - `A3_04_SwipeGestures`: swipe to open a person or to delete it after a question.
 - `A3_05_SwipeDeleteUndo`: hide people at once, offer Undo, and delete them only afterwards.
 - `A4_01_ImagePicker`: take images from gallery and camera and store their path with the person.
@@ -58,7 +58,7 @@ Each app project and the `Shared` library have an English and a German guide. Fo
 | `A2_04_LazyColumn` | Keyed person list, Room observation, and list events | [English](A2_04_LazyColumn/readme204.md) · [Deutsch](A2_04_LazyColumn/readme204_ger.md) |
 | `A3_01_Material` | Material form, mapping, and validation | [English](A3_01_Material/readme301.md) · [Deutsch](A3_01_Material/readme301_ger.md) |
 | `A3_02_EffectHandling` | One-time UI effects | [English](A3_02_EffectHandling/readme302.md) · [Deutsch](A3_02_EffectHandling/readme302_ger.md) |
-| `A3_03_Navigation` | Navigation 3 and navigation effects | [English](A3_03_Navigation/readme303.md) · [Deutsch](A3_03_Navigation/readme303_ger.md) |
+| `A3_03_Navigation` | Navigation 3 with a single back stack | [English](A3_03_Navigation/readme303.md) · [Deutsch](A3_03_Navigation/readme303_ger.md) |
 | `A3_04_SwipeGestures` | Swipe actions and delete confirmation | [English](A3_04_SwipeGestures/readme304.md) · [Deutsch](A3_04_SwipeGestures/readme304_ger.md) |
 | `A3_05_SwipeDeleteUndo` | Hiding and Undo | [English](A3_05_SwipeDeleteUndo/readme305.md) · [Deutsch](A3_05_SwipeDeleteUndo/readme305_ger.md) |
 | `A4_01_ImagePicker` | Images from gallery and camera | [English](A4_01_ImagePicker/readme401.md) · [Deutsch](A4_01_ImagePicker/readme401_ger.md) |
@@ -80,7 +80,7 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 - `A2_04_LazyColumn`: a local person-mapping test and an instrumented list-card interaction test.
 - `A3_01_Material`: mapping, validation, and basic ViewModel state.
 - `A3_02_EffectHandling`: one-time `ShowMessage` and `ShowError` effects.
-- `A3_03_Navigation`: navigation and back effects plus load failures. The app uses Material 3 `SnackbarHostState` directly, so it has no separate snackbar coordinator test.
+- `A3_03_Navigation`: the way to the editor and back, predictive Back, state restoration, editor, list, and repository.
 - `A3_04_SwipeGestures`: both swipe gestures, deletion with a question, editor, repository, and navigation.
 - `A3_05_SwipeDeleteUndo`: Undo without a write, deletion after the Snackbar ends, failures, scrolling after Undo, editor, repository, and navigation.
 - `A4_01_ImagePicker`: form, editor, image import, repository, delete confirmation, and navigation.

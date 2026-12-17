@@ -81,7 +81,7 @@ class PeopleViewModel(
       }
    }
 
-   // Die Liste kann sich seit der Geste geändert haben.
+   // Die Liste kann sich seit dem Klick geändert haben.
    private fun findPerson(id: String): Person? {
       val item = state.value.people.find { it.id == id }
       if (item == null) effectsOut.launchShowError(R.string.error_person_not_found)
@@ -95,16 +95,16 @@ class PeopleViewModel(
  * Repository. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
  * Änderungen aus dem Editor.
  *
- * Ein Klick auf eine Karte sendet Detail. Der Löschbutton sendet Remove.
+ * Create und Detail ändern den UiState nicht. Sie senden den Effect NavigateTo.
+ * Den Wechsel zum Editor führt AppNavigation aus.
  *
- * remove entfernt die Person nicht selbst aus dem UiState. Es löscht nur
- * die Zeile in Room. Room bleibt damit die einzige maßgebliche Datenquelle.
+ * remove entfernt die Person nicht selbst aus dem UiState. Es löscht nur die
+ * Zeile in Room. Room bleibt damit die einzige maßgebliche Datenquelle.
  *
  * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar. Retry
  * startet eine neue Beobachtung.
  *
  * Lernziele
- * - Sie können einen Klick als Intent verarbeiten.
- * - Sie können einen Löschvorgang über das Repository auslösen.
  * - Sie können einen Flow aus Room mit einem UiState verbinden.
+ * - Sie können einen Klick in einen Navigation-Effect übersetzen.
  */

@@ -1,79 +1,158 @@
 # A3_03_Navigation
 
+English | [Deutsch](readme303_ger.md)
+
 ## Purpose and prerequisites
 
-This module connects the person list and create/detail form using **Navigation 3**. In A3_02, effects originating from the ViewModel display messages or errors in a Snackbar. A3_03 extends this mechanism: **the ViewModel emits a navigation effect, and the navigation layer changes the back stack.** Screens no longer need to be selected manually in `MainActivity`.
+This project connects the list of people and the editor with Navigation 3. A click on a card opens the person, the FAB opens an empty form. Save and Cancel return to the list. It builds on [A3_02_EffectHandling](../A3_02_EffectHandling/readme302.md).
 
-Students should understand the Material 3 UI from A3_01 and the State–Intent–Effect flow, adapters, and Snackbar handling from A3_02.
+Shared provides ready-made infrastructure: back stack, navigator and display for the navigation, database with DAO, effect transport and `resultOf`.
+
+Prerequisites are `LazyColumn`, state hoisting, MVI with UiState and effects, and Snackbar.
 
 ## Learning objectives
 
-After studying the module, students should be able to:
+- You can describe navigation destinations as serializable keys.
+- You can assign an adapter to every key with an `entryProvider`.
+- You can trace a click from the screen to the change of the back stack.
+- You can connect business effects with the technical navigation.
+- You can derive the lifetime of a ViewModel from its position.
+- You can derive the allowed actions from an `EditorMode`.
+- You can distinguish form values from a valid person.
 
-- Trace a user action through an intent and ViewModel effect to a navigation callback and back-stack change.
-- Describe destinations using serializable `NavKey` types and pass a person ID to a shared create/detail destination.
-- Explain the roles of `rememberNavBackStack`, `NavDisplay`, and `entryProvider`.
-- Distinguish navigation effects from message/error effects and route each to the responsible UI component.
-- Explain how entry decorators support saveable Compose state and ViewModels per navigation entry.
-- Keep Snackbar output available across screen changes and distinguish Save and Cancel through their back-navigation reasons and animations.
+## Components
 
-## Concrete navigation flow
+| Component | Responsibility |
+| --- | --- |
+| `NavigationKeys` | Describes the destinations `PeopleKey` and `PersonKey` |
+| `AppNavigation` | Connects keys, ViewModels, adapters and Snackbar |
+| `SingleNavigationState` (Shared) | Holds the back stack |
+| `SingleNavigator` (Shared) | Changes the back stack |
+| `SingleNavDisplay` (Shared) | Shows the top entry and the animations |
+| `PeopleScreen` | Shows progress, error or list and reports clicks through callbacks |
+| `PersonCard` | Shows one person with a delete button |
+| `PeopleAdapter` | Turns callbacks into intents and forwards effects |
+| `PeopleViewModel` | Observes the list, reports navigation and deletes |
+| `PersonAdapter`, `PersonScreen` | Show the editor |
+| `PersonViewModel` | Controls loading, input, Save and Cancel |
+| `PersonForm` | Holds the input, even if unfinished |
+| `PersonValidator` | Returns `null` or an error message |
+| `PersonRepository` | Observes the list, loads and writes single people |
+| `SeedDatabase`, `Seed` | Fill an empty database at app start |
 
-**UI action → Intent → ViewModel → navigation effect → adapter callback → `AppNavigation` → back stack**
+The images are fixed sample images.
 
-| Trigger | Effect emitted by the ViewModel | Result in `AppNavigation` |
+## Keys and back stack
+
+| Key | Destination | Parameters |
 | --- | --- | --- |
-| Create FAB | `PeopleEffect.NavigateTo(null)` | Add `PersonKey(null)`; open an empty form |
-| Tap a person's `Card` | `PeopleEffect.NavigateTo(personId)` | Add `PersonKey(personId)`; load the existing person |
-| Successful Save | `ShowMessage`, then `NavigateBack(BackReason.Save)` | Start Snackbar output and remove the form entry |
-| Cancel | `NavigateBack(BackReason.Cancel)` | Remove the form entry without saving |
+| `PeopleKey` | List, bottom key | none |
+| `PersonKey` | Editor | `personId`: `null` for a new person |
 
-A failed save emits `ShowError` and keeps the form open. Navigation follows successful persistence. The form's toolbar arrow triggers Save when the form is available; during a load failure it triggers Cancel. System Back is handled directly by `NavDisplay.onBack`, which removes the current entry with the Cancel animation.
+The back stack is a list of keys. The top key decides what is visible.
 
-## Didactic approach
+| Event | Back stack afterwards |
+| --- | --- |
+| App starts | `[PeopleKey]` |
+| Click on a card | `[PeopleKey, PersonKey("…")]` |
+| Save or Cancel | `[PeopleKey]` |
 
-Keep the person example and effect infrastructure familiar, then introduce the back stack as the new concept. `PeopleKey` represents the list and remains the root. `PersonKey` carries an optional ID: `null` selects create mode; an existing ID selects detail mode. Koin supplies the corresponding ViewModel with that ID.
+`PersonKey` also contains an `entryId`. It distinguishes two visits to the same person. Both keys are serializable, so Android can save and restore the back stack.
 
-`AppNavigation` starts with `rememberNavBackStack(PeopleKey)`. Adding a key opens a destination; removing the last key returns to the previous destination. The removal helper preserves the root. Adapters translate concrete effects into callbacks, while `AppNavigation` owns the back-stack operations. ViewModels remain independent of Navigation 3 APIs.
+## The way to the editor and back
 
-Message effects follow a separate path to SnackbarController. AppNavigation owns shared SnackbarHostState and a controller scope above NavDisplay. Adapters own their Scaffolds; only the active entry composes a SnackbarHost. Save confirmations and queued messages survive destination changes. State collection remains lifecycle-aware; load failures remain in state. Missing people offer Back, repository failures offer Retry.
+**Forward:** `PersonCard` → `Detail(personId)` → `PeopleViewModel` → effect `NavigateTo(personId)` → `PeopleAdapter` → `AppNavigation` → `navigateTo(…)`
 
-Save uses a horizontal return animation; Cancel fades the previous screen in while the form exits downward. A separate scale/fade transition supports predictive Back.
+**Back:** `PersonViewModel` → effect `Saved` or `Cancelled` → `PersonAdapter` → `AppNavigation` → `navigateBack(…)`
 
-## Generalized effect handling
+The ViewModel only reports what should happen. It knows neither the back stack nor the navigator. Only `AppNavigation` calls the navigator.
 
-As in A3_02, each ViewModel uses an `EffectDispatcher` with its existing `EffectDelegate`. `launchShowError` and `launchEmit` start delivery outside a coroutine; `showError`, `showMessage`, and `emit` use the coroutine already running. The save confirmation is sent before back navigation. The completion handler only resets `isSaving`, including cancellation; it starts no coroutine.
+Every call names its sender with `from`. The navigator executes it only if this visit is still active. A double click therefore opens only one editor.
 
-The dispatcher resolves ordinary message resources and logs their failures. Persistent load failures remain in UiState. Navigation remains a project-specific, typed effect. Cancellation produces no user message.
+## Lifetime of the ViewModels
 
-## Suggested learning path
+| ViewModel | Created in | Lives |
+| --- | --- | --- |
+| `PeopleViewModel` | `AppNavigation`, above the entries | on during all editor visits |
+| `PersonViewModel` | Entry of `PersonKey` | until the entry is removed |
 
-1. **Trace Create and Detail:** Follow both actions from `PeopleViewModel` through `PeopleAdapter` to `AppNavigation` and compare their `PersonKey` values.
-2. **Inspect the stack:** Open a person, return, and compare the logged add/pop operations. Explain why `PeopleKey` remains.
-3. **Compare outcomes:** Save successfully, cancel, and examine the failed-save path in `PersonBackEffectTest`. Relate effects, Snackbar output, and navigation.
-4. **Explain ownership:** Sketch which component owns application state, effect handling, the back stack, and Snackbar output. Consult `NavigationEffectTest` for the emitted destination IDs.
+Every visit gets a new `PersonViewModel`, so old input never reappears.
 
-A3_04 builds on this working navigation flow by adding swipe-to-detail and swipe-to-delete with Snackbar confirmation. Undo follows in A3_05.
+`SnackbarHostState` also lives above the entries. The message "saved" therefore survives the change to the list.
 
-Source basis: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A3_03_Navigation).
+## Three person models
 
-## Common navigation and Scaffold standard
+| Model | Place | Responsibility | Email and phone |
+| --- | --- | --- | --- |
+| `PersonForm` | Editor | Input while typing | `String`, empty instead of `null` |
+| `Person` | Domain, also in the list | Validated record | `String?`, `null` means: not given |
+| `PersonDto` (Shared) | Room | Row of the table | `String?` |
 
-AppNavigation() internally creates one back stack, the pop reason and permanently decorated entries. Existing AppTiming supplies transition duration. AppNavEntryProvider reactively reads the same live List<NavKey> inside entry composition and reports (originating key, destination) or (originating key, PopReason). Only AppNavigation checks freshness and calls add/remove in BackStackOperations; operations preserve PeopleKey and log the resulting stack. NavigationAnimations only defines transitions.
+Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the user types, every text stays unchanged. Otherwise it would be impossible to enter `Anna Lena` or `0511 123`. Only Save removes spaces at the edges.
 
-NavigationKeys.kt replaces NavKeys.kt. PersonKey contains personId and a serialized entryId created for each navigation request. Separate visits to the same person retain independent ViewModels and saveable state. Guards use value equality including visit identity: restored equal keys remain valid, while late effects from old visits cannot close a new visit. rememberDecoratedNavEntries combines saveable-state and ViewModelStore decorators with the provider; NavDisplay receives entries.
+## Editor
 
-```text
-AppNavigation: back stack, decorators, transitions, shared Snackbar state/controller scope
-└─ NavDisplay
-   ├─ PeopleAdapter: Scaffold → TopAppBar, active SnackbarHost, FAB → PeopleScreen
-   └─ PersonAdapter: Scaffold + IME → TopAppBar, active SnackbarHost → PersonScreen/overlay
+| Mode | Meaning | Allowed actions |
+| --- | --- | --- |
+| `Loading` | The person is being loaded | Cancel |
+| `LoadFailed` | The person is missing or loading failed | Cancel, and Retry for `Failed` |
+| `Ready` | The form is ready | All except Retry |
+| `Saving` | Room is storing the person | None |
+
+`allows()` checks these rules in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
+
+**Save:** normalize the form → validate → convert to `Person` → repository → DAO. After a success the ViewModel sends `Saved`. After an error the input is kept.
+
+**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. System Back triggers the same intent.
+
+The arrow in the TopAppBar saves. After a load failure it cancels.
+
+## Effects and navigation
+
+| Effect | `AppNavigation` |
+| --- | --- |
+| `NavigateTo(personId)` | Opens the editor, without an id for a new person |
+| `Saved(fullName)` | `navigateBack(…, PopReason.SAVE)`, then a Snackbar |
+| `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
+| `ShowMessage`, `ShowError` | Snackbar |
+
+The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md) (in German) explain why the back stack lives in Shared.
+
+## Deliberately accepted limitations
+
+- **Unsaved input is lost** if Android stops the process. The back stack is restored, the form is not.
+- **The delete button deletes at once,** without asking.
+- **Image files remain** when you delete a person.
+- **An update without a match goes unnoticed.** The DAO from Shared does not report how many rows it changed.
+- **Sample data returns.** If you delete all people, the next start fills the database again.
+- **Artificial delays** make loading and saving visible. `AppTiming` defines them, and unit tests set them to zero.
+
+## Tests
+
+| Area | Content |
+| --- | --- |
+| Course tests | Create and Cancel with the return to the list, list, loading, converting form and person |
+| `validation` packages | Normalizing the input, failures while loading, saving and deleting, cancellation, retry, System Back, predictive Back, late callbacks of old visits, state restoration |
+
+`NavigationCourseTest` checks Create and Cancel in the whole app. Shared tests the technical part of back stack and navigator.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
 ```
 
-PeopleAdapter passes Scaffold padding directly to PeopleScreen. PersonAdapter applies imePadding to the entire Scaffold; the form scrolls inside its content area. innerPadding is applied and consumed once. Loading Boxes align progress; the existing form Box supports the saving overlay and interaction blocker. Standard insets replace the outer Scaffold and manual Snackbar/FAB clearance calculations. At most one host owns the shared state during transitions. Host changes restart the full current-message timeout; that possible extension is accepted. Messages and queued operations remain in the central controller/state without a custom countdown.
+## Learning path
 
-A3_03 keeps its existing interaction rules: toolbar Back and the Save button request Save. Successful Save emits confirmation followed by NavigateBack(BackReason.Save), producing a SAVE pop. Failed Save keeps the editor open. Cancel clears input and produces a CANCEL pop. System Back returns without saving through the NavDisplay fallback; BackHandler consumes it during saving. This direct return needs no image-session closing logic from A4_01. Cancelling predictive Back changes neither stack nor pop reason. Android system Back at the sole root still finishes the Activity; operation-level root protection is separate.
+1. Open a person and go back. Follow the back stack in Logcat.
+2. Trace a click from `PersonCard` to `navigateTo`. Who knows the back stack, and who does not?
+3. Compare the FAB and a click on a card. How do the two values of `PersonKey` differ?
+4. Compare Save, Cancel and System Back. Which effect and which `PopReason` belong to each?
+5. Open the same person twice in a row. What is the `entryId` for?
+6. Imagine `koinViewModel<PeopleViewModel>()` inside the entry. What would change?
+7. Make a Save fail. Why does the editor stay open?
+8. Enter `Anna Lena`. When does the `PersonForm` become a `Person`?
+9. Read `NavigationCourseTest`. Which steps of a user does the test reproduce?
 
-Repository, data supply and persistence remain unchanged. Existing direct deletion is retained. No image picking, camera, gallery, image session, swipe, delete confirmation, undo or read model is added. Teaching stays focused on navigation, entry state, adapter ownership and Save/Cancel return navigation.
+## Continue with A3_04
 
-BackStackOperationsTest covers independent visits, key serialization, root protection and logging. AppNavigationTest uses isolated repository ports for create/edit, Save/Cancel/Back, failed Save and retry, busy guards, Snackbar queues, host uniqueness, insets, IME, restored equal keys, late closing effects and completed/cancelled predictive Back. Key serialization and provider tests do not replace full process-death restoration; that remains a separate device check.
+[A3_04_SwipeGestures](../A3_04_SwipeGestures/readme304.md) replaces the click on the card and the delete button with swipe gestures. There, the app asks before it deletes.

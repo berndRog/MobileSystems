@@ -26,7 +26,7 @@ Die Projekte bauen aufeinander auf. Jeder Schritt ergänzt einen fachlichen Schw
 - `A2_04_LazyColumn`: Listen mit stabilen Schlüsseln darstellen und Listenereignisse mit beobachteten Room-Daten verbinden.
 - `A3_01_Material`: ein Material-Formular, Mapping und Validierung ergänzen.
 - `A3_02_EffectHandling`: dauerhaften UI-Zustand von einmaligen Meldungen und Fehlern trennen.
-- `A3_03_Navigation`: Navigation-Effects über Navigation 3 ausführen.
+- `A3_03_Navigation`: Liste und Editor mit Navigation 3 und einem Backstack verbinden.
 - `A3_04_SwipeGestures`: Personen durch Wischen öffnen oder nach einer Rückfrage löschen.
 - `A3_05_SwipeDeleteUndo`: Personen sofort ausblenden, Undo anbieten und erst danach löschen.
 - `A4_01_ImagePicker`: Bilder aus Galerie und Kamera übernehmen und ihren Pfad mit der Person speichern.
@@ -58,7 +58,7 @@ Zu jedem App-Projekt und zur Library `Shared` gibt es eine englische und eine de
 | `A2_04_LazyColumn` | Personenliste mit stabilen Schlüsseln, Room-Beobachtung und Listenereignisse | [English](A2_04_LazyColumn/readme204.md) · [Deutsch](A2_04_LazyColumn/readme204_ger.md) |
 | `A3_01_Material` | Material-Formular, Mapping und Validierung | [English](A3_01_Material/readme301.md) · [Deutsch](A3_01_Material/readme301_ger.md) |
 | `A3_02_EffectHandling` | Einmalige UI-Effects | [English](A3_02_EffectHandling/readme302.md) · [Deutsch](A3_02_EffectHandling/readme302_ger.md) |
-| `A3_03_Navigation` | Navigation 3 und Navigation-Effects | [English](A3_03_Navigation/readme303.md) · [Deutsch](A3_03_Navigation/readme303_ger.md) |
+| `A3_03_Navigation` | Navigation 3 mit einem Backstack | [English](A3_03_Navigation/readme303.md) · [Deutsch](A3_03_Navigation/readme303_ger.md) |
 | `A3_04_SwipeGestures` | Swipe-Aktionen und Löschbestätigung | [English](A3_04_SwipeGestures/readme304.md) · [Deutsch](A3_04_SwipeGestures/readme304_ger.md) |
 | `A3_05_SwipeDeleteUndo` | Ausblenden und Undo | [English](A3_05_SwipeDeleteUndo/readme305.md) · [Deutsch](A3_05_SwipeDeleteUndo/readme305_ger.md) |
 | `A4_01_ImagePicker` | Bilder aus Galerie und Kamera | [English](A4_01_ImagePicker/readme401.md) · [Deutsch](A4_01_ImagePicker/readme401_ger.md) |
@@ -80,7 +80,7 @@ Die Tests verwenden die üblichen Android-Source-Sets: `src/test/java` für loka
 - `A2_04_LazyColumn`: lokaler Test des Personen-Mappings und instrumentierter Test der Interaktionen mit einer Listenkarte.
 - `A3_01_Material`: Mapping, Validierung und grundlegender ViewModel-Zustand.
 - `A3_02_EffectHandling`: einmalige `ShowMessage`- und `ShowError`-Effects.
-- `A3_03_Navigation`: Navigation- und Back-Effects sowie Ladefehler. Die App verwendet Material 3 `SnackbarHostState` direkt und hat keinen eigenen Snackbar-Coordinator-Test.
+- `A3_03_Navigation`: Wechsel zum Editor und zurück, Predictive Back, State Restoration, Editor, Liste und Repository.
 - `A3_04_SwipeGestures`: beide Wischgesten, Löschen mit Rückfrage, Editor, Repository und Navigation.
 - `A3_05_SwipeDeleteUndo`: Undo ohne Write, Löschen nach Ablauf, Fehlerfall, Scrollen nach Undo, Editor, Repository und Navigation.
 - `A4_01_ImagePicker`: Formular, Editor, Bildimport, Repository, Löschbestätigung und Navigation.
