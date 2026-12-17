@@ -1,6 +1,6 @@
 package de.rogallab.mobile.domain.entities
 
-import de.rogallab.mobile.domain.utilities.newUuid
+import de.rogallab.mobile.shared.domain.utilities.newUuid
 
 data class Car(
    val manufacturer: String = "",

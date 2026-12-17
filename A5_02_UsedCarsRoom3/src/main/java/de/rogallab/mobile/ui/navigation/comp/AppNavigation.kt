@@ -25,7 +25,6 @@ import de.rogallab.mobile.ui.navigation.PersonKey
 import de.rogallab.mobile.ui.navigation.TDriveKey
 import de.rogallab.mobile.ui.navigation.TDrivesKey
 import de.rogallab.mobile.ui.navigation.topLevelKeys
-import de.rogallab.mobile.ui.common.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.list.PeopleIntent
@@ -215,48 +214,25 @@ fun AppNavigation() {
                viewModel = viewModel,
                snackbarHostState = snackbarHostState,
                isActiveDestination = navigationState.isActive(owner = owner, key = key),
-               onMessage = snackbarController::showMessage,
-               onError = snackbarController::showError,
-               onNavigateBack = { reason ->
-                  // Das Feature hat Save oder Cancel und seine
-                  // Busy- und Closing-Guards verarbeitet.
-                  navigator.navigateBack(
-                     owner = owner,
-                     from = key,
-                     reason = reason.toPopReason(),
-                  )
+               onSaved = {
+                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+                  // false. Dann erscheint auch keine Meldung.
+                  if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
+                     snackbarController.showMessage(
+                        strings.getString(R.string.message_test_drive_saved),
+                     )
+                  }
+               },
+               onCancelled = {
+                  navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
+               },
+               onError = { message ->
+                  if (navigationState.isActive(owner = owner, key = key)) {
+                     snackbarController.showError(message)
+                  }
                },
             )
          }
-
       }
    }
 }
-
-// Der Host ordnet dem fachlichen Abschluss die passende Rückwärtsanimation zu.
-private fun BackReason.toPopReason(): PopReason = when (this) {
-   BackReason.Save -> PopReason.SAVE
-   BackReason.Cancel -> PopReason.CANCEL
-}
-
-/*
- * Didaktik und Lernziele
- *
- * AppNavigation verdrahtet die sechs fachlichen Ziele, ihre ViewModels
- * und Callbacks. NavigationState hält drei Historien und die Auswahl;
- * MultiNavigator prüft Besitzer und auslösenden Besuch vor jeder Operation.
- * NavigationEntries dekoriert alle Historien dauerhaft, MultiNavDisplay
- * übernimmt Darstellung, Transitionen und Back. Die Listen-ViewModels leben
- * oberhalb der Ziele; Detail-ViewModels gehören ihrem konkreten Entry.
- * Die fachlichen Koin-Parameter bleiben die jeweiligen IDs. Person -> Fahrzeug
- * bleibt im People-Stack. Fahrzeug-Back kehrt zur unveränderten Person zurück.
- * Personen-/Fahrzeugauswahl in Formularen bleibt fachliche UI.
- * Save und Cancel werden zuerst im Feature verarbeitet; Busy-Guards,
- * Bildsession und NavigationBackHandler bleiben in den Adaptern.
- * Erst ein akzeptiertes Closing meldet SAVE beziehungsweise CANCEL.
- * Der MultiNavigator führt keine Fachlogik aus. Snackbar-State
- * und Controller-Scope überleben Ziel- und Bereichswechsel. Actions behalten
- * Listen-ViewModel und Entitäts-ID. Nur der aktive Entry zeigt einen Host;
- * beim Hostwechsel startet dessen akzeptierter Material-Timeout neu.
- * Scaffolds, FAB, BottomNavigation, IME und Insets bleiben bei den Adaptern.
- */

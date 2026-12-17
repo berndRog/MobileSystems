@@ -1,9 +1,7 @@
 package de.rogallab.mobile
 
-/**
- * Konfiguriert didaktische Wartezeiten und die Animationsdauer.
- * Tests können eigene Werte einsetzen.
- */
+// Die Wartezeiten machen Laden und Speichern im Unterricht sichtbar.
+// Tests setzen eigene Werte ein.
 data class AppTiming(
    val delayRead: Long = Globals.delayRead,
    val delayWrite: Long = Globals.delayWrite,

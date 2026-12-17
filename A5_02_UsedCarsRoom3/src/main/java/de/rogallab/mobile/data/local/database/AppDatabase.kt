@@ -22,7 +22,7 @@ import de.rogallab.mobile.shared.data.local.database.InstantEpochConverters
    InstantEpochConverters::class,
 )
 abstract class AppDatabase : RoomDatabase() {
-   abstract fun createPersonDao(): IPersonDao
-   abstract fun createCarDao(): ICarDao
-   abstract fun createTDriveDao(): ITDriveDao
+   abstract fun personDao(): IPersonDao
+   abstract fun carDao(): ICarDao
+   abstract fun tDriveDao(): ITDriveDao
 }

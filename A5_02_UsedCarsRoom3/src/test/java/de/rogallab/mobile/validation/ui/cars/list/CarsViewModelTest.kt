@@ -59,7 +59,7 @@ class CarsViewModelTest {
       list.onIntent(CarsIntent.RetryLoad)
       runCurrent()
       assertNull(list.stateFlow.value.loadFailure)
-      assertEquals(listOf(golf), list.stateFlow.value.cars)
+      assertEquals(listOf(golf), list.stateFlow.value.listItems)
       assertEquals(2, observations)
    }
 
@@ -98,7 +98,7 @@ class CarsViewModelTest {
          val error = awaitItem() as CarsEffect.ShowError
          assertEquals(strings.getString(R.string.error_car_delete), error.message)
          assertTrue(repository.removed.isEmpty())
-         assertEquals(listOf(golf), list.stateFlow.value.cars)
+         assertEquals(listOf(golf), list.stateFlow.value.listItems)
       }
    }
 }

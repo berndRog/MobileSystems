@@ -1,7 +1,6 @@
 package de.rogallab.mobile.ui.people.list.comp
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,7 +82,7 @@ fun PeopleAdapter(
       }
    }
 
-   var activity = LocalActivity.current
+   val activity = LocalActivity.current
 
    // Das lokale Scaffold berücksichtigt Insets und zeigt im aktiven
    // Entry die Snackbar an.
@@ -163,16 +162,3 @@ fun PeopleAdapter(
       }
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * AppNavigation hält Navigation, gemeinsamen Snackbar-State und
- * Controller-Scope. Dieser Adapter besitzt Scaffold, Standard-Insets, Toolbar
- * und aktiven Host. BottomNavigation und FAB liegen in den Scaffold-Slots;
- * Details haben keine BottomBar. innerPadding wird einmal angewendet
- * und konsumiert und direkt an den Screen gegeben. Boxen bleiben nur für
- * zentrierte Fortschrittsanzeigen erhalten. Fachliche Effects, Closing-Guards,
- * Picker und Bildsessions behalten ihre Aufgaben. Ein Hostwechsel startet
- * den Snackbar-Timeout erneut; Queue und Actions bleiben zentral.
- */

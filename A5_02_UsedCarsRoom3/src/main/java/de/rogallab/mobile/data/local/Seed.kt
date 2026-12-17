@@ -1,7 +1,6 @@
 package de.rogallab.mobile.data.local
 
 import de.rogallab.mobile.R
-import de.rogallab.mobile.data.local.database.SeedDatabase
 import de.rogallab.mobile.data.local.dtos.CarDto
 import de.rogallab.mobile.data.local.dtos.PersonDto
 import de.rogallab.mobile.data.local.dtos.TDriveDto

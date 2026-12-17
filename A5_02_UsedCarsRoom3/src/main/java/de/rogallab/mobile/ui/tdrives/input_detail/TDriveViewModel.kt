@@ -4,27 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.entities.TDrive
-import de.rogallab.mobile.domain.readmodels.CarSelectItem
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
-import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import de.rogallab.mobile.ui.common.DateTimeText
-import de.rogallab.mobile.ui.common.BackReason
-import kotlinx.coroutines.CoroutineStart
+import de.rogallab.mobile.ui.common.EditorMode
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,314 +24,198 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 
-// Das Repository lädt und speichert einzelne Probefahrten.
-// Die ReadModels liefern die Fahrer- und Fahrzeugauswahl.
 class TDriveViewModel(
-   val tDriveId: String?,
-   private val _tDriveRepository: ITDriveRepository,
-   private val _personReadModel: IPersonReadModel,
-   private val _carReadModel: ICarReadModel,
-   private val _stringProvider: IStringProvider,
-   private val _validator: TDriveValidator,
-   private val _timing: AppTiming = AppTiming(),
-   private val _effectDelegate: EffectDelegate<TDriveEffect>,
-) : ViewModel(), IEffectSource<TDriveEffect> by _effectDelegate {
+   tDriveId: String?,
+   private val repository: ITDriveRepository,
+   private val personReadModel: IPersonReadModel,
+   private val carReadModel: ICarReadModel,
+   private val strings: IStringProvider,
+   private val validator: TDriveValidator,
+   effectDelegate: EffectDelegate<TDriveEffect>,
+   private val timing: AppTiming,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
+) : ViewModel(), IEffectSource<TDriveEffect> by effectDelegate {
 
-   // Der Dispatcher verwendet den ViewModel-Scope. Suspendierende Aufrufe
-   // lassen sich in fester Reihenfolge senden.
-   private val _effects = EffectDispatcher<TDriveEffect>(
+   private val id = tDriveId?.takeUnless(String::isBlank)
+   // Room speichert einen Instant. Das Formular zeigt lokale Zeit.
+   private val timeZone = TimeZone.currentSystemDefault()
+
+   private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { TDriveEffect.ShowError(it) },
-      _messageEffect = { TDriveEffect.ShowMessage(it) },
       _tag = "<-TDriveViewModel",
    )
 
-   private val _tDriveId = tDriveId?.takeUnless(String::isBlank)
-   private val _isNew = _tDriveId == null
-   private val _localTimeZone = TimeZone.currentSystemDefault()
-   // Der Closing-Guard sperrt weitere Aktionen nach einem
-   // akzeptierten Abschluss.
-   private var _isClosing = false
-   private var _peopleJob: Job? = null
-   private var _carsJob: Job? = null
-
-   // Eine neue Probefahrt erhält den aktuellen Zeitpunkt auf Minuten gekürzt.
-   private val _defaultStartInput: String =
+   // Eine neue Probefahrt beginnt jetzt, auf Minuten gekürzt.
+   private val defaultStartInput: String =
       Clock.System.now()
-         .toLocalDateTime(_localTimeZone)
+         .toLocalDateTime(timeZone)
          .let { now -> LocalDateTime(now.date, LocalTime(now.hour, now.minute)) }
          .let(DateTimeText::format)
 
-   // Ein neues Formular enthält die voreingestellte Startzeit.
-   // Bestehende Probefahrten werden zuerst geladen.
-   private val _initialState =
-      if (_isNew) TDriveUiState(form = TDriveForm(startInput = _defaultStartInput), isNew = true)
-      else TDriveUiState(isNew = false, isLoading = true)
+   // Ohne id legt der Editor eine neue Probefahrt an (Create).
+   // Mit id ändert er eine vorhandene Probefahrt (Update).
+   private val state = MutableStateFlow(
+      TDriveUiState(
+         form = if (id == null) TDriveForm(startInput = defaultStartInput) else TDriveForm(id = id),
+         isNew = id == null,
+      ),
+   )
+   val stateFlow = state.asStateFlow()
 
-   private val _stateFlow = MutableStateFlow(_initialState)
-   val stateFlow: StateFlow<TDriveUiState> = _stateFlow.asStateFlow()
+   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen.
+   // Der Guard sperrt in dieser Zeit weitere Intents.
+   private var isFinished = false
+   private var peopleObservation: Job? = null
+   private var carsObservation: Job? = null
 
    init {
       observePeople()
       observeCars()
-      if (!_isNew) loadTDrive(_tDriveId!!)
+      // Nur beim Update lädt der Editor zuerst die Probefahrt aus Room.
+      if (id != null) load(id)
    }
 
+   // onIntent ist der einzige Eingang für Aktionen der UI.
+   // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: TDriveIntent) {
-      // Die Bildbearbeitung allein sperrt Text- und Auswahländerungen nicht.
-      if ((_stateFlow.value.isSaving || _isClosing) &&
-         (intent is TDriveIntent.PersonChanged ||
-            intent is TDriveIntent.CarChanged ||
-            intent is TDriveIntent.StartChanged ||
-            intent is TDriveIntent.CompletedChanged)) return
-
+      val current = state.value
+      if (isFinished || !allows(intent, current)) return
       when (intent) {
-         is TDriveIntent.PersonChanged -> changePerson(intent.personId)
-         is TDriveIntent.CarChanged -> changeCar(intent.carId)
-         is TDriveIntent.StartChanged -> changeStart(intent.value)
-         is TDriveIntent.CompletedChanged -> changeCompleted(intent.value)
-         TDriveIntent.RetryLoad ->
-            if (!_isNew && !_stateFlow.value.isLoading &&
-               _stateFlow.value.loadFailure is TDriveLoadFailure.Failed) {
-               loadTDrive(_tDriveId!!)
-            }
-         TDriveIntent.RetryPeople ->
-            if (!_stateFlow.value.isPeopleLoading && _stateFlow.value.peopleLoadFailure != null) {
-               observePeople()
-            }
-         TDriveIntent.RetryCars ->
-            if (!_stateFlow.value.isCarsLoading && _stateFlow.value.carsLoadFailure != null) {
-               observeCars()
-            }
-         TDriveIntent.Save -> save()
-         TDriveIntent.Cancel -> cancel()
+         is TDriveIntent.PersonChanged -> updateForm { it.copy(personId = intent.personId) }
+         is TDriveIntent.CarChanged -> updateForm { it.copy(carId = intent.carId) }
+         is TDriveIntent.StartChanged -> updateForm { it.copy(startInput = intent.value) }
+         is TDriveIntent.CompletedChanged -> updateForm { it.copy(isCompleted = intent.value) }
+         TDriveIntent.RetryLoad -> load(checkNotNull(id))
+         TDriveIntent.RetryPeople -> observePeople()
+         TDriveIntent.RetryCars -> observeCars()
+         TDriveIntent.Save -> save(current)
+         TDriveIntent.Cancel -> {
+            isFinished = true
+            effectsOut.launchEmit(TDriveEffect.Cancelled)
+         }
       }
    }
 
-   // isLoading sperrt überlappende Abrufe. Retry verwendet
-   // dieselbe Probefahrt-ID.
-   private fun loadTDrive(id: String) {
-      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+   // Der EditorMode bestimmt, welche Intents erlaubt sind.
+   private fun allows(
+      intent: TDriveIntent,
+      current: TDriveUiState,
+   ): Boolean = when (intent) {
+      TDriveIntent.Cancel -> current.mode != EditorMode.Saving
+      TDriveIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
+         current.loadFailure is TDriveLoadFailure.Failed
+      TDriveIntent.RetryPeople -> current.peopleLoadFailure != null
+      TDriveIntent.RetryCars -> current.carsLoadFailure != null
+      else -> current.mode == EditorMode.Ready
+   }
+
+   // load überträgt die gespeicherte Probefahrt in das Formular.
+   // Auch Retry verwendet diese Funktion.
+   private fun load(id: String) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
       viewModelScope.launch {
-         try {
-            delay(_timing.delayRead)
-            val tDrive = _tDriveRepository.findById(id).getOrThrow()
-            currentCoroutineContext().ensureActive()
+         delay(timing.delayRead)
+         repository.findById(id).onSuccess { tDrive ->
             if (tDrive == null) {
-               _stateFlow.update {
-                  it.copy(isLoading = false, loadFailure = TDriveLoadFailure.NotFound(
-                     _stringProvider.getString(R.string.error_test_drive_not_found)))
-               }
+               failLoad(TDriveLoadFailure.NotFound(
+                  strings.getString(R.string.error_test_drive_not_found),
+               ))
             } else {
-               _stateFlow.update {
-                  it.copy(form = tDrive.toTDriveForm(_localTimeZone),
-                     isLoading = false, loadFailure = null)
+               state.update {
+                  it.copy(form = tDrive.toTDriveForm(timeZone), mode = EditorMode.Ready)
                }
             }
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            _stateFlow.update {
-               it.copy(isLoading = false, loadFailure = TDriveLoadFailure.Failed(
-                  _stringProvider.getString(R.string.error_test_drive_load)))
-            }
+         }.onFailure {
+            Alog.e("<-TDriveViewModel", "Failed to load test drive", it)
+            failLoad(TDriveLoadFailure.Failed(strings.getString(R.string.error_test_drive_load)))
          }
       }
    }
 
-   // Neue Werte der Verkäuferauswahl verändern das bearbeitete Formular nicht.
+   // Neue Personen aus Room ändern nur die Auswahl, nicht das Formular.
    private fun observePeople() {
-      val previousJob = _peopleJob
-      // Das Ladeflag wird vor dem Start der Coroutine gesetzt und sperrt
-      // weitere Retry-Intents.
-      _stateFlow.update { it.copy(isPeopleLoading = true, peopleLoadFailure = null) }
-      _peopleJob = viewModelScope.launch {
-         previousJob?.cancelAndJoin()
-         try {
-            delay(_timing.delayRead)
-            _personReadModel.observeSelectItems().collect { result: Result<List<PersonSelectItem>> ->
-               currentCoroutineContext().ensureActive()
-               result
-                  .onSuccess { items ->
-                     _stateFlow.update {
-                        it.copy(people = items, isPeopleLoading = false, peopleLoadFailure = null)
-                     }
-                  }
-                  .onFailure { throwable ->
-                     if (throwable is CancellationException) throw throwable
-                     _stateFlow.update {
-                        it.copy(isPeopleLoading = false,
-                           peopleLoadFailure = _stringProvider.getString(R.string.error_people_load))
-                     }
-                     // Die fehlgeschlagene Collection beendet sich selbst.
-                     // Das Job-Feld kann bereits auf einen neuen Job zeigen.
-                     currentCoroutineContext().cancel()
-                     currentCoroutineContext().ensureActive()
-                  }
-            }
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            // Der Fehlerpfad behandelt auch Exceptions,
-            // die der Flow direkt wirft.
-            _stateFlow.update {
-               it.copy(isPeopleLoading = false,
-                  peopleLoadFailure = _stringProvider.getString(R.string.error_people_load))
+      // Retry beendet zuerst die alte Beobachtung.
+      peopleObservation?.cancel()
+      state.update { it.copy(isPeopleLoading = true, peopleLoadFailure = null) }
+      peopleObservation = viewModelScope.launch {
+         delay(timing.delayRead)
+         personReadModel.observeSelectItems().collect { result ->
+            result.onSuccess { items ->
+               state.update { it.copy(people = items, isPeopleLoading = false) }
+            }.onFailure {
+               Alog.e("<-TDriveViewModel", "Failed to observe people", it)
+               val message = strings.getString(R.string.error_people_load)
+               state.update { it.copy(peopleLoadFailure = message, isPeopleLoading = false) }
             }
          }
       }
    }
 
-   // Die Fahrzeugauswahl kann unabhängig von der Fahrerauswahl
-   // erneut geladen werden.
+   // Die Fahrzeuge laden unabhängig von den Personen.
    private fun observeCars() {
-      val previousJob = _carsJob
-      // Das Ladeflag wird vor dem Start der Coroutine gesetzt und sperrt
-      // weitere Retry-Intents.
-      _stateFlow.update { it.copy(isCarsLoading = true, carsLoadFailure = null) }
-      _carsJob = viewModelScope.launch {
-         previousJob?.cancelAndJoin()
-         try {
-            delay(_timing.delayRead)
-            _carReadModel.observeSelectItems().collect { result: Result<List<CarSelectItem>> ->
-               currentCoroutineContext().ensureActive()
-               result
-                  .onSuccess { items ->
-                     _stateFlow.update {
-                        it.copy(cars = items, isCarsLoading = false, carsLoadFailure = null)
-                     }
-                  }
-                  .onFailure { throwable ->
-                     if (throwable is CancellationException) throw throwable
-                     _stateFlow.update {
-                        it.copy(isCarsLoading = false,
-                           carsLoadFailure = _stringProvider.getString(R.string.error_cars_load))
-                     }
-                     // Die fehlgeschlagene Collection beendet sich selbst.
-                     // Das Job-Feld kann bereits auf einen neuen Job zeigen.
-                     currentCoroutineContext().cancel()
-                     currentCoroutineContext().ensureActive()
-                  }
-            }
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            // Der Fehlerpfad behandelt auch Exceptions,
-            // die der Flow direkt wirft.
-            _stateFlow.update {
-               it.copy(isCarsLoading = false,
-                  carsLoadFailure = _stringProvider.getString(R.string.error_cars_load))
+      // Retry beendet zuerst die alte Beobachtung.
+      carsObservation?.cancel()
+      state.update { it.copy(isCarsLoading = true, carsLoadFailure = null) }
+      carsObservation = viewModelScope.launch {
+         delay(timing.delayRead)
+         carReadModel.observeSelectItems().collect { result ->
+            result.onSuccess { items ->
+               state.update { it.copy(cars = items, isCarsLoading = false) }
+            }.onFailure {
+               Alog.e("<-TDriveViewModel", "Failed to observe cars", it)
+               val message = strings.getString(R.string.error_cars_load)
+               state.update { it.copy(carsLoadFailure = message, isCarsLoading = false) }
             }
          }
       }
    }
 
-   // Das Formular hält bis zu Save die Rohwerte.
-   private fun changePerson(personId: String?) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(personId = personId))
-      }
-
-   private fun changeCar(carId: String?) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(carId = carId))
-      }
-
-   private fun changeStart(startInput: String) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(startInput = startInput))
-      }
-
-   private fun changeCompleted(isCompleted: Boolean) =
-      _stateFlow.update { state ->
-         state.copy(form = state.form.copy(isCompleted = isCompleted))
-      }
-
-   private fun save() {
-      val state = _stateFlow.value
-      if (state.isSaving || _isClosing || state.isLoading || state.loadFailure != null) return
-
-      // Der Schreibvorgang verwendet genau den normalisierten
-      // und geprüften Formularwert.
-      val form = state.form.normalized()
-      _stateFlow.update { it.copy(form = form) }
-      val error = _validator.validateTDrive(form)
-      if (error != null) {
-         _effects.launchShowError(error)
+   // Create legt eine neue Probefahrt an. Update ändert die vorhandene.
+   private fun save(current: TDriveUiState) {
+      val form = current.form.normalized()
+      updateForm { form }
+      validator.validateTDrive(form)?.let { error ->
+         effectsOut.launchShowError(error)
          return
       }
-      val tDrive: TDrive = form.toTDrive(_localTimeZone)
+      // Der Write verwendet genau diesen geprüften Snapshot.
+      val tDrive = form.toTDrive(timeZone)
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      setMode(EditorMode.Saving)
 
-      // Das Busy-Flag wird synchron vor dem Start
-      // der Schreib-Coroutine gesetzt.
-      _stateFlow.update { it.copy(isSaving = true) }
-      // UNDISPATCHED betritt den try-Block sofort, damit finally das Busy-Flag
-      // auch bei Abbruch zurücksetzt.
-      viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-         try {
-            delay(_timing.delayWrite)
-            val result =
-               if (_isNew) _tDriveRepository.create(tDrive)
-               else _tDriveRepository.update(tDrive)
-
-            result.getOrThrow()
-            currentCoroutineContext().ensureActive()
-            _isClosing = true
-            _effects.showMessage(R.string.message_test_drive_saved)
-            _effects.emit(TDriveEffect.NavigateBack(BackReason.Save))
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            _effects.showError(R.string.error_test_drive_save, exception)
-         }
-         finally {
-            _stateFlow.update { it.copy(isSaving = false) }
-         }
-      }
-   }
-
-   private fun cancel() {
-      if (_stateFlow.value.isSaving || _isClosing) return
-      // Der Closing-Guard sperrt Save sofort, sobald Cancel angenommen wurde.
-      _isClosing = true
       viewModelScope.launch {
-         try {
-            _effects.emit(TDriveEffect.NavigateBack(BackReason.Cancel))
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            _isClosing = false
-            _effects.showError(R.string.error_test_drive_save, exception)
+         delay(timing.delayWrite)
+         val result = if (current.isNew) repository.create(tDrive)
+            else repository.update(tDrive)
+         result.onSuccess {
+            isFinished = true
+            // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
+            effectsOut.emit(TDriveEffect.Saved)
+         }.onFailure {
+            setMode(EditorMode.Ready)
+            effectsOut.showError(R.string.error_test_drive_save, it)
          }
       }
    }
 
+   private fun updateForm(change: (TDriveForm) -> TDriveForm) {
+      state.update { it.copy(form = change(it.form)) }
+   }
 
+   private fun setMode(mode: EditorMode) {
+      state.update { it.copy(mode = mode) }
+   }
 
+   private fun failLoad(failure: TDriveLoadFailure) {
+      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
+      // Zwischenstand.
+      state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
+   }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische
- *   Cleanup-Abläufe bleiben erhalten. Ein Fehler wird am Aufrufer nicht
- *   zusätzlich protokolliert.
- *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand
- *    typisierter Effects erhalten.
- */

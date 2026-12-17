@@ -1,7 +1,6 @@
 package de.rogallab.mobile.data
 
 import androidx.room3.Dao
-import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
@@ -33,7 +32,7 @@ interface ITDriveDao {
    // ─────────────────────────────────────────────────────────────
    // Einzelzugriff und Schreiboperationen für das TDriveRepository
    // ─────────────────────────────────────────────────────────────
-   // Lädt den Datensatz zum Bearbeiten oder Löschen.
+   // Lädt den Datensatz zum Bearbeiten.
    @Query("""
       SELECT *
       FROM TDrive
@@ -48,8 +47,8 @@ interface ITDriveDao {
    @Update
    suspend fun update(tDriveDto: TDriveDto): Int
 
-   @Delete
-   suspend fun delete(tDriveDto: TDriveDto): Int
+   @Query("DELETE FROM TDrive WHERE id = :testDriveId")
+   suspend fun deleteById(testDriveId: String): Int
 
    // ─────────────────────────────────────────────────────────────
    // Abfragen für SeedDatabase und Tests

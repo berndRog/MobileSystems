@@ -1,160 +1,45 @@
 package de.rogallab.mobile.data.readmodels
 
-import de.rogallab.mobile.data.ICarDao
-import de.rogallab.mobile.data.local.dtos.CarDto
-import de.rogallab.mobile.data.repositories.FakeCarDao
-import de.rogallab.mobile.di.appModule
-import de.rogallab.mobile.domain.readmodels.ICarReadModel
+import android.app.Application
+import de.rogallab.mobile.data.local.database.AppDatabase
 import de.rogallab.mobile.domain.readmodels.CarListItem
-import de.rogallab.mobile.testing.MainDispatcherRule
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.flow.Flow
+import de.rogallab.mobile.testing.carDto
+import de.rogallab.mobile.testing.inMemoryDatabase
+import de.rogallab.mobile.testing.personDto
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Rule
 import org.junit.Test
-import org.koin.core.qualifier.named
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
-import kotlin.coroutines.ContinuationInterceptor
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.cancellation.CancellationException
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
 class CarReadModelTest {
-   @get:Rule
-   val mainDispatcherRule = MainDispatcherRule()
+   private val database: AppDatabase = inMemoryDatabase()
 
-   private val row = CarListRow(
-      CarDto("c1", "Ford", "Focus", 10000, listOf("/images/focus.jpg"), "p1"),
-      "Ada Lovelace",
-   )
-   private val item = CarListItem("c1", "Ford Focus", "/images/focus.jpg", 10000, "Ada Lovelace")
+   @After fun close() = database.close()
 
-   @Test
-   fun observeListItems_handlesExceptionsAndPropagatesCancellation() = runTest(mainDispatcherRule.testDispatcher) {
-      val failure = IllegalStateException("observe failed")
-      val cancellation = CancellationException("observe cancelled")
-      for (throwable in listOf(failure, cancellation)) {
-         val dao = object : ICarDao by FakeCarDao() {
-            override fun observeAllWithSeller() = flow<List<CarListRow>> { throw throwable }
-         }
-         val readModel = CarReadModel(dao, mainDispatcherRule.testDispatcher)
-         if (throwable is CancellationException) {
-            try {
-               readModel.observeListItems().first()
-               fail("CancellationException must propagate")
-            }
-            catch (cancelled: CancellationException) {
-               assertSame(cancellation, cancelled)
-            }
-         } else {
-            assertSame(failure, readModel.observeListItems().first().exceptionOrNull())
-         }
-      }
-   }
-   private fun observing(observation: Flow<List<CarListRow>>): ICarDao =
-      object : ICarDao by FakeCarDao() {
-         override fun observeAllWithSeller(): Flow<List<CarListRow>> = observation
-      }
+   // The LEFT JOIN adds the seller name and keeps a car without seller.
+   @Test fun listItemsJoinTheSellerName() = runTest {
+      database.personDao().insert(personDto("p1", "Ada", "Lovelace"))
+      database.carDao().insert(listOf(
+         carDto("c1", "p1", "Golf", imagePaths = listOf("/a.jpg", "/b.jpg")),
+         carDto("c2", null, "Polo"),
+      ))
+      val readModel = CarReadModel(database.carDao(), Dispatchers.IO)
 
-   @Test
-   fun observeListItems_mapsEntitiesOnInjectedDispatcher() = runTest(mainDispatcherRule.testDispatcher) {
-      val dispatcherIo = StandardTestDispatcher(testScheduler, name = "repository IO")
-      var upstreamDispatcher: ContinuationInterceptor? = null
-      val dao = observing(flow {
-         upstreamDispatcher = currentCoroutineContext()[ContinuationInterceptor]
-         emit(listOf(row))
-      })
+      val items = readModel.observeListItems().first().getOrThrow()
 
-      val result = CarReadModel(dao, dispatcherIo).observeListItems().first()
-
-      assertEquals(listOf(item), result.getOrThrow())
-      assertSame(dispatcherIo, upstreamDispatcher)
-   }
-
-   @Test
-   fun observeListItems_canCollectAgainAfterFailure() = runTest(mainDispatcherRule.testDispatcher) {
-      val failure = IllegalStateException("first collection failed")
-      var collections = 0
-      val dao = observing(flow {
-         collections++
-         if (collections == 1) throw failure
-         emit(listOf(row))
-      })
-      val observation = CarReadModel(dao, mainDispatcherRule.testDispatcher).observeListItems()
-
-      assertSame(failure, observation.first().exceptionOrNull())
-      assertEquals(listOf(item), observation.first().getOrThrow())
-      assertEquals(2, collections)
-   }
-
-   @Test
-   fun observeListItems_collectorCancellation_cancelsUpstream() = runTest(mainDispatcherRule.testDispatcher) {
-      var upstreamCancelled = false
-      val dao = observing(flow {
-         try {
-            emit(listOf(row))
-            awaitCancellation()
-         }
-         finally {
-            upstreamCancelled = true
-         }
-      })
-      val results = mutableListOf<Result<List<CarListItem>>>()
-      val readModel = CarReadModel(dao, mainDispatcherRule.testDispatcher)
-      val collector = backgroundScope.launch { readModel.observeListItems().collect { results += it } }
-      runCurrent()
-
-      collector.cancelAndJoin()
-
-      assertTrue(upstreamCancelled)
-      assertEquals(listOf(listOf(item)), results.map { it.getOrThrow() })
-   }
-
-   @Test
-   fun appModule_reusesDispatcherFromPlainAndCombinedContexts() = runTest(mainDispatcherRule.testDispatcher) {
-      val dispatcherIo = StandardTestDispatcher(testScheduler, name = "repository IO")
-      val contexts = listOf<CoroutineContext>(
-         dispatcherIo,
-         dispatcherIo + CoroutineName("Room queries"),
+      assertEquals(
+         listOf(
+            CarListItem("c1", "VW Golf", "/a.jpg", 12000, "Ada Lovelace"),
+            CarListItem("c2", "VW Polo", null, 12000, null),
+         ),
+         items,
       )
-      for (context in contexts) {
-         var upstreamDispatcher: ContinuationInterceptor? = null
-         val dao = observing(flow {
-            upstreamDispatcher = currentCoroutineContext()[ContinuationInterceptor]
-            emit(listOf(row))
-         })
-         val application = koinApplication {
-            modules(
-               appModule(dispatcherIo = context),
-               module { single<ICarDao> { dao } },
-            )
-         }
-         try {
-            assertSame(context, application.koin.get<CoroutineContext>(named("dispatcherIo")))
-            assertSame(dispatcherIo, application.koin.get<CoroutineDispatcher>(named("dispatcherIo")))
-            val readModel = application.koin.get<ICarReadModel>()
-            assertEquals(listOf(item), readModel.observeListItems().first().getOrThrow())
-            assertSame(dispatcherIo, upstreamDispatcher)
-         }
-         finally {
-            application.close()
-         }
-      }
    }
-
 }

@@ -6,158 +6,100 @@ import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.readmodels.ITDriveReadModel
 import de.rogallab.mobile.domain.readmodels.TDriveListItem
-import de.rogallab.mobile.domain.usecases.TDriveUcDelete
+import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 
-// Das ReadModel liefert die Liste. TDriveUcDelete verarbeitet Löschungen.
-// Das Listen-ViewModel benötigt dafür kein Repository.
 class TDrivesViewModel(
-   private val _readModel: ITDriveReadModel,
-   private val _tDriveUcDelete: TDriveUcDelete,
-   private val _stringProvider: IStringProvider,
-   private val _timing: AppTiming = AppTiming(),
-   private val _effectDelegate: EffectDelegate<TDrivesEffect>,
-) : ViewModel(), IEffectSource<TDrivesEffect> by _effectDelegate {
-
-   // Der Dispatcher verwendet den ViewModel-Scope. Suspendierende Aufrufe
-   // lassen sich in fester Reihenfolge senden.
-   private val _effects = EffectDispatcher<TDrivesEffect>(
+   private val readModel: ITDriveReadModel,
+   private val repository: ITDriveRepository,
+   private val strings: IStringProvider,
+   effectDelegate: EffectDelegate<TDrivesEffect>,
+   private val timing: AppTiming,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
+) : ViewModel(), IEffectSource<TDrivesEffect> by effectDelegate {
+   private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { TDrivesEffect.ShowError(it) },
       _messageEffect = { TDrivesEffect.ShowMessage(it) },
       _tag = "<-TDrivesViewModel",
    )
-
-   private val _stateFlow = MutableStateFlow(TDrivesUiState())
-   val stateFlow: StateFlow<TDrivesUiState> = _stateFlow.asStateFlow()
-
-   private var _observeJob: Job? = null
+   private val state = MutableStateFlow(TDrivesUiState())
+   val stateFlow = state.asStateFlow()
+   private var observation: Job? = null
 
    init {
       observeTDrives()
    }
 
    fun onIntent(intent: TDrivesIntent) {
+      Alog.d("<-TDrivesViewModel", "intent: $intent")
       when (intent) {
-         TDrivesIntent.RetryLoad ->
-            if (!_stateFlow.value.isLoading && _stateFlow.value.loadFailure != null) {
-               observeTDrives()
-            }
-         TDrivesIntent.Create -> _effects.launchEmit(TDrivesEffect.NavigateTo(null))
-         is TDrivesIntent.Detail -> _effects.launchEmit(TDrivesEffect.NavigateTo(intent.tDriveId))
+         TDrivesIntent.RetryLoad -> if (state.value.loadFailure != null) observeTDrives()
+         TDrivesIntent.Create -> effectsOut.launchEmit(TDrivesEffect.NavigateTo(null))
+         is TDrivesIntent.Detail -> effectsOut.launchEmit(TDrivesEffect.NavigateTo(intent.tDriveId))
          is TDrivesIntent.RequestRemove -> requestRemove(intent.tDriveId)
          is TDrivesIntent.ConfirmRemove -> confirmRemove(intent.tDriveId)
       }
    }
 
    // Room beobachtet TDrive, Person und Car über dieselbe Abfrage.
-   // So erscheinen auch geänderte Fahrer- und Fahrzeugnamen
-   // in den Projektionen.
+   // So erscheinen auch geänderte Fahrer- und Fahrzeugnamen.
    private fun observeTDrives() {
-      val previousJob = _observeJob
-      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
-      _observeJob = viewModelScope.launch {
-         previousJob?.cancelAndJoin()
-         try {
-            delay(_timing.delayRead)
-            _readModel.observeListItems().collect { result: Result<List<TDriveListItem>> ->
-               currentCoroutineContext().ensureActive()
-               result
-                  .onSuccess { items ->
-                     _stateFlow.update {
-                        it.copy(tDrives = items, isLoading = false, loadFailure = null)
-                     }
-                  }
-                  .onFailure { throwable ->
-                     if (throwable is CancellationException) throw throwable
-                     _stateFlow.update {
-                        it.copy(isLoading = false,
-                           loadFailure = _stringProvider.getString(R.string.error_test_drives_load))
-                     }
-                     currentCoroutineContext().cancel()
-                     currentCoroutineContext().ensureActive()
-                  }
-            }
-         }
-         catch (cancelled: CancellationException) { throw cancelled }
-         catch (exception: Exception) {
-            currentCoroutineContext().ensureActive()
-            _stateFlow.update {
-               it.copy(isLoading = false,
-                  loadFailure = _stringProvider.getString(R.string.error_test_drives_load))
+      // Retry beendet zuerst die alte Beobachtung.
+      observation?.cancel()
+      state.update { it.copy(isLoading = true, loadFailure = null) }
+      observation = viewModelScope.launch {
+         delay(timing.delayRead)
+         readModel.observeListItems().collect { result ->
+            result.onSuccess { items ->
+               state.update { it.copy(listItems = items, isLoading = false) }
+            }.onFailure {
+               Alog.e("<-TDrivesViewModel", "Failed to observe test drives", it)
+               val message = strings.getString(R.string.error_test_drives_load)
+               state.update { it.copy(loadFailure = message, isLoading = false) }
             }
          }
       }
    }
 
+   private fun requestRemove(id: String) {
+      val item = findTDrive(id) ?: return
+      effectsOut.launchEmit(
+         TDrivesEffect.ConfirmRemove(
+            message = strings.getString(R.string.message_test_drive_remove_confirm),
+            actionLabel = strings.getString(R.string.action_confirm),
+            tDriveId = item.id,
+         ),
+      )
+   }
 
-   // Eine Wischgeste fordert zunächst die Löschbestätigung an.
-   private fun requestRemove(tDriveId: String) {
-      val item = findItem(tDriveId) ?: return
+   private fun confirmRemove(id: String) {
+      findTDrive(id) ?: return
       viewModelScope.launch {
-         _effects.emit(TDrivesEffect.ConfirmRemove(
-               message = _stringProvider.getString(R.string.message_test_drive_remove_confirm),
-               actionLabel = _stringProvider.getString(R.string.action_confirm),
-               tDriveId = item.id,
-            ))
+         delay(timing.delayWrite)
+         repository.remove(id)
+            .onSuccess { effectsOut.showMessage(R.string.message_test_drive_removed) }
+            .onFailure { effectsOut.showError(R.string.error_test_drive_delete, it) }
       }
    }
 
-   // Die bestätigte Aktion übergibt die ID. Der Use Case lädt
-   // die aktuelle Domain-Entität.
-   private fun confirmRemove(tDriveId: String) {
-      val item = findItem(tDriveId) ?: return
-      viewModelScope.launch {
-         delay(_timing.delayWrite)
-         _tDriveUcDelete(item.id)
-            .onFailure { throwable ->
-               _effects.showError(R.string.error_test_drive_delete, throwable)
-            }
-         // Nach erfolgreicher Löschung liefert der ReadModel-Flow
-         // die aktualisierte Liste.
-      }
-   }
-
-   private fun findItem(tDriveId: String): TDriveListItem? {
-      val item = _stateFlow.value.tDrives.find { it.id == tDriveId }
-      if (item == null) _effects.launchShowError(R.string.error_test_drive_not_found)
+   // Die Liste kann sich seit der Geste geändert haben.
+   private fun findTDrive(id: String): TDriveListItem? {
+      val item = state.value.listItems.find { it.id == id }
+      if (item == null) effectsOut.launchShowMessage(R.string.error_test_drive_not_found)
       return item
    }
-
-
-
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische
- *   Cleanup-Abläufe bleiben erhalten. Ein Fehler wird am Aufrufer nicht
- *   zusätzlich protokolliert.
- *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand
- *    typisierter Effects erhalten.
- */

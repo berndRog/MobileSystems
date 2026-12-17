@@ -18,22 +18,18 @@ import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.data.repositories.TDriveRepository
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
+import de.rogallab.mobile.domain.readmodels.ITDriveReadModel
 import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
-import de.rogallab.mobile.domain.readmodels.ITDriveReadModel
-import de.rogallab.mobile.domain.usecases.TDriveUcDelete
-import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.shared.domain.images.IImageFileStorage
-import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.cars.input_detail.CarEffect
 import de.rogallab.mobile.ui.cars.input_detail.CarValidator
 import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
 import de.rogallab.mobile.ui.cars.list.CarsEffect
 import de.rogallab.mobile.ui.cars.list.CarsViewModel
-import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.list.PeopleEffect
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
@@ -52,98 +48,54 @@ import org.koin.dsl.module
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 
-fun appModule(
-   dispatcherIo: CoroutineContext = Dispatchers.IO
-): Module = module {
-
-   val tag = "<-appModule"
-
-   Alog.i(tag, "single    -> CoroutineContext mit Dispatcher.IO")
+fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module {
    single { AppTiming() }
-
-   Alog.i(tag, "single    -> CoroutineContext mit Dispatcher.IO")
    single<CoroutineContext>(named("dispatcherIo")) { dispatcherIo }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
-      // Room erhält den vollständigen Coroutine-Kontext.
-      // Für flowOn wird dessen Dispatcher verwendet.
-      requireNotNull(
-         get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor] as? CoroutineDispatcher
-      ) { "dispatcherIo must contain a CoroutineDispatcher" }
+      // Room erwartet einen CoroutineContext. Die ReadModels brauchen daraus
+      // nur den Dispatcher.
+      requireNotNull(get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor]
+         as? CoroutineDispatcher)
    }
-
-   Alog.i(tag, "single    -> AppDatabase")
+   single { Seed(_imageFileStorage = get()) }
+   single { SeedDatabase(_seed = get()) }
    single<AppDatabase> {
-      Room.databaseBuilder<AppDatabase>(
-         context = androidContext(),
-         name = Globals.databaseName,
-      )
+      Room.databaseBuilder<AppDatabase>(context = androidContext(), name = Globals.databaseName)
          .setDriver(BundledSQLiteDriver())
-         .setQueryCoroutineContext(dispatcherIo)
+         .setQueryCoroutineContext(get<CoroutineContext>(named("dispatcherIo")))
          .addCallback(get<SeedDatabase>())
          .build()
    }
 
-
-   Alog.i(tag, "single    -> IPersonDao")
-   single<IPersonDao> { get<AppDatabase>().createPersonDao() }
-
-   Alog.i(tag, "single    -> ICarDao")
-   single<ICarDao> { get<AppDatabase>().createCarDao() }
-
-   Alog.i(tag, "single    -> ITDriveDao")
-   single<ITDriveDao> { get<AppDatabase>().createTDriveDao() }
-
-   single { Seed(_imageFileStorage = get<IImageFileStorage>()) }
-
-   single {
-      SeedDatabase(_seed = get<Seed>())
-   }
-
-   Alog.i(tag, "single    -> IPersonReadModel")
+   single<IPersonDao> { get<AppDatabase>().personDao() }
+   single<IPersonRepository> { PersonRepository(_personDao = get()) }
    single<IPersonReadModel> {
       PersonReadModel(
-         _personDao = get<IPersonDao>(),
-         _dispatcherIo = get<CoroutineDispatcher>(named("dispatcherIo"))
+         _personDao = get(),
+         _dispatcherIo = get(named("dispatcherIo")),
       )
    }
-   Alog.i(tag, "single    -> IPersonRepository")
-   single<IPersonRepository> {
-      PersonRepository(
-         _personDao = get<IPersonDao>(),
-      )
-   }
-   Alog.i(tag, "single    -> ICarReadModel")
+   single { PersonValidator(context = androidContext()) }
+
+   single<ICarDao> { get<AppDatabase>().carDao() }
+   single<ICarRepository> { CarRepository(_dao = get()) }
    single<ICarReadModel> {
       CarReadModel(
-         _carDao = get<ICarDao>(),
-         _dispatcherIo = get<CoroutineDispatcher>(named("dispatcherIo"))
+         _carDao = get(),
+         _dispatcherIo = get(named("dispatcherIo")),
       )
    }
+   single { CarValidator(context = androidContext()) }
 
-   Alog.i(tag, "single    -> ICarRepository")
-   single<ICarRepository> { CarRepository(_dao = get<ICarDao>()) }
-
-   Alog.i(tag, "single    -> ITDriveReadModel")
+   single<ITDriveDao> { get<AppDatabase>().tDriveDao() }
+   single<ITDriveRepository> { TDriveRepository(_dao = get()) }
    single<ITDriveReadModel> {
       TDriveReadModel(
-         _tDriveDao = get<ITDriveDao>(),
-         _dispatcherIo = get<CoroutineDispatcher>(named("dispatcherIo"))
+         _tDriveDao = get(),
+         _dispatcherIo = get(named("dispatcherIo")),
       )
    }
-   Alog.i(tag, "single    -> ITDriveRepository")
-   single<ITDriveRepository> { TDriveRepository(get()) }
-
-   Alog.i(tag, "single    -> PersonValidator")
-   single { PersonValidator(context = androidContext()) }
-   Alog.i(tag, "single    -> CarValidator")
-   single { CarValidator(context = androidContext()) }
-   Alog.i(tag, "single    -> TDriveValidator")
    single { TDriveValidator(context = androidContext()) }
-
-   // Koin erzeugt die zustandslosen Use Cases bei Bedarf.
-   Alog.i(tag, "factory   -> TDriveUcDelete")
-   factory { TDriveUcDelete(_repository = get()) }
-
 
    // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
    viewModel { parameters ->
@@ -191,30 +143,28 @@ fun appModule(
       )
    }
 
+   // Jeder Visit übergibt seine tDriveId und erhält ein eigenes ViewModel.
    viewModel { parameters ->
       TDriveViewModel(
          tDriveId = parameters.getOrNull<String>(),
-         _tDriveRepository = get<ITDriveRepository>(),
-         _personReadModel = get<IPersonReadModel>(),
-         _carReadModel = get<ICarReadModel>(),
-         _stringProvider = get<IStringProvider>(),
-         _validator = get<TDriveValidator>(),
-         _timing = get<AppTiming>(),
-         _effectDelegate = get<EffectDelegate<TDriveEffect>>(tDriveEffectQualifier),
+         repository = get(),
+         personReadModel = get(),
+         carReadModel = get(),
+         strings = get(),
+         validator = get(),
+         effectDelegate = get<EffectDelegate<TDriveEffect>>(tDriveEffectQualifier),
+         timing = get(),
       )
    }
-
    viewModel {
       TDrivesViewModel(
-         _readModel = get< ITDriveReadModel>(),
-         _tDriveUcDelete = get<TDriveUcDelete>(),
-         _stringProvider = get<IStringProvider>(),
-         _timing = get<AppTiming>(),
-         _effectDelegate =
-            get<EffectDelegate<TDrivesEffect>>(tDrivesEffectQualifier),
+         readModel = get(),
+         repository = get(),
+         strings = get(),
+         effectDelegate = get<EffectDelegate<TDrivesEffect>>(tDrivesEffectQualifier),
+         timing = get(),
       )
    }
-
 }
 
 /*

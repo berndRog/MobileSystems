@@ -63,7 +63,7 @@ fun PersonCard(
                .padding(start = 8.dp),
          ) {
             Text(
-               text = "$fullName",
+               text = fullName,
                style = MaterialTheme.typography.bodyLarge,
             )
             email?.let { value ->

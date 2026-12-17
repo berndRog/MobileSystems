@@ -63,7 +63,7 @@ class CarsViewModel(
          delay(timing.delayRead)
          readModel.observeListItems().collect { result ->
             result.onSuccess { items ->
-               state.update { it.copy(cars = items, isLoading = false) }
+               state.update { it.copy(listItems = items, isLoading = false) }
             }.onFailure {
                Alog.e("<-CarsViewModel", "Failed to observe cars", it)
                val message = strings.getString(R.string.error_cars_load)
@@ -98,7 +98,7 @@ class CarsViewModel(
 
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findCar(id: String): CarListItem? {
-      val item = state.value.cars.find { it.id == id }
+      val item = state.value.listItems.find { it.id == id }
       if (item == null) effectsOut.launchShowMessage(R.string.error_car_not_found)
       return item
    }

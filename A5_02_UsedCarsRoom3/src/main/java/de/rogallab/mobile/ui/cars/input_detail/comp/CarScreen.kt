@@ -53,7 +53,7 @@ import de.rogallab.mobile.ui.cars.input_detail.CarUiState
 import de.rogallab.mobile.ui.cars.input_detail.CarValidator
 import de.rogallab.mobile.ui.cars.input_detail.MAX_CAR_IMAGE_COUNT
 import de.rogallab.mobile.ui.common.EditorMode
-import de.rogallab.mobile.ui.tdrives.input_detail.comp.PersonSelectionField
+import de.rogallab.mobile.ui.common.PersonSelectionField
 import org.koin.compose.koinInject
 
 @Composable
