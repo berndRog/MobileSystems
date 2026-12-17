@@ -47,7 +47,7 @@ fun PersonCard(
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    Card(
-      modifier = Modifier
+      modifier = modifier
          .height(80.dp)
          .fillMaxWidth(),
       shape = RoundedCornerShape(percent = 10),
@@ -94,7 +94,7 @@ fun PersonCard(
                   .size(32.dp)
                   .background(Color.White),
                imageVector = Icons.Filled.Close,
-               contentDescription = "Card löschen"
+               contentDescription = stringResource(R.string.action_delete)
             )
          }
       }

@@ -330,7 +330,7 @@ class AppNavigationTest {
    }
 
    @Test fun deleteButtonRemovesThePersonWithoutOpeningAnEditor() {
-      compose.onNodeWithContentDescription("Card löschen").performClick()
+      compose.onNodeWithContentDescription(context.getString(R.string.action_delete)).performClick()
       awaitMessage(context.getString(R.string.message_person_removed, "Test Person"))
       compose.onNodeWithText("Test Person").assertDoesNotExist()
       compose.onNodeWithText(context.getString(R.string.people_list)).assertIsDisplayed()
