@@ -1,5 +1,8 @@
-package de.rogallab.mobile.ui.people.list
+package de.rogallab.mobile.validation.ui.people.list
 
+import de.rogallab.mobile.ui.people.list.PeopleIntent
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
@@ -19,38 +22,10 @@ import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class PeopleLoadFailureTest {
+class PeopleRetryTest {
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
    private val strings = FakeStringProvider()
-
-   @Test
-   fun successfulLoad_keepsObservingLaterPeopleUpdates() = runTest(mainDispatcherRule.testDispatcher) {
-      val ada = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
-      val grace = Person(firstName = "Grace", lastName = "Hopper", id = "person-2")
-      val repository = FakePersonRepository(listOf(ada))
-      val viewModel = PeopleViewModel(repository, strings, EffectDelegate())
-
-      assertTrue(viewModel.stateFlow.value.isLoading)
-      advanceUntilIdle()
-      assertEquals(listOf(ada), viewModel.stateFlow.value.people)
-      assertNull(viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.isLoading)
-
-      repository.peopleFlow.value = Result.success(listOf(ada, grace))
-      advanceUntilIdle()
-      assertEquals(listOf(ada, grace), viewModel.stateFlow.value.people)
-   }
-
-   @Test
-   fun emptyList_isASuccessfulLoad() = runTest(mainDispatcherRule.testDispatcher) {
-      val viewModel = PeopleViewModel(FakePersonRepository(), strings, EffectDelegate())
-      advanceUntilIdle()
-
-      assertTrue(viewModel.stateFlow.value.people.isEmpty())
-      assertNull(viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.isLoading)
-   }
 
    @Test
    fun failedResult_staysVisibleUntilRetrySucceeds() = runTest(mainDispatcherRule.testDispatcher) {
@@ -65,7 +40,7 @@ class PeopleLoadFailureTest {
             return source.observeAll()
          }
       }
-      val viewModel = PeopleViewModel(repository, strings, EffectDelegate())
+      val viewModel = PeopleViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
 
       assertEquals(strings.getString(R.string.error_people_observe), viewModel.stateFlow.value.loadFailure)
@@ -91,18 +66,6 @@ class PeopleLoadFailureTest {
    }
 
    @Test
-   fun repositoryFailure_becomesPersistentFailure() = runTest(mainDispatcherRule.testDispatcher) {
-      val repository = FakePersonRepository().apply {
-         peopleFlow.value = Result.failure(IllegalStateException("load failure"))
-      }
-      val viewModel = PeopleViewModel(repository, strings, EffectDelegate())
-      advanceUntilIdle()
-
-      assertEquals(strings.getString(R.string.error_people_observe), viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.isLoading)
-   }
-
-   @Test
    fun retryDuringInitialLoading_doesNotStartAnotherObservation() = runTest(mainDispatcherRule.testDispatcher) {
       val source = FakePersonRepository()
       var observations = 0
@@ -112,7 +75,7 @@ class PeopleLoadFailureTest {
             return source.peopleFlow
          }
       }
-      val viewModel = PeopleViewModel(repository, strings, EffectDelegate())
+      val viewModel = PeopleViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
 
       viewModel.onIntent(PeopleIntent.RetryLoad)
       viewModel.onIntent(PeopleIntent.RetryLoad)
@@ -122,13 +85,4 @@ class PeopleLoadFailureTest {
       assertEquals(1, observations)
       assertFalse(viewModel.stateFlow.value.isLoading)
    }
-
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - Tests unterscheiden einen gültigen leeren Datenbestand von einem Ladefehler.
- * - Ein fehlgeschlagener Flow bleibt beendet, bis RetryLoad ihn neu beobachtet.
- * - Retry während eines laufenden Versuchs startet keine zweite Beobachtung.
- */

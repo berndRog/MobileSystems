@@ -1,22 +1,11 @@
 package de.rogallab.mobile.ui.people.create_detail.comp
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,29 +13,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import androidx.navigationevent.NavigationEventInfo
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
-import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.people.create_detail.EditorMode
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
-import de.rogallab.mobile.ui.people.create_detail.PersonLoadFailure
-import de.rogallab.mobile.ui.people.create_detail.PersonUiState
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,192 +44,97 @@ fun PersonAdapter(
    viewModel: PersonViewModel,
    snackbarHostState: SnackbarHostState,
    isActiveDestination: Boolean,
-   modifier: Modifier = Modifier,
-   onMessage: (String) -> Unit,
+   onSaved: (String) -> Unit,
+   onCancelled: () -> Unit,
    onError: (String) -> Unit,
-   onNavigateBack: (BackReason) -> Unit,
 ) {
-   val tag = "<-PersonAdapter"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
+   SideEffect { Alog.c("<-PersonAdapter", "Composition #${nComp.intValue++}") }
 
-   // Collect the current ViewModel state with lifecycle awareness.
-   val personUiState: PersonUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
-   val person = personUiState.person
+   val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+   val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
 
-   // Consume system back while saving; the save result decides when to navigate.
-   BackHandler(enabled = personUiState.isSaving) {}
-
-   // Collect one-time effects and translate them into UI callbacks.
-   EffectHandler(viewModel.effects) { personEffect ->
-      when (personEffect) {
-         is PersonEffect.ShowMessage -> onMessage(personEffect.message)
-         is PersonEffect.ShowError -> onError(personEffect.message)
-         is PersonEffect.NavigateBack -> onNavigateBack(personEffect.reason)
+   // Der Handler bleibt beim Speichern aktiv. Sonst würde Back den Visit vor
+   // dem Ende des Write schließen.
+   NavigationBackHandler(
+      state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+      isBackEnabled = isActiveDestination && lifecycle.isAtLeast(Lifecycle.State.RESUMED),
+      onBackCompleted = { viewModel.onIntent(PersonIntent.Cancel) },
+   )
+   EffectHandler(viewModel.effects) { effect ->
+      when (effect) {
+         is PersonEffect.Saved -> onSaved(effect.fullName)
+         PersonEffect.Cancelled -> onCancelled()
+         is PersonEffect.ShowError -> onError(effect.message)
       }
    }
 
+   val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready
+   val failure = state.loadFailure
+
    Scaffold(
-      modifier = modifier.fillMaxSize().imePadding(),
+      modifier = Modifier.fillMaxSize().imePadding(),
+      containerColor = MaterialTheme.colorScheme.surface,
       topBar = {
          TopAppBar(
+            title = {
+               val title = if (state.isNew) R.string.person_create else R.string.person_detail
+               Text(stringResource(title))
+            },
             navigationIcon = {
                IconButton(
-                  enabled = !personUiState.isSaving && !personUiState.isLoading,
+                  enabled = actionsEnabled || isActiveDestination && failure != null,
                   onClick = {
-                     viewModel.onIntent(
-                        if (personUiState.loadFailure == null) PersonIntent.Save
-                        else PersonIntent.Cancel
-                     )
-                  }
+                     val intent = if (failure == null) PersonIntent.Save else PersonIntent.Cancel
+                     viewModel.onIntent(intent)
+                  },
                ) {
-                  Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                       contentDescription = stringResource(
-                          if (personUiState.loadFailure == null) R.string.action_save
-                          else R.string.action_back
-                       ))
+                  val action = if (failure == null) R.string.action_save else R.string.action_back
+                  Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(action))
                }
             },
-            title = {
-               Text(text = stringResource( if (personUiState.isNew) R.string.person_create
-               else R.string.person_detail ))
-            }
          )
       },
       snackbarHost = {
          if (isActiveDestination) {
-            SnackbarHost(snackbarHostState, modifier = Modifier.testTag("personSnackbarHost:${viewModel.personId}"))
+            val personId = state.form.id.takeUnless { state.isNew }
+            SnackbarHost(
+               hostState = snackbarHostState,
+               modifier = Modifier.testTag("personSnackbarHost:$personId"),
+            )
          }
       },
-   ) { innerPadding ->
+   ) { padding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
+      PersonScreen(
+         state = state,
+         isActiveDestination = isActiveDestination,
 
-      // Initial loading has no form data to display yet.
-      if (personUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding).consumeWindowInsets(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp))
-         }
-      }
+         actionsEnabled = actionsEnabled,
+         onIntent = viewModel::onIntent,
 
-      // Show a load failure message and a retry button
-      else if (personUiState.loadFailure != null) {
-         Column(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding).consumeWindowInsets(innerPadding)
-               .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-         ) {
-            Text(
-               text = personUiState.loadFailure!!.message,
-               style = MaterialTheme.typography.bodyLarge,
-               fontWeight = FontWeight.Bold,
-               modifier = Modifier.padding(bottom = 16.dp),
-            )
-            Button(
-               onClick = {
-                  viewModel.onIntent(
-                     if (personUiState.loadFailure is PersonLoadFailure.NotFound) PersonIntent.Cancel
-                     else PersonIntent.RetryLoad
-                  )
-               },
-            ) {
-               Text(text = stringResource(
-                  if (personUiState.loadFailure is PersonLoadFailure.NotFound) R.string.action_back
-                  else R.string.action_retry
-               ))
-            }
-         }
-      }
-
-      // Keep the form composed while saving so its local focus and input state survive.
-      else {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding).consumeWindowInsets(innerPadding),
-         ) {
-            PersonScreen(
-               isNew = personUiState.isNew,
-               isLoading = personUiState.isLoading,
-               isSaving = personUiState.isSaving,
-
-               firstName = person.firstName,
-               onFirstNameChange = { viewModel.onIntent(PersonIntent.FirstNameChange(it)) },
-
-               lastName = person.lastName,
-               onLastNameChange = { viewModel.onIntent(PersonIntent.LastNameChange(it)) },
-
-               email = person.email,
-               onEmailChange = { viewModel.onIntent(PersonIntent.EmailChange(it)) },
-
-               phone = person.phone,
-               onPhoneChange = { viewModel.onIntent(PersonIntent.PhoneChange(it)) },
-
-               imagePath = person.imagePath,
-
-               onSave = { viewModel.onIntent(PersonIntent.Save) },
-               onCancel = { viewModel.onIntent(PersonIntent.Cancel) },
-
-               modifier = Modifier
-                  .fillMaxSize()
-                  .padding(horizontal = 16.dp)
-                  .verticalScroll(rememberScrollState())
-            )
-
-            if (personUiState.isSaving) {
-               // Intercept clicks on the screen while saving,
-               // and show progress while the form stays composed.
-               Box(
-                  modifier = Modifier
-                     .matchParentSize()
-                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
-                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                     ),
-                  contentAlignment = Alignment.TopCenter,
-               ) {
-                  CircularProgressIndicator(
-                     modifier = Modifier.padding(top = 24.dp).size(64.dp),
-                  )
-               }
-            }
-         }
-      }
+         modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+      )
    }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Adapter steht zwischen ViewModel und Screen. Er sammelt den UiState und
+ * gibt ihn an den PersonScreen weiter. Eingaben gehen als Intents zurück an das
+ * ViewModel. So bleibt der Datenfluss in beide Richtungen sichtbar.
  *
- * - Der Adapter verarbeitet zwei Datenrichtungen unabhängig voneinander:
- *   State zum Screen und einmalige Effects zur übergeordneten UI.
+ * Einmalige Ereignisse meldet das ViewModel als Effects, zum Beispiel Saved
+ * oder Cancelled. Der Adapter navigiert nicht selbst. Er ruft nur die Callbacks
+ * von AppNavigation auf.
  *
- * - ShowMessage und ShowError werden an den navigationweit lebenden
- *   SnackbarController weitergereicht. NavigateBack wird dagegen in eine
- *   Back-Stack-Operation übersetzt.
+ * Jeder Screen besitzt sein eigenes Scaffold. Deshalb liegen TopAppBar und
+ * SnackbarHost hier und nicht in AppNavigation. Während einer Animation sind
+ * zwei Entries sichtbar. Nur der aktive Entry zeigt dann Meldungen.
  *
- * - Im Formular erzeugen Toolbar-Pfeil und Save-Button PersonIntent.Save;
- *   der Cancel-Button erzeugt PersonIntent.Cancel. Bei einem Ladefehler führt
- *   der Toolbar-Pfeil zurück. Der Fehlerzustand bietet je nach Ursache einen
- *   Rückweg oder Retry. Während Save läuft, bleiben die Aktionen gesperrt.
- *
- * - Das Editor-Scaffold besitzt den aktiven SnackbarHost. imePadding liegt am
- *   gesamten Scaffold, damit Formular und Snackbar oberhalb der Tastatur bleiben.
- *   innerPadding wird einmal angewendet und konsumiert. Die Formular-Box bleibt
- *   für das vorhandene SavingOverlay und die Interaktionssperre erforderlich.
- * - System-Back behält den direkten Navigations-Fallback ohne Save; während Save
- *   konsumiert BackHandler die Aktion. Keine Bildsession-Closing-Logik nötig.
- *
- * Lernziele:
- *
- * - State, Intent und Effect in einem Adapter verbinden.
- * - Meldungen und Navigation als getrennte Effect-Arten behandeln.
+ * Lernziele
+ * - Sie können die Aufgaben von ViewModel, Adapter und Screen unterscheiden.
+ * - Sie können begründen, warum der Adapter nicht selbst navigiert.
  */

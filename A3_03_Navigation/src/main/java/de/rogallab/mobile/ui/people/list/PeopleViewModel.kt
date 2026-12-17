@@ -6,152 +6,105 @@ import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import de.rogallab.mobile.shared.domain.IEffectSource
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class PeopleViewModel(
-   private val _repository: IPersonRepository,
-   private val _stringProvider: IStringProvider,
-   private val _effectDelegate: EffectDelegate<PeopleEffect>,
-   private val _timing: AppTiming = AppTiming(),
-) : ViewModel(), IEffectSource<PeopleEffect> by _effectDelegate {
-
-   // Reuse the injected transport for messages and feature-specific effects.
-   private val _effects = EffectDispatcher<PeopleEffect>(
+   private val repository: IPersonRepository,
+   private val strings: IStringProvider,
+   effectDelegate: EffectDelegate<PeopleEffect>,
+   private val timing: AppTiming,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
+) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
+   private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { PeopleEffect.ShowError(it) },
       _messageEffect = { PeopleEffect.ShowMessage(it) },
-      _tag = TAG,
+      _tag = "<-PeopleViewModel",
    )
+   private val state = MutableStateFlow(PeopleUiState())
+   val stateFlow = state.asStateFlow()
+   private var observation: Job? = null
 
-   // StateFlow PeopleUiState
-   private val _stateFlow = MutableStateFlow(PeopleUiState())
-   val stateFlow = _stateFlow.asStateFlow()
-
-   // Job used to observe changes from the repository.
-   private var _observeJob: Job? = null
-
-   // Start the reactive observation pipeline
    init {
-      Alog.i(TAG, "init: observePeople()")
       observePeople()
    }
 
-   // Observes the repository and updates the list state.
-   private fun observePeople() {
-      // Cancel any existing observation job before starting a new one.
-      _observeJob?.cancel()
-
-      // Mark the attempt before launching so repeated retries cannot overlap it.
-      _stateFlow.update { state ->
-         state.copy(isLoading = true, loadFailure = null)
+   fun onIntent(intent: PeopleIntent) {
+      Alog.d("<-PeopleViewModel", "intent: $intent")
+      when (intent) {
+         PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) observePeople()
+         PeopleIntent.Create -> effectsOut.launchEmit(PeopleEffect.NavigateTo(null))
+         is PeopleIntent.Detail -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         is PeopleIntent.Remove -> remove(intent.personId)
       }
+   }
 
-      _observeJob = viewModelScope.launch {
-
-         delay(_timing.delayRead)
-
-         // Successful Room emissions keep the list current.
-         // Result.failure ends this collector. Only RetryLoad starts a new observation.
-         _repository.observeAll().collect { result ->
-            result
-               // Update the UI state with the list of people when the repository operation succeeded.
-               .onSuccess { people ->
-                  currentCoroutineContext().ensureActive()
-                  _stateFlow.update { state ->
-                     state.copy(people = people, isLoading = false, loadFailure = null)
-                  }
-               }
-
-               // Update the UI state with an error message when the repository operation failed.
-               .onFailure { throwable ->
-                  if (throwable is CancellationException) throw throwable
-                  currentCoroutineContext().ensureActive()
-                  val error = _stringProvider.getString(R.string.error_people_observe)
-                  Alog.e(TAG, error, throwable)
-                  _stateFlow.update { state ->
-                     state.copy(isLoading = false, loadFailure = error)
-                  }
-               }
+   private fun observePeople() {
+      // Retry beendet zuerst die alte Beobachtung.
+      observation?.cancel()
+      state.update { it.copy(isLoading = true, loadFailure = null) }
+      observation = viewModelScope.launch {
+         delay(timing.delayRead)
+         repository.observeAll().collect { result ->
+            result.onSuccess { items ->
+               state.update { it.copy(people = items, isLoading = false) }
+            }.onFailure {
+               Alog.e("<-PeopleViewModel", "Failed to observe people", it)
+               val message = strings.getString(R.string.error_people_observe)
+               state.update { it.copy(loadFailure = message, isLoading = false) }
+            }
          }
       }
    }
 
-   // Dispatches incoming UI intents to the corresponding action.
-   fun onIntent(intent: PeopleIntent) {
-      Alog.d(TAG, "intent: $intent")
-
-      when (intent) {
-         is PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
-         is PeopleIntent.Detail -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
-         is PeopleIntent.Remove -> remove(intent.person)
-         is PeopleIntent.RetryLoad ->
-            if (!_stateFlow.value.isLoading && _stateFlow.value.loadFailure != null) {
-               observePeople()
-            }
-      }
-   }
-
-   // Removes a person from the repository.
-   private fun remove(person: Person) {
+   private fun remove(id: String) {
+      val item = findPerson(id) ?: return
       viewModelScope.launch {
-
-         delay(_timing.delayWrite)
-
-         _repository.remove(person)
-            .onSuccess {
-               _effects.showMessage(R.string.message_person_removed, person.fullName)
-            }
-            .onFailure { throwable ->
-               _effects.showError(R.string.error_person_remove, throwable)
-            }
+         delay(timing.delayWrite)
+         repository.remove(id)
+            .onSuccess { effectsOut.showMessage(R.string.message_person_removed, item.fullName) }
+            .onFailure { effectsOut.showError(R.string.error_person_remove, it) }
       }
    }
 
-   companion object {
-      private const val TAG = "<-PeopleViewModel"
+   // Die Liste kann sich seit der Geste geändert haben.
+   private fun findPerson(id: String): Person? {
+      val item = state.value.people.find { it.id == id }
+      if (item == null) effectsOut.launchShowError(R.string.error_person_not_found)
+      return item
    }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die Liste ist reaktiv. Das ViewModel beobachtet einen Flow aus dem
+ * Repository. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
+ * Änderungen aus dem Editor.
  *
- * - PeopleUiState beschreibt den dauerhaften Zustand der Personenliste.
- *   Änderungen verwenden konsequent state: PeopleUiState als Lambda-Parameter.
+ * Ein Klick auf eine Karte sendet Detail. Der Löschbutton sendet Remove.
  *
- * - Ein Listen-Ladefehler bleibt im State sichtbar. Erst RetryLoad startet
- *   einen neuen Collector; erfolgreiche Room-Emissionen aktualisieren die Liste.
- * - Fehler einzelner Benutzeraktionen bleiben einmalige ShowError-Effects.
+ * remove entfernt die Person nicht selbst aus dem UiState. Es löscht nur
+ * die Zeile in Room. Room bleibt damit die einzige maßgebliche Datenquelle.
  *
- * - Create und Detail erzeugen NavigateTo für den Navigation-3-Backstack.
+ * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar. Retry
+ * startet eine neue Beobachtung.
  *
- * - EffectDispatcher übernimmt Aktionsmeldungen und deren Fehlerlogging wie
- *   in A3_02. Ladefehler bleiben lokal aufgelöster UiState.
- *   Die Effects transportieren weiterhin fertige Strings.
- *
- * - launchEmit startet die Navigation aus der Intent-Verarbeitung. Innerhalb
- *   laufender Operationen werden Effects suspendierend und ohne zusätzliche
- *   Versand-Coroutine gesendet. Der Delegate und die UI-Consumer bleiben gleich.
- *
- * Lernziele:
- *
- * - Gemeinsame Effect-Infrastruktur in mehreren ViewModels einsetzen.
- * - Dauerhafte Ladefehler von einmaligen Aktionsfehlern unterscheiden.
- * - Navigation als einmaligen Effect an den Backstack weitergeben.
- * - Fachliche Bestätigungs-/Undo-Effects von allgemeinen Meldungen unterscheiden.
- * - Bestehende Coroutine-Lebensdauern beim vereinheitlichten Versand erhalten.
+ * Lernziele
+ * - Sie können einen Klick als Intent verarbeiten.
+ * - Sie können einen Löschvorgang über das Repository auslösen.
+ * - Sie können einen Flow aus Room mit einem UiState verbinden.
  */

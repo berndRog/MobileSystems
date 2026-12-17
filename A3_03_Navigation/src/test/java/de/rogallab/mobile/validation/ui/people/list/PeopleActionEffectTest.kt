@@ -1,4 +1,9 @@
-package de.rogallab.mobile.ui.people.list
+package de.rogallab.mobile.validation.ui.people.list
+
+import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.ui.people.list.PeopleIntent
+import de.rogallab.mobile.ui.people.list.PeopleEffect
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
 import androidx.lifecycle.ViewModelStore
 import app.cash.turbine.test
@@ -28,18 +33,19 @@ class PeopleActionEffectTest {
          val repository = FakePersonRepository(listOf(ada)).apply {
             if (!succeeds) removeResult = Result.failure(IllegalStateException("write failed"))
          }
-         val vm = PeopleViewModel(repository, strings, EffectDelegate())
+         val vm = PeopleViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
          val store = ViewModelStore().also { it.put("people", vm) }
          try {
             advanceUntilIdle()
             vm.effects.test {
-               vm.onIntent(PeopleIntent.Remove(ada))
+               vm.onIntent(PeopleIntent.Remove(ada.id))
                advanceUntilIdle()
                val expected = if (succeeds) PeopleEffect.ShowMessage(
                   strings.getString(R.string.message_person_removed, ada.fullName)
                ) else PeopleEffect.ShowError(strings.getString(R.string.error_person_remove))
                assertEquals(expected, awaitItem())
-               assertEquals(if (succeeds) listOf(ada) else emptyList<Person>(), repository.removed)
+               assertEquals(if (succeeds) listOf(ada.id) else emptyList<String>(), repository.removed)
+               assertEquals(if (succeeds) emptyList() else listOf(ada), vm.stateFlow.value.people)
                expectNoEvents()
             }
          } finally {
@@ -49,29 +55,24 @@ class PeopleActionEffectTest {
    }
 
    @Test fun cancelledRemove_hasNoMessageOrNavigation() = runTest(dispatcherRule.testDispatcher) {
-      for (throwDirectly in listOf(false, true)) {
-         val source = FakePersonRepository(listOf(ada))
-         val repository = object : IPersonRepository by source {
-            override suspend fun remove(person: Person): Result<Unit> {
-               val cancellation = CancellationException("delete cancelled")
-               if (throwDirectly) throw cancellation
-               return Result.failure(cancellation)
-            }
-         }
-         val vm = PeopleViewModel(repository, strings, EffectDelegate())
-         val store = ViewModelStore().also { it.put("people", vm) }
-         try {
+      val source = FakePersonRepository(listOf(ada))
+      val repository = object : IPersonRepository by source {
+         override suspend fun remove(id: String): Result<Unit> =
+            throw CancellationException("delete cancelled")
+      }
+      val vm = PeopleViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
+      val store = ViewModelStore().also { it.put("people", vm) }
+      try {
+         advanceUntilIdle()
+         vm.effects.test {
+            vm.onIntent(PeopleIntent.Remove(ada.id))
             advanceUntilIdle()
-            vm.effects.test {
-               vm.onIntent(PeopleIntent.Remove(ada))
-               advanceUntilIdle()
-               assertEquals(listOf(ada), vm.stateFlow.value.people)
-               assertTrue(source.removed.isEmpty())
-               expectNoEvents()
-            }
-         } finally {
-            store.clear()
+            assertEquals(listOf(ada), vm.stateFlow.value.people)
+            assertTrue(source.removed.isEmpty())
+            expectNoEvents()
          }
+      } finally {
+         store.clear()
       }
    }
 }

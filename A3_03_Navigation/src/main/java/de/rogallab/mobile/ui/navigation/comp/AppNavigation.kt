@@ -1,136 +1,130 @@
 package de.rogallab.mobile.ui.navigation.comp
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberDecoratedNavEntries
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.runtime.entryProvider
 import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
-import de.rogallab.mobile.ui.navigation.NavigationAnimations
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigator
+import de.rogallab.mobile.shared.ui.navigation.single.rememberSingleNavigationState
 import de.rogallab.mobile.ui.navigation.PeopleKey
-import de.rogallab.mobile.ui.navigation.PopReason
+import de.rogallab.mobile.ui.navigation.PersonKey
+import de.rogallab.mobile.R
+import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
-private const val TAG = "<-AppNavigation"
-
-/**
- * Owns the saveable back stack, shared Snackbar state and navigation-wide controller.
- * Feature adapters request host actions through callbacks; NavEntry decorators
- * preserve entry state and supply a separate ViewModelStore for each entry.
- */
 @Composable
 fun AppNavigation() {
    val timing = koinInject<AppTiming>()
-
-   val navigationAnimations = remember(timing.animationDuration) {
-      NavigationAnimations(timing.animationDuration)
+   val strings = koinInject<IStringProvider>()
+   val navigationState = rememberSingleNavigationState(startKey = PeopleKey)
+   val navigator = remember(navigationState) {
+      SingleNavigator(navigationState)
    }
-   val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(TAG, "Composition #${nComp.intValue++}") }
 
-   // Creates the standard saveable Navigation 3 back stack.
-   val backStack = rememberNavBackStack(PeopleKey)
+   // Das ViewModel der Liste liegt oberhalb der Entries. So bleibt es während
+   // eines Editor-Visits erhalten.
+   val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // One SnackbarHostState survives host changes between destination Scaffolds.
+   // Liste und Editor teilen diesen Zustand. Eine Meldung übersteht so den
+   // Wechsel zwischen beiden.
    val snackbarHostState = remember { SnackbarHostState() }
-   // The controller and its CoroutineScope live above NavDisplay. Therefore a
-   // Snackbar started by one destination can remain active after navigation.
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
    )
 
-   // Selects the visible remove animation for Save or Cancel.
-   var currentPopReason by remember { mutableStateOf(PopReason.CANCEL) }
-
-   val navEntryProvider = appNavEntryProvider(
-      backStack = backStack,
-      snackbarHostState = snackbarHostState,
-      onMessage = snackbarController::showMessage,
-      onError = snackbarController::showError,
-      onNavigateBack = { from, reason ->
-         if (backStack.lastOrNull() == from && backStack.size > 1) {
-            currentPopReason = reason
-            remove(backStack)
-         }
-      },
-      onNavigateTo = { from, destination ->
-         if (backStack.lastOrNull() == from) add(destination, backStack)
-      },
-   )
-
-   // Logs the initial or restored back stack.
-   LaunchedEffect(backStack) {
-      logNavigationOperation("initial", backStack.lastOrNull(), backStack)
+   LaunchedEffect(navigator) {
+      navigator.logStack("initial")
    }
 
-   val entries = rememberDecoratedNavEntries(
-      backStack = backStack,
-      entryDecorators = listOf(
-         rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
-         rememberViewModelStoreNavEntryDecorator<NavKey>(),
-      ),
-      entryProvider = navEntryProvider,
-   )
+   val provider = entryProvider<NavKey> {
+      entry<PeopleKey> { key ->
+         PeopleAdapter(
+            viewModel = peopleViewModel,
+            snackbarHostState = snackbarHostState,
+            isActiveDestination = navigationState.isActive(key),
+            onMessage = snackbarController::showMessage,
+            onError = snackbarController::showError,
+            onNavigateTo = { personId ->
+               navigator.navigateTo(
+                  from = key,
+                  destination = PersonKey(personId = personId),
+               )
+            },
+         )
+      }
 
-   NavDisplay(
-      modifier = Modifier.fillMaxSize(),
-      entries = entries,
-
-      // Fallback for unhandled Back: remove the top destination with Cancel animation.
-      // A3_03 has no closing resource session: system Back returns without saving.
-      onBack = {
-         if (backStack.size > 1) {
-            currentPopReason = PopReason.CANCEL
-            remove(backStack)
+      entry<PersonKey> { key ->
+         // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
+         // erhält deshalb ein eigenes ViewModel.
+         val personViewModel = koinViewModel<PersonViewModel> {
+            parametersOf(key.personId)
          }
-      },
 
-      // Direction and the completed Save/Cancel reason select the visual transition.
-      transitionSpec = navigationAnimations.enterTransitionSpec,
-      popTransitionSpec =
-         navigationAnimations.popTransitionSpec(currentPopReason),
-      predictivePopTransitionSpec =
-         navigationAnimations.predictivePopTransitionSpec,
+         PersonAdapter(
+            viewModel = personViewModel,
+            snackbarHostState = snackbarHostState,
+            isActiveDestination = navigationState.isActive(key),
+            onSaved = { fullName ->
+               // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+               // false.
+               // Dann erscheint auch keine Meldung.
+               if (navigator.navigateBack(from = key, reason = PopReason.SAVE)) {
+                  snackbarController.showMessage(
+                     strings.getString(R.string.message_person_saved, fullName),
+                  )
+               }
+            },
+            onCancelled = {
+               navigator.navigateBack(from = key, reason = PopReason.CANCEL)
+            },
+            onError = { message ->
+               if (navigationState.isActive(key)) snackbarController.showError(message)
+            },
+         )
+      }
+   }
 
+   SingleNavDisplay(
+      navState = navigationState,
+      onSystemBack = navigator::onSystemBack,
+      animationDuration = timing.animationDuration,
+      entryProvider = provider,
    )
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
  *
- * AppNavigation besitzt Backstack, SnackbarHostState und SnackbarController.
- * Dessen CoroutineScope lebt oberhalb von NavDisplay und überlebt Zielwechsel.
- * Der EntryProvider reicht Zustand und Callbacks an die Screen-Adapter weiter.
- * Layout, FAB, Insets und IME gehören zu deren Scaffolds, nicht zur Navigation.
+ * Der Editor meldet Saved oder Cancelled. Das sind fachliche Ergebnisse.
+ * Shared kennt nur den PopReason, und dieser wählt die Animation.
+ * AppNavigation übersetzt zwischen beiden Welten. Deshalb bleibt Shared
+ * unabhängig von der App.
  *
- * Der Provider liest das Backstack-Ende reaktiv im jeweiligen Entry-Inhalt und
- * vergleicht den vollständigen Key inklusive Besuchs-ID. Verschiedene Editoren werden
- * unterschieden; wiederhergestellte wertgleiche Keys behalten ihre Entry-Zuordnung.
- * Während Predictive Back bleibt der aktuelle Eintrag bis zum tatsächlichen Pop
- * zuständig; ein Gestenabbruch ändert den aktiven SnackbarHost nicht.
+ * Jeder Callback nennt mit key seinen Absender. Der Navigator führt ihn nur
+ * aus, wenn dieser Visit noch aktiv ist. Ein doppelter Klick oder ein später
+ * Effect bleibt so ohne Folgen.
  *
- * Material-3-SnackbarHost startet beim Eintritt seinen Timeout für die aktuelle
- * Meldung neu. Ein Hostwechsel kann ihre Anzeigedauer daher verlängern.
- * Das ist hier akzeptiert: Meldung, Queue und Action bleiben im gemeinsamen State.
- * Es gibt weder konkurrierende Hosts noch eine eigene Timeout- oder Queue-Verwaltung.
+ * Die Lebensdauer folgt der Position im Code. Das ViewModel der Liste liegt
+ * oberhalb der Entries und bleibt erhalten. Das ViewModel des Editors gehört
+ * zu seinem Entry und endet mit ihm.
  *
- * Save/Cancel, Decorators und Transitionen behalten ihre bisherige Aufgabe.
- * System-Back schließt ohne Speichern direkt über den Navigations-Fallback.
- * Cancel sendet weiterhin den fachlichen Cancel-Intent; Busy-Save blockiert Back.
- * Es gibt keine Bildsession, Löschbestätigung oder Undo-Verwaltung.
- * Scaffolds sind Layout-Container, keine Architekturgrenzen.
+ * Lernziele
+ * - Sie können fachliche Effects mit der technischen Navigation verbinden.
+ * - Sie können einen Callback an seinen Visit binden.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
  */

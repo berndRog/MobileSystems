@@ -7,7 +7,7 @@ import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.AppTiming
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -45,18 +45,18 @@ class PersonViewModelNormalizationTest {
             id = "person-1",
          )
          repository.findResult = Result.success(original)
-         val viewModel = PersonViewModel("person-1", repository, stringProvider, validator, EffectDelegate())
+         val viewModel = PersonViewModel("person-1", repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
          advanceUntilIdle()
 
          viewModel.onIntent(PersonIntent.Save)
 
-         assertEquals(original.copy(
+         assertEquals(original.toPersonForm().copy(
             firstName = "",
             lastName = "Lovelace",
             email = "mueller@example.de",
             phone = "+49123456",
-         ), viewModel.stateFlow.value.person)
-         assertFalse(viewModel.stateFlow.value.isSaving)
+         ), viewModel.stateFlow.value.form)
+         assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
          advanceUntilIdle()
          assertTrue(repository.created.isEmpty())
          assertTrue(repository.updated.isEmpty())
@@ -65,84 +65,54 @@ class PersonViewModelNormalizationTest {
    @Test
    fun validSave_persistsTheNormalizedSnapshotShownInUi() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
          viewModel.onIntent(PersonIntent.LastNameChange("  Lovelace  "))
          viewModel.onIntent(PersonIntent.EmailChange(" müller@example.de! "))
          viewModel.onIntent(PersonIntent.PhoneChange(" +49abc123456 "))
 
          viewModel.onIntent(PersonIntent.Save)
-         val snapshot = viewModel.stateFlow.value.person
+         val snapshot = viewModel.stateFlow.value.form
          assertEquals("Ada", snapshot.firstName)
          assertEquals("Lovelace", snapshot.lastName)
          assertEquals("mueller@example.de", snapshot.email)
          assertEquals("+49123456", snapshot.phone)
-         assertTrue(viewModel.stateFlow.value.isSaving)
+         assertTrue(viewModel.stateFlow.value.mode == EditorMode.Saving)
 
          advanceUntilIdle()
-         assertEquals(snapshot, repository.created.single())
+         assertEquals(snapshot.toPerson(), repository.created.single())
       }
-   @Test fun nameChanges_preserveRawWhitespace() {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
-      for (input in listOf(" Anna", "Anna ", "Anna Lena", "  Anna  Lena  ")) {
-         viewModel.onIntent(PersonIntent.FirstNameChange(input))
-         viewModel.onIntent(PersonIntent.LastNameChange(input))
-         assertEquals(input, viewModel.stateFlow.value.person.firstName)
-         assertEquals(input, viewModel.stateFlow.value.person.lastName)
-      }
-   }
 
-   @Test fun nameChanges_acceptEveryPrefixOfDoubleNames() {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
-      // Every prefix includes "Anna " before the first letter of the second name.
+   @Test
+   fun inputChanges_keepRawText() {
+      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+
+      // Typed character by character: "Anna " and "0511 " keep their space.
       for (name in listOf("Anna Lena", "Meyer Schmidt")) {
          for (length in 0..name.length) {
             val input = name.take(length)
             viewModel.onIntent(PersonIntent.FirstNameChange(input))
             viewModel.onIntent(PersonIntent.LastNameChange(input))
-            assertEquals(input, viewModel.stateFlow.value.person.firstName)
-            assertEquals(input, viewModel.stateFlow.value.person.lastName)
+            assertEquals(input, viewModel.stateFlow.value.form.firstName)
+            assertEquals(input, viewModel.stateFlow.value.form.lastName)
          }
       }
-   }
 
-   @Test fun save_trimsOnlyNameEdgesInUiStateAndPersistence() =
-      runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
-         viewModel.onIntent(PersonIntent.FirstNameChange("  Anna  Lena  "))
-         viewModel.onIntent(PersonIntent.LastNameChange("  Meyer  Schmidt  "))
-
-         viewModel.onIntent(PersonIntent.Save)
-
-         val normalized = viewModel.stateFlow.value.person
-         assertEquals("Anna  Lena", normalized.firstName)
-         assertEquals("Meyer  Schmidt", normalized.lastName)
-         assertTrue(repository.created.isEmpty())
-         advanceUntilIdle()
-         assertEquals(normalized, repository.created.single())
-         assertEquals(normalized, viewModel.stateFlow.value.person)
-      }
-
-   @Test
-   fun inputChanges_keepRawText() {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
-
-      // Typed character by character, "0511 " must keep its trailing space.
       val phone = "0511 123"
       for (length in 0..phone.length) {
          val input = phone.take(length)
          viewModel.onIntent(PersonIntent.PhoneChange(input))
-         assertEquals(input, viewModel.stateFlow.value.person.phone)
+         assertEquals(input, viewModel.stateFlow.value.form.phone)
       }
 
       viewModel.onIntent(PersonIntent.EmailChange("ada@example.org "))
-      assertEquals("ada@example.org ", viewModel.stateFlow.value.person.email)
+      assertEquals("ada@example.org ", viewModel.stateFlow.value.form.email)
    }
 
    @Test
    fun save_mapsBlankOptionalInputToNull() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
          viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
          viewModel.onIntent(PersonIntent.EmailChange("  "))
@@ -151,19 +121,37 @@ class PersonViewModelNormalizationTest {
          viewModel.onIntent(PersonIntent.Save)
          advanceUntilIdle()
 
-         assertNull(viewModel.stateFlow.value.person.email)
-         assertNull(viewModel.stateFlow.value.person.phone)
+         assertEquals("", viewModel.stateFlow.value.form.email)
+         assertEquals("", viewModel.stateFlow.value.form.phone)
          assertNull(repository.created.single().email)
          assertNull(repository.created.single().phone)
       }
+
+   @Test fun nameChanges_preserveRawWhitespace() {
+      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+      for (input in listOf(" Anna", "Anna ", "Anna Lena", "  Anna  Lena  ")) {
+         viewModel.onIntent(PersonIntent.FirstNameChange(input))
+         viewModel.onIntent(PersonIntent.LastNameChange(input))
+         assertEquals(input, viewModel.stateFlow.value.form.firstName)
+         assertEquals(input, viewModel.stateFlow.value.form.lastName)
+      }
+   }
+
+   @Test fun save_trimsOnlyNameEdgesInUiStateAndPersistence() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+         viewModel.onIntent(PersonIntent.FirstNameChange("  Anna  Lena  "))
+         viewModel.onIntent(PersonIntent.LastNameChange("  Meyer  Schmidt  "))
+
+         viewModel.onIntent(PersonIntent.Save)
+
+         val normalized = viewModel.stateFlow.value.form
+         assertEquals("Anna  Lena", normalized.firstName)
+         assertEquals("Meyer  Schmidt", normalized.lastName)
+         assertTrue(repository.created.isEmpty())
+         advanceUntilIdle()
+         assertEquals(normalized.toPerson(), repository.created.single())
+         assertEquals(normalized, viewModel.stateFlow.value.form)
+      }
+
 }
-
-
-/*
- * Didaktik und Lernziele
- *
- * - Namenseingaben bleiben während des Tippens als Rohwerte im UiState.
- *   Der Zwischenstand "Anna " ist zum Eingeben von "Anna Lena" erforderlich.
- * - Erst Save entfernt äußere Leerzeichen und aktualisiert den UiState.
- *   Innere Leerzeichen bleiben erhalten. Die einfache Architektur bleibt bestehen.
- */
