@@ -112,7 +112,7 @@ Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg. Be
 
 | Modus | Bedeutung | Erlaubte Aktionen |
 | --- | --- | --- |
-| `Loading` | Die Person wird geladen | Cancel |
+| `Loading` | Die Person wird geladen | Keine |
 | `LoadFailed` | Die Person fehlt oder das Laden ist gescheitert | Retry, Cancel |
 | `Ready` | Das Formular ist bereit | Alle außer Retry |
 | `Saving` | Room speichert die Person | Keine |
@@ -127,14 +127,13 @@ Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg. Be
 | Vorhandene Person gespeichert | Unverändert |
 | Fehler | Unverändert |
 
-**Cancel** leert die Felder. Room bleibt unverändert.
+**Cancel** verwirft die Eingaben, ohne in Room zu schreiben. Bei einer neuen Person erscheint ein leeres Formular mit neuer ID. Bei einer vorhandenen Person lädt der Editor die gespeicherten Daten erneut. Während Loading und Saving ist Cancel gesperrt.
 
 Der Pfeil in der TopAppBar speichert ebenfalls.
 
 ## Bewusst akzeptierte Einschränkungen
 
 - **Es gibt noch keine Navigation.** Liste und Editor sind nicht verbunden.
-- **Nach Cancel bleibt die ID erhalten.** Geben Sie danach einen anderen Namen ein und speichern, ändern Sie dieselbe Person.
 - **Der Löschbutton löscht sofort,** ohne Rückfrage.
 - **Bilddateien bleiben liegen,** wenn Sie eine Person löschen.
 - **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.

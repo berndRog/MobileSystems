@@ -112,7 +112,7 @@ Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the
 
 | Mode | Meaning | Allowed actions |
 | --- | --- | --- |
-| `Loading` | The person is being loaded | Cancel |
+| `Loading` | The person is being loaded | None |
 | `LoadFailed` | The person is missing or loading failed | Retry, Cancel |
 | `Ready` | The form is ready | All except Retry |
 | `Saving` | Room is storing the person | None |
@@ -127,14 +127,13 @@ Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the
 | Existing person stored | Unchanged |
 | Failure | Unchanged |
 
-**Cancel** clears the fields. Room stays unchanged.
+**Cancel** discards the input without writing to Room. For a new person, it opens an empty form with a new id. For an existing person, it reloads the stored data. Cancel is blocked during Loading and Saving.
 
 The arrow in the TopAppBar also saves.
 
 ## Deliberately accepted limitations
 
 - **There is no navigation yet.** List and editor are not connected.
-- **The id remains after Cancel.** If you then enter a different name and save, you change the same person.
 - **The delete button deletes at once,** without asking.
 - **Image files remain** when you delete a person.
 - **Sample data returns.** If you delete all people, the next start fills the database again.

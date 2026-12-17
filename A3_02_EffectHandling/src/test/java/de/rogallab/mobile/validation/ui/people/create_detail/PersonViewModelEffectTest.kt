@@ -196,6 +196,15 @@ class PersonViewModelEffectTest {
          assertEquals("Ada", viewModel.stateFlow.value.form.firstName)
          runCurrent()
          assertEquals(1, createCalls)
+         val saving = viewModel.stateFlow.value
+         viewModel.onIntent(PersonIntent.Cancel)
+         runCurrent()
+         assertEquals(saving, viewModel.stateFlow.value)
+         assertEquals(1, createCalls)
+         assertTrue(source.created.isEmpty())
+         assertTrue(source.updated.isEmpty())
+         assertTrue(source.removed.isEmpty())
+         expectNoEvents()
 
          pending.complete(Result.success(Unit))
          advanceUntilIdle()

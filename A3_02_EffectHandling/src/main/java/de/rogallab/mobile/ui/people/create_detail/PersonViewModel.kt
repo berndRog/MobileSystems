@@ -65,8 +65,10 @@ class PersonViewModel(
          is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
          PersonIntent.RetryLoad -> load(checkNotNull(id))
          PersonIntent.Save -> save(current)
-         // Cancel leert die Felder. ID und Bild bleiben.
-         PersonIntent.Cancel -> updateForm { PersonForm(id = it.id, imagePath = it.imagePath) }
+         PersonIntent.Cancel -> {
+            if (id == null) state.value = PersonUiState()
+            else load(id)
+         }
       }
    }
 
@@ -75,7 +77,9 @@ class PersonViewModel(
       intent: PersonIntent,
       current: PersonUiState,
    ): Boolean = when (intent) {
-      PersonIntent.Cancel -> current.mode != EditorMode.Saving
+      PersonIntent.Cancel ->
+         current.mode == EditorMode.Ready ||
+            current.mode == EditorMode.LoadFailed
       PersonIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
          current.loadFailure != null
       else -> current.mode == EditorMode.Ready
