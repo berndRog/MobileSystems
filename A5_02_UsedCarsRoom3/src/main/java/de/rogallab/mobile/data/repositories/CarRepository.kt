@@ -28,8 +28,8 @@ class CarRepository(
          checkUpdated(_dao.update(car.toCarDto()))
       })
 
-   // ForeignKey.RESTRICT verhindert das Löschen, solange Probefahrten dieses
-   // Fahrzeug referenzieren.
+   // Solange es Probefahrten mit diesem Auto gibt, lehnt Room das Löschen ab.
+   // Der Aufrufer erhält dann Result.failure.
    override suspend fun remove(id: String): Result<Unit> =
       resultOf(block = {
          checkDeleted(_dao.deleteById(id))

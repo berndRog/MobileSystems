@@ -1161,7 +1161,7 @@ fun AppNavigation() {
 
 Projekt: A5_02_UsedCarsRoom3
 Pfad: [A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/ui/navigation/comp/AppNavigation.kt)
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `86227f1730dbea87ad91dd59bad8483478d2b80bf17e3e924472f8db8c7add03`.
+Version: AP A5_02k, Code aus `5ae553a8`. SHA-256: `1b68494f25b5c9cdddd832a3d52e9d25095cb354caa3ec2d61531f1aa3e2e229`.
 Lernziel: Keys, EntryProvider, Koin-ViewModels, Snackbar und fachliche Callbacks lokal mit Shared verbinden.
 
 ```kotlin
@@ -1173,6 +1173,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.entryProvider
 import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.R
+import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
@@ -1190,7 +1192,6 @@ import de.rogallab.mobile.ui.navigation.PersonKey
 import de.rogallab.mobile.ui.navigation.TDriveKey
 import de.rogallab.mobile.ui.navigation.TDrivesKey
 import de.rogallab.mobile.ui.navigation.topLevelKeys
-import de.rogallab.mobile.ui.people.create_detail.BackReason
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.list.PeopleIntent
@@ -1207,24 +1208,25 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun AppNavigation() {
-   // Der Host hält Navigationszustand und Navigator oberhalb
-   // der einzelnen Entries.
    val timing = koinInject<AppTiming>()
+   val strings = koinInject<IStringProvider>()
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // Die Listen-ViewModels bleiben bei Editor-Visits und Tabwechseln erhalten.
+   // Die ViewModels der Listen liegen oberhalb der Entries. So bleiben sie bei
+   // einem Editor-Visit und beim Wechsel des Tabs erhalten.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
    val carsViewModel = koinViewModel<CarsViewModel>()
    val tDrivesViewModel = koinViewModel<TDrivesViewModel>()
 
-   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
-   // und Editor erhalten.
+   // Alle Ziele teilen diesen Zustand. Eine Meldung übersteht so den Wechsel
+   // zwischen ihnen.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Der EntryProvider bindet jeden Entry an den Owner seines Backstacks.
+   // Jeder Tab hat einen eigenen Backstack. owner nennt den Tab, zu dem die
+   // Entries gehören.
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -1258,26 +1260,33 @@ fun AppNavigation() {
          }
 
          entry<PersonKey> { key ->
-            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
+            // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
+            // erhält deshalb ein eigenes ViewModel.
             val viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) }
             PersonAdapter(
                viewModel = viewModel,
                snackbarHostState = snackbarHostState,
                isActiveDestination = navigationState.isActive(owner = owner, key = key),
-               onMessage = snackbarController::showMessage,
-               onError = snackbarController::showError,
-               onNavigateBack = { reason ->
-                  // Das Feature hat Save oder Cancel und seine
-                  // Busy- und Closing-Guards verarbeitet.
-                  navigator.navigateBack(
-                     owner = owner,
-                     from = key,
-                     reason = reason.toPopReason(),
-                  )
+               onSaved = { fullName ->
+                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+                  // false. Dann erscheint auch keine Meldung.
+                  if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
+                     snackbarController.showMessage(
+                        strings.getString(R.string.message_person_saved, fullName),
+                     )
+                  }
+               },
+               onCancelled = {
+                  navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
+               },
+               onError = { message ->
+                  if (navigationState.isActive(owner = owner, key = key)) {
+                     snackbarController.showError(message)
+                  }
                },
                onNavigateToCar = { carId ->
-                  // Das vom Personenformular geöffnete Fahrzeug bleibt
-                  // im Backstack desselben Owners.
+                  // Das Auto bleibt im Tab, aus dem die Person geöffnet wurde.
+                  // Back führt deshalb zum Editor der Person zurück.
                   navigator.navigateTo(
                      owner = owner,
                      from = key,
@@ -1314,22 +1323,27 @@ fun AppNavigation() {
          }
 
          entry<CarKey> { key ->
-            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
             val viewModel = koinViewModel<CarViewModel> { parametersOf(key.carId) }
             CarAdapter(
                viewModel = viewModel,
                snackbarHostState = snackbarHostState,
                isActiveDestination = navigationState.isActive(owner = owner, key = key),
-               onMessage = snackbarController::showMessage,
-               onError = snackbarController::showError,
-               onNavigateBack = { reason ->
-                  // Das Feature hat Save oder Cancel und seine
-                  // Busy- und Closing-Guards verarbeitet.
-                  navigator.navigateBack(
-                     owner = owner,
-                     from = key,
-                     reason = reason.toPopReason(),
-                  )
+               onSaved = { displayName ->
+                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+                  // false. Dann erscheint auch keine Meldung.
+                  if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
+                     snackbarController.showMessage(
+                        strings.getString(R.string.message_car_saved, displayName),
+                     )
+                  }
+               },
+               onCancelled = {
+                  navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
+               },
+               onError = { message ->
+                  if (navigationState.isActive(owner = owner, key = key)) {
+                     snackbarController.showError(message)
+                  }
                },
             )
          }
@@ -1361,56 +1375,57 @@ fun AppNavigation() {
          }
 
          entry<TDriveKey> { key ->
-            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
             val viewModel = koinViewModel<TDriveViewModel> { parametersOf(key.tDriveId) }
             TDriveAdapter(
                viewModel = viewModel,
                snackbarHostState = snackbarHostState,
                isActiveDestination = navigationState.isActive(owner = owner, key = key),
-               onMessage = snackbarController::showMessage,
-               onError = snackbarController::showError,
-               onNavigateBack = { reason ->
-                  // Das Feature hat Save oder Cancel und seine
-                  // Busy- und Closing-Guards verarbeitet.
-                  navigator.navigateBack(
-                     owner = owner,
-                     from = key,
-                     reason = reason.toPopReason(),
-                  )
+               onSaved = {
+                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+                  // false. Dann erscheint auch keine Meldung.
+                  if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
+                     snackbarController.showMessage(
+                        strings.getString(R.string.message_test_drive_saved),
+                     )
+                  }
+               },
+               onCancelled = {
+                  navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
+               },
+               onError = { message ->
+                  if (navigationState.isActive(owner = owner, key = key)) {
+                     snackbarController.showError(message)
+                  }
                },
             )
          }
-
       }
    }
 }
 
-// Der Host ordnet dem fachlichen Abschluss die passende Rückwärtsanimation zu.
-private fun BackReason.toPopReason(): PopReason = when (this) {
-   BackReason.Save -> PopReason.SAVE
-   BackReason.Cancel -> PopReason.CANCEL
-}
-
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
  *
- * AppNavigation verdrahtet die sechs fachlichen Ziele, ihre ViewModels
- * und Callbacks. NavigationState hält drei Historien und die Auswahl;
- * MultiNavigator prüft Besitzer und auslösenden Besuch vor jeder Operation.
- * NavigationEntries dekoriert alle Historien dauerhaft, MultiNavDisplay
- * übernimmt Darstellung, Transitionen und Back. Die Listen-ViewModels leben
- * oberhalb der Ziele; Detail-ViewModels gehören ihrem konkreten Entry.
- * Die fachlichen Koin-Parameter bleiben die jeweiligen IDs. Person -> Fahrzeug
- * bleibt im People-Stack. Fahrzeug-Back kehrt zur unveränderten Person zurück.
- * Personen-/Fahrzeugauswahl in Formularen bleibt fachliche UI.
- * Save und Cancel werden zuerst im Feature verarbeitet; Busy-Guards,
- * Bildsession und NavigationBackHandler bleiben in den Adaptern.
- * Erst ein akzeptiertes Closing meldet SAVE beziehungsweise CANCEL.
- * Der MultiNavigator führt keine Fachlogik aus. Snackbar-State
- * und Controller-Scope überleben Ziel- und Bereichswechsel. Actions behalten
- * Listen-ViewModel und Entitäts-ID. Nur der aktive Entry zeigt einen Host;
- * beim Hostwechsel startet dessen akzeptierter Material-Timeout neu.
- * Scaffolds, FAB, BottomNavigation, IME und Insets bleiben bei den Adaptern.
+ * Drei Tabs bedeuten drei Backstacks. Beim Wechsel des Tabs bleibt jeder
+ * Backstack bestehen, auch die Scrollposition seiner Liste. System Back führt
+ * zuerst im gewählten Tab zurück, dann zum ersten Tab. Erst von dort verlässt
+ * er die App.
+ *
+ * Der Editor einer Person kann eines ihrer Autos öffnen. Beide Entries liegen
+ * dann übereinander. Nur der oberste ist sichtbar. Das ViewModel der Person
+ * lebt darunter weiter und behält die ungespeicherten Eingaben.
+ *
+ * Jeder Callback nennt mit owner und key seinen Absender. Der Navigator führt
+ * ihn nur aus, wenn dieser Visit noch aktiv ist. Ein später Effect bleibt so
+ * ohne Folgen.
+ *
+ * Lernziele
+ * - Sie können mehrere Tabs mit eigenen Backstacks einbinden.
+ * - Sie können aus einem Editor einen zweiten Editor öffnen.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
  */
 ```
 
@@ -4124,13 +4139,14 @@ class NavigationRestorationTest {
 ## Restoration: A5_02_UsedCarsRoom3
 
 Projekt: A5_02_UsedCarsRoom3
-Pfad: [A5_02_UsedCarsRoom3/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt](../../A5_02_UsedCarsRoom3/src/androidTest/java/de/rogallab/mobile/ui/navigation/NavigationRestorationTest.kt)
-Version: AP 8b.4c, Kommentarbreite der Live-Lehre. SHA-256: `13165941d2625e4ec8c3133e86a850128014db59aaec7d057a4d5d096da3469e`.
+Pfad: [A5_02_UsedCarsRoom3/src/androidTest/java/de/rogallab/mobile/validation/ui/navigation/NavigationRestorationTest.kt](../../A5_02_UsedCarsRoom3/src/androidTest/java/de/rogallab/mobile/validation/ui/navigation/NavigationRestorationTest.kt)
+Version: AP A5_02k, Code aus `5ae553a8`. SHA-256: `2f77bb7f1c434a5f7f99b6029e478fddb3542cc04e010dd653cdfe0ba9cc29cb`.
 Lernziel: Konkrete App-Key-Serializer, Besuchsidentität und Guards über die Shared-Modulgrenze prüfen.
 
 ```kotlin
-package de.rogallab.mobile.ui.navigation
+package de.rogallab.mobile.validation.ui.navigation
 
+import de.rogallab.mobile.ui.navigation.*
 import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
 import de.rogallab.mobile.shared.ui.navigation.multiple.rememberNavKey
 import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
@@ -4223,13 +4239,10 @@ class NavigationRestorationTest {
 }
 
 /*
- * Didaktik und Lernziele
- *
- * Alle drei Bereichs-Keys werden mit dem produktiven Serializer gespeichert.
- * StateRestorationTester erzeugt neue Auswahl- und Stack-Instanzen.
- * Fachliche IDs, Visit-Identität und Owner-Zuordnung bleiben einschließlich
- * Person -> Fahrzeug erhalten. Dies ist ein Saveable-State-Restore,
- * kein vollständiger Prozesstod.
+ * All keys are stored with the production serializer. StateRestorationTester
+ * creates new instances of selection and back stacks. Entity ids, visit ids
+ * and owners survive, including a car opened from a person. This restores
+ * saveable state. It does not simulate the end of the process.
  */
 ```
 

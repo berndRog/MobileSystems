@@ -23,8 +23,8 @@ class CarValidator(
       else null
    }
 
-   // Die Prüfung verwendet beim Speichern die vollständige normalisierte Form.
-   // Der erste Fehler beendet die Prüfung. null meldet ein gültiges Formular.
+   // Save prüft das ganze Formular. Der erste Fehler beendet die Prüfung.
+   // null heißt: Das Formular ist gültig.
    fun validateCar(form: CarForm): String? =
       validateManufacturer(form.manufacturer)
          ?: validateModel(form.model)

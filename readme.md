@@ -79,13 +79,13 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 - `A2_03_TextField`: local MVVM/MVI state tests and an instrumented form test for save-button enablement.
 - `A2_04_LazyColumn`: a local person-mapping test and an instrumented list-card interaction test.
 - `A3_01_Material`: mapping, validation, and basic ViewModel state.
-- `A3_02_EffectHandling`: one-time `ShowMessage` and `ShowError` effects.
+- `A3_02_EffectHandling`: effects in the ViewModel, Snackbar on the device, editor, list, and repository.
 - `A3_03_Navigation`: the way to the editor and back, predictive Back, state restoration, editor, list, and repository.
 - `A3_04_SwipeGestures`: both swipe gestures, deletion with a question, editor, repository, and navigation.
 - `A3_05_SwipeDeleteUndo`: Undo without a write, deletion after the Snackbar ends, failures, scrolling after Undo, editor, repository, and navigation.
 - `A4_01_ImagePicker`: form, editor, image import, repository, delete confirmation, and navigation.
 - `A5_01_PeopleRoom3`: DAO, repository, editor, image import, list, and navigation.
-- `A5_02_UsedCarsRoom3`: Room DAO and relationship tests, converters, repository behavior, and deletion flows.
+- `A5_02_UsedCarsRoom3`: relationships, foreign keys, JOINs, use case for test drives, three editors and lists, and navigation.
 - `A5_10_PeopleRetrofit`: order of image upload and save, requests sent to the API, repository, list, editor, and UI behavior.
 - `A5_11_NewsApiRetrofit`: search, saved articles, read model, DAO, repository, requests sent to the API, and navigation; on request a test against the real News API.
 - `A5_12_NewsApiPagingRetrofit`: loading, appending and retrying pages, image cache, saved articles, requests sent to the API, and navigation; on request a test against the real News API.

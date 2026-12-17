@@ -7,10 +7,7 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import java.util.Locale
 
-// Die Personenauswahl durchsucht Vor- und Nachnamen.
-//
-// Die Ergebnisliste zeigt nur Text und bleibt dadurch
-// bei der Auswahl von Verkäufer oder Fahrer kompakt.
+// Das Auto wählt damit den Verkäufer, die Probefahrt den Fahrer.
 @Composable
 fun PersonSelectionField(
    people: List<PersonSelectItem>,

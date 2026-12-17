@@ -45,8 +45,8 @@ class CarViewModel(
       _tag = "<-CarViewModel",
    )
 
-   // Ohne id legt der Editor ein neues Fahrzeug an (Create).
-   // Mit id ändert er ein vorhandenes Fahrzeug (Update).
+   // Ohne id legt der Editor ein neues Auto an (Create).
+   // Mit id ändert er ein vorhandenes Auto (Update).
    private val state = MutableStateFlow(
       CarUiState(
          form = if (id == null) CarForm() else CarForm(id = id),
@@ -62,7 +62,7 @@ class CarViewModel(
 
    init {
       observePeople()
-      // Nur beim Update lädt der Editor zuerst das Fahrzeug aus Room.
+      // Nur beim Update lädt der Editor zuerst das Auto aus Room.
       if (id != null) load(id)
    }
 
@@ -110,7 +110,7 @@ class CarViewModel(
       else -> current.mode == EditorMode.Ready
    }
 
-   // load überträgt das gespeicherte Fahrzeug in das Formular.
+   // load überträgt das gespeicherte Auto in das Formular.
    // Auch Retry verwendet diese Funktion.
    private fun load(id: String) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
@@ -179,7 +179,7 @@ class CarViewModel(
       else form.copy(imagePaths = form.imagePaths + path)
    }
 
-   // Create legt ein neues Fahrzeug an. Update ändert das vorhandene.
+   // Create legt ein neues Auto an. Update ändert das vorhandene.
    private fun save(current: CarUiState) {
       val form = current.form.normalized()
       updateForm { form }
@@ -221,3 +221,22 @@ class CarViewModel(
       state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
    }
 }
+
+/*
+ * Didaktik
+ * Der Editor folgt demselben Muster wie der Editor der Person. allows prüft den
+ * Modus, save schreibt einen geprüften Snapshot, Saved und Cancelled beenden
+ * den Visit. Neu sind die Auswahl des Verkäufers und mehrere Bilder.
+ *
+ * Auto und Personen laden unabhängig voneinander. Scheitert nur die Liste der
+ * Personen, bleibt das Formular bedienbar. Deshalb hat die Auswahl im UiState
+ * eine eigene Ladeanzeige und einen eigenen Fehler.
+ *
+ * Das Formular hält eine geordnete Liste von Bildpfaden. Der Import kopiert die
+ * Bilder nacheinander, so bleibt die Reihenfolge erhalten. Scheitert eines,
+ * bleiben die anderen. Der Nutzer sieht nur eine Meldung.
+ *
+ * Lernziele
+ * - Sie können ein Muster auf einen Editor mit Auswahlliste übertragen.
+ * - Sie können mehrere Bilder importieren und einzelne Fehler abfangen.
+ */

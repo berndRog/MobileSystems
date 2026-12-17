@@ -79,13 +79,13 @@ Die Tests verwenden die üblichen Android-Source-Sets: `src/test/java` für loka
 - `A2_03_TextField`: lokale Tests der MVVM-/MVI-Zustände und ein instrumentierter Formular-Test für die Aktivierung des Speichern-Buttons.
 - `A2_04_LazyColumn`: lokaler Test des Personen-Mappings und instrumentierter Test der Interaktionen mit einer Listenkarte.
 - `A3_01_Material`: Mapping, Validierung und grundlegender ViewModel-Zustand.
-- `A3_02_EffectHandling`: einmalige `ShowMessage`- und `ShowError`-Effects.
+- `A3_02_EffectHandling`: Effects im ViewModel, Snackbar auf dem Gerät, Editor, Liste und Repository.
 - `A3_03_Navigation`: Wechsel zum Editor und zurück, Predictive Back, State Restoration, Editor, Liste und Repository.
 - `A3_04_SwipeGestures`: beide Wischgesten, Löschen mit Rückfrage, Editor, Repository und Navigation.
 - `A3_05_SwipeDeleteUndo`: Undo ohne Write, Löschen nach Ablauf, Fehlerfall, Scrollen nach Undo, Editor, Repository und Navigation.
 - `A4_01_ImagePicker`: Formular, Editor, Bildimport, Repository, Löschbestätigung und Navigation.
 - `A5_01_PeopleRoom3`: DAO, Repository, Editor, Bildimport, Liste und Navigation.
-- `A5_02_UsedCarsRoom3`: Room-DAO- und Beziehungstests, Converter, Repository-Verhalten und Löschabläufe.
+- `A5_02_UsedCarsRoom3`: Beziehungen, Fremdschlüssel, JOINs, Use Case für Probefahrten, drei Editoren und Listen, Navigation.
 - `A5_10_PeopleRetrofit`: Reihenfolge von Bild-Upload und Speichern, gesendete Requests, Repository, Liste, Editor und UI-Verhalten.
 - `A5_11_NewsApiRetrofit`: Suche, gespeicherte Artikel, ReadModel, DAO, Repository, gesendete Requests und Navigation; auf Anforderung ein Test gegen die echte News API.
 - `A5_12_NewsApiPagingRetrofit`: Laden, Nachladen und Wiederholen von Seiten, Bild-Cache, gespeicherte Artikel, gesendete Requests und Navigation; auf Anforderung ein Test gegen die echte News API.

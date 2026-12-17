@@ -121,11 +121,8 @@ class NavigationPathsTest {
 }
 
 /*
- * Didaktik und Lernziele
- *
- * Dieselben Navigationsregeln gelten für alle drei Fachbereiche. Der Besitzer
- * einer Historie ist unabhängig vom Typ der angezeigten Entität. Tests
- * für akzeptiertes Closing prüfen hier nur den MultiNavigator. Validierung,
- * Busy-Guards, Bildsession und fehlgeschlagene Speicheraktionen bleiben
- * durch die vorhandenen Feature- und instrumentierten UI-Tests abgesichert.
+ * The same navigation rules apply to all three areas. The owner of a back
+ * stack does not depend on the type of the visible entity. These tests only
+ * exercise the MultiNavigator. The tests of the editors cover validation and
+ * failed saves.
  */

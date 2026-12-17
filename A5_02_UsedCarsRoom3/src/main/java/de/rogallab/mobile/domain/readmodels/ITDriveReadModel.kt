@@ -2,10 +2,9 @@ package de.rogallab.mobile.domain.readmodels
 
 import kotlinx.coroutines.flow.Flow
 
-// Leseseite für Probefahrten.
-// Liefert Anzeigeprojektionen für die jeweiligen Screens.
+// Ein Lesefehler kommt als Result.failure im Flow an.
 interface ITDriveReadModel {
 
-   // Liefert Probefahrten für die Liste mit Fahrer- und Fahrzeugnamen.
+   // Probefahrten mit den Namen von Fahrer und Auto
    fun observeListItems(): Flow<Result<List<TDriveListItem>>>
 }

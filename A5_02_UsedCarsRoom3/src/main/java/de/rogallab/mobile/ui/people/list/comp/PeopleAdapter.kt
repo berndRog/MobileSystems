@@ -61,13 +61,18 @@ fun PeopleAdapter(
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleAdapter"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
+   // ViewModel beobachtet Room unabhängig davon.
    val peopleUiState: PeopleUiState
    by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
+   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
+   // Effects über Callbacks weiter.
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
@@ -84,8 +89,6 @@ fun PeopleAdapter(
 
    val activity = LocalActivity.current
 
-   // Das lokale Scaffold berücksichtigt Insets und zeigt im aktiven
-   // Entry die Snackbar an.
    Scaffold(
       modifier = modifier.fillMaxSize(),
       containerColor = MaterialTheme.colorScheme.surface,
@@ -130,6 +133,8 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
+      // zweites Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
       if (peopleUiState.isLoading) {
@@ -162,3 +167,21 @@ fun PeopleAdapter(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Der Adapter verbindet PeopleViewModel und PeopleScreen. Er sammelt den
+ * UiState und wählt zwischen Ladeanzeige, Fehlertext und Liste. Aktionen des
+ * Screens gibt er als Intents weiter.
+ *
+ * Der UiState wird nur gesammelt, solange die App sichtbar ist. Das spart
+ * Arbeit im Hintergrund. Das ViewModel beobachtet Room trotzdem weiter. Beim
+ * Zurückkehren ist die Liste deshalb sofort aktuell.
+ *
+ * Die BottomNavigation steht nur im Scaffold der drei Listen. Ein Editor hat
+ * keine. Der Nutzer verlässt ihn über Save, Cancel oder Back.
+ *
+ * Lernziele
+ * - Sie können UiState, Effects und Scaffold in einem Adapter verbinden.
+ * - Sie können die BottomNavigation in ein Scaffold einsetzen.
+ */

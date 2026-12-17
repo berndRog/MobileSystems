@@ -279,7 +279,7 @@ flowchart LR
 
 > **Kernaussage:** Ein Use Case lohnt sich, wenn es etwas zu koordinieren gibt. Eine Schicht ohne eigene Aufgabe macht den Code nur länger.
 
-**Sprechernotiz:** A4_01 und A5_01 speichern ohne Use Case, denn ein Write genügt. A5_10 zeigt den REST-Ablauf in [PersonUcSave](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/usecases/PersonUcSave.kt).
+**Sprechernotiz:** A4_01 und A5_01 speichern ohne Use Case, denn ein Write genügt. A5_02 prüft vor dem Speichern einer Probefahrt, ob das Auto frei ist. Dafür gibt es [TDriveUcSave](../../A5_02_UsedCarsRoom3/src/main/java/de/rogallab/mobile/domain/usecases/TDriveUcSave.kt). A5_10 zeigt den REST-Ablauf in [PersonUcSave](../../A5_10_PeopleRetrofit/src/main/java/de/rogallab/mobile/domain/usecases/PersonUcSave.kt).
 
 ---
 

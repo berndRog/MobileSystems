@@ -5,8 +5,7 @@ import de.rogallab.mobile.data.readmodels.TDriveListRow
 import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.readmodels.TDriveListItem
 
-// Das Repository bildet TDriveDto und die Domain-Entität TDrive aufeinander ab.
-// Fahrer und Fahrzeug sind bereits im DTO Pflichtfelder.
+// Das Repository übersetzt zwischen TDriveDto und der Entity TDrive.
 fun TDriveDto.toTestDrive(): TDrive =
    TDrive(
       id = id,
@@ -25,7 +24,7 @@ fun TDrive.toTestDriveDto(): TDriveDto =
       isCompleted = isCompleted,
    )
 
-// Das ReadModel bildet Abfrageergebnisse direkt auf Anzeigeprojektionen ab.
+// Das ReadModel macht aus den Zeilen Werte für die Liste.
 fun TDriveListRow.toTDriveListItem(): TDriveListItem =
    TDriveListItem(
       id = tDrive.id,

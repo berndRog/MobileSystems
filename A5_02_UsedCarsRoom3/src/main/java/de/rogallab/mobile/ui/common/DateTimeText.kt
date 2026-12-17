@@ -6,6 +6,7 @@ import kotlinx.datetime.format.*
 object DateTimeText {
    const val pattern = "dd.MM.yyyy HH:mm"
 
+   // Ausgabe und Eingabe verwenden dasselbe Format.
    private val formatter = LocalDateTime.Format {
       day()
       char('.')
@@ -24,6 +25,8 @@ object DateTimeText {
    fun parse(value: String): LocalDateTime =
       LocalDateTime.parse(value.trim(), formatter)
 
+   // Während der Eingabe ist der Text oft unvollständig. null ist dann kein
+   // Fehler, sondern das normale Ergebnis.
    fun parseOrNull(value: String): LocalDateTime? {
       val normalizedValue = value.trim()
       if (normalizedValue.isBlank()) return null

@@ -1,121 +1,179 @@
 # A5_02_UsedCarsRoom3
 
-## Zielsetzung und Voraussetzungen
+[English](readme502.md) | Deutsch
 
-**A5_02 baut auf A5_01 auf und erweitert das Room-Beispiel um zwei Tabellen und Beziehungen.** Im Mittelpunkt stehen eine **1:N-Beziehung zwischen Person und Car** für Verkäufer und eine **m:n-Beziehung zwischen Person und Car über TDrive** für Testfahrten.
+## Ziel und Voraussetzungen
 
-Vorausgesetzt werden Room-Entities, Primary Keys, DAOs, SQL-Abfragen, DTO-/Domain-Mapping, Repositories und der Koin-Datenbankcontainer aus A5_01. Bestehende UI, Navigation, Effects und Bildinfrastruktur bilden den Anwendungsrahmen.
+Das Projekt erweitert [A5_01_PeopleRoom3](../A5_01_PeopleRoom3/readme501_ger.md) um zwei Tabellen. Personen verkaufen Autos, und Personen fahren Autos Probe. Im Mittelpunkt stehen Beziehungen in Room: eine 1:N- und eine M:N-Beziehung, Fremdschlüssel und JOINs.
+
+Die App hat drei Tabs: Personen, Autos und Probefahrten. Alle drei Editoren folgen demselben Muster wie in A5_01.
+
+Vorausgesetzt werden Entity, DAO, Repository und ReadModel aus A5_01, Grundlagen in SQL sowie der Editor mit `EditorMode`.
 
 ## Lernziele
 
-Nach der Bearbeitung können Studierende:
+- Sie können eine 1:N-Beziehung mit einem Fremdschlüssel modellieren.
+- Sie können eine M:N-Beziehung mit einer eigenen Tabelle auflösen.
+- Sie können mit JOIN und LEFT JOIN Werte aus mehreren Tabellen lesen.
+- Sie können die Wirkung von `RESTRICT` und eindeutigen Indizes erklären.
+- Sie können begründen, wann sich ein Use Case lohnt.
+- Sie können mehrere Bilder importieren und einzelne Fehler abfangen.
+- Sie können mehrere Tabs mit eigenen Backstacks einbinden.
+- Sie können aus einem Editor einen zweiten Editor öffnen.
 
-- Eine 1:N-Beziehung mit Fremdschlüssel auf der N-Seite modellieren und Verkäufer von Testfahrtteilnehmern unterscheiden.
-- Eine m:n-Beziehung durch eine Zuordnungs-Entity mit eigenen Attributen auflösen.
-- Fremdschlüssel, Indizes, Eindeutigkeit, Nullability und `ForeignKey.RESTRICT` erklären.
-- JOIN-Abfragen lesen und Room-Multimap-Ergebnisse vom Typ `Map<PersonDto, List<CarDto>>` interpretieren.
-- Erklären, wie drei Tabellen und DAOs über Dependency Injection dieselbe Datenbank verwenden.
-- Prüfen, dass Verkäufer- und Testfahrtabfragen unterschiedlichen Beziehungen folgen.
-
-## Relationales Modell
+## Datenmodell
 
 ```mermaid
 erDiagram
-    Person o|--o{ Car : "Verkaeufer (nullable personId)"
-    Person ||--o{ TDrive : Teilnehmer
-    Car ||--o{ TDrive : Fahrzeug
+    Person |o--o{ Car : verkauft
+    Person ||--o{ TDrive : faehrt
+    Car ||--o{ TDrive : "wird gefahren"
 ```
 
-### 1:N: Verkäufer und Fahrzeuge
+| Tabelle | Fremdschlüssel | Bedeutung |
+| --- | --- | --- |
+| `Person` | keiner | Verkäufer oder Fahrer |
+| `Car` | `personId` (darf `null` sein) | Auto mit seinem Verkäufer |
+| `TDrive` | `personId`, `carId` | Probefahrt mit Fahrer, Auto, Startzeit und Status |
 
-`CarDto.personId` verweist auf `PersonDto.id`. Eine Person kann Verkäufer mehrerer Fahrzeuge sein; ein Fahrzeug verweist auf höchstens einen Verkäufer. **Die aktuelle Spalte ist nullable (`String?`)**; die Datenbank erlaubt deshalb auch ein Fahrzeug ohne zugeordneten Verkäufer. Ein gesetzter Wert muss auf eine vorhandene Person verweisen.
+**1:N, Verkäufer und Autos:** Eine Person verkauft mehrere Autos. Ein Auto hat höchstens einen Verkäufer. Der Fremdschlüssel steht deshalb beim Auto. Die Spalte erlaubt `null`, der Editor verlangt aber immer einen Verkäufer.
 
-`CarDto` definiert den Fremdschlüssel und einen Index auf `personId`. Die Verkäuferzuordnung liegt in `Car`; in der Person-Zeile wird keine Liste von Fahrzeug-IDs gespeichert.
+**M:N, Fahrer und Autos:** Eine Person fährt mehrere Autos, ein Auto wird von mehreren Personen gefahren. Dafür braucht es die Tabelle `TDrive`. Sie enthält auch eigene Werte, nämlich Startzeit und Status.
 
-### m:n: Personen und Fahrzeuge über Testfahrten
+Verkäufer und Fahrer sind zwei verschiedene Rollen. Ada verkauft einen Golf. Grace fährt ihn Probe. Der Golf steht bei Adas angebotenen Autos und in der Probefahrt von Grace.
 
-Eine Person kann mehrere Fahrzeuge probefahren; ein Fahrzeug kann von mehreren Personen probegefahren werden. `TDriveDto` bildet jeweils eine konkrete Testfahrt ab:
+## Regeln und wer sie prüft
 
-| Spalte | Aufgabe |
+| Regel | Prüft | Folge |
+| --- | --- | --- |
+| Pflichtfelder sind ausgefüllt | Validator | Meldung, kein Write |
+| Verkäufer, Fahrer und Auto existieren | Fremdschlüssel | Room lehnt den Write ab |
+| Eine Person mit Autos oder Probefahrten bleibt | `RESTRICT` | Room lehnt das Löschen ab |
+| Ein Auto mit Probefahrten bleibt | `RESTRICT` | Room lehnt das Löschen ab |
+| Ein Auto hat je Startzeit nur eine Probefahrt | Eindeutiger Index | Room lehnt den Write ab |
+| Zwischen zwei Probefahrten eines Autos liegen mehr als 30 Minuten | `TDriveUcSave` | Meldung mit der nächsten freien Zeit |
+
+Jede Regel steht dort, wo sie am sichersten geprüft wird. Die Datenbank gilt immer, auch wenn eine Prüfung in der App fehlt. Einen zeitlichen Abstand kann ein Index aber nicht prüfen. Dafür gibt es den Use Case.
+
+Die App prüft vor dem Löschen nicht, ob Probefahrten existieren. Sie versucht es, und Room lehnt ab. Das Repository macht daraus `Result.failure`, und die Liste zeigt eine Meldung.
+
+## Lesen mit JOINs
+
+| Funktion im DAO | Frage | Art |
+| --- | --- | --- |
+| `observeAllWithSeller()` | Welche Autos gibt es, und wer verkauft sie? | LEFT JOIN, Flow |
+| `observeAllWithDriverAndCar()` | Wer fährt wann welches Auto? | JOIN über drei Tabellen, Flow |
+| `findByPersonId()` | Welche Autos verkauft diese Person? | Filter, einmalig |
+| `findByIdWithCars()` | Person mit ihren angebotenen Autos | JOIN, Multimap, nur für Tests |
+| `findWithTestDriveCars()` | Person mit den gefahrenen Autos | JOIN über `TDrive`, Multimap, nur für Tests |
+
+Ein JOIN liefert nur Zeilen mit einem Partner. Der LEFT JOIN behält auch Autos ohne Verkäufer.
+
+Eine Multimap hat den Typ `Map<PersonDto, List<CarDto>>`. Room fasst die Zeilen einer Person zusammen. Hat die Person keine Autos, ist die Map leer.
+
+Room beobachtet alle Tabellen einer Abfrage. Ändern Sie den Namen eines Verkäufers, ändert sich auch die Liste der Autos.
+
+## Ein Use Case für die Probefahrt
+
+Person und Auto speichert das ViewModel direkt über das Repository, denn ein Write genügt. Eine Probefahrt braucht mehrere Schritte:
+
+1. Alle Probefahrten des Autos lesen.
+2. Den Abstand zur gewünschten Startzeit prüfen.
+3. Erst dann schreiben.
+
+`TDriveUcSave` hält diese Schritte zusammen. Ist das Auto belegt, liefert er eine `CarAlreadyBookedException` mit der nächsten freien Startzeit.
+
+| Gebucht | Gewünscht | Ergebnis |
+| --- | --- | --- |
+| 15:00 | 14:29 | gespeichert |
+| 15:00 | 14:30 bis 15:30 | abgelehnt, frei ab 15:31 |
+| 15:00 | 15:31 | gespeichert |
+| 15:00 und 15:31 | 15:10 | abgelehnt, frei ab 16:02 |
+
+Der Use Case liefert einen `Instant`. Text und Zeitzone kommen erst im ViewModel dazu. Beim Ändern zählt die eigene Probefahrt nicht mit.
+
+## Komponenten
+
+| Komponente | Aufgabe |
 | --- | --- |
-| `id` | Primary Key zur Identifikation der Testfahrt |
-| `personId` | Erforderlicher Fremdschlüssel zum Teilnehmer |
-| `carId` | Erforderlicher Fremdschlüssel zum Fahrzeug |
-| `start` | Beginn der Testfahrt (`Instant`) |
-| `isCompleted` | Abschlussstatus |
+| `AppDatabase` | Drei Tabellen, drei DAOs, zwei Converter |
+| `StringListColumnConverter` | Speichert die Bildpfade eines Autos als JSON |
+| `SeedDatabase`, `Seed` | Füllen eine neue Datenbank in der richtigen Reihenfolge |
+| `PersonRepository`, `CarRepository`, `TDriveRepository` | Laden und schreiben einzelne Entities |
+| `PersonReadModel`, `CarReadModel`, `TDriveReadModel` | Liefern Werte für Listen und Auswahl |
+| `TDriveUcSave` | Prüft den Abstand und speichert die Probefahrt |
+| `PersonViewModel`, `CarViewModel`, `TDriveViewModel` | Steuern die drei Editoren |
+| `PeopleViewModel`, `CarsViewModel`, `TDrivesViewModel` | Beobachten die drei Listen und löschen |
+| `SelectionField` | Auswahl mit Suche für Verkäufer, Fahrer und Auto |
+| `AppNavigation` | Verbindet Tabs, ViewModels und Snackbar |
 
-TDrive ist eine Zuordnungs-Entity mit eigenen Daten. Ihr Teilnehmer ist unabhängig vom Verkäufer des Fahrzeugs. Beispiel: Anna verkauft einen Golf und einen Passat; Clara fährt den Golf probe. Der Golf erscheint in Annas Verkäuferabfrage und Claras Testfahrtabfrage.
+## Editoren
 
-Ein eindeutiger Index auf **`personId, carId, start`** verhindert doppelte Einträge dieser Kombination. Dieselbe Person kann dasselbe Fahrzeug zu unterschiedlichen Startzeitpunkten probefahren. Separate Indizes unterstützen beide Fremdschlüsselspalten.
+`EditorMode`, `allows()`, Save und Cancel funktionieren wie in [A5_01](../A5_01_PeopleRoom3/readme501_ger.md#editor). Das ist neu:
 
-## Abfragen und Integrität
-
-| DAO-Operation | Verfolgte Beziehung |
+| Editor | Neu gegenüber A5_01 |
 | --- | --- |
-| `ICarDao.findByPersonId()` | Fahrzeuge eines Verkäufers |
-| `IPersonDao.findByIdWithCars()` | JOIN Person → Car über `Car.personId` |
-| `IPersonDao.findWithTestDriveCars()` | JOIN Person → TDrive → Car über Teilnehmer- und Fahrzeug-ID |
+| Person | Button „Angebotene Fahrzeuge“ mit Bottom Sheet |
+| Auto | Auswahl des Verkäufers, bis zu acht Bilder |
+| Probefahrt | Auswahl von Fahrer und Auto, Startzeit, Use Case beim Speichern |
 
-Die beiden JOIN-Abfragen im Person-DAO liefern `Map<PersonDto, List<CarDto>>`. Es sind INNER JOINs: Ohne passende verknüpfte Datensätze entsteht eine leere Map statt eines Eintrags mit leerer Liste. Die Testfahrtabfrage liefert Fahrzeuge; die eigenen Attribute von TDrive sind über `ITDriveDao` verfügbar.
+**Auswahllisten:** Sie laden unabhängig vom Formular. Jede hat eine eigene Ladeanzeige, einen eigenen Fehler und einen eigenen Retry.
 
-Alle definierten Fremdschlüssel verwenden `RESTRICT`. Eine referenzierte Person oder ein referenziertes Fahrzeug kann nicht einfach gelöscht werden, solange abhängige Datensätze bestehen. Die Löschreihenfolge muss Verkäuferzuordnungen und Testfahrten berücksichtigen. Das ist referenzielle Integrität und nicht lediglich eine UI-Validierungsregel.
+**Mehrere Bilder:** Das erste Bild ist das Hauptbild. Der Import kopiert die Bilder nacheinander. Scheitert eines, bleiben die übrigen, und es erscheint eine Meldung. Ist nur noch ein Platz frei, öffnet die App den Picker für ein einzelnes Bild.
 
-## Datenbank und DI-Container
+**Startzeit:** Room speichert einen `Instant`. Das Formular zeigt lokale Zeit als Text. Das Mapping rechnet um.
 
-`AppDatabase` registriert `PersonDto`, `CarDto` und `TDriveDto` und stellt `createPersonDao()`, `createCarDao()` sowie `createTDriveDao()` bereit. Column Converter verarbeiten die Bildpfadliste des Fahrzeugs und den `Instant` von TDrive.
+## Navigation
 
-In `di/appModules.kt` registriert Koin eine `single<AppDatabase>`, drei daraus bezogene DAO-Singletons und drei Repository-Bindings. `get<AppDatabase>()` löst die gemeinsame Datenbank auf; Constructor Injection versorgt jedes Repository mit seinem DAO. Domain-Entities und UI bleiben von annotierten Persistenzmodellen getrennt.
+Jeder Tab hat einen eigenen Backstack.
 
-## Formularzustände und ReadModels
+| Lernziel | Beispiel |
+| --- | --- |
+| **Multiple Backstacks** | Personenliste scrollen, zu den Autos wechseln und zurück: Die Liste steht an derselben Stelle |
+| **Verschachtelte Navigation** | Person ändern, eines ihrer Autos öffnen, zurück: Die ungespeicherten Eingaben sind noch da |
 
-Die Editoren für Person, Car und TDrive verwalten eigene Formularzustände. Texteingaben bleiben während der Bearbeitung unverändert; Save normalisiert und validiert einen Snapshot vor der Persistierung. ReadModels liefern Projektionen für Listen und Auswahlfelder einschließlich zugehöriger Verkäufer-, Teilnehmer- und Fahrzeugdaten. Entity-Repositories und Use Cases übernehmen Persistenz und Bildoperationen. Die oben beschriebenen Room-Beziehungen und Integritätsregeln bleiben unverändert.
+Ein Auto, das aus einer Person geöffnet wurde, liegt im Backstack der Personen. Back führt deshalb zur Person zurück und nicht zur Autoliste.
 
-## Multiple-Backstack-Navigation in Shared
+Die BottomNavigation steht nur auf den drei Listen. Einen Editor verlässt man über Save, Cancel oder Back.
 
-Lokal verbleiben ausschließlich die konkreten Keys und die fachliche Verdrahtung:
+**System Back** führt zuerst im gewählten Tab zurück, dann zu den Personen. Erst von dort verlässt man die App. Während des Speicherns passiert Folgendes:
 
-```text
-ui/navigation/
-├── NavigationKeys.kt
-└── comp/
-    └── AppNavigation.kt
+- System Back kann den laufenden Write nicht abbrechen.
+- Nach dem Speichern schließt sich der Editor.
+- Die Erfolgsmeldung erscheint auf dem vorherigen Screen.
+- Sie übersteht den Wechsel, weil der Zustand der Snackbar oberhalb der Entries liegt.
+
+## Bewusst akzeptierte Einschränkungen
+
+- **Eine Probefahrt hat keine Dauer.** Die App prüft nur den Abstand zwischen zwei Startzeiten. Eine Person kann zur selben Zeit zwei verschiedene Autos buchen.
+- **Die Meldung nennt nur die nächste freie Zeit danach.** Ein früherer Termin kann ebenfalls frei sein.
+- **Bilddateien bleiben liegen,** zum Beispiel nach Cancel oder nach dem Löschen eines Autos.
+- **Ungespeicherte Eingaben gehen verloren,** wenn Android den Prozess beendet. Die Backstacks werden wiederhergestellt, die Formulare nicht.
+- **Es gibt keine Migration.** Nach einer Änderung am Schema muss die App neu installiert werden.
+- **Künstliche Wartezeiten** machen Laden und Speichern sichtbar. `AppTiming` legt sie fest, Unit-Tests setzen sie auf null.
+
+## Tests
+
+| Bereich | Inhalt |
+| --- | --- |
+| Kurstests | Beziehungen, Fremdschlüssel, JOINs, Repository, Use Case, Formular und Auto umwandeln, Editoren für Auto und Probefahrt |
+| `validation`-Pakete | Personen-Editor, Fehlerfälle, Cancellation, Retry, Grenze von acht Bildern, Listen, Beispieldaten, Navigation und State Restoration |
+
+Für den Einstieg eignen sich `UsedCarsRelationshipTest`, `ForeignKeyTest` und `TDriveUcSaveTest`. Die ersten beiden verwenden eine echte Room-Datenbank im Arbeitsspeicher. Der dritte braucht weder Android noch Room.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
 ```
 
-Shared besitzt die gemeinsamen BackStackOperations, NavigationAnimations und PopReason sowie sieben Multiple-Komponenten: MultiNavigationState, MultiNavigator, MultiNavDisplay, NavigationEntries, RememberNavKey, TopLevelKey und AppBottomNavigation. Die getrennte Single-Variante bleibt eigenständig; Persistenzdetails gehören nicht in die Navigation.
+## Lernpfad
 
-AppNavigation übergibt die statische geordnete topLevelKeys-Liste an rememberMultiNavigationState und die AppTiming-Animationsdauer ausdrücklich an MultiNavDisplay. Der erste Key ist die Startdestination. TopLevelKey ist ein offener technischer Vertrag mit einem Icon und labelRes; konkrete Serializable-Keys, Resource-Getter, Reihenfolge und Visit-IDs bleiben in der Anwendung.
-
-MultiNavigationState stellt unveränderbare reaktive Stack-Ansichten bereit. Mutation und PopReason-Setter bleiben Shared-intern. MultiNavigator prüft den tatsächlichen Owner und den vollständigen auslösenden Visit beim Callback-Aufruf. Verdeckte, entfernte, fremde oder veraltete Visits dürfen keine Historie verändern. Abgewiesene fachliche Pops verändern auch PopReason nicht. Tabwechsel und erneute Tab-Auswahl erhalten alle Historien.
-
-System Back poppt zuerst im ausgewählten Stack. An einer anderen Tab-Wurzel wechselt es zum erhaltenen Start-Stack, ohne andere Historien zu löschen. Erst dessen Root liefert false für das vorhandene Activity-Exit-Verhalten. Dabei bleibt die bisherige CANCEL-Regel der Multiple-Variante erhalten; sie wird nicht künstlich an Single angeglichen.
-
-Die Auswahl wird als typisierter Key gespeichert, niemals als Index. rememberSerializable delegiert über einen konfigurationsgebundenen Serializer an den Android-NavKeySerializer. Lesbare, aber unzulässige Top-Level- oder Detail-Keys fallen auf die Startdestination zurück. Beschädigte Daten werden nicht pauschal verschluckt. Die konkrete App-Key-Serialisierung über die Shared-Modulgrenze wird in NavigationRestorationTest mit der öffentlichen Factory und MultiNavigator geprüft. Das ist Saveable-State-Restore, kein vollständiger Process-Death-Nachweis.
-
-NavigationEntries dekoriert dauerhaft sämtliche Backstacks unabhängig: eigener SaveableStateHolder und ViewModelStore je Stack, auch bei inaktiven Bereichen. Der gesamte Start-Stack bildet das Präfix vor einem ausgewählten anderen Stack. Damit bleiben Owner, Formulare, Scrollpositionen und Entry-ViewModels erhalten; gepoppte Stores werden freigegeben und neue Visits erhalten neue Stores. MultiNavDisplay verbindet diese Entries mit den bestehenden Save-/Cancel-/Predictive-Transitionen und dem Back-Callback.
-
-AppNavigation hält die Listen-ViewModels oberhalb der Entries und löst Detail-ViewModels innerhalb ihrer dekorierten Entries auf. Gemeinsamer SnackbarHostState und langlebiger SnackbarController bleiben lokal oberhalb der Ziele. Adapter behalten eigene Scaffolds, TopAppBars, FABs, IME und Insets; nur der aktive Entry komponiert einen SnackbarHost. BottomNavigation bleibt zustandslos und ausschließlich auf Listen; ihre Liste, Auswahl und Callbacks werden explizit übergeben. Nachrichten und Bestätigungs-Actions behalten ihren ursprünglichen fachlichen Kontext.
-
-Zentrale technische Tests liegen in Shared. App-spezifische Keys, Pfade, fachliche Effects, Save/Cancel, Snackbar, Geometrie und Gesten bleiben in den Anwendungstests. [Aktuelle Prüfungen, Einschränkungen und Bilanz](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b3.md).
-
-People, Cars und TDrives behalten ihre unabhängigen Historien. Person → Car bleibt im ursprünglichen People-Stack; Back kehrt zum unveränderten Personenformular zurück. Room-ReadModels bleiben reaktiv. NavigationPathsTest prüft diese fachlichen Pfade instrumentiert mit der öffentlichen Shared-Factory.
-
-
-## Effect-Verarbeitung
-
-People-, Cars- und TDrives-ViewModels verwenden den EffectDispatcher aus Shared. launchShowError und launchEmit starten Versand aus Intents; showError, showMessage und emit bleiben in laufenden Operationen. Erfolgsnachricht und Navigation bleiben sequenziell. ShowCars, Auswahlzustände und Löschbestätigungen bleiben fachliche Bestandteile des Features. Persistente Ladefehler werden weiter lokalisiert im UiState gespeichert. Die vorhandene Persistenz-, Bild- und Result-Verarbeitung bleibt erhalten; Save-Guards werden auch bei abgebrochenem Versand zurückgesetzt. Bereits protokolliertes technisches Cleanup wird nicht erneut geloggt.
-
-## Didaktischer Ansatz und Lernpfad
-
-Verkäuferzuordnung und Testfahrtteilnahme werden konsequent auseinandergehalten:
-
-1. **Beziehungen zeichnen:** Primary-/Foreign-Keys markieren und N-Seite sowie Zuordnungs-Entity bestimmen.
-2. **Beispiel aufbauen:** Zwei Fahrzeuge einem Verkäufer und eine Testfahrt einer anderen Person zuordnen. Ergebnisse beider Person-DAO-Abfragen vorhersagen.
-3. **JOINs verfolgen:** Erklären, warum `Car.personId` und `TDrive.personId` unterschiedliche Fragen beantworten.
-4. **Constraints diskutieren:** Ergebnisse bei ungültigen Fremdschlüsseln, doppelter Testfahrt und gesperrtem Löschen vorhersagen. Vorgesehene Verkäuferzuordnung und nullable Schema unterscheiden.
-5. **Beziehungstests lesen:** `UsedCarsRelationshipTest` untersucht Verkäuferfilterung und beide Multimap-Abfragen mit einer In-Memory-Room-Datenbank. `RoomRelationsTest` trennt Verkäufer- und Fahrergebnisse ausdrücklich.
-
-Als Lernnachweis eignen sich ER-Diagramm, Beispieldatenbestand und erwartete Ergebnisse der Verkäufer-/Testfahrtabfragen. Neu im Mittelpunkt stehen Beziehungen, JOINs und Integrität; Bildverwaltung und UI-Architektur unterstützen das Beispiel.
-
-Quellcodebasis: [MobileSystems, Revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A5_02_UsedCarsRoom3).
-
-Navigations-Abnahme AP 7b.4: 13 technische Shared-Dateien, je zwei lokale Integrationsdateien pro Referenzanwendung. Technische Tests liegen in Shared; echte App-Key-Restoration, fachliche Pfade und Layout-/Gestenfälle bleiben lokal. Aktuelle Laufzahlen und offene Befunde: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).
+1. Zeichnen Sie die drei Tabellen mit ihren Schlüsseln. Wo steht der Fremdschlüssel, und warum dort?
+2. Vergleichen Sie `findByIdWithCars()` und `findWithTestDriveCars()`. Welche Frage beantwortet welche Abfrage?
+3. Ersetzen Sie in `observeAllWithSeller()` den LEFT JOIN durch einen JOIN. Wann sehen Sie einen Unterschied?
+4. Löschen Sie eine Person mit Autos. Verfolgen Sie den Fehler von Room bis zur Snackbar.
+5. Buchen Sie dasselbe Auto zweimal im Abstand von zehn Minuten. Woher kommt die Uhrzeit in der Meldung?
+6. Begründen Sie, warum die Probefahrt einen Use Case hat und das Auto nicht.
+7. Ändern Sie eine Person, öffnen Sie eines ihrer Autos und gehen Sie zurück. Warum sind die Eingaben noch da?
+8. Scrollen Sie zwei Listen und wechseln Sie die Tabs. Was bleibt erhalten, und wo liegt dieser Zustand?
+9. Lesen Sie `ForeignKeyTest`. Welche Regeln der Tabelle oben prüft er?

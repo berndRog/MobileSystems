@@ -1124,6 +1124,6 @@ class PersonUcSave(
 
 - **Liste:** In A5_01 genügt die laufende Beobachtung. In A5_10 löst die Rückkehr zur Liste einen neuen GET aus.
 - **Editor und Navigation:** Beide sind in A5_01 und A5_10 gleich. Save greift in keinem Projekt auf das ViewModel der Liste zu.
-- **Use Case:** A5_10 hat einen, weil zwei Requests in fester Reihenfolge zusammengehören.
+- **Use Case:** Auch mit Room kann sich ein Use Case lohnen. In A5_02 prüft `TDriveUcSave` vor dem Write eine fachliche Regel. A5_10 hat einen, weil zwei Requests in fester Reihenfolge zusammengehören.
 
 Weitere Quellen von A5_10 stehen in [CodeExamples](../05_Retrofit/CodeExamples.md), die gemeinsame Navigation in [Navigation 3](../03_Navigation3/README.md).

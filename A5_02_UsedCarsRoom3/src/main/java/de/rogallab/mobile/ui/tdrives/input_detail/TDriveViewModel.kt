@@ -161,7 +161,7 @@ class TDriveViewModel(
       }
    }
 
-   // Die Fahrzeuge laden unabhängig von den Personen.
+   // Die Autos laden unabhängig von den Personen.
    private fun observeCars() {
       // Retry beendet zuerst die alte Beobachtung.
       carsObservation?.cancel()
@@ -227,3 +227,24 @@ class TDriveViewModel(
       state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
    }
 }
+
+/*
+ * Didaktik
+ * Eine Probefahrt verbindet eine Person mit einem Auto. Der Editor braucht
+ * deshalb zwei Auswahllisten. Beide kommen als Flow aus einem ReadModel. Jede
+ * hat eine eigene Ladeanzeige und einen eigenen Retry.
+ *
+ * Room speichert die Startzeit als Instant. Ein Instant ist ein Zeitpunkt ohne
+ * Zeitzone. Der Nutzer liest und schreibt lokale Zeit. Die Umrechnung liegt im
+ * Mapping, die Zeitzone kennt nur das ViewModel.
+ *
+ * Save läuft über TDriveUcSave. Er kann die Probefahrt aus einem fachlichen
+ * Grund ablehnen. Das ViewModel unterscheidet diesen Fall an der Exception und
+ * nennt die nächste freie Startzeit. Das Formular bleibt in jedem Fall
+ * erhalten.
+ *
+ * Lernziele
+ * - Sie können zwei unabhängige Auswahllisten in einem UiState verwalten.
+ * - Sie können einen Instant als lokale Zeit anzeigen und einlesen.
+ * - Sie können fachliche und technische Fehler unterscheiden.
+ */

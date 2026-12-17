@@ -54,6 +54,7 @@ private fun TDrivesList(
    LazyColumn(
       modifier = modifier,
       state = lazyListState,
+      // Der Abstand unten hält die letzte Zeile über dem FAB.
       contentPadding = PaddingValues(
          start = 12.dp,
          end = 12.dp,
@@ -69,7 +70,7 @@ private fun TDrivesList(
             deleteContentDescription = deleteContentDescription,
             modifier = Modifier.animateItem(),
          ) {
-            // Die Projektion enthält Fahrer- und Fahrzeugnamen bereits.
+            // TDriveListItem enthält die Namen von Fahrer und Auto schon.
             TDriveCard(tDrive = tDrive)
          }
       }

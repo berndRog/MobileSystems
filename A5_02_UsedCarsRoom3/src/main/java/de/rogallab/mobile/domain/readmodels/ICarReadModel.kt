@@ -2,16 +2,15 @@ package de.rogallab.mobile.domain.readmodels
 
 import kotlinx.coroutines.flow.Flow
 
-// Leseseite für Fahrzeuge.
-// Liefert Anzeigeprojektionen für die jeweiligen Screens.
+// Ein Lesefehler kommt als Result.failure an.
 interface ICarReadModel {
 
-   // Liefert Fahrzeuge für die Liste einschließlich des Namens des Verkäufers.
+   // Autos mit dem Namen des Verkäufers für die Liste
    fun observeListItems(): Flow<Result<List<CarListItem>>>
 
-   // Fahrzeuge für das Auswahlfeld der Probefahrt.
+   // Autos für die Auswahl in der Probefahrt
    fun observeSelectItems(): Flow<Result<List<CarSelectItem>>>
 
-   // Liefert die Fahrzeuge eines Verkäufers für das Bottom Sheet der Person.
+   // Autos eines Verkäufers für das Bottom Sheet der Person
    suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>>
 }

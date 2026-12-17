@@ -23,6 +23,7 @@ fun PeopleScreen(
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleScreen"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
@@ -35,6 +36,7 @@ fun PeopleScreen(
    ) {
       items(
          items = people,
+         // Mit der ID erkennt Compose eine Zeile auch nach neuer Sortierung.
          key = { person: PersonListItem -> person.id },
       ) { person ->
 
@@ -56,3 +58,18 @@ fun PeopleScreen(
       }
    }
 }
+
+/*
+ * Didaktik
+ * LazyColumn erzeugt nur die sichtbaren Zeilen. Auch lange Listen bleiben
+ * dadurch flüssig. Die ID dient als stabiler Key. Compose erkennt damit eine
+ * Zeile wieder, wenn sich die Sortierung ändert.
+ *
+ * SwipeCard meldet nur die Geste. Sie löscht nichts. Der Screen gibt die ID der
+ * Person über einen Callback weiter. Die Zeile verschwindet erst, wenn Room
+ * eine neue Liste liefert.
+ *
+ * Lernziele
+ * - Sie können eine LazyColumn mit stabilen Keys aufbauen.
+ * - Sie können eine Geste als Callback weitergeben.
+ */

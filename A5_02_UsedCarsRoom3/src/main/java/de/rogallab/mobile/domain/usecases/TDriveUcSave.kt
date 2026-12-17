@@ -12,7 +12,7 @@ class TDriveUcSave(
       tDrive: TDrive,
       isNew: Boolean,
    ): Result<Unit> {
-      // 1. Die Probefahrten des Fahrzeugs lesen. Scheitert das Lesen,
+      // 1. Die Probefahrten des Autos lesen. Scheitert das Lesen,
       //    folgt kein Write.
       val drives = _repository.findByCarId(tDrive.carId)
          .getOrElse { return Result.failure(it) }
@@ -37,7 +37,27 @@ class TDriveUcSave(
    }
 
    companion object {
-      // Zwischen zwei Probefahrten eines Fahrzeugs liegen mehr als 30 Minuten.
+      // Zwischen zwei Probefahrten eines Autos liegen mehr als 30 Minuten.
       private val MIN_GAP = 30.minutes
    }
 }
+
+/*
+ * Didaktik
+ * Person und Auto speichert das ViewModel direkt über das Repository. Dort
+ * genügt ein Write. Eine Probefahrt braucht mehrere Schritte: lesen, Regel
+ * prüfen, schreiben. Diese Schritte gehören fachlich zusammen. Dafür gibt es
+ * den Use Case.
+ *
+ * Die Regel steht weder in der Datenbank noch im ViewModel. Ein eindeutiger
+ * Index erkennt nur gleiche Werte, keinen Abstand. Im ViewModel wäre die Regel
+ * an eine Ansicht gebunden. Im Use Case lässt sie sich ohne Android testen.
+ *
+ * Bei einer Ablehnung nennt der Use Case die nächste freie Startzeit. Er
+ * liefert einen Instant und keinen Text. Sprache und Zeitzone kennt erst das
+ * ViewModel.
+ *
+ * Lernziele
+ * - Sie können begründen, wann sich ein Use Case lohnt.
+ * - Sie können eine fachliche Regel unabhängig von Datenbank und UI umsetzen.
+ */

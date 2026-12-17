@@ -3,8 +3,8 @@ package de.rogallab.mobile.ui.cars.input_detail
 import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.shared.domain.utilities.newUuid
 
-// Formularmodell zum Anlegen und Bearbeiten eines Fahrzeugs.
-// Es hält Rohwerte, die bis zum Speichern unvollständig sein können.
+// Das Formular hält die Eingaben, auch unfertige. Der Preis bleibt deshalb ein
+// Text.
 @Immutable
 data class CarForm(
    val id: String = newUuid(),

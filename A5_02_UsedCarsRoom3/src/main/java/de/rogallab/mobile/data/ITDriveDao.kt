@@ -11,13 +11,10 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ITDriveDao {
-   // ─────────────────────────────────────────────────────────────
-   // Leseabfragen für das TDriveReadModel
-   // ─────────────────────────────────────────────────────────────
+   // Lesen für das TDriveReadModel
 
-   // Liefert Probefahrten für die Liste mit Fahrer- und Fahrzeugnamen.
-   // Ein INNER JOIN genügt, weil beide Fremdschlüssel Pflichtfelder sind.
-   // Room beobachtet die Tabellen TDrive, Person und Car.
+   // Probefahrten mit den Namen von Fahrer und Auto. Beide Fremdschlüssel
+   // sind Pflichtfelder. Deshalb genügt ein JOIN ohne LEFT.
    @Query("""
       SELECT TDrive.*,
              TRIM(Person.firstName || ' ' || Person.lastName) AS driverFullName,
@@ -29,10 +26,7 @@ interface ITDriveDao {
    """)
    fun observeAllWithDriverAndCar(): Flow<List<TDriveListRow>>
 
-   // ─────────────────────────────────────────────────────────────
-   // Einzelzugriff und Schreiboperationen für das TDriveRepository
-   // ─────────────────────────────────────────────────────────────
-   // Lädt den Datensatz zum Bearbeiten.
+   // Laden und Schreiben für das TDriveRepository
    @Query("""
       SELECT *
       FROM TDrive
@@ -41,7 +35,7 @@ interface ITDriveDao {
    """)
    suspend fun findById(testDriveId: String): TDriveDto?
 
-   // Liefert alle Probefahrten eines Fahrzeugs für die Prüfung des Abstands.
+   // TDriveUcSave prüft damit den Abstand zwischen zwei Probefahrten.
    @Query("SELECT * FROM TDrive WHERE carId = :carId")
    suspend fun findByCarId(carId: String): List<TDriveDto>
 
@@ -54,9 +48,7 @@ interface ITDriveDao {
    @Query("DELETE FROM TDrive WHERE id = :testDriveId")
    suspend fun deleteById(testDriveId: String): Int
 
-   // ─────────────────────────────────────────────────────────────
-   // Abfragen für SeedDatabase und Tests
-   // ─────────────────────────────────────────────────────────────
+   // Die folgenden Funktionen verwenden nur die Tests.
    @Query("SELECT COUNT(*) FROM TDrive")
    suspend fun count(): Int
 

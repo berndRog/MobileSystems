@@ -1,121 +1,179 @@
 # A5_02_UsedCarsRoom3
 
+English | [Deutsch](readme502_ger.md)
+
 ## Purpose and prerequisites
 
-**A5_02 builds on A5_01 and extends the single-table Room example with relationships.** The focus is a **1:N relationship between Person and Car** for sellers and a **many-to-many relationship between Person and Car through TDrive** for test drives.
+This project extends [A5_01_PeopleRoom3](../A5_01_PeopleRoom3/readme501.md) with two tables. People sell cars, and people take cars for a test drive. The focus is on relationships in Room: one 1:N and one M:N relationship, foreign keys and JOINs.
 
-Students should understand Room entities, primary keys, DAOs, SQL queries, DTO/Domain mapping, repositories, and the Koin database container from A5_01. Existing UI, navigation, effects, and image infrastructure provide the application context.
+The app has three tabs: people, cars and test drives. All three editors follow the same pattern as in A5_01.
+
+Prerequisites are entity, DAO, repository and ReadModel from A5_01, basic SQL, and the editor with `EditorMode`.
 
 ## Learning objectives
 
-After studying the module, students should be able to:
+- You can model a 1:N relationship with a foreign key.
+- You can resolve an M:N relationship with a separate table.
+- You can read values from several tables with JOIN and LEFT JOIN.
+- You can explain the effect of `RESTRICT` and unique indices.
+- You can explain when a use case is worthwhile.
+- You can import several images and handle single failures.
+- You can include several tabs with their own back stacks.
+- You can open a second editor from an editor.
 
-- Model 1:N using a foreign key on the N side and distinguish seller from test-drive participant.
-- Resolve an m:n relationship through an association entity with its own attributes.
-- Explain foreign keys, indexes, uniqueness, nullability, and `ForeignKey.RESTRICT`.
-- Read JOIN queries and interpret Room multimap results of type `Map<PersonDto, List<CarDto>>`.
-- Explain how three tables and DAOs share one database through dependency injection.
-- Verify that seller queries and test-drive queries follow different relationships.
-
-## Relational model
+## Data model
 
 ```mermaid
 erDiagram
-    Person o|--o{ Car : "seller (nullable personId)"
-    Person ||--o{ TDrive : participant
-    Car ||--o{ TDrive : vehicle
+    Person |o--o{ Car : sells
+    Person ||--o{ TDrive : drives
+    Car ||--o{ TDrive : "is driven"
 ```
 
-### 1:N: seller and cars
+| Table | Foreign keys | Meaning |
+| --- | --- | --- |
+| `Person` | none | Seller or driver |
+| `Car` | `personId` (may be `null`) | Car with its seller |
+| `TDrive` | `personId`, `carId` | Test drive with driver, car, start time and status |
 
-`CarDto.personId` references `PersonDto.id`. One person can be the seller of several cars; a car references at most one seller. **The current column is nullable (`String?`)**, so the database also permits a car without an assigned seller. A non-null value must reference an existing person.
+**1:N, sellers and cars:** A person sells several cars. A car has at most one seller. The foreign key is therefore stored with the car. The column allows `null`, but the editor always requires a seller.
 
-`CarDto` declares the foreign key and an index on `personId`. The seller relationship belongs to `Car`; no list of car IDs is stored in the Person row.
+**M:N, drivers and cars:** A person drives several cars, and a car is driven by several people. This needs the table `TDrive`. It also contains values of its own: start time and status.
 
-### m:n: people and cars through test drives
+Seller and driver are two different roles. Ada sells a Golf. Grace takes it for a test drive. The Golf appears among the cars Ada offers and in the test drive of Grace.
 
-A person can test-drive several cars, and a car can be test-driven by several people. `TDriveDto` represents each test-drive event:
+## Rules and who checks them
 
-| Column | Role |
+| Rule | Checked by | Consequence |
+| --- | --- | --- |
+| Required fields are filled in | Validator | Message, no write |
+| Seller, driver and car exist | Foreign key | Room rejects the write |
+| A person with cars or test drives stays | `RESTRICT` | Room rejects the deletion |
+| A car with test drives stays | `RESTRICT` | Room rejects the deletion |
+| A car has only one test drive per start time | Unique index | Room rejects the write |
+| More than 30 minutes lie between two test drives of a car | `TDriveUcSave` | Message with the next free time |
+
+Every rule lives where it can be checked most reliably. The database always applies, even if a check is missing in the app. But an index cannot check a distance in time. That is the task of the use case.
+
+The app does not check for test drives before deleting. It tries, and Room rejects the deletion. The repository turns this into `Result.failure`, and the list shows a message.
+
+## Reading with JOINs
+
+| DAO function | Question | Kind |
+| --- | --- | --- |
+| `observeAllWithSeller()` | Which cars are there, and who sells them? | LEFT JOIN, Flow |
+| `observeAllWithDriverAndCar()` | Who drives which car, and when? | JOIN over three tables, Flow |
+| `findByPersonId()` | Which cars does this person sell? | Filter, one-time |
+| `findByIdWithCars()` | Person with the cars on offer | JOIN, multimap, tests only |
+| `findWithTestDriveCars()` | Person with the cars driven | JOIN through `TDrive`, multimap, tests only |
+
+A JOIN returns only rows that have a partner. The LEFT JOIN also keeps cars without a seller.
+
+A multimap has the type `Map<PersonDto, List<CarDto>>`. Room groups the rows of one person. If the person has no cars, the map is empty.
+
+Room observes all tables of a query. If you change the name of a seller, the list of cars changes too.
+
+## A use case for the test drive
+
+The ViewModel stores people and cars directly through the repository, because one write is enough. A test drive needs several steps:
+
+1. Read all test drives of the car.
+2. Check the distance to the requested start time.
+3. Only then write.
+
+`TDriveUcSave` keeps these steps together. If the car is taken, it returns a `CarAlreadyBookedException` with the next free start time.
+
+| Booked | Requested | Result |
+| --- | --- | --- |
+| 15:00 | 14:29 | stored |
+| 15:00 | 14:30 to 15:30 | rejected, available from 15:31 |
+| 15:00 | 15:31 | stored |
+| 15:00 and 15:31 | 15:10 | rejected, available from 16:02 |
+
+The use case returns an `Instant`. The ViewModel adds text and time zone. When you change a test drive, its own booking does not count.
+
+## Components
+
+| Component | Responsibility |
 | --- | --- |
-| `id` | Primary key identifying the test drive |
-| `personId` | Required foreign key to the participant |
-| `carId` | Required foreign key to the vehicle |
-| `start` | Test-drive start time (`Instant`) |
-| `isCompleted` | Completion status |
+| `AppDatabase` | Three tables, three DAOs, two converters |
+| `StringListColumnConverter` | Stores the image paths of a car as JSON |
+| `SeedDatabase`, `Seed` | Fill a new database in the correct order |
+| `PersonRepository`, `CarRepository`, `TDriveRepository` | Load and write single entities |
+| `PersonReadModel`, `CarReadModel`, `TDriveReadModel` | Provide values for lists and selections |
+| `TDriveUcSave` | Checks the distance and stores the test drive |
+| `PersonViewModel`, `CarViewModel`, `TDriveViewModel` | Control the three editors |
+| `PeopleViewModel`, `CarsViewModel`, `TDrivesViewModel` | Observe the three lists and delete |
+| `SelectionField` | Selection with search for seller, driver and car |
+| `AppNavigation` | Connects tabs, ViewModels and Snackbar |
 
-TDrive is an association entity with its own data. Its participant is independent of the car's seller. For example, Anna sells a Golf and a Passat; Clara test-drives the Golf. The Golf belongs to Anna's seller query and Clara's test-drive query.
+## Editors
 
-A unique index on **`personId, carId, start`** prevents duplicate entries for that combination. The same person can test-drive the same car at different start times. Separate indexes support both foreign-key columns.
+`EditorMode`, `allows()`, Save and Cancel work as in [A5_01](../A5_01_PeopleRoom3/readme501.md#editor). This is new:
 
-## Queries and integrity
-
-| DAO operation | Relationship followed |
+| Editor | New compared with A5_01 |
 | --- | --- |
-| `ICarDao.findByPersonId()` | Cars assigned to one seller |
-| `IPersonDao.findByIdWithCars()` | JOIN Person → Car using `Car.personId` |
-| `IPersonDao.findWithTestDriveCars()` | JOIN Person → TDrive → Car using participant and vehicle IDs |
+| Person | Button for the cars on offer with a bottom sheet |
+| Car | Selection of the seller, up to eight images |
+| Test drive | Selection of driver and car, start time, use case when saving |
 
-The two Person DAO JOIN queries return `Map<PersonDto, List<CarDto>>`. They use INNER JOINs: a person without matching related records produces an empty map, rather than an entry with an empty list. The test-drive query returns cars, while TDrive's own attributes remain available through `ITDriveDao`.
+**Selections:** They load independently of the form. Each has its own progress, its own failure and its own Retry.
 
-All declared foreign keys use `RESTRICT`. A referenced person or car cannot simply be deleted while dependent records remain. Deletion order must respect both seller assignments and test drives. This is part of referential integrity, not only a UI validation rule.
+**Several images:** The first image is the main image. The import copies the images one after the other. If one fails, the others remain and one message appears. If only one place is left, the app opens the picker for a single image.
 
-## Database and DI container
+**Start time:** Room stores an `Instant`. The form shows local time as text. The mapping converts between them.
 
-`AppDatabase` registers `PersonDto`, `CarDto`, and `TDriveDto` and exposes `createPersonDao()`, `createCarDao()`, and `createTDriveDao()`. Column converters handle the car's image-path list and TDrive's `Instant`.
+## Navigation
 
-In `di/appModules.kt`, Koin registers one `single<AppDatabase>`, three DAO singletons obtained from that database, and three repository bindings. `get<AppDatabase>()` resolves the common database; constructor injection supplies each repository with its DAO. Domain entities and UI remain separate from annotated persistence models.
+Every tab has its own back stack.
 
-## Form state and read models
+| Learning objective | Example |
+| --- | --- |
+| **Multiple back stacks** | Scroll the list of people, switch to the cars and back: the list is at the same position |
+| **Nested navigation** | Change a person, open one of their cars, go back: the unsaved input is still there |
 
-Person, Car, and TDrive editors keep their own form state. Text input remains unchanged during editing; Save normalizes and validates a snapshot before persistence. Read models provide projections for lists and selection fields, including related seller, participant, and vehicle data. Entity repositories and use cases handle persistence and image operations. The Room relationships and integrity rules above remain unchanged.
+A car opened from a person lives in the back stack of the people. Back therefore returns to the person and not to the list of cars.
 
-## Multiple-backstack navigation in Shared
+The bottom navigation appears only on the three lists. You leave an editor with Save, Cancel or Back.
 
-Only concrete keys and feature integration remain local:
+**System Back** first goes back within the selected tab, then to the people. Only from there do you leave the app. While saving, the following happens:
 
-```text
-ui/navigation/
-├── NavigationKeys.kt
-└── comp/
-    └── AppNavigation.kt
+- System Back cannot cancel the running write.
+- After saving, the editor closes.
+- The success message appears on the previous screen.
+- It survives the change because the state of the Snackbar lives above the entries.
+
+## Deliberately accepted limitations
+
+- **A test drive has no duration.** The app only checks the distance between two start times. A person can book two different cars at the same time.
+- **The message names only the next free time afterwards.** An earlier time may also be free.
+- **Image files remain,** for example after Cancel or after a car has been deleted.
+- **Unsaved input is lost** if Android stops the process. The back stacks are restored, the forms are not.
+- **There is no migration.** After a change of the schema, the app must be reinstalled.
+- **Artificial delays** make loading and saving visible. `AppTiming` defines them, and unit tests set them to zero.
+
+## Tests
+
+| Area | Content |
+| --- | --- |
+| Course tests | Relationships, foreign keys, JOINs, repository, use case, converting form and car, editors for car and test drive |
+| `validation` packages | Person editor, failures, cancellation, Retry, limit of eight images, lists, sample data, navigation and state restoration |
+
+`UsedCarsRelationshipTest`, `ForeignKeyTest` and `TDriveUcSaveTest` are a good start. The first two use a real Room database in memory. The third needs neither Android nor Room.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
 ```
 
-Shared owns BackStackOperations, NavigationAnimations and PopReason plus seven multiple-backstack components: MultiNavigationState, MultiNavigator, MultiNavDisplay, NavigationEntries, RememberNavKey, TopLevelKey and AppBottomNavigation. Single remains a separate variant; persistence details never enter navigation.
+## Learning path
 
-AppNavigation explicitly passes the static ordered topLevelKeys list to rememberMultiNavigationState and the AppTiming animation duration to MultiNavDisplay. The first key is the start destination. TopLevelKey is an open technical interface with one icon and labelRes; concrete Serializable keys, resource getters, ordering and visit identities stay in the application.
-
-MultiNavigationState exposes immutable reactive stack views. Mutation and the PopReason setter remain Shared-internal. MultiNavigator checks the actual owner and complete originating visit when callbacks execute. Covered, removed, foreign or obsolete visits cannot change any history. Rejected feature pops also preserve PopReason. Tab changes and reselect retain all histories.
-
-System Back first pops the selected stack. At another tab root it returns to the preserved start stack without clearing other histories. Only the start root returns false for existing Activity exit behavior. The multiple variant keeps its existing CANCEL semantics; it is not forced into Single behavior.
-
-Selection is saved as a typed key, never an index. rememberSerializable delegates to Android NavKeySerializer through a configuration-bound serializer. Readable but unconfigured root or detail keys fall back to the start destination; corrupt data is not swallowed. NavigationRestorationTest exercises actual application keys across the Shared module boundary using the public factory and MultiNavigator. This proves saveable-state restoration, not complete process-death coverage.
-
-NavigationEntries permanently decorates every history independently, with a SaveableStateHolder and ViewModelStore per stack, including inactive areas. The entire start stack prefixes another selected history. Owners, form state, scroll position and entry ViewModels survive transitions; popped stores are released and new visits receive new stores. MultiNavDisplay connects these entries to existing save/cancel/predictive transitions and the Back callback.
-
-AppNavigation keeps list ViewModels above entries and resolves detail ViewModels inside their decorated entries. Shared SnackbarHostState and a long-lived SnackbarController stay locally above destinations. Adapters keep their scaffolds, top bars, FAB, IME and insets; only the active entry composes a SnackbarHost. Stateless BottomNavigation remains on lists only and receives its keys, selection and callbacks explicitly. Messages and confirmation actions retain their original feature context.
-
-Technical tests are centralized in Shared. App keys, paths, feature effects, save/cancel, Snackbar, geometry and gesture assertions remain in application tests. [Current checks, limitations and measured balance](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b3.md).
-
-People, Cars and TDrives retain independent histories. Person → Car stays in the original People stack; Back returns to the preserved person form. Room read models stay reactive. NavigationPathsTest verifies these feature paths on-device using the public Shared factory.
-
-
-## Effect handling
-
-People, Cars, and TDrives ViewModels use Shared's EffectDispatcher. launchShowError and launchEmit start delivery from intents; showError, showMessage, and emit stay in running operations. Success messages precede navigation. ShowCars, selection state, and delete confirmations remain feature responsibilities. Persistent load failures are still localized in UiState. Persistence, image processing, and Result handling remain intact; save guards are also reset when delivery is cancelled. Technical cleanup already logged by its owner is not logged again.
-
-## Didactic approach and learning path
-
-Keep seller assignment and test-drive participation distinct throughout:
-
-1. **Draw the relationships:** Mark primary/foreign keys and identify the N side and the association entity.
-2. **Build an example:** Assign two cars to one seller and a test drive to another person. Predict both Person DAO query results.
-3. **Trace the JOINs:** Explain why `Car.personId` and `TDrive.personId` answer different questions.
-4. **Discuss constraints:** Predict invalid foreign-key, duplicate test-drive, and restricted-delete outcomes. Distinguish the intended seller assignment from the nullable schema.
-5. **Read relationship tests:** `UsedCarsRelationshipTest` exercises seller filtering and both multimap queries on an in-memory Room database. `RoomRelationsTest` explicitly separates seller and driver results.
-
-As a learning outcome, provide an ER diagram, one sample dataset, and expected seller/test-drive query results. Relationships, JOINs, and integrity are the new focus; image handling and UI architecture support the example.
-
-Source basis: [MobileSystems, revision 6e82a97](https://github.com/berndRog/MobileSystems/tree/6e82a973e40dfe863076ac227a70fca73396e8b4/A5_02_UsedCarsRoom3).
-
-Navigation acceptance AP 7b.4: 13 technical Shared files and two local integration files per reference application. Technical tests are centralized; actual app-key restoration, feature paths and layout/gesture checks stay local. Current results and remaining findings: [AP 7b.4](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).
+1. Draw the three tables with their keys. Where is the foreign key, and why there?
+2. Compare `findByIdWithCars()` and `findWithTestDriveCars()`. Which question does each query answer?
+3. Replace the LEFT JOIN in `observeAllWithSeller()` with a JOIN. When do you see a difference?
+4. Delete a person with cars. Trace the error from Room to the Snackbar.
+5. Book the same car twice, ten minutes apart. Where does the time in the message come from?
+6. Explain why the test drive has a use case and the car has none.
+7. Change a person, open one of their cars and go back. Why is the input still there?
+8. Scroll two lists and switch tabs. What is preserved, and where does this state live?
+9. Read `ForeignKeyTest`. Which rules of the table above does it check?

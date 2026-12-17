@@ -43,13 +43,16 @@ fun PersonDto.toPersonSelectItem(): PersonSelectItem =
          .joinToString(", "),
    )
 
-
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das Mapping trennt die Schichten. Nur Data kennt PersonDto. Die UI erhält
+ * Person, PersonListItem oder PersonSelectItem.
  *
- * - Die Mapping-Funktionen verhindern, dass Room-Typen die Data-Schicht
- *   verlassen. Die UI erhält Domain-, Form- oder ReadModel-Werte.
- * - Die technische Verwaltung der Bilddateien gehört zur Shared-
- *   Infrastruktur. Das Mapping übernimmt deshalb den gespeicherten Pfad
- *   unverändert zwischen DTO und Domain-Entity.
+ * Jede Ansicht bekommt genau die Werte, die sie zeigt. Die Liste braucht
+ * Kontaktdaten und Bild. Die Auswahl des Verkäufers braucht nur einen Namen,
+ * der sich gut sortieren lässt.
+ *
+ * Lernziele
+ * - Sie können Daten zwischen den Schichten mit Extension Functions abbilden.
+ * - Sie können den Nutzen getrennter Modelle begründen.
  */

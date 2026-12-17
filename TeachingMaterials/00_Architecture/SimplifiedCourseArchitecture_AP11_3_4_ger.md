@@ -1637,9 +1637,9 @@ Entry-Decorator hält das Person-ViewModel pro Visit.
 
 | Komponente | Bisherige Verantwortung | V2-Entscheidung | Verbleibende Verbraucher |
 | --- | --- | --- | --- |
-| `IImageEdit`, `ImageEdit` | Originale, veränderte Auswahl, Commit und Discard | Entfallen in A5_01. Nach Migration aller Verbraucher entfernbar. | A5_02 und A5_13. In A4_02 ist nur ein Import sichtbar. |
-| `IImageEditDelegate`, `ImageEditDelegate` | Import und technische Ablehnung mit Session-Ownership | Im Pilot direkter Storage. Shared übergangsweise beibehalten. | A5_02, A5_13. |
-| `ImageChange`, `ImageSelectionMode` | Auswahl-Result und Append/Replace | Für People entfällt der Sessionvertrag. Mehrbild-Listen werden später im Car-Formular geführt. | Dieselben Session-Verbraucher. A5_02 und A5_13 setzen Multi-Image ein. |
+| `IImageEdit`, `ImageEdit` | Originale, veränderte Auswahl, Commit und Discard | Entfallen in A5_01. Nach Migration aller Verbraucher entfernbar. | A5_13. In A4_02 ist nur ein Import sichtbar. |
+| `IImageEditDelegate`, `ImageEditDelegate` | Import und technische Ablehnung mit Session-Ownership | Im Pilot direkter Storage. Shared übergangsweise beibehalten. | A5_13. |
+| `ImageChange`, `ImageSelectionMode` | Auswahl-Result und Append/Replace | Für People entfällt der Sessionvertrag. Mehrbild-Listen werden später im Car-Formular geführt. | A5_13. A5_02 führt die Liste der Bilder im Formular. |
 | `PersonUcCreate`, `PersonUcUpdate`, `PersonUcDelete` | Write plus Session-Commit bzw. Reload und Datei-Löschen | Lokale Klassen und drei Factory-Bindings in A5_01 entfallen. | Gleichnamige Implementierungen anderer Apps bleiben eigenständig. A5_10 hat seit AP 11.9 den Koordinator `PersonUcSave`. |
 | Session-Fabrik und Delegate beim Editor-Start | Pro Visit eine eigene temporäre Dateiauswahl | Im Pilot keine Auflösung und keine lokalen Bindings. Übergangs-Factory in Shared bestehen lassen. | Session-Apps gemäß Tabelle. |
 | `IImageFileStorage`, `ImageFileStorage`, Gallery-/CameraPicker und Shared Bildanzeige | Datei- und Android-Technik | Bestehende Infrastruktur mit der technischen Fehlerbehandlung übernehmen. | Auch Beispielbilder und Kamera-Beispiele benutzen den Speicher. |
@@ -1659,22 +1659,23 @@ Testreferenzen zu prüfen.
 | Projekt | Heutige Infrastruktur | Spätere Auswirkung des Kursentwurfs |
 | --- | --- | --- |
 | Shared | Result, privater Storage, Picker, Bildanzeige, Session-APIs, Effects, Navigation | Storage, Picker, Effects und Navigation bleiben. Erst nach Umstellung aller aktiven Nutzer können Session-Dateien und die Session-Factory aus dem Storage-Modul entfallen. |
+| A3_02_EffectHandling | Effects und Snackbar aus Shared, feste Beispielbilder | Seit AP 11.14 umgesetzt. Formular, Mapping und Repository stimmen mit A3_03 überein. Ohne Navigation bleibt der Editor nach Save geöffnet. |
 | A3_03_Navigation | Single Navigation aus Shared, feste Beispielbilder | Seit AP 11.13 umgesetzt. Der Editor stimmt mit A3_04 überein. Navigation bleibt das Lernziel: Keys, Entries und Backstack. |
 | A3_04_SwipeGestures | Single Navigation aus Shared, feste Beispielbilder | Seit AP 11.11 umgesetzt. Der Editor hält Eingaben in `PersonForm` und hat vier Modi, `ImportingImage` fehlt. Swipe und Rückfrage bleiben das Lernziel. |
 | A3_05_SwipeDeleteUndo | Single Navigation aus Shared, feste Beispielbilder, `VisualRemovalDelegate` | Seit AP 11.12 umgesetzt. Der Editor stimmt mit A3_04 überein. Undo bleibt das Lernziel: ausblenden, dann löschen. |
 | A4_01_ImagePicker | Single Navigation, Storage und Picker ohne Session | Seit AP 11.10 umgesetzt. Der Editor stimmt mit A5_01 überein. Datenbank und DAO kommen weiter aus Shared. |
 | A4_02_CameraXPermissions | Privater Storage, MediaStore und CameraX-Lifecycle | Eigenständiges Permissions-/CameraX-Beispiel. Die Session-Schnittstelle erscheint als Import, kein aktiver Editor-Session-Aufruf wurde gefunden. Capture und Export bleiben. |
 | A5_01_PeopleRoom3 | Single Navigation, Room, Picker und Session | Pilot. Room speichert die aktuelle Bildreferenz. Storage und Picker ohne Session. |
-| A5_02_UsedCarsRoom3 | Multiple Navigation, Einzel- und Mehrfachpicker, Session für Personen/Autos | Pfadlisten und Reihenfolge erhalten. ReadModels und Fachregeln für Probefahrten bleiben. |
+| A5_02_UsedCarsRoom3 | Multiple Navigation, Einzel- und Mehrfachpicker ohne Session | Umgesetzt. Drei Editoren folgen dem Muster aus A5_01. `TDriveUcSave` ist der einzige Use Case: Er prüft den Abstand zwischen zwei Probefahrten. |
 | A5_10_PeopleRetrofit | Single Navigation, Storage und Picker ohne Session | Seit AP 11.9 umgesetzt. `PersonUcSave` lädt erst das Bild hoch und speichert dann die Person. |
 | A5_11_NewsApiRetrofit | Multiple Navigation, keine Bilddateien | Umgesetzt. Ladefehler stehen im UiState, eine neue Suche ersetzt die laufende. Use Cases fehlen, weil jede Aktion aus einem Schritt besteht. |
 | A5_12_NewsApiPagingRetrofit | Multiple Navigation, Paging und Bild-Cache | Umgesetzt. Bis auf Paging und Bild-Cache stimmt der Code mit A5_11 überein. `PagingData` steht bewusst in der Domain. |
 | A5_13_UsedCarsRetrofit | Gallery/Camera, Mehrbild-Picker und Session | Erst alle neuen Bilder hochladen. Geordnete URL-Liste speichern. Spätere Migration eigener Navigation/Editor-Integration bleibt separat. |
 
 Ab A3_01 hält der Personen-Editor seine Eingaben in `PersonForm`.
-A3_03, A3_04 und A3_05 sind umgestellt, A3_01 und A3_02 folgen. A2_03
-und A2_04 bleiben bei `Person`. Dort gibt es nur Vor- und Nachnamen
-und keine Prüfung.
+A3_02 bis A3_05 sind umgestellt, A3_01 folgt. A2_03 und A2_04
+bleiben bei `Person`. Dort gibt es nur Vor- und Nachnamen und
+keine Prüfung.
 
 Das ReadModel-Prinzip gilt in allen Ausbaustufen. Room liefert
 weiterhin reaktive Flows. Retrofit behält seine One-Shot Reads.

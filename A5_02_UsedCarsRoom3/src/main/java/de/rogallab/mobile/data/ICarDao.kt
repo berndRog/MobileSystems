@@ -12,13 +12,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ICarDao {
 
-   // ─────────────────────────────────────────────────────────────
-   // Leseabfragen für das CarReadModel
-   // ─────────────────────────────────────────────────────────────
-   // Liefert Fahrzeuge für die Liste einschließlich des Namens des Verkäufers.
-   // Der LEFT JOIN erhält die Fahrzeugzeile auch ohne passenden
-   // Verkäuferdatensatz.
-   // Room beobachtet beide Tabellen, Car und Person.
+   // Lesen für das CarReadModel
+
+   // Autos mit dem Namen des Verkäufers. Der LEFT JOIN behält auch ein Auto
+   // ohne Verkäufer. Room beobachtet beide Tabellen.
    @Query("""
       SELECT Car.*,
              TRIM(Person.firstName || ' ' || Person.lastName) AS sellerFullName
@@ -28,11 +25,11 @@ interface ICarDao {
    """)
    fun observeAllWithSeller(): Flow<List<CarListRow>>
 
-   // Liefert die Fahrzeuge für das Auswahlfeld der Probefahrt.
+   // Autos für die Auswahl in der Probefahrt
    @Query("""SELECT * FROM Car ORDER BY manufacturer, model""")
    fun observeAll(): Flow<List<CarDto>>
 
-   // Liefert die Fahrzeuge eines Verkäufers für das Bottom Sheet der Person.
+   // Autos eines Verkäufers für das Bottom Sheet der Person
    @Query("""
       SELECT *
       FROM Car
@@ -41,10 +38,7 @@ interface ICarDao {
    """)
    suspend fun findByPersonId(personId: String): List<CarDto>
 
-   // ─────────────────────────────────────────────────────────────
-   // Einzelzugriff und Schreiboperationen für das CarRepository
-   // ─────────────────────────────────────────────────────────────
-   // Lädt den Datensatz zum Bearbeiten.
+   // Laden und Schreiben für das CarRepository
    @Query("""SELECT * FROM Car WHERE id = :carId LIMIT 1""")
    suspend fun findById(carId: String): CarDto?
 
@@ -58,12 +52,28 @@ interface ICarDao {
    suspend fun deleteById(carId: String): Int
 
 
-   // ─────────────────────────────────────────────────────────────
-   // Abfragen für SeedDatabase und Tests
-   // ─────────────────────────────────────────────────────────────
+   // Die folgenden Funktionen verwenden nur die Tests.
    @Query("SELECT COUNT(*) FROM Car")
    suspend fun count(): Int
 
    @Insert(onConflict = OnConflictStrategy.ABORT)
    suspend fun insert(carDtos: List<CarDto>)
 }
+
+/*
+ * Didaktik
+ * Die Liste zeigt zu jedem Auto den Namen des Verkäufers. Der Name steht in
+ * einer anderen Tabelle. Ein JOIN holt beides in einer Abfrage. Ohne JOIN
+ * müsste die App für jedes Auto eine weitere Abfrage starten.
+ *
+ * Ein JOIN liefert nur Zeilen, die in beiden Tabellen einen Partner haben. Ein
+ * LEFT JOIN behält alle Zeilen der linken Tabelle. Fehlt der Verkäufer, ist
+ * sein Name null.
+ *
+ * Room beobachtet alle Tabellen der Abfrage. Ändert sich der Name einer Person,
+ * erhält auch die Liste der Autos neue Werte.
+ *
+ * Lernziele
+ * - Sie können zwischen JOIN und LEFT JOIN wählen.
+ * - Sie können begründen, warum ein JOIN besser ist als viele Einzelabfragen.
+ */

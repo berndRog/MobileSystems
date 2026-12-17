@@ -12,7 +12,7 @@ data class TDriveUiState(
    val mode: EditorMode = EditorMode.Ready,
    // Nur LoadFailed setzt diesen Wert.
    val loadFailure: TDriveLoadFailure? = null,
-   // Fahrer und Fahrzeuge laden unabhängig voneinander.
+   // Personen und Autos laden unabhängig voneinander.
    val people: List<PersonSelectItem> = emptyList(),
    val isPeopleLoading: Boolean = false,
    val peopleLoadFailure: String? = null,

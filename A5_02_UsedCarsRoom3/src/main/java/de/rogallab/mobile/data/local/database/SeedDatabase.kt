@@ -8,18 +8,21 @@ import de.rogallab.mobile.shared.data.local.database.InstantEpochConverters
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 
-// Room übernimmt Schema, Beispieldaten und Datenbankversion in derselben
-// Erstellungstransaktion.
 class SeedDatabase(
    private val _seed: Seed
 ) : RoomDatabase.Callback() {
+   // Room ruft onCreate nur beim Anlegen der Datenbank auf. Eine später
+   // geleerte Tabelle bleibt deshalb leer.
    override suspend fun onCreate(connection: SQLiteConnection) {
-      // Der Callback verwendet die bereits geöffnete Verbindung. Ein DAO-Aufruf
-      // würde die Datenbank erneut öffnen.
+      // Ein DAO-Aufruf würde die Datenbank hier erneut öffnen.
+      // Deshalb nutzt der Callback die vorhandene Verbindung.
+      // Platzhalter trennen die Werte vom SQL-Text.
       connection.prepare(
          "INSERT INTO Person (id, firstName, lastName, email, phone, imagePath) VALUES (?, ?, ?, ?, ?, ?)"
       ).use { statement ->
          _seed.createPersonDtos().forEach { person ->
+            // Die Schleife suspendiert nicht.
+            // Sie prüft den Abbruch deshalb selbst.
             coroutineContext.ensureActive()
             statement.bindText(1, person.id)
             statement.bindText(2, person.firstName)
@@ -32,6 +35,7 @@ class SeedDatabase(
          }
       }
       connection.prepare(
+         // Autos verweisen auf Personen. Deshalb kommen sie danach.
          "INSERT INTO Car (id, manufacturer, model, price, imagePaths, personId) VALUES (?, ?, ?, ?, ?, ?)"
       ).use { statement ->
          _seed.createCarDtos().forEach { car ->
@@ -62,8 +66,8 @@ class SeedDatabase(
          }
       }
 
-      // Room aktiviert Fremdschlüssel erst in onOpen.
-      // Hier prüft foreign_key_check bereits die Seed-Daten.
+      // Room prüft Fremdschlüssel erst nach dem Öffnen. Hier sucht
+      // foreign_key_check selbst nach Fehlern in den Beispieldaten.
       connection.prepare("PRAGMA foreign_key_check").use { statement ->
          check(!statement.step()) { "Seed data contains invalid foreign key references" }
       }
@@ -74,3 +78,21 @@ class SeedDatabase(
       if (value == null) bindNull(index) else bindText(index, value)
    }
 }
+
+/*
+ * Didaktik
+ * Beim ersten Start legt Room die Datenbank an und ruft onCreate auf. Der
+ * Callback fügt dabei die Beispieldaten ein. Bei jedem weiteren Start öffnet
+ * Room nur die vorhandene Datei.
+ *
+ * Die Reihenfolge folgt den Beziehungen: zuerst Personen, dann Autos, dann
+ * Probefahrten. Jede Zeile verweist so nur auf vorhandene Zeilen.
+ *
+ * Schema und Beispieldaten entstehen in derselben Transaktion. Scheitert das
+ * Einfügen, bleibt keine halb gefüllte Datenbank zurück. Die Bilddateien
+ * gehören nicht zu dieser Transaktion.
+ *
+ * Lernziele
+ * - Sie können erklären, wann Room die Beispieldaten anlegt.
+ * - Sie können die Reihenfolge der Tabellen aus den Fremdschlüsseln ableiten.
+ */

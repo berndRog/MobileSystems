@@ -2,7 +2,7 @@ package de.rogallab.mobile.ui.cars.input_detail
 
 import de.rogallab.mobile.domain.entities.Car
 
-// Beim Mapping ins Formular wird der Preis als Eingabetext abgebildet.
+// Aus der Zahl wird ein Text für das Eingabefeld.
 fun Car.toCarForm(): CarForm = CarForm(
    id = id,
    manufacturer = manufacturer,
@@ -12,15 +12,15 @@ fun Car.toCarForm(): CarForm = CarForm(
    personId = personId,
 )
 
-// Die Normalisierung erzeugt eine Kopie des Formulars vor der Prüfung.
-// So kann die UI die bereinigten Eingabewerte anzeigen.
+// Erst Save entfernt Leerzeichen am Rand. Das Formular zeigt danach die
+// bereinigten Werte.
 fun CarForm.normalized(): CarForm = copy(
    manufacturer = manufacturer.trim(),
    model = model.trim(),
    priceInput = priceInput.trim(),
 )
 
-// Der Aufrufer validiert die Eingaben vor dem Domain-Mapping.
+// Der Aufrufer hat das Formular vorher geprüft.
 fun CarForm.toCar(): Car = Car(
    id = id,
    manufacturer = manufacturer,

@@ -154,3 +154,17 @@ fun CarAdapter(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Der Adapter verbindet CarViewModel, CarScreen und die Technik von Android.
+ * Aus den Ergebnissen von Galerie und Kamera macht er Intents.
+ *
+ * Es gibt zwei Picker für die Galerie. Der Picker für mehrere Bilder verlangt
+ * mindestens zwei freie Plätze. Ist nur noch einer frei, öffnet der Adapter den
+ * Picker für ein einzelnes Bild. Beide senden denselben Intent.
+ *
+ * Lernziele
+ * - Sie können Ergebnisse mehrerer Picker als einen Intent weitergeben.
+ * - Sie können eine Grenze von Android in der UI berücksichtigen.
+ */

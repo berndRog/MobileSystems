@@ -42,7 +42,7 @@ fun <T> SelectionField(
    openContentDescription: String,
    searchLabel: String,
    emptyResultText: String,
-   noneText: String? = null, // null = kein "None"-Eintrag
+   noneText: String? = null, // null: Die Auswahl lässt sich nicht leeren.
    itemId: (T) -> String,
    itemText: (T) -> String,
    matchesQuery: (T, String) -> Boolean,
@@ -50,12 +50,15 @@ fun <T> SelectionField(
    modifier: Modifier = Modifier,
 ) {
    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+   // Suche und offenes Sheet gehören nur zur Darstellung. Der UiState enthält
+   // nur die gewählte ID.
    var showSelectionSheet by rememberSaveable { mutableStateOf(false) }
    var searchQuery by rememberSaveable { mutableStateOf("") }
 
    val selectedItem = items.firstOrNull { item -> itemId(item) == selectedId }
    val selectedText = selectedItem?.let(itemText) ?: noneText.orEmpty()
 
+   // remember sortiert und filtert nur bei neuer Liste oder neuer Suche.
    val filteredItems = remember(items, searchQuery) {
       val normalizedQuery = searchQuery.trim().lowercase(Locale.getDefault())
       items
@@ -174,3 +177,17 @@ private fun SelectionTextRow(
       style = MaterialTheme.typography.bodyLarge,
    )
 }
+
+/*
+ * Didaktik
+ * Eine Beziehung braucht in der UI eine Auswahl. Der Nutzer wählt keinen
+ * Fremdschlüssel, sondern einen Namen. Das Feld meldet nur die ID zurück.
+ *
+ * SelectionField ist generisch. Es kennt weder Person noch Car. Wie ID, Text
+ * und Suche aussehen, übergibt der Aufrufer als Funktionen. Dieselbe Auswahl
+ * dient deshalb Verkäufer, Fahrer und Auto.
+ *
+ * Lernziele
+ * - Sie können eine Beziehung in der UI als Auswahl darstellen.
+ * - Sie können eine generische Composable-Funktion verwenden.
+ */

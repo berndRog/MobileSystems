@@ -3,9 +3,8 @@ package de.rogallab.mobile.ui.tdrives.input_detail
 import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.shared.domain.utilities.newUuid
 
-// Formularmodell zum Anlegen und Bearbeiten einer Probefahrt.
-// Fahrer und Fahrzeug können in den Rohwerten noch fehlen.
-// Die Startzeit bleibt bis zum Mapping als Eingabetext erhalten.
+// Das Formular hält die Eingaben, auch unfertige. Fahrer und Auto können noch
+// fehlen. Die Startzeit bleibt bis zum Speichern ein Text.
 @Immutable
 data class TDriveForm(
    val id: String = newUuid(),

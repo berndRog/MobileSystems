@@ -84,8 +84,8 @@ class CarsViewModel(
       )
    }
 
-   // RESTRICT lehnt das Löschen ab, solange Probefahrten das Fahrzeug
-   // referenzieren. Die Meldung nennt diesen Grund.
+   // Solange es Probefahrten gibt, lehnt Room das Löschen ab. Die Meldung nennt
+   // diesen Grund.
    private fun confirmRemove(id: String) {
       val item = findCar(id) ?: return
       viewModelScope.launch {
@@ -103,3 +103,21 @@ class CarsViewModel(
       return item
    }
 }
+
+/*
+ * Didaktik
+ * Die Liste folgt demselben Muster wie die Personenliste. Das ViewModel
+ * beobachtet ein ReadModel. Löschen braucht eine Rückfrage, danach einen Write.
+ *
+ * Neu ist ein Fehler, der zum normalen Ablauf gehört. Ein Auto mit Probefahrten
+ * lässt sich nicht löschen. Die App prüft das nicht vorher. Sie versucht es,
+ * und die Datenbank lehnt ab. So entscheidet immer der aktuelle Stand der
+ * Daten.
+ *
+ * Das Ergebnis kommt als Result.failure an. Die Liste bleibt unverändert, weil
+ * Room keine neue Liste sendet.
+ *
+ * Lernziele
+ * - Sie können einen abgelehnten Write als normalen Fall behandeln.
+ * - Sie können begründen, warum die Datenbank diese Regel prüft.
+ */

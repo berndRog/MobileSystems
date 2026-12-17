@@ -97,7 +97,7 @@ class PersonViewModel(
       PersonIntent.Cancel -> current.mode != EditorMode.Saving
       PersonIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
          current.loadFailure is PersonLoadFailure.Failed
-      // Eine neue Person hat noch keine Fahrzeuge.
+      // Eine neue Person hat noch keine Autos.
       PersonIntent.CarsRequested -> current.mode == EditorMode.Ready &&
          !current.isNew && !current.isCarsLoading
       is PersonIntent.FirstNameChange,
@@ -130,7 +130,7 @@ class PersonViewModel(
       }
    }
 
-   // Die Fahrzeuge kommen bei jedem Antippen neu aus Room. Nach einem
+   // Die Autos kommen bei jedem Antippen neu aus Room. Nach einem
    // Fehler versucht es ein zweites Antippen erneut.
    private fun loadCars(id: String) {
       // isCarsLoading wechselt vor launch. Ein zweiter Intent sieht es sofort.
@@ -236,6 +236,10 @@ class PersonViewModel(
  * Das Formular hält nur den Bildpfad. Erst Save schreibt ihn in Room. Cancel
  * ändert weder Room noch vorhandene Dateien. Nicht mehr verwendete
  * Bilddateien bleiben liegen. Das nimmt dieses Projekt bewusst in Kauf.
+ *
+ * Die Autos einer Person lädt erst ein Klick. Sie stehen im UiState und nicht
+ * im Formular, denn Save ändert sie nicht. ShowCars öffnet das Bottom Sheet
+ * einmalig.
  *
  * Lernziele
  * - Sie können Intents, UiState, Effects und Result in einem ViewModel

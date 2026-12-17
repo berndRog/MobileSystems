@@ -3,8 +3,8 @@ package de.rogallab.mobile.ui.tdrives.list
 import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.domain.readmodels.TDriveListItem
 
-// TDriveListItem enthält Fahrer- und Fahrzeugnamen.
-// Die UI benötigt dafür keine eigenen Personen- und Fahrzeuglisten.
+// TDriveListItem enthält die Namen von Fahrer und Auto. Die Liste braucht
+// deshalb keine eigenen Listen für Personen und Autos.
 @Immutable
 data class TDrivesUiState(
    val listItems: List<TDriveListItem> = emptyList(),

@@ -38,6 +38,7 @@ fun CarsScreen(
    LazyColumn(
       modifier = modifier,
       state = lazyListState,
+      // Der Abstand unten hält die letzte Zeile über dem FAB.
       contentPadding = PaddingValues(
          start = 12.dp,
          end = 12.dp,

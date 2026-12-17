@@ -13,6 +13,7 @@ data class Car(
    val displayName: String
       get() = "$manufacturer $model".trim()
 
+   // Das erste Bild der Liste ist das Hauptbild.
    val primaryImagePath: String?
       get() = imagePaths.firstOrNull { imagePath ->
          imagePath.isNotBlank()

@@ -7,7 +7,7 @@ import de.rogallab.mobile.domain.readmodels.CarListItem
 import de.rogallab.mobile.domain.readmodels.CarSelectItem
 import de.rogallab.mobile.domain.readmodels.SellerCarItem
 
-// Das Repository bildet CarDto und die Domain-Entität Car aufeinander ab.
+// Das Repository übersetzt zwischen CarDto und der Entity Car.
 fun CarDto.toCar(): Car =
    Car(
       id = id,
@@ -28,7 +28,7 @@ fun Car.toCarDto(): CarDto =
       personId = personId,
    )
 
-// Das ReadModel bildet Abfrageergebnisse direkt auf Anzeigeprojektionen ab.
+// Das ReadModel macht aus den Zeilen Werte für Liste und Auswahl.
 fun CarListRow.toCarListItem(): CarListItem =
    CarListItem(
       id = car.id,

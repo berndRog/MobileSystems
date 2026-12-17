@@ -120,9 +120,9 @@ import org.koin.dsl.module
 import kotlin.time.Instant
 
 /**
- * Prüft Navigation, Adapter, ViewModels und Use Cases mit isolierten
- * Datenzugriffen. Kontrollierte Fakes ersetzen Anwendungsdatenbank und externe
- * Kamera- oder Galerie-Apps.
+ * Tests navigation, adapters, ViewModels and the use case with isolated data
+ * access. Controlled fakes replace the app database and external camera or
+ * gallery apps.
  */
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
@@ -186,8 +186,8 @@ class AppNavigationLayoutTest {
    @Before fun setUp() {
       loadKoinModules(overrides)
       compose.runOnUiThread {
-         // Der Testhost übernimmt die Fenstereinstellungen der MainActivity
-         // und behält seinen isolierten Inhalt.
+         // The test host uses the window settings of MainActivity and keeps its
+         // isolated content.
          compose.activity.enableEdgeToEdge()
          compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
       }
@@ -523,8 +523,8 @@ class AppNavigationLayoutTest {
          assertEquals(expectedWrites.dropLast(1), data.completedWrites.toList())
          gate.complete(Result.success(Unit))
 
-         // Die Prüfung wartet gemeinsam auf Schreibabschluss,
-         // Rückkehr zur Liste und die sichtbare Snackbar.
+         // Wait for the completed write, the return to the list and the visible
+         // Snackbar together.
          compose.waitUntil(timeoutMillis = 15_000, conditionDescription = "write, list return and snackbar for ${section.entityId}") {
             data.completedWrites.size >= expectedWrites.size && fab.isDisplayed() && snackbar.isDisplayed()
          }
@@ -645,8 +645,8 @@ class AppNavigationLayoutTest {
          imported += listOf(personPath, carPath)
          assertTrue(File(personPath).isFile)
          assertTrue(File(carPath).isFile)
-         // Ein kontrolliertes Kameraergebnis prüft die Übernahme des Pfads
-         // ohne externe Kamera-App.
+         // A controlled camera result checks that the path is used, without an
+         // external camera app.
          compose.runOnIdle {
             personVm.onIntent(PersonIntent.CameraImageTaken(source.imagePath))
             carVm.onIntent(CarIntent.CameraImageTaken(source.imagePath))
@@ -673,10 +673,8 @@ class AppNavigationLayoutTest {
    }
 
    private fun awaitSnackbarGone(message: String) {
-      // Die Snackbar bleibt beim Navigieren erhalten und kann unten liegende
-      // Formularaktionen verdecken.
-      // Vor dem nächsten Touch wartet der Test darauf,
-      // dass die Meldung verschwindet.
+      // The Snackbar survives navigation and may cover form actions at the
+      // bottom. The test waits until the message is gone before the next touch.
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(message).fetchSemanticsNodes().isEmpty()
       }
@@ -696,7 +694,7 @@ class AppNavigationLayoutTest {
       imeVisible: Boolean,
       focusedField: SemanticsNodeInteraction? = null,
    ) {
-      // Android aktualisiert IME-Insets unabhängig von der Compose-Testuhr.
+      // Android updates IME insets independently of the Compose test clock.
       fun settledViewport(): Rect? {
          val ime = compose.runOnUiThread { imeSnapshot() }
          if (ime.visible != imeVisible || (ime.current > 0) != imeVisible ||
@@ -737,8 +735,8 @@ class AppNavigationLayoutTest {
          block()
       }
       catch (throwable: Throwable) {
-         // Die Diagnose erfasst das aktuelle Fenster vor dem Schließen
-         // durch ActivityScenario.
+         // The diagnosis captures the current window before ActivityScenario
+         // closes it.
          runCatching {
             val ime = compose.runOnUiThread { imeSnapshot() }
             android.util.Log.e(

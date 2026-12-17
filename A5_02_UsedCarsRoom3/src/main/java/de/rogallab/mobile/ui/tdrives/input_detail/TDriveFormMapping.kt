@@ -6,8 +6,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
-// Beim Mapping ins Formular wird der gespeicherte Zeitpunkt als lokaler
-// Eingabetext formatiert.
+// Aus dem gespeicherten Instant wird ein Text in lokaler Zeit.
 fun TDrive.toTDriveForm(timeZone: TimeZone): TDriveForm = TDriveForm(
    id = id,
    personId = personId,
@@ -16,14 +15,14 @@ fun TDrive.toTDriveForm(timeZone: TimeZone): TDriveForm = TDriveForm(
    isCompleted = isCompleted,
 )
 
-// Die Normalisierung erzeugt eine Kopie des Formulars vor der Prüfung.
-// So kann die UI die bereinigten Eingabewerte anzeigen.
+// Erst Save entfernt Leerzeichen am Rand. Das Formular zeigt danach die
+// bereinigten Werte.
 fun TDriveForm.normalized(): TDriveForm = copy(
    startInput = startInput.trim(),
 )
 
-// Der Aufrufer validiert die Eingaben vor dem Domain-Mapping.
-// requireNotNull prüft die erwarteten Pflichtangaben für Fahrer und Fahrzeug.
+// Der Aufrufer hat das Formular vorher geprüft. Fehlt hier ein Wert, ist das
+// ein Programmfehler.
 fun TDriveForm.toTDrive(timeZone: TimeZone): TDrive = TDrive(
    id = id,
    personId = requireNotNull(personId) { "A test drive requires a driver." },

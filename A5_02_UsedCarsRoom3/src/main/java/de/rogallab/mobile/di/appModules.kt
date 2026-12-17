@@ -97,6 +97,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
       )
    }
    single { TDriveValidator(context = androidContext()) }
+   // Der Use Case hat keinen Zustand. factory erzeugt ihn bei Bedarf.
    factory { TDriveUcSave(_repository = get()) }
 
    // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
@@ -171,24 +172,19 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Dieses Modul verbindet die Klassen der App. Mit get fragt Koin nach dem
+ * passenden Typ. Bildspeicher und Texte kommen aus den Modulen von Shared.
  *
- * - AppDatabase, die drei DAOs und die drei Repository-Implementierungen
- *   gehören vollständig zum A5_02-Modul. Shared liefert
- *   allgemeine Infrastruktur.
+ * Es gibt genau eine Datenbank. Alle drei DAOs stammen aus derselben
+ * AppDatabase. Mit drei Datenbanken gäbe es keine Fremdschlüssel und keinen
+ * JOIN.
  *
- * - Dazu zählt ausdrücklich auch IImageFileStorage. Personen und Fahrzeuge
- *   verwenden denselben Shared-Dienst; A5_02 implementiert keine eigene
- *   Datei- oder ImagePicker-Infrastruktur.
+ * single erzeugt ein Objekt für die ganze App. viewModel bindet ein ViewModel
+ * an seinen Besitzer. Die drei Listen behalten deshalb ihr ViewModel. Ein
+ * Editor erhält bei jedem Visit ein neues.
  *
- * - SeedDatabase läuft als Room-Erstellungs-Callback. Seed erhält den
- *   IImageFileStorage per Dependency Injection.
- *
- * - Jeder Feature-Bereich besitzt einen eigenen EffectDelegate. Ein globales
- *   CoordinatorViewModel ist weder für Navigation noch für Meldungen notwendig.
- *
- * Lernziele:
- *
- * - Zustandsbehaftete Abhängigkeiten im Composition Root bewusst teilen.
- * - Relationale Room-Regeln und Dateiverwaltung gemeinsam berücksichtigen.
+ * Lernziele
+ * - Sie können mehrere DAOs aus einer Datenbank über Koin bereitstellen.
+ * - Sie können single, factory und viewModel unterscheiden.
  */

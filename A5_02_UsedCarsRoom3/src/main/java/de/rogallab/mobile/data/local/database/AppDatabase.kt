@@ -17,6 +17,7 @@ import de.rogallab.mobile.shared.data.local.database.InstantEpochConverters
    version = Globals.databaseVersion,
    exportSchema = false,
 )
+// SQLite kennt weder List noch Instant. Die Converter übersetzen beide.
 @ColumnTypeConverters(
    StringListColumnConverter::class,
    InstantEpochConverters::class,
@@ -26,3 +27,16 @@ abstract class AppDatabase : RoomDatabase() {
    abstract fun carDao(): ICarDao
    abstract fun tDriveDao(): ITDriveDao
 }
+
+/*
+ * Didaktik
+ * Eine Datenbank enthält hier drei Tabellen. Jede Tabelle hat ein eigenes DAO.
+ * Alle DAOs teilen dieselbe Datenbank. Nur deshalb kann Room Fremdschlüssel
+ * prüfen und Tabellen mit einem JOIN verbinden.
+ *
+ * Room erzeugt die Implementierungen von AppDatabase und den DAOs beim
+ * Kompilieren mit KSP.
+ *
+ * Lernziele
+ * - Sie können mehrere Tabellen und DAOs einer Datenbank zuordnen.
+ */

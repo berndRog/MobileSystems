@@ -41,25 +41,25 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun AppNavigation() {
-   // Der Host hält Navigationszustand und Navigator oberhalb
-   // der einzelnen Entries.
    val timing = koinInject<AppTiming>()
    val strings = koinInject<IStringProvider>()
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // Die Listen-ViewModels bleiben bei Editor-Visits und Tabwechseln erhalten.
+   // Die ViewModels der Listen liegen oberhalb der Entries. So bleiben sie bei
+   // einem Editor-Visit und beim Wechsel des Tabs erhalten.
    val peopleViewModel = koinViewModel<PeopleViewModel>()
    val carsViewModel = koinViewModel<CarsViewModel>()
    val tDrivesViewModel = koinViewModel<TDrivesViewModel>()
 
-   // Der gemeinsame Snackbar-Zustand bleibt beim Wechsel zwischen Liste
-   // und Editor erhalten.
+   // Alle Ziele teilen diesen Zustand. Eine Meldung übersteht so den Wechsel
+   // zwischen ihnen.
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Der EntryProvider bindet jeden Entry an den Owner seines Backstacks.
+   // Jeder Tab hat einen eigenen Backstack. owner nennt den Tab, zu dem die
+   // Entries gehören.
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -93,7 +93,8 @@ fun AppNavigation() {
          }
 
          entry<PersonKey> { key ->
-            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
+            // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
+            // erhält deshalb ein eigenes ViewModel.
             val viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) }
             PersonAdapter(
                viewModel = viewModel,
@@ -117,8 +118,8 @@ fun AppNavigation() {
                   }
                },
                onNavigateToCar = { carId ->
-                  // Das vom Personenformular geöffnete Fahrzeug bleibt
-                  // im Backstack desselben Owners.
+                  // Das Auto bleibt im Tab, aus dem die Person geöffnet wurde.
+                  // Back führt deshalb zum Editor der Person zurück.
                   navigator.navigateTo(
                      owner = owner,
                      from = key,
@@ -155,7 +156,6 @@ fun AppNavigation() {
          }
 
          entry<CarKey> { key ->
-            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
             val viewModel = koinViewModel<CarViewModel> { parametersOf(key.carId) }
             CarAdapter(
                viewModel = viewModel,
@@ -208,7 +208,6 @@ fun AppNavigation() {
          }
 
          entry<TDriveKey> { key ->
-            // Der Decorator stellt den ViewModelStore dieses Visits bereit.
             val viewModel = koinViewModel<TDriveViewModel> { parametersOf(key.tDriveId) }
             TDriveAdapter(
                viewModel = viewModel,
@@ -236,3 +235,28 @@ fun AppNavigation() {
       }
    }
 }
+
+/*
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
+ *
+ * Drei Tabs bedeuten drei Backstacks. Beim Wechsel des Tabs bleibt jeder
+ * Backstack bestehen, auch die Scrollposition seiner Liste. System Back führt
+ * zuerst im gewählten Tab zurück, dann zum ersten Tab. Erst von dort verlässt
+ * er die App.
+ *
+ * Der Editor einer Person kann eines ihrer Autos öffnen. Beide Entries liegen
+ * dann übereinander. Nur der oberste ist sichtbar. Das ViewModel der Person
+ * lebt darunter weiter und behält die ungespeicherten Eingaben.
+ *
+ * Jeder Callback nennt mit owner und key seinen Absender. Der Navigator führt
+ * ihn nur aus, wenn dieser Visit noch aktiv ist. Ein später Effect bleibt so
+ * ohne Folgen.
+ *
+ * Lernziele
+ * - Sie können mehrere Tabs mit eigenen Backstacks einbinden.
+ * - Sie können aus einem Editor einen zweiten Editor öffnen.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
+ */

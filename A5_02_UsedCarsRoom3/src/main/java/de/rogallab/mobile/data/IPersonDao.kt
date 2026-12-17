@@ -12,18 +12,16 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface IPersonDao {
 
-   // ─────────────────────────────────────────────────────────────
-   // Leseabfragen für das PersonReadModel
-   // ─────────────────────────────────────────────────────────────
+   // Lesen für das PersonReadModel. Room sendet nach jedem Write eine neue
+   // Liste.
    @Query("""SELECT * FROM Person ORDER BY lastName, firstName""")
    fun observeAll(): Flow<List<PersonDto>>
 
-   // ─────────────────────────────────────────────────────────────
-   // Einzelzugriff und Schreiboperationen für das PersonRepository
-   // ─────────────────────────────────────────────────────────────
+   // Laden und Schreiben für das PersonRepository
    @Query("""SELECT * FROM Person WHERE id = :personId LIMIT 1""")
    suspend fun findById(personId: String): PersonDto?
 
+   // ABORT schützt eine vorhandene Person mit derselben ID.
    @Insert(onConflict = OnConflictStrategy.ABORT)
    suspend fun insert(personDto: PersonDto): Long
    @Update
@@ -31,16 +29,14 @@ interface IPersonDao {
    @Query("DELETE FROM Person WHERE id = :personId")
    suspend fun deleteById(personId: String): Int
 
-   // ─────────────────────────────────────────────────────────────
-   // Abfragen für SeedDatabase und Tests
-   // ─────────────────────────────────────────────────────────────
+   // Die folgenden Funktionen verwenden nur die Tests.
    @Query("SELECT COUNT(*) FROM Person")
    suspend fun count(): Int
 
    @Insert(onConflict = OnConflictStrategy.ABORT)
    suspend fun insert(personDtos: List<PersonDto>)
 
-   // TDrive verbindet Person und Car in einer m:n-Beziehung.
+   // Autos, die eine Person Probe gefahren hat. Der Weg führt über TDrive.
    @Query("""
       SELECT Person.*, Car.*
       FROM Person
@@ -50,8 +46,7 @@ interface IPersonDao {
    """)
    suspend fun findWithTestDriveCars(personId: String): Map<PersonDto, List<CarDto>>
 
-   // Ein Verkäufer kann mehrere Fahrzeuge anbieten.
-   // Room liefert eine Map mit den zugeordneten Fahrzeuglisten.
+   // Autos, die eine Person verkauft. Car verweist direkt auf den Verkäufer.
    @Query("""
       SELECT Person.*, Car.*
       FROM Person
@@ -61,3 +56,21 @@ interface IPersonDao {
    suspend fun findByIdWithCars(personId: String): Map<PersonDto, List<CarDto>>
 
 }
+
+/*
+ * Didaktik
+ * Das DAO beschreibt den Zugriff auf die Tabelle. Room erzeugt die
+ * Implementierung und prüft das SQL schon beim Kompilieren.
+ *
+ * Die beiden JOINs am Ende beantworten zwei verschiedene Fragen. Welche Autos
+ * verkauft Ada? Welche Autos hat Ada Probe gefahren? Die erste Antwort steht in
+ * Car.personId, die zweite in TDrive.personId.
+ *
+ * Das Ergebnis eines JOIN hat je Auto eine Zeile. Die Person kommt darin
+ * mehrfach vor. Room fasst diese Zeilen zu einer Map zusammen: ein Schlüssel
+ * für die Person, dazu die Liste der Autos.
+ *
+ * Lernziele
+ * - Sie können eine 1:N- und eine M:N-Beziehung mit einem JOIN abfragen.
+ * - Sie können das Ergebnis einer Multimap-Abfrage lesen.
+ */

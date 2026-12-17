@@ -10,8 +10,8 @@ import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
-// Icons und Labels werden über Getter bereitgestellt
-// und nicht mit den Keys serialisiert.
+// Getter speichern keinen Wert. Icon und Text werden deshalb nicht mit dem Key
+// gesichert.
 @Serializable
 data object PeopleKey : TopLevelKey {
    override val icon get() = Icons.Filled.People
@@ -30,15 +30,16 @@ data object TDrivesKey : TopLevelKey {
    override val labelRes get() = R.string.navigation_test_drives
 }
 
-// Die Reihenfolge bestimmt die BottomNavigation. Der erste Key
-// ist die Startdestination.
-// Die Konfiguration bleibt für die Zuordnung der gespeicherten Backstacks
-// und Decorators stabil.
+// Die Reihenfolge gilt auch für die BottomNavigation. Der erste Key ist das
+// Startziel.
 val topLevelKeys: List<TopLevelKey> = listOf(PeopleKey, CarsKey, TDrivesKey)
 
+// Ohne personId öffnet der Key ein leeres Formular.
 @Serializable
 data class PersonKey(
    val personId: String? = null,
+   // entryId unterscheidet zwei Visits derselben Person. State Restoration
+   // stellt sie wieder her.
    val entryId: String = UUID.randomUUID().toString(),
 ) : NavKey
 
@@ -55,14 +56,17 @@ data class TDriveKey(
 ) : NavKey
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Diese App hat drei Tabs. Jeder Tab besitzt einen eigenen Backstack. Ein
+ * TopLevelKey ist das erste Ziel eines Tabs und liefert Icon und Text für die
+ * BottomNavigation.
  *
- * People, Cars und TDrives sind Wurzeln unabhängiger Historien.
- * People bleibt Startseite. Die Reihenfolge muss für die positionsgebundene
- * Wiederherstellung von Backstacks und Decorators stabil bleiben.
- * Getter halten UI-Metadaten aus der Serialisierung heraus; selected hebt
- * die Auswahl in der BottomNavigation hervor. Fachliche IDs bestimmen
- * die Entität, entryId den konkreten restaurierbaren Besuch. Ein Fahrzeug
- * kann im People-Stack liegen: Der Provider bindet seinen Besitzer;
- * der Fachtyp des Keys bestimmt weder Herkunft noch Navigationshistorie.
+ * PersonKey, CarKey und TDriveKey öffnen einen Editor. Ihr Typ legt nicht fest,
+ * in welchem Tab sie liegen. Ein Auto lässt sich aus der Autoliste öffnen, aber
+ * auch aus dem Editor seines Verkäufers. Im zweiten Fall liegt der CarKey im
+ * Backstack der Personen.
+ *
+ * Lernziele
+ * - Sie können TopLevelKeys von anderen Keys unterscheiden.
+ * - Sie können erklären, warum jeder Visit eine eigene ID braucht.
  */

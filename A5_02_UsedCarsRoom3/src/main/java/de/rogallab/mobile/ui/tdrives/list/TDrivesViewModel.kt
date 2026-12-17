@@ -55,8 +55,8 @@ class TDrivesViewModel(
       }
    }
 
-   // Room beobachtet TDrive, Person und Car über dieselbe Abfrage.
-   // So erscheinen auch geänderte Fahrer- und Fahrzeugnamen.
+   // Room beobachtet alle drei Tabellen der Abfrage. So erscheinen auch
+   // geänderte Namen von Fahrer und Auto.
    private fun observeTDrives() {
       // Retry beendet zuerst die alte Beobachtung.
       observation?.cancel()

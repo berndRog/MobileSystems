@@ -17,15 +17,12 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
-// Liefert die Leseprojektionen für Fahrzeugliste und Fahrzeugauswahl.
-// Die Abfrageergebnisse werden direkt auf das jeweilige
-// Anzeigemodell abgebildet.
 class CarReadModel(
    private val _carDao: ICarDao,
    private val _dispatcherIo: CoroutineDispatcher,
 ) : ICarReadModel {
 
-   // Room führt die Abfrage bei Änderungen an Car oder Person erneut aus.
+   // Room führt die Abfrage erneut aus, wenn sich Car oder Person ändert.
    override fun observeListItems(): Flow<Result<List<CarListItem>>> =
       _carDao.observeAllWithSeller()
          .map { rows -> Result.success(rows.map(CarListRow::toCarListItem)) }
@@ -44,10 +41,23 @@ class CarReadModel(
             emit(Result.failure(throwable))
          }
 
-   // Beim Öffnen des Bottom Sheets werden die angebotenen
-   // Fahrzeuge einmalig geladen.
+   // Das Bottom Sheet ist nur kurz sichtbar. Ein einzelnes Ergebnis genügt.
    override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> =
       resultOf(
          block = { _carDao.findByPersonId(sellerId).map(CarDto::toSellerCarItem) }
       )
 }
+
+/*
+ * Didaktik
+ * Ein ReadModel liefert fertige Werte für eine Ansicht. Die Liste zeigt Auto
+ * und Verkäufer. Beide Werte stammen aus verschiedenen Tabellen. Das SQL
+ * verbindet sie, das Mapping macht daraus ein CarListItem.
+ *
+ * Für die Liste und die Auswahl passt ein Flow. Beide sollen Änderungen sofort
+ * zeigen. Für das Bottom Sheet genügt eine suspendierende Funktion.
+ *
+ * Lernziele
+ * - Sie können ein ReadModel für Daten aus mehreren Tabellen einsetzen.
+ * - Sie können zwischen Flow und einmaligem Laden wählen.
+ */

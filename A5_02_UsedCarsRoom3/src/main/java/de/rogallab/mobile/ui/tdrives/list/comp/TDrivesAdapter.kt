@@ -69,8 +69,6 @@ fun TDrivesAdapter(
       }
    }
 
-   // Das lokale Scaffold berücksichtigt Insets und zeigt im aktiven
-   // Entry die Snackbar an.
    Scaffold(
       modifier = Modifier.fillMaxSize(),
       containerColor = MaterialTheme.colorScheme.surface,
@@ -79,6 +77,8 @@ fun TDrivesAdapter(
             title = { Text(stringResource(R.string.test_drives_title)) })
       },
       snackbarHost = {
+         // Während einer Animation sind zwei Entries sichtbar. Nur der aktive
+         // zeigt die Snackbar.
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("snackbarHost"))
          }
@@ -103,6 +103,8 @@ fun TDrivesAdapter(
          )
       },
    ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
+      // zweites Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
       if (tDrivesUiState.isLoading) {

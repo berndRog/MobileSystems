@@ -11,7 +11,7 @@ data class PersonUiState(
    val mode: EditorMode = EditorMode.Ready,
    // Nur LoadFailed setzt diesen Wert.
    val loadFailure: PersonLoadFailure? = null,
-   // Die Fahrzeuge lädt erst der Button "Angebotene Fahrzeuge".
+   // Die Autos lädt erst der Button "Angebotene Fahrzeuge".
    val cars: List<SellerCarItem> = emptyList(),
    val isCarsLoading: Boolean = false,
 )
