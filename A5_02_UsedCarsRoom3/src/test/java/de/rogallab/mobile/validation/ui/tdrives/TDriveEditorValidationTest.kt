@@ -141,7 +141,11 @@ class TDriveEditorValidationTest {
       editor.effects.test {
          editor.onIntent(TDriveIntent.Save)
          val error = awaitItem() as TDriveEffect.ShowError
-         assertEquals(fixture.strings.getString(R.string.error_test_drive_car_booked), error.message)
+         // 14:50 is booked, so the car is free from 15:21 local time.
+         assertEquals(
+            fixture.strings.getString(R.string.error_test_drive_car_booked, "04.08.2026 15:21"),
+            error.message,
+         )
          assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
          assertEquals(form, editor.stateFlow.value.form)
          assertTrue(fixture.repository.created.isEmpty())

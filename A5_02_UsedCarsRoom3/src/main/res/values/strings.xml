@@ -93,7 +93,7 @@
   <string name="error_person_save">Person could not be saved.</string>
   <string name="error_car_save">Car could not be saved.</string>
   <string name="error_test_drive_save">Test drive could not be saved.</string>
-  <string name="error_test_drive_car_booked">The car is already booked at this time. There must be more than 30 minutes between two test drives.</string>
+  <string name="error_test_drive_car_booked">The car is already booked at this time. It is available from %1$s.</string>
   <string name="error_person_delete">Person could not be deleted. Check cars and test drives.</string>
   <string name="error_car_delete">Car could not be deleted. Check existing test drives.</string>
   <string name="error_test_drive_delete">Test drive could not be deleted.</string>

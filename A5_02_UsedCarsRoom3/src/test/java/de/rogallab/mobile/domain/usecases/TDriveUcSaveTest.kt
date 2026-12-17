@@ -34,8 +34,20 @@ class TDriveUcSaveTest {
       for (shift in listOf((-30).minutes, 30.minutes)) {
          val result = save(request(shift), isNew = true)
 
-         assertTrue(result.exceptionOrNull() is CarAlreadyBookedException)
+         val booked = result.exceptionOrNull() as CarAlreadyBookedException
+         assertEquals(Instant.parse("2026-08-04T15:31:00Z"), booked.freeFrom)
       }
+      assertTrue(repository.created.isEmpty())
+   }
+
+   @Test fun severalBookingsInARowAreSkipped() = runTest {
+      val second = booked.copy(id = "d3", start = Instant.parse("2026-08-04T15:31:00Z"))
+      repository.drives = listOf(second, booked)
+
+      val result = save(request(10.minutes), isNew = true)
+
+      val failure = result.exceptionOrNull() as CarAlreadyBookedException
+      assertEquals(Instant.parse("2026-08-04T16:02:00Z"), failure.freeFrom)
       assertTrue(repository.created.isEmpty())
    }
 

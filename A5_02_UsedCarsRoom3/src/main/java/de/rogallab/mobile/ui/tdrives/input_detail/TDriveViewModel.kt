@@ -201,9 +201,14 @@ class TDriveViewModel(
             effectsOut.emit(TDriveEffect.Saved)
          }.onFailure {
             setMode(EditorMode.Ready)
-            val message = if (it is CarAlreadyBookedException) R.string.error_test_drive_car_booked
-               else R.string.error_test_drive_save
-            effectsOut.showError(message, it)
+            if (it is CarAlreadyBookedException) {
+               // Der Use Case liefert einen Instant. Erst das ViewModel
+               // zeigt ihn als lokale Zeit.
+               val freeFrom = DateTimeText.format(it.freeFrom.toLocalDateTime(timeZone))
+               effectsOut.showError(R.string.error_test_drive_car_booked, it, freeFrom)
+            } else {
+               effectsOut.showError(R.string.error_test_drive_save, it)
+            }
          }
       }
    }

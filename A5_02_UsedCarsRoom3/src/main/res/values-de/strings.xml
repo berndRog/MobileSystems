@@ -94,7 +94,7 @@
   <string name="error_person_save">Person konnte nicht gespeichert werden.</string>
   <string name="error_car_save">Fahrzeug konnte nicht gespeichert werden.</string>
   <string name="error_test_drive_save">Probefahrt konnte nicht gespeichert werden.</string>
-  <string name="error_test_drive_car_booked">Das Fahrzeug ist zu dieser Zeit schon gebucht. Zwischen zwei Probefahrten müssen mehr als 30 Minuten liegen.</string>
+  <string name="error_test_drive_car_booked">Das Fahrzeug ist zu dieser Zeit schon gebucht. Es ist frei ab %1$s.</string>
   <string name="error_person_delete">Person konnte nicht gelöscht werden. Prüfen Sie Fahrzeuge und Probefahrten.</string>
   <string name="error_car_delete">Fahrzeug konnte nicht gelöscht werden. Prüfen Sie vorhandene Probefahrten.</string>
   <string name="error_test_drive_delete">Probefahrt konnte nicht gelöscht werden.</string>
