@@ -1,7 +1,6 @@
 package de.rogallab.mobile.data
 
 import androidx.room3.Dao
-import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
@@ -45,7 +44,7 @@ interface ICarDao {
    // ─────────────────────────────────────────────────────────────
    // Einzelzugriff und Schreiboperationen für das CarRepository
    // ─────────────────────────────────────────────────────────────
-   // Lädt den Datensatz zum Bearbeiten oder Löschen.
+   // Lädt den Datensatz zum Bearbeiten.
    @Query("""SELECT * FROM Car WHERE id = :carId LIMIT 1""")
    suspend fun findById(carId: String): CarDto?
 
@@ -55,8 +54,8 @@ interface ICarDao {
    @Update
    suspend fun update(carDto: CarDto): Int
 
-   @Delete
-   suspend fun delete(carDto: CarDto): Int
+   @Query("DELETE FROM Car WHERE id = :carId")
+   suspend fun deleteById(carId: String): Int
 
 
    // ─────────────────────────────────────────────────────────────

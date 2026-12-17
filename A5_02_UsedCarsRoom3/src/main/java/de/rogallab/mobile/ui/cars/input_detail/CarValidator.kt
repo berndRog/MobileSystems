@@ -2,7 +2,6 @@ package de.rogallab.mobile.ui.cars.input_detail
 
 import android.content.Context
 import de.rogallab.mobile.R
-import de.rogallab.mobile.ui.cars.input_detail.comp.CarForm
 
 class CarValidator(
    private val context: Context,

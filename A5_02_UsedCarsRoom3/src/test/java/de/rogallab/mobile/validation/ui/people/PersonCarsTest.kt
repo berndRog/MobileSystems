@@ -5,8 +5,10 @@ import app.cash.turbine.test
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.readmodels.SellerCarItem
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
 import de.rogallab.mobile.testing.PersonEditorFixture
+import de.rogallab.mobile.ui.common.EditorMode
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
 import kotlinx.coroutines.CompletableDeferred
@@ -80,7 +82,40 @@ class PersonCarsTest {
       }
    }
 
-   @Test fun requestIsIgnoredForANewPersonAndWhileLoading() = runTest(main.testDispatcher) {
+   @Test fun carsArrivingDuringSaveDoNotOpenTheSheetAfterAFailedSave() =
+      runTest(main.testDispatcher) {
+         fixture.repository.findResult = Result.success(ada)
+         val cars = CompletableDeferred<Result<List<SellerCarItem>>>()
+         fixture.carReadModel.sellerCars = { cars.await() }
+         val write = CompletableDeferred<Result<Unit>>()
+         val repository = object : IPersonRepository by fixture.repository {
+            override suspend fun update(person: Person): Result<Unit> = write.await()
+         }
+         val editor = fixture.open(id = ada.id, repository = repository)
+         runCurrent()
+
+         editor.effects.test {
+            // Given: the cars are still loading when Save starts.
+            editor.onIntent(PersonIntent.CarsRequested)
+            runCurrent()
+            editor.onIntent(PersonIntent.Save)
+            assertEquals(EditorMode.Saving, editor.stateFlow.value.mode)
+
+            // When: the cars arrive during Save, then Save fails.
+            cars.complete(Result.success(listOf(golf)))
+            runCurrent()
+            expectNoEvents()
+            write.complete(Result.failure(IllegalStateException("write failed")))
+
+            // Then: only the save error appears, no late ShowCars.
+            assertTrue(awaitItem() is PersonEffect.ShowError)
+            assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+            assertEquals(listOf(golf), editor.stateFlow.value.cars)
+            expectNoEvents()
+         }
+      }
+
+   @Test fun requestIsIgnoredForANewPersonAndWhileLoading()= runTest(main.testDispatcher) {
       val newEditor = fixture.open()
       newEditor.onIntent(PersonIntent.CarsRequested)
       runCurrent()

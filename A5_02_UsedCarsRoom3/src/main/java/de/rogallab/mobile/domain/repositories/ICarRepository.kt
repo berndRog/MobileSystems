@@ -2,14 +2,12 @@ package de.rogallab.mobile.domain.repositories
 
 import de.rogallab.mobile.domain.entities.Car
 
-// Vertrag für Zugriffe auf einzelne Fahrzeuge.
-// Lädt Fahrzeuge zum Bearbeiten oder Löschen und speichert Änderungen.
+// Erwartbare Fehler liefert das Repository als Result.failure. Eine
+// CancellationException wirft es weiter.
 interface ICarRepository {
-
-   // Liefert das Fahrzeug für CarViewModel oder CarUcDelete.
+   // Success mit null bedeutet: Room kennt diese ID nicht.
    suspend fun findById(id: String): Result<Car?>
-
    suspend fun create(car: Car): Result<Unit>
    suspend fun update(car: Car): Result<Unit>
-   suspend fun remove(car: Car): Result<Unit>
+   suspend fun remove(id: String): Result<Unit>
 }

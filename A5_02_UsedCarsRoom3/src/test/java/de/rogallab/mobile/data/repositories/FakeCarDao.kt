@@ -13,6 +13,7 @@ class FakeCarDao : ICarDao {
    var updatedRows = 1
    var deletedRows = 1
    var written: CarDto? = null
+   var deletedId: String? = null
    override fun observeAllWithSeller(): Flow<List<CarListRow>> = flowOf(emptyList())
    override fun observeAll(): Flow<List<CarDto>> = flowOf(emptyList())
    override suspend fun findById(carId: String): CarDto? = null
@@ -31,9 +32,9 @@ class FakeCarDao : ICarDao {
       written = carDto
       return updatedRows
    }
-   override suspend fun delete(carDto: CarDto): Int {
+   override suspend fun deleteById(carId: String): Int {
       deleteFailure?.let { throw it }
-      written = carDto
+      deletedId = carId
       return deletedRows
    }
 }

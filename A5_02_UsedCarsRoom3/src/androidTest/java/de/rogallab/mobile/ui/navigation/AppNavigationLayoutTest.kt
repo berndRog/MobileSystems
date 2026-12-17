@@ -431,7 +431,7 @@ class AppNavigationLayoutTest {
       val oldPerson = personEffects.single()
       compose.mainClock.autoAdvance = false
       val started = compose.mainClock.currentTime
-      runBlocking { oldCar.emit(CarEffect.NavigateBack(BackReason.Cancel)) }
+      runBlocking { oldCar.emit(CarEffect.Cancelled) }
       advanceUntil { compose.onAllNodesWithText(text(R.string.person_detail)).fetchSemanticsNodes().isNotEmpty() }
       runBlocking { oldPerson.emit(PersonEffect.Cancelled) }
       advanceUntil { compose.onAllNodesWithTag("bottomNavigationBar").fetchSemanticsNodes().isNotEmpty() }
@@ -441,7 +441,7 @@ class AppNavigationLayoutTest {
       runBlocking { carsEffects.emit(CarsEffect.NavigateTo("car")) }
       advanceUntil { carEffects.size == 2 }
       assertTrue("The old owner's visit must still be transitioning", compose.mainClock.currentTime - started < 600)
-      runBlocking { oldCar.emit(CarEffect.NavigateBack(BackReason.Cancel)) }
+      runBlocking { oldCar.emit(CarEffect.Cancelled) }
       checkHostFrames()
       compose.mainClock.autoAdvance = true
       awaitText(text(R.string.car_edit_title))
@@ -655,7 +655,7 @@ class AppNavigationLayoutTest {
             personVm.stateFlow.first { it.form.imagePath == source.imagePath && it.mode == EditorMode.Ready }
          }
          withTimeout(5_000) {
-            carVm.stateFlow.first { source.imagePath in it.form.imagePaths && !it.isEditingImages }
+            carVm.stateFlow.first { source.imagePath in it.form.imagePaths && it.mode == EditorMode.Ready }
          }
          compose.runOnIdle { personVm.onIntent(PersonIntent.Cancel); carVm.onIntent(CarIntent.Cancel) }
       }
@@ -874,8 +874,8 @@ class AppNavigationLayoutTest {
             save(Write(R.string.navigation_cars, car.id)) {
                cars.value = cars.value.map { if (it.id == car.id) car else it }
             }
-         override suspend fun remove(car: Car): Result<Unit> {
-            removeCount++; cars.value = cars.value.filterNot { it.id == car.id }
+         override suspend fun remove(id: String): Result<Unit> {
+            removeCount++; cars.value = cars.value.filterNot { it.id == id }
             return Result.success(Unit)
          }
       }

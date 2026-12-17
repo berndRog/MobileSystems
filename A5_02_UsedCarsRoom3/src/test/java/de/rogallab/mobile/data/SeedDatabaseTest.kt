@@ -179,7 +179,7 @@ class SeedDatabaseTest {
       val car = seed.createCarDtos().last()
       val tDrive = seed.createsTestDriveDtos().first()
       database.createTDriveDao().delete(tDrive)
-      database.createCarDao().delete(car)
+      database.createCarDao().deleteById(car.id)
       database.createPersonDao().deleteById(person.id)
       database.close()
       open()

@@ -22,21 +22,14 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.domain.readmodels.ITDriveReadModel
-import de.rogallab.mobile.domain.usecases.CarUcCreate
-import de.rogallab.mobile.domain.usecases.CarUcDelete
-import de.rogallab.mobile.domain.usecases.CarUcUpdate
 import de.rogallab.mobile.domain.usecases.TDriveUcDelete
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.shared.domain.images.IImageEdit
-import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
-import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.cars.input_detail.CarEffect
 import de.rogallab.mobile.ui.cars.input_detail.CarValidator
 import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
-import de.rogallab.mobile.ui.cars.input_detail.MAX_CAR_IMAGE_COUNT
 import de.rogallab.mobile.ui.cars.list.CarsEffect
 import de.rogallab.mobile.ui.cars.list.CarsViewModel
 import de.rogallab.mobile.ui.people.create_detail.PersonValidator
@@ -148,13 +141,6 @@ fun appModule(
    single { TDriveValidator(context = androidContext()) }
 
    // Koin erzeugt die zustandslosen Use Cases bei Bedarf.
-   Alog.i(tag, "factory   -> CarUcDelete")
-   factory {
-      CarUcDelete(
-         _repository = get<ICarRepository>(),
-         _imageFileStorage = get<IImageFileStorage>()
-      )
-   }
    Alog.i(tag, "factory   -> TDriveUcDelete")
    factory { TDriveUcDelete(_repository = get()) }
 
@@ -182,36 +168,26 @@ fun appModule(
       )
    }
 
+   // Jeder Visit übergibt seine carId und erhält ein eigenes ViewModel.
    viewModel { parameters ->
-      // IImageEdit ist als Factory gebunden. Der Editor löst die Session
-      // einmal auf, damit ViewModel und beide Use Cases zum Speichern
-      // dieselbe Instanz verwenden.
-      val imageEdit = get<IImageEdit>()
-
       CarViewModel(
          carId = parameters.getOrNull<String>(),
-         _carRepository = get<ICarRepository>(),
-         _personReadModel = get<IPersonReadModel>(),
-         _stringProvider = get(),
-         _validator = get<CarValidator>(),
-         _images = ImageEditDelegate(
-            session = imageEdit, storage = get<IImageFileStorage>(),
-            mode = ImageSelectionMode.APPEND, maxImages = MAX_CAR_IMAGE_COUNT,
-         ),
-         _carUcCreate = CarUcCreate(get(), imageEdit),
-         _carUcUpdate = CarUcUpdate(get(), imageEdit),
-         _timing = get<AppTiming>(),
-         _effectDelegate =
-            get<EffectDelegate<CarEffect>>(carEffectQualifier),
+         repository = get(),
+         personReadModel = get(),
+         storage = get(),
+         strings = get(),
+         validator = get(),
+         effectDelegate = get<EffectDelegate<CarEffect>>(carEffectQualifier),
+         timing = get(),
       )
    }
    viewModel {
       CarsViewModel(
-         _readModel = get<ICarReadModel>(),
-         _carUcDelete = get<CarUcDelete>(),
-         _stringProvider = get<IStringProvider>(),
-         _timing = get<AppTiming>(),
-         _effectDelegate = get<EffectDelegate<CarsEffect>>(carsEffectQualifier),
+         readModel = get(),
+         repository = get(),
+         strings = get(),
+         effectDelegate = get<EffectDelegate<CarsEffect>>(carsEffectQualifier),
+         timing = get(),
       )
    }
 
@@ -248,9 +224,9 @@ fun appModule(
  *   gehören vollständig zum A5_02-Modul. Shared liefert
  *   allgemeine Infrastruktur.
  *
- * - Dazu zählen ausdrücklich auch IImageFileStorage und IImageEdit. Personen
- *   und Fahrzeuge verwenden dieselben Shared-Dienste; A5_02 implementiert keine
- *   eigene Datei- oder ImagePicker-Infrastruktur.
+ * - Dazu zählt ausdrücklich auch IImageFileStorage. Personen und Fahrzeuge
+ *   verwenden denselben Shared-Dienst; A5_02 implementiert keine eigene
+ *   Datei- oder ImagePicker-Infrastruktur.
  *
  * - SeedDatabase läuft als Room-Erstellungs-Callback. Seed erhält den
  *   IImageFileStorage per Dependency Injection.

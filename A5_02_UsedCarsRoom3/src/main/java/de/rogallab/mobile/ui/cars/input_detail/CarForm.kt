@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.cars.input_detail.comp
+package de.rogallab.mobile.ui.cars.input_detail
 
 import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.shared.domain.utilities.newUuid

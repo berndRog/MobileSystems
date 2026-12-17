@@ -139,8 +139,11 @@ class PersonViewModel(
          delay(timing.delayRead)
          carReadModel.findBySellerId(id).onSuccess { cars ->
             state.update { it.copy(cars = cars, isCarsLoading = false) }
-            // Nach Cancel soll sich kein BottomSheet mehr öffnen.
-            if (!isFinished) effectsOut.emit(PersonEffect.ShowCars)
+            // Nach Cancel oder während Save öffnet sich kein BottomSheet.
+            // Sonst erschiene es verspätet, wenn Save scheitert.
+            if (!isFinished && state.value.mode == EditorMode.Ready) {
+               effectsOut.emit(PersonEffect.ShowCars)
+            }
          }.onFailure {
             state.update { it.copy(isCarsLoading = false) }
             if (!isFinished) effectsOut.showError(R.string.error_cars_load, it)

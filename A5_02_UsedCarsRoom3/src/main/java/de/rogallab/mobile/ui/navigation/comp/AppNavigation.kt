@@ -162,16 +162,22 @@ fun AppNavigation() {
                viewModel = viewModel,
                snackbarHostState = snackbarHostState,
                isActiveDestination = navigationState.isActive(owner = owner, key = key),
-               onMessage = snackbarController::showMessage,
-               onError = snackbarController::showError,
-               onNavigateBack = { reason ->
-                  // Das Feature hat Save oder Cancel und seine
-                  // Busy- und Closing-Guards verarbeitet.
-                  navigator.navigateBack(
-                     owner = owner,
-                     from = key,
-                     reason = reason.toPopReason(),
-                  )
+               onSaved = { displayName ->
+                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+                  // false. Dann erscheint auch keine Meldung.
+                  if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
+                     snackbarController.showMessage(
+                        strings.getString(R.string.message_car_saved, displayName),
+                     )
+                  }
+               },
+               onCancelled = {
+                  navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
+               },
+               onError = { message ->
+                  if (navigationState.isActive(owner = owner, key = key)) {
+                     snackbarController.showError(message)
+                  }
                },
             )
          }

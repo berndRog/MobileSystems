@@ -54,8 +54,8 @@ class CarRepositoryTest {
    fun remove_convertsOneAffectedRowToUnit() = runTest(mainDispatcherRule.testDispatcher) {
       val dao = FakeCarDao()
 
-      assertEquals(Unit, CarRepository(dao).remove(entity).getOrThrow())
-      assertEquals(entity.id, dao.written?.id)
+      assertEquals(Unit, CarRepository(dao).remove(entity.id).getOrThrow())
+      assertEquals(entity.id, dao.deletedId)
    }
 
    @Test
@@ -68,7 +68,7 @@ class CarRepositoryTest {
          val repository = CarRepository(dao)
 
          assertTrue(repository.update(entity).exceptionOrNull() is IllegalStateException)
-         assertTrue(repository.remove(entity).exceptionOrNull() is IllegalStateException)
+         assertTrue(repository.remove(entity.id).exceptionOrNull() is IllegalStateException)
       }
    }
 
@@ -83,7 +83,7 @@ class CarRepositoryTest {
 
       assertSame(dao.insertFailure, repository.create(entity).exceptionOrNull())
       assertSame(dao.updateFailure, repository.update(entity).exceptionOrNull())
-      assertSame(dao.deleteFailure, repository.remove(entity).exceptionOrNull())
+      assertSame(dao.deleteFailure, repository.remove(entity.id).exceptionOrNull())
    }
 
    @Test
@@ -98,7 +98,7 @@ class CarRepositoryTest {
       val operations: List<suspend () -> Result<Unit>> = listOf(
          { repository.create(entity) },
          { repository.update(entity) },
-         { repository.remove(entity) },
+         { repository.remove(entity.id) },
       )
       for (operation in operations) {
          try {

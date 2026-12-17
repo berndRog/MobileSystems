@@ -143,4 +143,5 @@
   <string name="error_date_time_format">Datum und Uhrzeit müssen das Format TT.MM.JJJJ HH:mm besitzen.</string>
   <string name="action_retry">Erneut versuchen</string>
   <string name="message_person_removed">%1$s wurde gelöscht.</string>
+  <string name="message_car_removed">%1$s wurde gelöscht.</string>
 </resources>

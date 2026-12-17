@@ -1,7 +1,6 @@
 package de.rogallab.mobile.ui.cars.input_detail
 
 import de.rogallab.mobile.domain.entities.Car
-import de.rogallab.mobile.ui.cars.input_detail.comp.CarForm
 
 // Beim Mapping ins Formular wird der Preis als Eingabetext abgebildet.
 fun Car.toCarForm(): CarForm = CarForm(
