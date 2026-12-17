@@ -6,5 +6,19 @@ import de.rogallab.mobile.domain.entities.Person
 @Immutable
 data class PeopleUiState(
    val isLoading: Boolean = false,
-   val people: List<Person> = emptyList()
+   val people: List<Person> = emptyList(),
+   val loadFailure: String? = null,
 )
+
+/*
+ * Didaktik
+ * Der UiState enthält alles, was der Screen dauerhaft zeigt. Dazu gehören
+ * Liste, Ladeanzeige und Ladefehler. Nach einer Drehung des Geräts zeigt
+ * Compose dieselben Werte erneut.
+ *
+ * Eine Meldung erscheint dagegen nur einmal. Im UiState würde sie nach der
+ * Drehung noch einmal erscheinen. Sie ist deshalb ein Effect.
+ *
+ * Lernziele
+ * - Sie können zwischen UiState und Effect wählen.
+ */

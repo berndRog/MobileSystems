@@ -6,10 +6,9 @@ import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.shared.data.local.IPersonDao
 import de.rogallab.mobile.shared.data.local.database.AppDatabasePerson
-import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
-import de.rogallab.mobile.ui.people.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import org.koin.android.ext.koin.androidContext
@@ -18,29 +17,27 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 fun appModule(): Module = module {
-
    val tag = "<-appModule"
 
    Alog.i(tag, "single    -> Seed")
    single<Seed> {
       Seed(
-         _imageFileStorage = get<IImageFileStorage>()
+         _imageFileStorage = get<IImageFileStorage>(),
       )
    }
-
    Alog.i(tag, "single    -> SeedDatabase")
    single<SeedDatabase> {
       SeedDatabase(
          _personDao = get<IPersonDao>(),
          _database = get<AppDatabasePerson>(),
-         _seed = get<Seed>()
+         _seed = get<Seed>(),
       )
    }
 
    Alog.i(tag, "single    -> PersonRepository: IPersonRepository")
    single<IPersonRepository> {
       PersonRepository(
-         _personDao = get<IPersonDao>()
+         _personDao = get<IPersonDao>(),
       )
    }
 
@@ -51,22 +48,19 @@ fun appModule(): Module = module {
       )
    }
 
-   Alog.i(tag, "viewModel -> PersonViewModel")
+   // personId legt fest, ob der Editor eine Person lädt oder neu anlegt.
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         _repository = get<IPersonRepository>(),
-         _stringProvider = get<IStringProvider>(),
-         _validator = get<PersonValidator>()
+         repository = get(),
+         strings = get(),
+         validator = get(),
       )
    }
-
-   Alog.i(tag, "viewModel -> PeopleViewModel")
    viewModel {
       PeopleViewModel(
-         _repository = get<IPersonRepository>(),
-         _stringProvider = get<IStringProvider>()
+         repository = get(),
+         strings = get(),
       )
    }
-
 }

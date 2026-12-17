@@ -4,6 +4,7 @@ import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.transformWhile
 
 class FakePersonRepository(
    people: List<Person> = emptyList(),
@@ -18,9 +19,12 @@ class FakePersonRepository(
 
    val created = mutableListOf<Person>()
    val updated = mutableListOf<Person>()
-   val removed = mutableListOf<Person>()
+   val removed = mutableListOf<String>()
 
-   override fun observeAll(): Flow<Result<List<Person>>> = peopleFlow
+   override fun observeAll(): Flow<Result<List<Person>>> = peopleFlow.transformWhile { result ->
+      emit(result)
+      result.isSuccess
+   }
 
    override suspend fun findById(id: String): Result<Person?> = findResult
 
@@ -34,11 +38,11 @@ class FakePersonRepository(
       return updateResult
    }
 
-   override suspend fun remove(person: Person): Result<Unit> {
+   override suspend fun remove(id: String): Result<Unit> {
       if (removeResult.isSuccess) {
-         removed += person
+         removed += id
          val people = peopleFlow.value.getOrDefault(emptyList())
-         peopleFlow.value = Result.success(people.filterNot { it.id == person.id })
+         peopleFlow.value = Result.success(people.filterNot { it.id == id })
       }
       return removeResult
    }

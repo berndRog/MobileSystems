@@ -4,174 +4,134 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.ui.people.PersonValidator
-import de.rogallab.mobile.ui.people.normalized
-import de.rogallab.mobile.ui.people.toNullableInput
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 
 class PersonViewModel(
-   val personId: String?,
-   private val _repository: IPersonRepository,
-   private val _stringProvider: IStringProvider,
-   private val _validator: PersonValidator
+   personId: String?,
+   private val repository: IPersonRepository,
+   private val strings: IStringProvider,
+   private val validator: PersonValidator,
 ) : ViewModel() {
 
-   // A null or blank id means that a new person is created.
-   private val _personId = personId?.toNullableInput()
+   private val id = personId?.toNullableInput()
 
-   // The initial state depends on whether a person is created or edited.
-   private val _initialState =
-      if (_personId == null) PersonUiState(isNew = true,  isLoading = false)
-      else                   PersonUiState(isNew = false, isLoading = true)
+   // Ohne id legt der Editor eine neue Person an (Create). Mit id ändert er
+   // eine vorhandene Person (Update).
+   private val state = MutableStateFlow(
+      PersonUiState(
+         form = if (id == null) PersonForm() else PersonForm(id = id),
+         isNew = id == null,
+      ),
+   )
+   val stateFlow = state.asStateFlow()
 
-   // StateFloe PersonUiState
-   private val _stateFlow = MutableStateFlow(_initialState)
-   val stateFlow = _stateFlow.asStateFlow()
-
-   // For a detail screen load the existing person.
    init {
-      if (!_stateFlow.value.isNew) loadPerson(_personId!!)
+      // Nur beim Update lädt der Editor zuerst die Person aus Room.
+      if (id != null) load(id)
    }
 
-   // Load existing person in detail mode.
-   private fun loadPerson(id: String) {
-
-      // Mark the attempt before launching so repeated retries cannot overlap it.
-      _stateFlow.update { state -> state.copy(isLoading = true) }
-
-      viewModelScope.launch {
-
-         delay(1000) // simulate loading delay
-
-         // load person by id from repository
-         _repository.findById(id)   // Result<Person?> is returned
-
-            // Handle successful repository result
-            .onSuccess { person ->
-               // Store the loaded person.
-               if (person != null) {
-                  Alog.d(TAG, "_repository.findById.onSuccess: $person")
-                  _stateFlow.update { state -> state.copy(person = person) }
-               }
-               // A successful Result may still contain null if no person exists.
-               else {
-                  val error = _stringProvider.getString(R.string.error_person_not_found)
-                  Alog.d(TAG, "_repository.findById.onSuccess (error): $error")
-               }
-            }
-
-            // Handle repository failure returned as Result.failure
-            .onFailure { throwable ->
-               // Rethrow CancellationException to allow coroutine cancellation to propagate
-               if (throwable is CancellationException) throw throwable
-               var error = _stringProvider.getString(R.string.error_person_load)
-               Alog.e(TAG, error)
-            }
-
-         // Reset the loading flag regardless of success or failure.
-         _stateFlow.update { state -> state.copy(isLoading = false) }
-      }
-   }
-
-   // Dispatcher: transform intent into an action
+   // onIntent ist der einzige Eingang für Aktionen der UI. Jeder erlaubte
+   // Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
-      Alog.d(TAG, "intent: $intent")
+      val current = state.value
+      if (!allows(intent, current)) return
       when (intent) {
-         is PersonIntent.FirstNameChange -> changeFirstName(intent.firstName)
-         is PersonIntent.LastNameChange -> changeLastName(intent.lastName)
-         is PersonIntent.EmailChange -> changeEmail(intent.email)
-         is PersonIntent.PhoneChange -> changePhone(intent.phone)
-         is PersonIntent.Save -> save()
-         is PersonIntent.Cancel -> cancel()
+         is PersonIntent.FirstNameChange -> updateForm { it.copy(firstName = intent.firstName) }
+         is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
+         is PersonIntent.EmailChange -> updateForm { it.copy(email = intent.email) }
+         is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
+         PersonIntent.RetryLoad -> load(checkNotNull(id))
+         PersonIntent.Save -> save(current)
+         PersonIntent.Cancel -> {
+            if (id == null) state.value = PersonUiState()
+            else load(id)
+         }
       }
    }
 
-   private fun changeFirstName(firstName: String) =
-      _stateFlow.update { state ->
-         state.copy(person = state.person.copy(firstName = firstName))
-      }
+   // Der EditorMode bestimmt, welche Intents erlaubt sind.
+   private fun allows(
+      intent: PersonIntent,
+      current: PersonUiState,
+   ): Boolean = when (intent) {
+      PersonIntent.Cancel -> current.mode == EditorMode.Ready ||
+         current.mode == EditorMode.LoadFailed
+      PersonIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
+         current.loadFailure != null
+      else -> current.mode == EditorMode.Ready
+   }
 
-   private fun changeLastName(lastName: String) =
-      _stateFlow.update { state ->
-         state.copy(person = state.person.copy(lastName = lastName))
-      }
-
-   private fun changeEmail(email: String) {
-      _stateFlow.update { state ->
-         state.copy(person = state.person.copy(email = email))
+   // load überträgt die gespeicherte Person in das Formular. Auch Retry
+   // verwendet diese Funktion.
+   private fun load(id: String) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
+      viewModelScope.launch {
+         // Die Wartezeit macht das Laden sichtbar.
+         delay(1000)
+         repository.findById(id).onSuccess { person ->
+            if (person == null) {
+               failLoad(PersonLoadFailure.NotFound(
+                  strings.getString(R.string.error_person_not_found),
+               ))
+            } else {
+               state.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
+            }
+         }.onFailure {
+            Alog.e("<-PersonViewModel", "Failed to load person", it)
+            failLoad(PersonLoadFailure.Failed(strings.getString(R.string.error_person_load)))
+         }
       }
    }
 
-   private fun changePhone(phone: String) {
-      _stateFlow.update { state ->
-         state.copy(person = state.person.copy(phone = phone))
-      }
-   }
-
-   // Validates and persists the current person.
-   private fun save() {
-
-      // Prevent multiple concurrent save operations
-      if (_stateFlow.value.isSaving || _stateFlow.value.isLoading)
+   // Create legt eine neue Person an. Update ändert die vorhandene Person.
+   private fun save(current: PersonUiState) {
+      val form = current.form.normalized()
+      updateForm { form }
+      validator.validatePerson(form)?.let { error ->
+         Alog.d("<-PersonViewModel", "error: $error")
          return
-
-      // Publish the normalized snapshot even when validation fails.
-      val person = _stateFlow.value.person.normalized()
-      _stateFlow.update { state -> state.copy(person = person) }
-
-      // Validate the complete person before accessing the repository.
-      val error = _validator.validatePerson(person)
-      if (error != null) {
-         Alog.d(TAG, "error: $error")
-         return
       }
-
-      // Expose the active save to both the UI and the duplicate-save guard.
-      _stateFlow.update { state -> state.copy(isSaving = true) }
+      // Der Write verwendet genau diesen geprüften Snapshot.
+      val person = form.toPerson()
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      setMode(EditorMode.Saving)
 
       viewModelScope.launch {
-
-         // Create a new person or update the existing person
-         val result =
-            if (_stateFlow.value.isNew) _repository.create(person)
-            else                        _repository.update(person)
-
-         result
-            // Handle the repository result and emit success
-            .onSuccess {
-               var message = _stringProvider.getString(R.string.message_person_saved, person.fullName)
-               Alog.i(TAG, message)
+         val result = if (current.isNew) repository.create(person)
+            else repository.update(person)
+         result.onSuccess {
+            Alog.i("<-PersonViewModel", strings.getString(R.string.message_person_saved, person.fullName))
+            if (current.isNew) {
+               // Ein leeres Formular mit neuer ID für die nächste Person.
+               state.value = PersonUiState()
+            } else {
+               setMode(EditorMode.Ready)
             }
-
-            // Handle repository errors and emit a one-time effect for failure
-            .onFailure {
-               var error = _stringProvider.getString(R.string.error_person_save)
-               Alog.e(TAG, error)
-            }
-
-         // Reset the saving flag regardless of success or failure.
-         _stateFlow.update { state  -> state.copy(isSaving = false) }
+         }.onFailure {
+            Alog.e("<-PersonViewModel", strings.getString(R.string.error_person_save), it)
+            setMode(EditorMode.Ready)
+         }
       }
    }
 
-   private fun cancel() {
-
-      if (_stateFlow.value.isSaving) return
-
-      _stateFlow.update { state ->
-         state.copy(person = state.person.copy(firstName = "", lastName = ""))
-      }
+   private fun updateForm(change: (PersonForm) -> PersonForm) {
+      state.update { it.copy(form = change(it.form)) }
    }
 
-   companion object {
-      private const val TAG = "<-PersonViewModel"
+   private fun setMode(mode: EditorMode) {
+      state.update { it.copy(mode = mode) }
+   }
+
+   private fun failLoad(failure: PersonLoadFailure) {
+      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
+      // Zwischenstand.
+      state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
    }
 }

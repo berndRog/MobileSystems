@@ -2,7 +2,8 @@ package de.rogallab.mobile.ui.people
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.ui.people.create_detail.PersonForm
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -22,7 +23,7 @@ class PersonValidatorTest {
 
    @Test
    fun validatePerson_validPersonReturnsNull() {
-      val person = Person(
+      val person = PersonForm(
          firstName = "Ada",
          lastName = "Lovelace",
          email = "ada@example.org",

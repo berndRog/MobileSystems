@@ -1,64 +1,56 @@
 package de.rogallab.mobile.ui.people.list.comp
 
-import android.app.Activity
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
-import de.rogallab.mobile.ui.people.create_detail.PersonIntent
 import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable  // MVI pattern
+@Composable
 fun PeopleAdapter(
-   viewModel: PeopleViewModel
+   viewModel: PeopleViewModel,
+   modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleAdapter"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Collect PeopleUiState with lifecycle awareness.
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
+   // ViewModel beobachtet Room unabhängig davon.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
-   val people = peopleUiState.people
 
    val activity = LocalActivity.current
 
    Scaffold(
-      modifier = Modifier.fillMaxSize(),
+      modifier = modifier.fillMaxSize(),
+      containerColor = colorScheme.surface,
       topBar = {
          TopAppBar(
             navigationIcon = {
@@ -73,50 +65,28 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
-
-      floatingActionButtonPosition = FabPosition.End,
       floatingActionButton = {
          ExtendedFloatingActionButton(
             containerColor = colorScheme.secondary,
-            onClick = {
-               Alog.d(tag, "Create new person")
-               viewModel.onIntent(PeopleIntent.Create)
+            onClick = { viewModel.onIntent(PeopleIntent.Create) },
+            icon = {
+               Icon(imageVector = Icons.Default.Add,
+                  contentDescription = null)
             },
-            icon = { Icon(imageVector = Icons.Default.Add,
-               contentDescription = null) },
             text = { Text(text = stringResource(R.string.action_create)) },
          )
-      }) { innerPadding ->
-
-      // Show loading indicator
-      if (peopleUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp))
-         }
-      }
-      // Show PersonScreen
-      else {
-         PeopleScreen(
-            people = people,
-            onDetail = { personId ->
-               Alog.d(tag, "Navigate to Detail: $personId")
-            },
-            onDelete = { personId ->
-               Alog.d(tag, "Delete: $personId")
-               val person = people.find { it.id == personId }
-               if (person != null)
-                  viewModel.onIntent(PeopleIntent.Remove(person))
-            },
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding)
-               .padding(horizontal = 16.dp)
-         )
-      }
+      },
+   ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
+      val contentModifier = Modifier.fillMaxSize()
+         .padding(innerPadding).consumeWindowInsets(innerPadding)
+      PeopleScreen(
+         state = peopleUiState,
+         onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
+         onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
+         onDelete = { viewModel.onIntent(PeopleIntent.Remove(it)) },
+         modifier = contentModifier,
+      )
    }
 }

@@ -6,7 +6,6 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.PersonValidator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -44,7 +43,7 @@ class PersonViewModelTest {
          viewModel.onIntent(PersonIntent.FirstNameChange(input))
 
          assertEquals("The first name must preserve the raw input.",
-            input, viewModel.stateFlow.value.person.firstName)
+            input, viewModel.stateFlow.value.form.firstName)
       }
    }
 
@@ -56,7 +55,7 @@ class PersonViewModelTest {
          viewModel.onIntent(PersonIntent.LastNameChange(input))
 
          assertEquals("The last name must preserve the raw input.",
-            input, viewModel.stateFlow.value.person.lastName)
+            input, viewModel.stateFlow.value.form.lastName)
       }
    }
 
@@ -71,7 +70,7 @@ class PersonViewModelTest {
          viewModel.onIntent(PersonIntent.FirstNameChange(input))
 
          assertEquals("First-name input after $length characters.",
-            input, viewModel.stateFlow.value.person.firstName)
+            input, viewModel.stateFlow.value.form.firstName)
       }
    }
 
@@ -86,21 +85,39 @@ class PersonViewModelTest {
          viewModel.onIntent(PersonIntent.LastNameChange(input))
 
          assertEquals("Last-name input after $length characters.",
-            input, viewModel.stateFlow.value.person.lastName)
+            input, viewModel.stateFlow.value.form.lastName)
       }
    }
 
    @Test
-   fun save_validNewPersonCallsCreate() = runTest(mainDispatcherRule.testDispatcher) {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator)
-      viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
-      viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
+   fun save_validatesAndMapsRawFormInputToANormalizedPerson() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+         viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
+         viewModel.onIntent(PersonIntent.LastNameChange("  Lovelace  "))
+         viewModel.onIntent(PersonIntent.EmailChange("   "))
+         val raw = viewModel.stateFlow.value.form
+         assertEquals("  Ada  ", raw.firstName)
+         assertEquals("   ", raw.email)
+         assertEquals(0, repository.created.size)
 
-      viewModel.onIntent(PersonIntent.Save)
-      advanceUntilIdle()
+         viewModel.onIntent(PersonIntent.Save)
+         val snapshot = viewModel.stateFlow.value.form
+         assertEquals("Ada", snapshot.firstName)
+         assertEquals("", snapshot.email)
+         advanceUntilIdle()
 
-      assertEquals(1, repository.created.size)
-   }
+         assertEquals(
+            Person(
+               firstName = "Ada",
+               lastName = "Lovelace",
+               email = null,
+               phone = null,
+               id = raw.id,
+            ),
+            repository.created.single(),
+         )
+      }
 
    @Test
    fun existingPerson_isLoadedIntoState() = runTest(mainDispatcherRule.testDispatcher) {
@@ -110,8 +127,8 @@ class PersonViewModelTest {
       val viewModel = PersonViewModel("p1", repository, stringProvider, validator)
       advanceUntilIdle()
 
-      assertEquals(person, viewModel.stateFlow.value.person)
-      assertFalse(viewModel.stateFlow.value.isLoading)
+      assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
+      assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
    }
 }
 

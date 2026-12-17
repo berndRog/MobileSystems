@@ -1,0 +1,184 @@
+package de.rogallab.mobile.ui.people
+
+import android.content.Context
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.ViewModelStore
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.closeSoftKeyboard
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.IPersonRepository
+import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.shared.domain.utilities.StringProvider
+import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_detail.PersonValidator
+import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
+import de.rogallab.mobile.ui.people.list.PeopleViewModel
+import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class MaterialCourseTest {
+   @get:Rule val compose = createComposeRule()
+   private val context = ApplicationProvider.getApplicationContext<Context>()
+   private val repository = RecordingRepository()
+   private val store = ViewModelStore()
+
+   @After fun clearViewModels() {
+      compose.runOnIdle { store.clear() }
+   }
+
+   @Test fun createNormalizesTheInputAndShowsANewEmptyForm() {
+      showEditor()
+      fillNames("  Anna Lena  ", "  Meyer Schmidt  ")
+      compose.onNodeWithText("  Anna Lena  ").assertIsDisplayed()
+
+      save()
+      compose.waitUntil(5_000) { repository.created.size == 1 }
+      compose.runOnIdle {
+         assertEquals("Anna Lena", repository.created.single().firstName)
+         assertEquals("Meyer Schmidt", repository.created.single().lastName)
+         assertNull(repository.created.single().email)
+         assertNull(repository.created.single().phone)
+      }
+      compose.onNodeWithText("  Anna Lena  ").assertDoesNotExist()
+      compose.onNodeWithText(context.getString(R.string.firstname)).assertIsDisplayed()
+   }
+
+   @Test fun invalidEmailKeepsTheFormForCorrection() {
+      showEditor()
+      fillNames("Ada", "Lovelace")
+      val emailField = compose.onNodeWithText(context.getString(R.string.email))
+      emailField.performClick()
+      emailField.performTextInput("abc")
+      emailField.performImeAction()
+      save()
+
+      compose.onNodeWithText("Ada").assertIsDisplayed()
+      compose.onNodeWithText("abc").assertIsDisplayed()
+      compose.onNodeWithText(context.getString(R.string.error_email))
+         .performScrollTo()
+         .assertIsDisplayed()
+      compose.runOnIdle { assertTrue(repository.created.isEmpty()) }
+      compose.onNodeWithText(context.getString(R.string.action_save))
+         .performScrollTo()
+         .assertIsEnabled()
+   }
+
+   @Test fun cancelUpdateReloadsTheSavedForm() {
+      val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
+      repository.people.value = listOf(person)
+      showEditor(person.id)
+      compose.waitUntil(5_000) {
+         compose.onAllNodesWithText("Ada").fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText(context.getString(R.string.firstname))
+         .performTextReplacement("Changed")
+      closeSoftKeyboard()
+      compose.onNodeWithText(context.getString(R.string.action_cancel))
+         .performScrollTo()
+         .performClick()
+      compose.waitUntil(5_000) {
+         compose.onAllNodesWithText("Ada").fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText("Ada").assertIsDisplayed()
+      compose.runOnIdle {
+         assertTrue(repository.created.isEmpty())
+         assertTrue(repository.updated.isEmpty())
+      }
+   }
+
+   @Test fun deleteButtonUpdatesTheMaterialList() {
+      val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
+      repository.people.value = listOf(person)
+      lateinit var viewModel: PeopleViewModel
+      compose.runOnIdle {
+         viewModel = PeopleViewModel(repository, StringProvider(context))
+         store.put("list", viewModel)
+      }
+      compose.setContent { MaterialTheme { PeopleAdapter(viewModel) } }
+      compose.waitUntil(5_000) {
+         compose.onAllNodesWithText(person.fullName).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithContentDescription(context.getString(R.string.action_delete))
+         .performClick()
+      compose.waitUntil(5_000) {
+         compose.onAllNodesWithText(person.fullName).fetchSemanticsNodes().isEmpty()
+      }
+      compose.runOnIdle { assertEquals(listOf(person.id), repository.removed) }
+   }
+
+   private fun showEditor(id: String? = null) {
+      lateinit var viewModel: PersonViewModel
+      compose.runOnIdle {
+         viewModel = PersonViewModel(id, repository, StringProvider(context), PersonValidator(context))
+         store.put("editor", viewModel)
+      }
+      compose.setContent { MaterialTheme { PersonAdapter(viewModel) } }
+   }
+
+   private fun fillNames(
+      firstName: String,
+      lastName: String,
+   ) {
+      compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput(firstName)
+      compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput(lastName)
+      closeSoftKeyboard()
+   }
+
+   private fun save() {
+      closeSoftKeyboard()
+      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+         .performScrollTo()
+         .performClick()
+   }
+
+   private class RecordingRepository : IPersonRepository {
+      val people = MutableStateFlow<List<Person>>(emptyList())
+      val created = mutableListOf<Person>()
+      val updated = mutableListOf<Person>()
+      val removed = mutableListOf<String>()
+
+      override fun observeAll(): Flow<Result<List<Person>>> =
+         people.map { Result.success(it) }
+
+      override suspend fun findById(id: String): Result<Person?> =
+         Result.success(people.value.find { it.id == id })
+
+      override suspend fun create(person: Person): Result<Unit> {
+         created += person
+         people.value += person
+         return Result.success(Unit)
+      }
+
+      override suspend fun update(person: Person): Result<Unit> {
+         updated += person
+         people.value = people.value.map { if (it.id == person.id) person else it }
+         return Result.success(Unit)
+      }
+
+      override suspend fun remove(id: String): Result<Unit> {
+         removed += id
+         people.value = people.value.filterNot { it.id == id }
+         return Result.success(Unit)
+      }
+   }
+}
