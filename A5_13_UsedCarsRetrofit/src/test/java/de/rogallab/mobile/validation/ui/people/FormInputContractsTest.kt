@@ -8,9 +8,7 @@ import de.rogallab.mobile.domain.entities.Car
 import de.rogallab.mobile.domain.repositories.ICarRepository
 import kotlinx.coroutines.CompletableDeferred
 import de.rogallab.mobile.domain.usecases.*
-import de.rogallab.mobile.shared.domain.images.ImageSelectionMode
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.shared.ui.images.ImageEditDelegate
 import de.rogallab.mobile.testing.*
 import de.rogallab.mobile.ui.people.create_detail.*
 import de.rogallab.mobile.ui.cars.input_detail.*
@@ -108,7 +106,6 @@ class FormInputContractsTest {
                return backing.update(car)
             }
          }
-         val edit = FakeImageEdit()
          val storage = FakeImageFileStorage()
          val vm = CarViewModel(
             carId = "c1",

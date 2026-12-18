@@ -245,8 +245,7 @@ fun CameraPickerHandler(
  * - CameraPickerHandler verwaltet nur die technische Lebensdauer
  *   der Kamera-Datei bis zu ihrer Bestätigung.
  *
- * - Danach übernimmt ImageEdit die Lebensdauer des Bildes
- *   innerhalb der Edit-Session.
+ * - Nach der Bestätigung verwaltet der Aufrufer die Bilddatei.
  *
  * - PersonAdapter erhält lediglich CameraPickerActions:
  *

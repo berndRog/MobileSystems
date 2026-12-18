@@ -3,7 +3,6 @@ package de.rogallab.mobile.di
 import de.rogallab.mobile.domain.usecases.PhotoUcSave
 import de.rogallab.mobile.domain.usecases.VideoUcFinish
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.shared.domain.images.IImageEdit
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.images.IImageMediaStore
 import de.rogallab.mobile.shared.domain.images.IVideoMediaStore

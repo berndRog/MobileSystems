@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import de.rogallab.mobile.shared.data.local.io.ImageFileStorage
-import de.rogallab.mobile.shared.ui.images.ImageEdit
 import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -6,9 +6,7 @@ import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.images.IImageMediaStore
 import de.rogallab.mobile.shared.domain.utilities.Alog
-import de.rogallab.mobile.shared.domain.images.IImageEdit
 import org.junit.After
-import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,20 +62,5 @@ class SharedModulesTest {
          koin.get<IImageMediaStore>(),
          koin.get<IImageMediaStore>()
       )
-   }
-
-   @Test
-   fun imageStorageModule_providesImageEditAsFactory() {
-      Alog.set(useAndroidLog = false)
-
-      val koin = koinApplication {
-         androidContext(context)
-         modules(imageStorageModule("module-test-images"))
-      }.koin
-
-      val first = koin.get<IImageEdit>()
-      val second = koin.get<IImageEdit>()
-
-      assertNotSame(first, second)
    }
 }
