@@ -8,6 +8,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import de.rogallab.mobile.shared.domain.images.IImageMediaStore
+import de.rogallab.mobile.shared.domain.utilities.resultOf
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,7 @@ class ImageMediaStore(
       withContext(ioDispatcher) {
 
          // Datei- und Provider-Fehler gehen als Result an den Aufrufer.
-         storageResult {
+         resultOf(block = {
 
             // Die Quelle muss als Datei vorliegen,
             // bevor ein MediaStore-Eintrag entsteht.
@@ -80,12 +81,12 @@ class ImageMediaStore(
                   displayName = displayName,
                   mimeType = mimeType,
                )
-         }
+         })
       }
 
    override suspend fun deleteImageFromMediaStore(imageUri: Uri): Result<Unit> =
       withContext(ioDispatcher) {
-         storageResult {
+         resultOf(block = {
 
             // Die Content-URI identifiziert den zu löschenden
             // MediaStore-Eintrag.
@@ -96,7 +97,7 @@ class ImageMediaStore(
             )
 
             Unit
-         }
+         })
       }
 
    // Exportiert ein Bild mit Scoped Storage ab Android 10.

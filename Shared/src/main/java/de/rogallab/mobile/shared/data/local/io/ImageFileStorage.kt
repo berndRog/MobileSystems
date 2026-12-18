@@ -13,6 +13,7 @@ import androidx.core.content.FileProvider
 import de.rogallab.mobile.shared.domain.images.CameraImageFile
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.images.ImageFileFormat
+import de.rogallab.mobile.shared.domain.utilities.resultOf
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -55,7 +56,7 @@ class ImageFileStorage(
 
          // Dateifehler werden über Result gemeldet.
          // Cancellation wird weitergegeben.
-         storageResult {
+         resultOf(block = {
 
             // Die Zieldatei erhält eine zur Quelle passende Endung.
             val targetFile = createImageFile(
@@ -89,14 +90,14 @@ class ImageFileStorage(
                targetFile.delete()
                throw throwable
             }
-         }
+         })
       }
 
    // Bereitet für TakePicture eine private JPEG-Datei samt
    // FileProvider-URI vor.
    override suspend fun createCameraImageFile(): Result<CameraImageFile> =
       withContext(ioDispatcher) {
-         storageResult {
+         resultOf(block = {
 
             // Die Kamera-App schreibt später in diese zunächst leere Datei.
             val imageFile = createImageFile(
@@ -125,13 +126,13 @@ class ImageFileStorage(
                imageFile.delete()
                throw throwable
             }
-         }
+         })
       }
 
    // Erzeugt eine leere private JPEG-Datei, etwa für CameraX ImageCapture.
    override suspend fun createPrivateImageFile(): Result<String> =
       withContext(ioDispatcher) {
-         storageResult { createImageFile(extension = JPEG_EXTENSION).absolutePath }
+         resultOf(block = { createImageFile(extension = JPEG_EXTENSION).absolutePath })
       }
 
 
@@ -140,7 +141,7 @@ class ImageFileStorage(
    // Bei Erfolg liefert die Methode deren kanonischen absoluten Pfad.
    override suspend fun confirmCameraImageFile(imagePath: String): Result<String> =
       withContext(ioDispatcher) {
-         storageResult {
+         resultOf(block = {
 
             // Kanonische Pfade lösen ".." und symbolische Links auf.
             // Die Prüfung verwendet damit den aufgelösten Pfad innerhalb
@@ -170,7 +171,7 @@ class ImageFileStorage(
             }
 
             imageFile.absolutePath
-         }
+         })
       }
 
    // Speichert eine Drawable-Ressource als Bilddatei
@@ -182,7 +183,7 @@ class ImageFileStorage(
       quality: Int,
    ): Result<String> =
       withContext(ioDispatcher) {
-         storageResult {
+         resultOf(block = {
 
             // Die Methode akzeptiert für die Bitmap-Kompression
             // nur Qualitätswerte von 0 bis 100.
@@ -236,18 +237,18 @@ class ImageFileStorage(
                targetFile.delete()
                throw throwable
             }
-         }
+         })
       }
 
    // Löscht die angegebene Datei. Ohne vorhandene Datei gilt
    // der Vorgang als erfolgreich.
    override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> =
       withContext(ioDispatcher) {
-         storageResult {
+         resultOf(block = {
 
             // null und leere Pfade bezeichnen keine zu löschende Datei.
             val path = imagePath?.takeUnless(String::isBlank)
-               ?: return@storageResult Unit
+               ?: return@resultOf Unit
 
             val imageFile = File(path)
 
@@ -256,7 +257,7 @@ class ImageFileStorage(
             check(!imageFile.exists() || imageFile.delete()) {
                "The image file could not be deleted: $path"
             }
-         }
+         })
       }
 
    // Erzeugt eine leere Bilddatei mit einer UUID als Namen.

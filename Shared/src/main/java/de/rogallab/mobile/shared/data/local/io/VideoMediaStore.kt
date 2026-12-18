@@ -8,6 +8,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import de.rogallab.mobile.shared.domain.images.IVideoMediaStore
 import de.rogallab.mobile.shared.domain.images.PendingVideo
+import de.rogallab.mobile.shared.domain.utilities.resultOf
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -45,7 +46,7 @@ class VideoMediaStore(
       withContext(ioDispatcher) {
 
          // Datei- und Provider-Fehler gehen als Result an den Aufrufer.
-         storageResult {
+         resultOf(block = {
 
             // Der Gruppenname bildet einen geprüften relativen
             // Pfad unter Movies.
@@ -83,12 +84,12 @@ class VideoMediaStore(
                appContext.contentResolver.delete(videoUri, null, null)
                throw throwable
             }
-         }
+         })
       }
 
    override suspend fun publishVideo(videoUri: Uri): Result<Uri> =
       withContext(ioDispatcher) {
-         storageResult {
+         resultOf(block = {
 
             // Nur Scoped Storage unterstützt noch unveröffentlichte Einträge.
             // Auf älteren Geräten ist der Eintrag
@@ -118,12 +119,12 @@ class VideoMediaStore(
             }
 
             videoUri
-         }
+         })
       }
 
    override suspend fun deleteVideoFromMediaStore(videoUri: Uri): Result<Unit> =
       withContext(ioDispatcher) {
-         storageResult {
+         resultOf(block = {
 
             // Die Content-URI bezeichnet den MediaStore-Eintrag.
             // Eine fehlende Zeile ist zulässig. Der Rückgabewert von delete
@@ -135,7 +136,7 @@ class VideoMediaStore(
             )
 
             Unit
-         }
+         })
       }
 
    // Legt ab Android 10 einen zunächst unveröffentlichten Videoeintrag an.
@@ -385,6 +386,6 @@ class VideoMediaStore(
  *   Context, ContentResolver, ContentValues und Environment bleiben in der
  *   Data-Schicht. Das ViewModel lässt sich mit einem Fake testen.
  *
- * - Result<T> und storageResult machen Erfolg und Fehler zu einem Teil der
+ * - Result<T> und resultOf machen Erfolg und Fehler zu einem Teil der
  *   Schnittstelle, wie bei IImageFileStorage und IImageMediaStore.
  */
