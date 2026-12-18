@@ -13,10 +13,10 @@ class VideoViewerViewModel(
 ) : ViewModel() {
 
    // The video passed by the route is the start value of the state.
-   private val _stateFlow = MutableStateFlow(
+   private val state = MutableStateFlow(
       VideoViewerUiState(videoUri = initialVideoUri?.toUri())   // androidx.core.net.toUri
    )
-   val stateFlow: StateFlow<VideoViewerUiState> = _stateFlow.asStateFlow()
+   val stateFlow: StateFlow<VideoViewerUiState> = state.asStateFlow()
 
    init { Alog.v(TAG, "VideoViewerViewModel created, initialVideoUri = $initialVideoUri") }
 
@@ -24,9 +24,9 @@ class VideoViewerViewModel(
    fun onIntent(intent: VideoViewerIntent) {
       when (intent) {
          is VideoViewerIntent.VideoSelected ->
-            _stateFlow.update { it.copy(videoUri = intent.uri) }
+            state.update { it.copy(videoUri = intent.uri) }
          VideoViewerIntent.ClearVideo ->
-            _stateFlow.update { it.copy(videoUri = null) }
+            state.update { it.copy(videoUri = null) }
       }
    }
 

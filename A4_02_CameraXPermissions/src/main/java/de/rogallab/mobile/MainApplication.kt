@@ -5,17 +5,12 @@ import de.rogallab.mobile.di.appModule
 import de.rogallab.mobile.shared.di.imageStorageModule
 import de.rogallab.mobile.shared.di.utilitiesModule
 import de.rogallab.mobile.shared.domain.utilities.Alog
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
 class MainApplication : Application() {
-
-   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
       super.onCreate()
@@ -25,7 +20,7 @@ class MainApplication : Application() {
          isVerbose = true,
          isDebug = true,
          isInfo = true,
-         isComp = false
+         isComp = false,
       )
 
       // Initialize Koin dependency injection
@@ -37,7 +32,6 @@ class MainApplication : Application() {
          androidContext(androidContext = this@MainApplication)
          // Load modules
          modules(appModule())
-         //modules(effectModule())
          modules(utilitiesModule())
          modules(imageStorageModule(Globals.imageDirectoryName))
       }

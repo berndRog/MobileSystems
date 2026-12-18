@@ -11,7 +11,6 @@ import de.rogallab.mobile.ui.camerax.CameraAndAudioPermissionsHandler
 import de.rogallab.mobile.ui.camerax.CameraEffect
 import de.rogallab.mobile.ui.camerax.CameraIntent
 import de.rogallab.mobile.ui.camerax.CameraViewModel
-import org.koin.androidx.compose.koinViewModel
 
 // Stateful: connects ViewModel, lifecycle and permissions with the stateless screen.
 @Composable

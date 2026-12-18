@@ -45,12 +45,12 @@ fun appModule(): Module = module {
    viewModel {
       CameraViewModel(
          application = androidApplication(),
-         _imageFileStorage = get<IImageFileStorage>(),
-         _videoMediaStore = get<IVideoMediaStore>(),
-         _photoUcSave = get<PhotoUcSave>(),
-         _videoUcFinish = get<VideoUcFinish>(),
-         _stringProvider = get<IStringProvider>(),
-         _effectDelegate = get<EffectDelegate<CameraEffect>>(cameraEffectQualifier),
+         imageFileStorage = get<IImageFileStorage>(),
+         videoMediaStore = get<IVideoMediaStore>(),
+         photoUcSave = get<PhotoUcSave>(),
+         videoUcFinish = get<VideoUcFinish>(),
+         strings = get<IStringProvider>(),
+         effectDelegate = get<EffectDelegate<CameraEffect>>(cameraEffectQualifier),
       )
    }
    Alog.i(tag, "viewModel -> VideoViewerViewModel")

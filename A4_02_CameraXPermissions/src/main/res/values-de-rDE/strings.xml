@@ -16,4 +16,5 @@
   <string name="camera_video_saved">Video gespeichert</string>
   <string name="camera_photo_failed">Foto konnte nicht gespeichert werden</string>
   <string name="camera_video_failed">Video konnte nicht gespeichert werden</string>
+  <string name="camera_unavailable">Die Kamera ist nicht verfügbar.</string>
 </resources>

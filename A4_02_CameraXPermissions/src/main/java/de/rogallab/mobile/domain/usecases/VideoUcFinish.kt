@@ -5,12 +5,6 @@ import de.rogallab.mobile.shared.domain.images.IVideoMediaStore
 import de.rogallab.mobile.shared.domain.images.PendingVideo
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-/**
- * Completes a video recording.
- *
- * A successful recording is published, a failed one is discarded, so that no
- * hidden or incomplete entries remain in the MediaStore.
- */
 class VideoUcFinish(
    private val _videoMediaStore: IVideoMediaStore,
 ) {
@@ -19,15 +13,18 @@ class VideoUcFinish(
       recordedSuccessfully: Boolean,
    ): Result<Uri> {
 
-      // Writing has finished, the descriptor is no longer needed.
+      // CameraX kann die Quelle beenden, bevor es Videodaten schreibt.
+      val isEmpty = pendingVideo.fileDescriptor.statSize == 0L
       pendingVideo.close()
 
-      if (!recordedSuccessfully) {
+      if (!recordedSuccessfully || isEmpty) {
          _videoMediaStore.deleteVideoFromMediaStore(pendingVideo.uri)
             .onFailure {
                Alog.e(TAG, "discard video failed: ${it.message}")
             }
-         return Result.failure(IllegalStateException("The recording failed."))
+         val message =
+            if (recordedSuccessfully) "The video file is empty." else "The recording failed."
+         return Result.failure(IllegalStateException(message))
       }
 
       return _videoMediaStore.publishVideo(pendingVideo.uri)

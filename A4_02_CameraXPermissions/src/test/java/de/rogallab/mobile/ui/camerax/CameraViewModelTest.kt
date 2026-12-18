@@ -1,12 +1,18 @@
 package de.rogallab.mobile.ui.camerax
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.concurrent.futures.CallbackToFutureAdapter
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
+import com.google.common.util.concurrent.ListenableFuture
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.usecases.PhotoUcSave
 import de.rogallab.mobile.domain.usecases.VideoUcFinish
@@ -15,6 +21,7 @@ import de.rogallab.mobile.shared.domain.images.*
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import java.io.File
 import java.util.concurrent.Executor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
@@ -33,8 +40,11 @@ import org.robolectric.annotation.Implements
 @Config(
    sdk = [35],
    application = Application::class,
-   shadows = [CameraViewModelTest.CaptureShadow::class],
-   instrumentedPackages = ["androidx.camera.core"],
+   shadows = [
+      CameraViewModelTest.CaptureShadow::class,
+      CameraViewModelTest.ProviderCompanionShadow::class,
+   ],
+   instrumentedPackages = ["androidx.camera.core", "androidx.camera.lifecycle"],
 )
 class CameraViewModelTest {
    private val dispatcher = StandardTestDispatcher()
@@ -67,6 +77,7 @@ class CameraViewModelTest {
    fun tearDown() {
       store.clear()
       Dispatchers.resetMain()
+      ProviderCompanionShadow.failure = null
       CaptureShadow.request = null
       CaptureShadow.startFailure = null
    }
@@ -199,6 +210,47 @@ class CameraViewModelTest {
          assertTrue(mediaStore.exported.isEmpty())
          assertEquals(CameraEffect.ShowError(R.string.camera_photo_failed.toString()), awaitItem())
          expectNoEvents()
+      }
+   }
+
+   @Test
+   fun cameraInitializationFailure_emitsOneUnavailableEffect() = runTest(dispatcher) {
+      ProviderCompanionShadow.failure = IllegalStateException("no available camera")
+      viewModel.effects.test {
+         viewModel.bindToCamera(testLifecycleOwner())
+
+         assertEquals(CameraEffect.ShowError(R.string.camera_unavailable.toString()), awaitItem())
+         expectNoEvents()
+      }
+   }
+
+   @Test
+   fun cancelledCameraInitialization_propagatesCancellationWithoutAnEffect() = runTest(dispatcher) {
+      val cancelled = CancellationException("screen left")
+      ProviderCompanionShadow.failure = cancelled
+      viewModel.effects.test {
+         val result = runCatching { viewModel.bindToCamera(testLifecycleOwner()) }
+
+         assertSame(cancelled, result.exceptionOrNull())
+         expectNoEvents()
+      }
+   }
+
+   private fun testLifecycleOwner(): LifecycleOwner = object : LifecycleOwner {
+      override val lifecycle = LifecycleRegistry.createUnsafe(this)
+   }
+
+   @Implements(ProcessCameraProvider.Companion::class)
+   class ProviderCompanionShadow {
+      @Implementation
+      fun getInstance(context: Context): ListenableFuture<ProcessCameraProvider> =
+         CallbackToFutureAdapter.getFuture { completer ->
+            completer.setException(requireNotNull(failure))
+            "Camera initialization failure"
+         }
+
+      companion object {
+         var failure: Exception? = null
       }
    }
 

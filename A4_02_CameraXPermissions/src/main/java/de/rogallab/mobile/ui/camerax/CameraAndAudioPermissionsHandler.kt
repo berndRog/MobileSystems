@@ -41,6 +41,7 @@ fun CameraAndAudioPermissionsHandler(
 
    // false after a permanent denial: the system shows no dialog anymore
    var canAskAgain by rememberSaveable { mutableStateOf(true) }
+   var hasRequestedPermissions by rememberSaveable { mutableStateOf(false) }
 
    fun refresh() {
       cameraGranted = isGranted(Manifest.permission.CAMERA)
@@ -66,9 +67,12 @@ fun CameraAndAudioPermissionsHandler(
       refresh()
    }
 
-   // Ask once when the screen is shown.
+   // Die automatische Anfrage bleibt auch nach einer Neuerstellung einmalig.
    LaunchedEffect(Unit) {
-      if (!cameraGranted) launcher.launch(permissions)
+      if (!cameraGranted && !hasRequestedPermissions) {
+         hasRequestedPermissions = true
+         launcher.launch(permissions)
+      }
    }
 
    // The modifier is applied exactly once, to a container around both branches.

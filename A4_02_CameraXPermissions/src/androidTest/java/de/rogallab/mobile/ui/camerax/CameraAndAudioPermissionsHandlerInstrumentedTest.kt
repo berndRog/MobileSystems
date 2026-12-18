@@ -9,8 +9,10 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.core.app.ActivityOptionsCompat
@@ -94,8 +96,29 @@ class CameraAndAudioPermissionsHandlerInstrumentedTest {
       assertEquals(1, permissions.requests.size)
    }
 
-   private fun showHandler() {
-      compose.setContent {
+   @Test
+   fun deniedCamera_doesNotRequestAgainAfterStateRestoration() {
+      val restoration = StateRestorationTester(compose)
+      showHandler(setContent = restoration::setContent)
+      assertRequestedPermissions()
+
+      compose.runOnIdle {
+         permissions.complete(cameraGranted = false, audioGranted = true)
+      }
+      restoration.emulateSavedInstanceStateRestore()
+      compose.waitForIdle()
+
+      val context = ApplicationProvider.getApplicationContext<Context>()
+      compose.onNodeWithText(context.getString(R.string.permission_camera_rationale_preview))
+         .assertExists()
+      compose.onNodeWithText("camera: audio=true").assertDoesNotExist()
+      assertRequestedPermissions()
+   }
+
+   private fun showHandler(
+      setContent: (@Composable () -> Unit) -> Unit = compose::setContent,
+   ) {
+      setContent {
          val context = LocalContext.current
          val permissionContext = object : ContextWrapper(context) {
             override fun checkPermission(permission: String, pid: Int, uid: Int): Int =
