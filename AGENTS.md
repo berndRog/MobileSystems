@@ -10,6 +10,12 @@ Nur freigegebene, projektübergreifend relevante Regeln aufnehmen. Bestehende Re
 
 Keine vorläufigen Architekturentwürfe, temporären Aufgaben oder projektspezifischen Implementierungsdetails aufnehmen. Änderungen an AGENTS.md im Abschlussbericht dokumentieren.
 
+## Arbeitsaufträge
+
+Aufträge und Berichte liegen lokal in `Arbeitsauftraege/` (nicht versioniert).
+Ein Agent bearbeitet nur den Auftrag, den Bernd ihm nennt, und legt seinen
+Bericht unter `Arbeitsauftraege/Berichte/` ab.
+
 ## Persistenz und Zustandsverarbeitung
 
 - Keine künstlichen `delayRead`- oder `delayWrite`-Verzögerungen bei REST-Lese- oder Schreiboperationen. Laufende Requests werden in Tests durch kontrollierte Gates dargestellt. Konfigurierbare Animationsdauern bleiben davon unabhängig.
