@@ -7,10 +7,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,8 +29,8 @@ fun CarsScreen(
    modifier: Modifier = Modifier,
 ) {
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   var cCount by remember { mutableIntStateOf(0) }
-   SideEffect { Alog.c(TAG, "Composition #${cCount++}") }
+   val nComp = remember { mutableIntStateOf(1) }
+   SideEffect { Alog.c(TAG, "Composition #${nComp.intValue++}") }
 
    val detailContentDescription = stringResource(R.string.accessibility_edit_car)
    val deleteContentDescription = stringResource(R.string.accessibility_delete_car)
@@ -48,7 +46,7 @@ fun CarsScreen(
       ),
       verticalArrangement = Arrangement.spacedBy(8.dp),
    ) {
-      items(items = carsUiState.cars, key = CarListItem::id) { car ->
+      items(items = carsUiState.listItems, key = CarListItem::id) { car ->
          SwipeCard(
             onDetail = { onIntent(CarsIntent.Detail(car.id)) },
             onDelete = { onIntent(CarsIntent.RequestRemove(car.id)) },

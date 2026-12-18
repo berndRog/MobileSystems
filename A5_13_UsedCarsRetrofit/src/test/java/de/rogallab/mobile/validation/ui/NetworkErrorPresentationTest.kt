@@ -199,7 +199,7 @@ class NetworkErrorPresentationTest {
                advanceUntilIdle()
                if (resource != null) {
                   val expectedResource = if (resource == SharedR.string.error_http_conflict)
-                     R.string.error_person_delete else resource
+                     R.string.error_person_has_relations else resource
                   assertEquals(PeopleEffect.ShowError(expected(failure, expectedResource)), awaitItem())
                }
                expectNoEvents()

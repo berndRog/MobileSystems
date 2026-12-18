@@ -15,7 +15,7 @@ object Globals {
    // const val baseUrl = "http:www....:5082/"           // ConnectionPolicy.INTERNET
 
    // Hier liegen neue Bilder bis zum Upload an die UsedCarsApi.
-   const val imageDirectoryName = "usedcars512"
+   const val imageDirectoryName = "usedcars513"
 
    const val animationDuration = 1000
 }

@@ -75,7 +75,7 @@
   <string name="message_test_drive_saved">Test drive was saved.</string>
   <string name="message_person_remove_confirm">Really delete %1$s?</string>
   <string name="message_car_remove_confirm">Really delete %1$s?</string>
-  <string name="message_test_drive_remove_confirm">Really delete test drive?</string>
+  <string name="message_test_drive_remove_confirm">Really delete the test drive with %1$s?</string>
 
   <string name="error_people_load">People could not be loaded.</string>
   <string name="error_people_observe">People could not be loaded.</string>
@@ -91,8 +91,9 @@
   <string name="error_car_save">Car could not be saved.</string>
   <string name="error_test_drive_save">Test drive could not be saved.</string>
   <string name="error_person_remove">Person could not be deleted.</string>
-  <string name="error_person_delete">Person could not be deleted. Check cars and test drives.</string>
-  <string name="error_car_delete">Car could not be deleted. Check existing test drives.</string>
+  <string name="error_person_has_relations">The person still has cars or test drives and cannot be deleted.</string>
+  <string name="error_car_delete">Car could not be deleted.</string>
+  <string name="error_car_has_test_drives">The car still has test drives and cannot be deleted.</string>
   <string name="error_test_drive_delete">Test drive could not be deleted.</string>
   <string name="error_image_save">Photo could not be saved locally.</string>
 
@@ -115,5 +116,5 @@
   <string name="message_car_removed">%1$s was deleted.</string>
   <string name="error_test_drive_car_booked">The car is already booked at this time. It is available from %1$s.</string>
   <string name="error_test_drive_start_in_past">The start must be in the future.</string>
-  <string name="message_test_drive_removed">Test drive was deleted.</string>
+  <string name="message_test_drive_removed">Test drive with %1$s was deleted.</string>
 </resources>

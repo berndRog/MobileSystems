@@ -59,7 +59,7 @@ class TDrivesViewModel(
       state.update { it.copy(isLoading = true) }
       readJob = viewModelScope.launch {
          readModel.selectListItems().onSuccess { items ->
-            state.update { it.copy(tDrives = items, isLoading = false, loadFailure = null) }
+            state.update { it.copy(listItems = items, isLoading = false, loadFailure = null) }
          }.onFailure { throwable ->
             Alog.e("<-TDrivesViewModel", "Failed to read tDrives", throwable)
             val fallback = strings.getString(R.string.error_test_drives_load)
@@ -99,7 +99,7 @@ class TDrivesViewModel(
    }
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findTDrive(id: String): TDriveListItem? {
-      val item = state.value.tDrives.find { it.id == id }
+      val item = state.value.listItems.find { it.id == id }
       if (item == null) effectsOut.launchShowMessage(R.string.error_test_drive_not_found)
       return item
    }

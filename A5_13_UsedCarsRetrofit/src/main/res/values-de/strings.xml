@@ -76,7 +76,7 @@
   <string name="message_test_drive_saved">Probefahrt wurde gespeichert.</string>
   <string name="message_person_remove_confirm">%1$s wirklich löschen?</string>
   <string name="message_car_remove_confirm">%1$s wirklich löschen?</string>
-  <string name="message_test_drive_remove_confirm">Probefahrt wirklich löschen?</string>
+  <string name="message_test_drive_remove_confirm">Probefahrt mit %1$s wirklich löschen?</string>
 
   <string name="error_people_load">Personen konnten nicht geladen werden.</string>
   <string name="error_people_observe">Personen konnten nicht geladen werden.</string>
@@ -92,8 +92,9 @@
   <string name="error_car_save">Fahrzeug konnte nicht gespeichert werden.</string>
   <string name="error_test_drive_save">Probefahrt konnte nicht gespeichert werden.</string>
   <string name="error_person_remove">Person konnte nicht gelöscht werden.</string>
-  <string name="error_person_delete">Person konnte nicht gelöscht werden. Prüfen Sie Fahrzeuge und Probefahrten.</string>
-  <string name="error_car_delete">Fahrzeug konnte nicht gelöscht werden. Prüfen Sie vorhandene Probefahrten.</string>
+  <string name="error_person_has_relations">Die Person hat noch Fahrzeuge oder Probefahrten und kann nicht gelöscht werden.</string>
+  <string name="error_car_delete">Fahrzeug konnte nicht gelöscht werden.</string>
+  <string name="error_car_has_test_drives">Das Fahrzeug hat noch Probefahrten und kann nicht gelöscht werden.</string>
   <string name="error_test_drive_delete">Probefahrt konnte nicht gelöscht werden.</string>
   <string name="error_image_save">Foto konnte nicht lokal gespeichert werden.</string>
 
@@ -116,5 +117,5 @@
   <string name="message_car_removed">%1$s wurde gelöscht.</string>
   <string name="error_test_drive_car_booked">Das Fahrzeug ist zu dieser Zeit schon gebucht. Es ist frei ab %1$s.</string>
   <string name="error_test_drive_start_in_past">Der Beginn muss in der Zukunft liegen.</string>
-  <string name="message_test_drive_removed">Probefahrt wurde gelöscht.</string>
+  <string name="message_test_drive_removed">Probefahrt mit %1$s wurde gelöscht.</string>
 </resources>

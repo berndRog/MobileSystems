@@ -96,7 +96,7 @@ class PeopleViewModel(
                val fallback = strings.getString(R.string.error_person_remove)
                // HTTP 409: Die Person hat noch Autos oder Probefahrten.
                val message = if (it is HttpRequestException && it.code == 409) {
-                  strings.getString(R.string.error_person_delete)
+                  strings.getString(R.string.error_person_has_relations)
                } else {
                   it.userMessageOr(fallback, strings)
                }

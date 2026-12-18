@@ -174,7 +174,7 @@ class Seed(
          ),
          CarDto(
             id = E308_ID,
-            manufacturer = "Peugot",
+            manufacturer = "Peugeot",
             model = "E308",
             price = 35_500,
             personId = DAGMAR_ID,
@@ -188,7 +188,7 @@ class Seed(
          ),
          CarDto(
             id = SCALA_ID,
-            manufacturer = "Scoda",
+            manufacturer = "Skoda",
             model = "Scala TSI",
             price = 35_500,
             personId = DAGMAR_ID,

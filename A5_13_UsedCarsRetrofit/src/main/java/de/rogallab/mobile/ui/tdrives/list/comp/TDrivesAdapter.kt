@@ -138,7 +138,7 @@ fun TDrivesAdapter(
                }
             }
          }
-      } else if (tDrivesUiState.isLoading && tDrivesUiState.tDrives.isEmpty()) {
+      } else if (tDrivesUiState.isLoading && tDrivesUiState.listItems.isEmpty()) {
          Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }

@@ -146,7 +146,7 @@ class PersonValidator(
 
    private companion object {
 
-      const val PHONE_DIGITS_MIN = 6
+      const val PHONE_DIGITS_MIN = 7
       const val PHONE_DIGITS_MAX = 15
    }
 }

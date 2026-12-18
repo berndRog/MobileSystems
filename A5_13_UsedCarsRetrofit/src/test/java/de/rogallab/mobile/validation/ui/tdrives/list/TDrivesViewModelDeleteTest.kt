@@ -64,7 +64,7 @@ class TDrivesViewModelDeleteTest {
       advanceUntilIdle()
 
       assertEquals(listOf(drive), repository.removed)
-      assertEquals(emptyList<TDrive>(), viewModel.stateFlow.value.tDrives)
+      assertEquals(emptyList<TDrive>(), viewModel.stateFlow.value.listItems)
    }
 
    @Test

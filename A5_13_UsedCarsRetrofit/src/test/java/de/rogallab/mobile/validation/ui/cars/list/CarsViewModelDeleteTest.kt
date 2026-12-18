@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Car
 import de.rogallab.mobile.shared.R as SharedR
+import de.rogallab.mobile.shared.data.network.HttpRequestException
 import de.rogallab.mobile.shared.data.network.ServerUnreachableException
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakeCarRepository
@@ -57,7 +58,7 @@ class CarsViewModelDeleteTest {
       viewModel.onIntent(CarsIntent.ConfirmRemove(golf.id))
       advanceUntilIdle()
       assertEquals(listOf(golf), repository.removed)
-      assertEquals(emptyList<Car>(), viewModel.stateFlow.value.cars)
+      assertEquals(emptyList<Car>(), viewModel.stateFlow.value.listItems)
    }
 
    @Test
@@ -80,10 +81,29 @@ class CarsViewModelDeleteTest {
                   CarsEffect.ShowError(strings.getString(R.string.error_car_delete)), awaitItem())
                assertEquals(if (cancelled) 0 else 1,
                   org.robolectric.shadows.ShadowLog.getLogsForTag("<-CarsViewModel").count { it.type == android.util.Log.ERROR })
-               assertEquals(listOf(de.rogallab.mobile.domain.readmodels.CarListItem(golf.id, golf.displayName, golf.primaryImagePath, golf.price, null)), vm.stateFlow.value.cars)
+               assertEquals(listOf(de.rogallab.mobile.domain.readmodels.CarListItem(golf.id, golf.displayName, golf.primaryImagePath, golf.price, null)), vm.stateFlow.value.listItems)
                expectNoEvents()
             }
             store.clear()
+         }
+      }
+
+   @Test
+   fun conflict_explainsThatTheCarHasTestDrives() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val repository = FakeCarRepository(listOf(golf)).apply {
+            removeResult = Result.failure(HttpRequestException(409, "conflict"))
+         }
+         val viewModel = create(repository)
+         advanceUntilIdle()
+
+         viewModel.effects.test {
+            viewModel.onIntent(CarsIntent.ConfirmRemove(golf.id))
+            assertEquals(
+               CarsEffect.ShowError(strings.getString(R.string.error_car_has_test_drives)),
+               awaitItem(),
+            )
+            expectNoEvents()
          }
       }
 

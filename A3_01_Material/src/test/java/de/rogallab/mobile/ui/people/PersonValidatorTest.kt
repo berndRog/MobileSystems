@@ -42,4 +42,11 @@ class PersonValidatorTest {
    fun validateEmail_invalidAddressReturnsError() {
       assertNotNull(validator.validateEmail("not-an-email"))
    }
+
+   @Test
+   fun validatePhone_requiresAtLeastSevenDigits() {
+      // Separators do not count as digits.
+      assertNotNull(validator.validatePhone("0511 12"))
+      assertNull(validator.validatePhone("0511 123"))
+   }
 }

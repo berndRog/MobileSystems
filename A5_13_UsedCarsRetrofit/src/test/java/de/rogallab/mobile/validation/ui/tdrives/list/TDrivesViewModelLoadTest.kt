@@ -63,7 +63,7 @@ class TDrivesViewModelLoadTest {
       gates[0].complete(Result.failure(IllegalStateException("late failure")))
       runCurrent()
 
-      assertEquals(listOf(grace), list.stateFlow.value.tDrives)
+      assertEquals(listOf(grace), list.stateFlow.value.listItems)
       assertNull(list.stateFlow.value.loadFailure)
       assertFalse(list.stateFlow.value.isLoading)
    }
@@ -77,13 +77,13 @@ class TDrivesViewModelLoadTest {
 
       list.onIntent(TDrivesIntent.Read)
       assertTrue(list.stateFlow.value.isLoading)
-      assertEquals(listOf(ada), list.stateFlow.value.tDrives)
+      assertEquals(listOf(ada), list.stateFlow.value.listItems)
 
       runCurrent()
       gates[1].complete(Result.failure(IllegalStateException("offline")))
       runCurrent()
       assertNotNull(list.stateFlow.value.loadFailure)
-      assertEquals(listOf(ada), list.stateFlow.value.tDrives)
+      assertEquals(listOf(ada), list.stateFlow.value.listItems)
    }
 
    @Test fun aFailedReloadAfterDeleteIsALoadFailure() = runTest(main.testDispatcher) {
@@ -128,7 +128,7 @@ class TDrivesViewModelLoadTest {
       runCurrent()
       assertFalse(list.stateFlow.value.isLoading)
       assertNull(list.stateFlow.value.loadFailure)
-      assertEquals(listOf(grace), list.stateFlow.value.tDrives)
+      assertEquals(listOf(grace), list.stateFlow.value.listItems)
    }
 
    @Test fun failedRetryReplacesTheMessageAndKeepsThePreviousRows() = runTest(main.testDispatcher) {
@@ -148,7 +148,7 @@ class TDrivesViewModelLoadTest {
       list.onIntent(TDrivesIntent.RetryLoad)
       assertTrue(list.stateFlow.value.isLoading)
       assertEquals(firstFailure, list.stateFlow.value.loadFailure)
-      assertEquals(listOf(ada), list.stateFlow.value.tDrives)
+      assertEquals(listOf(ada), list.stateFlow.value.listItems)
       runCurrent()
       gates[2].complete(Result.failure(
          de.rogallab.mobile.shared.data.network.NetworkTimeoutException("timeout"),
@@ -157,6 +157,6 @@ class TDrivesViewModelLoadTest {
       assertFalse(list.stateFlow.value.isLoading)
       assertNotNull(list.stateFlow.value.loadFailure)
       assertTrue(firstFailure != list.stateFlow.value.loadFailure)
-      assertEquals(listOf(ada), list.stateFlow.value.tDrives)
+      assertEquals(listOf(ada), list.stateFlow.value.listItems)
    }
 }

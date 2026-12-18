@@ -138,7 +138,7 @@ fun CarsAdapter(
                }
             }
          }
-      } else if (carsUiState.isLoading && carsUiState.cars.isEmpty()) {
+      } else if (carsUiState.isLoading && carsUiState.listItems.isEmpty()) {
          Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }

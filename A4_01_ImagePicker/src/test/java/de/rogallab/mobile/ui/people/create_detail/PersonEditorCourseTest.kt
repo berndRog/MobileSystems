@@ -94,7 +94,7 @@ class PersonEditorCourseTest {
          firstName = "Ada",
          lastName = "Lovelace",
          email = "ada@example.org",
-         phone = "+44 1234",
+         phone = "+44 12345",
          imagePath = "/images/ada.jpg",
       )
       fixture.repository.findResult = Result.success(ada)
