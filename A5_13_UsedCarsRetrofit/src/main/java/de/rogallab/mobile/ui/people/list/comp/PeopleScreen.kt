@@ -72,7 +72,7 @@ fun PeopleScreen(
  *
  * - Die LazyColumn verwendet stabile Person-IDs als Keys. Modifier.animateItem()
  *   animiert die Listenänderung, nachdem das Repository eine bestätigte Löschung
- *   ausgeführt und observeAll() die neue Liste geliefert hat.
+ *   ausgeführt und die neue Liste geladen hat.
  *
  * - Da A4_01 kein Undo enthält, benötigt der Screen weder restoredPersonId noch
  *   einen eigenen LazyListState für das gezielte Wiederanzeigen eines Elements.

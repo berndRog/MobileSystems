@@ -1,8 +1,9 @@
 package de.rogallab.mobile.ui.tdrives.list.comp
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,8 +15,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -29,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
+import de.rogallab.mobile.shared.ui.navigation.multiple.AppBottomNavigation
+import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import de.rogallab.mobile.ui.tdrives.list.TDrivesEffect
 import de.rogallab.mobile.ui.tdrives.list.TDrivesIntent
 import de.rogallab.mobile.ui.tdrives.list.TDrivesViewModel
@@ -37,7 +44,10 @@ import de.rogallab.mobile.ui.tdrives.list.TDrivesViewModel
 @Composable
 fun TDrivesAdapter(
    viewModel: TDrivesViewModel,
+   snackbarHostState: SnackbarHostState,
    isActiveDestination: Boolean,
+   selectedTopLevel: TopLevelKey,
+   onTopLevelSelected: (TopLevelKey) -> Unit,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -66,32 +76,50 @@ fun TDrivesAdapter(
 
    Scaffold(
       modifier = Modifier.fillMaxSize(),
+      containerColor = MaterialTheme.colorScheme.surface,
       topBar = {
-         TopAppBar(title = { Text(stringResource(R.string.test_drives_title)) })
+         TopAppBar(
+            title = { Text(stringResource(R.string.test_drives_title)) })
+      },
+      snackbarHost = {
+         // Während einer Animation sind zwei Entries sichtbar. Nur der aktive
+         // zeigt die Snackbar.
+         if (isActiveDestination) {
+            SnackbarHost(snackbarHostState, modifier = Modifier.testTag("snackbarHost"))
+         }
+      },
+      bottomBar = {
+         AppBottomNavigation(
+            topLevelKeys = topLevelKeys,
+            selectedTopLevel = selectedTopLevel,
+            onTopLevelSelected = onTopLevelSelected,
+         )
       },
       floatingActionButton = {
          ExtendedFloatingActionButton(
             modifier = Modifier.testTag("tDrivesCreateFab"),
             containerColor = colorScheme.secondary,
-            onClick = { viewModel.onIntent(TDrivesIntent.Create) },
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text(stringResource(R.string.action_create)) },
+            onClick = { viewModel.onIntent(TDrivesIntent.Create)
+            },
+            icon = { Icon(Icons.Default.Add, contentDescription = null)
+            },
+            text = { Text(stringResource(R.string.action_create))
+            },
          )
       },
    ) { innerPadding ->
-      if (tDrivesUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
+      // zweites Mal einrechnet.
+      val contentModifier = Modifier.fillMaxSize()
+         .padding(innerPadding).consumeWindowInsets(innerPadding)
+      if (tDrivesUiState.isLoading && tDrivesUiState.tDrives.isEmpty()) {
+         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
       }
       else if (loadFailure != null) {
          Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+            modifier = contentModifier.padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
@@ -106,20 +134,8 @@ fun TDrivesAdapter(
             tDrivesUiState = tDrivesUiState,
             lazyListState = lazyListState,
             onIntent = viewModel::onIntent,
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
+            modifier = contentModifier,
          )
       }
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - TDrivesAdapter verwendet dasselbe Scaffold-Muster wie PeopleAdapter und
- *   CarsAdapter.
- * - Der zustandslose TDrivesScreen enthält nur noch Liste und Swipe-Aktionen.
- * - TopAppBar, FAB und Bottom-Navigation liegen im Adapter; der
- *   SnackbarHost liegt navigationweit in AppNavigation.
- */

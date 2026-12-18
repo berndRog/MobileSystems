@@ -3,18 +3,20 @@ package de.rogallab.mobile.ui.tdrives.input_detail
 import androidx.compose.runtime.Immutable
 import de.rogallab.mobile.domain.readmodels.CarSelectItem
 import de.rogallab.mobile.domain.readmodels.PersonSelectItem
+import de.rogallab.mobile.ui.common.EditorMode
 
 @Immutable
 data class TDriveUiState(
    val form: TDriveForm = TDriveForm(),
-   val people: List<PersonSelectItem> = emptyList(),   // driver selection
-   val cars: List<CarSelectItem> = emptyList(),        // car selection
    val isNew: Boolean = true,
-   val isLoading: Boolean = false,
-   val isSaving: Boolean = false,
+   val mode: EditorMode = EditorMode.Ready,
+   // Nur LoadFailed setzt diesen Wert.
    val loadFailure: TDriveLoadFailure? = null,
+   // Personen und Autos laden unabhängig voneinander.
+   val people: List<PersonSelectItem> = emptyList(),
    val isPeopleLoading: Boolean = false,
    val peopleLoadFailure: String? = null,
+   val cars: List<CarSelectItem> = emptyList(),
    val isCarsLoading: Boolean = false,
    val carsLoadFailure: String? = null,
 )

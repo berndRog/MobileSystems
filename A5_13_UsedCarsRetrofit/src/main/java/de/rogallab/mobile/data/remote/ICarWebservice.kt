@@ -1,6 +1,7 @@
 package de.rogallab.mobile.data.remote
 
 import de.rogallab.mobile.data.remote.dtos.CarDto
+import de.rogallab.mobile.data.remote.dtos.CarListItemDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -11,6 +12,7 @@ import retrofit2.http.Path
 
 interface ICarWebservice {
    @GET("usedcarsapi/v1/cars") suspend fun getAll(): List<CarDto>
+   @GET("usedcarsapi/v1/cars/list-items") suspend fun getListItems(): List<CarListItemDto>
    @GET("usedcarsapi/v1/cars/count") suspend fun countAll(): Int
    @GET("usedcarsapi/v1/cars/{id}") suspend fun getById(@Path("id") id: String): CarDto
    @GET("usedcarsapi/v1/people/{id}/cars")

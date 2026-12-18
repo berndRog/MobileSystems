@@ -2,164 +2,109 @@ package de.rogallab.mobile.ui.cars.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.shared.data.network.HttpRequestException
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.readmodels.CarListItem
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
-import de.rogallab.mobile.domain.usecases.CarUcDelete
+import de.rogallab.mobile.domain.readmodels.CarListItem
+import de.rogallab.mobile.domain.repositories.ICarRepository
+import de.rogallab.mobile.shared.data.network.HttpRequestException
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 
 class CarsViewModel(
-   private val _readModel: ICarReadModel,
-   private val _carUcDelete: CarUcDelete,
-   private val _stringProvider: IStringProvider,
-   private val _effectDelegate: EffectDelegate<CarsEffect>,
-   private val _timing: AppTiming = AppTiming(),
-) : ViewModel(), IEffectSource<CarsEffect> by _effectDelegate {
-
-   // Reuse the existing scope and transport; suspend calls preserve effect order.
-   private val _effects = EffectDispatcher<CarsEffect>(
+   private val readModel: ICarReadModel,
+   private val repository: ICarRepository,
+   private val strings: IStringProvider,
+   effectDelegate: EffectDelegate<CarsEffect>,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
+) : ViewModel(), IEffectSource<CarsEffect> by effectDelegate {
+   private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
-      _effectDelegate = _effectDelegate,
-      _stringProvider = _stringProvider,
+      _effectDelegate = effectDelegate,
+      _stringProvider = strings,
       _errorEffect = { CarsEffect.ShowError(it) },
       _messageEffect = { CarsEffect.ShowMessage(it) },
-      _tag = TAG,
+      _tag = "<-CarsViewModel",
    )
-
-   private val _stateFlow = MutableStateFlow(CarsUiState())
-   val stateFlow: StateFlow<CarsUiState> = _stateFlow.asStateFlow()
-   private var _observeJob: Job? = null
+   private val state = MutableStateFlow(CarsUiState())
+   val stateFlow = state.asStateFlow()
+   private var readJob: Job? = null
 
    fun onIntent(intent: CarsIntent) {
-      Alog.d(TAG, "intent: $intent")
+      Alog.d("<-CarsViewModel", "intent: $intent")
       when (intent) {
-         CarsIntent.Read -> observeCars()
-         CarsIntent.RetryLoad ->
-            if (!_stateFlow.value.isLoading && _stateFlow.value.loadFailure != null) {
-               observeCars()
-            }
-         CarsIntent.Create -> _effects.launchEmit(CarsEffect.NavigateTo(null))
-         is CarsIntent.Detail -> _effects.launchEmit(CarsEffect.NavigateTo(intent.carId))
+         CarsIntent.Read -> readCars()
+         CarsIntent.RetryLoad -> if (state.value.loadFailure != null) readCars()
+         CarsIntent.Create -> effectsOut.launchEmit(CarsEffect.NavigateTo(null))
+         is CarsIntent.Detail -> effectsOut.launchEmit(CarsEffect.NavigateTo(intent.carId))
          is CarsIntent.RequestRemove -> requestRemove(intent.carId)
          is CarsIntent.ConfirmRemove -> confirmRemove(intent.carId)
       }
    }
 
-   // Die Liste lädt beim Aktivieren und nach einem erfolgreichen Delete.
-   private fun observeCars() {
-      val previousJob = _observeJob
-      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
-      _observeJob = viewModelScope.launch {
-         previousJob?.cancelAndJoin()
-         try {
-            delay(_timing.delayRead)
-            _readModel.observeListItems().collect { result: Result<List<CarListItem>> ->
-               currentCoroutineContext().ensureActive()
-               result
-                  .onSuccess { items ->
-                     _stateFlow.update {
-                        it.copy(cars = items, isLoading = false, loadFailure = null)
-                     }
-                  }
-                  .onFailure { throwable ->
-                     if (throwable is CancellationException) throw throwable
-                     Alog.e("<-CarsViewModel", "Load failed", throwable)
-                     _stateFlow.update {
-                        it.copy(isLoading = false,
-                           loadFailure = throwable.userMessageOr(_stringProvider.getString(R.string.error_cars_load), _stringProvider))
-                     }
-                     currentCoroutineContext().cancel()
-                     currentCoroutineContext().ensureActive()
-                  }
-            }
-         } catch (e: CancellationException) {
-            throw e
-         } catch (e: Exception) {
-            currentCoroutineContext().ensureActive()
-            Alog.e("<-CarsViewModel", "Load failed", e)
-            _stateFlow.update {
-               it.copy(isLoading = false,
-                  loadFailure = e.userMessageOr(_stringProvider.getString(R.string.error_cars_load), _stringProvider))
-            }
+   private fun readCars() {
+      // Ein neuer Abruf ersetzt den laufenden. Der abgebrochene Abruf
+      // ändert den UiState nicht mehr.
+      readJob?.cancel()
+      state.update { it.copy(isLoading = true, loadFailure = null) }
+      readJob = viewModelScope.launch {
+         readModel.selectListItems().onSuccess { items ->
+            state.update { it.copy(cars = items, isLoading = false) }
+         }.onFailure { throwable ->
+            Alog.e("<-CarsViewModel", "Failed to read cars", throwable)
+            val fallback = strings.getString(R.string.error_cars_load)
+            val message = throwable.userMessageOr(fallback, strings)
+            // Die bisherige Liste bleibt im UiState.
+            state.update { it.copy(loadFailure = message, isLoading = false) }
          }
       }
    }
 
-
-   // A swipe asks for confirmation before anything is deleted.
-   private fun requestRemove(carId: String) {
-      val item = findItem(carId) ?: return
-      viewModelScope.launch {
-         val message = _stringProvider.getString(
-            R.string.message_car_remove_confirm,
-            item.displayName,
-         )
-         val actionLabel = _stringProvider.getString(R.string.action_confirm)
-         _effects.emit(CarsEffect.ConfirmRemove(message, actionLabel, item.id))
-      }
+   private fun requestRemove(id: String) {
+      val item = findCar(id) ?: return
+      effectsOut.launchEmit(
+         CarsEffect.ConfirmRemove(
+            message = strings.getString(R.string.message_car_remove_confirm, item.displayName),
+            actionLabel = strings.getString(R.string.action_confirm),
+            carId = item.id,
+         ),
+      )
    }
 
-
-   private fun confirmRemove(carId: String) {
-      val item = findItem(carId) ?: return
+   private fun confirmRemove(id: String) {
+      val item = findCar(id) ?: return
       viewModelScope.launch {
-         delay(_timing.delayWrite)
-
-         _carUcDelete(item.id)
-            .onSuccess { observeCars() }
-            .onFailure { throwable ->
-               val fallback = _stringProvider.getString(R.string.error_car_delete)
-               val message = if (throwable is HttpRequestException && throwable.code == 409) {
-                  fallback
+         repository.remove(id)
+            .onSuccess {
+               // Nach dem DELETE lädt die Liste neu. Scheitert nur das
+               // Neuladen, ist das ein Ladefehler und kein Löschfehler.
+               readCars()
+               effectsOut.showMessage(R.string.message_car_removed, item.displayName)
+            }
+            .onFailure {
+               val fallback = strings.getString(R.string.error_car_delete)
+               val message = if (it is HttpRequestException && it.code == 409) {
+                  strings.getString(R.string.error_car_delete)
                } else {
-                  throwable.userMessageOr(fallback, _stringProvider)
+                  it.userMessageOr(fallback, strings)
                }
-               _effects.showError(message, throwable)
+               effectsOut.showError(message, it)
             }
       }
    }
-
-   private fun findItem(carId: String): CarListItem? {
-      val item = _stateFlow.value.cars.find { it.id == carId }
-      if (item == null) _effects.launchShowError(R.string.error_car_not_found)
+   // Die Liste kann sich seit der Geste geändert haben.
+   private fun findCar(id: String): CarListItem? {
+      val item = state.value.cars.find { it.id == id }
+      if (item == null) effectsOut.launchShowMessage(R.string.error_car_not_found)
       return item
    }
-
-
-
-   companion object { private const val TAG = "<-CarsViewModel" }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - EffectDispatcher bereitet Meldungen auf und sendet über denselben Delegate.
- *   Persistente Fehler und fachliche Entscheidungen bleiben im ViewModel.
- * - launch-Aufrufe starten Versand aus Intents; showError, showMessage und emit
- *   bleiben im Kontext laufender Operationen und erhalten deren Reihenfolge.
- * - Result-Callbacks, try/catch/finally, Guards und technische Cleanup-Abläufe
- *   bleiben erhalten. Ein Fehler wird am Aufrufer nicht zusätzlich protokolliert.
- *
- * Lernziele:
- * - Meldungsaufbereitung von fachlicher Fehlerbehandlung unterscheiden.
- * - Coroutine-Lebensdauer und sequenziellen Versand typisierter Effects erhalten.
- */

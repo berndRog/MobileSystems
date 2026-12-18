@@ -3,6 +3,12 @@ plugins {
    id("mobile.android.application")
 }
 
+android {
+   defaultConfig {
+      testInstrumentationRunner = "de.rogallab.mobile.testing.OfflineTestRunner"
+   }
+}
+
 dependencies {
    // Shared Android library: ../Shared/build.gradle.kts
    implementation(project(":Shared"))
@@ -29,10 +35,8 @@ dependencies {
 
    // Retrofit and HTTP logging: https://square.github.io/retrofit/
    implementation(libs.retrofit2.core)
-   implementation(libs.retrofit2.gson)
    implementation(libs.retrofit2.kotlinx.serialization)
    implementation(libs.retrofit2.logging)
-   implementation(libs.gson.json)
 
    // Kotlin serialization: https://kotlinlang.org/docs/serialization.html
    implementation(libs.kotlinx.serialization.json)

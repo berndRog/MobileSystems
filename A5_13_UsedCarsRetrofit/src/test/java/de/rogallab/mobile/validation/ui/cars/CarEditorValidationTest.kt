@@ -1,0 +1,217 @@
+package de.rogallab.mobile.validation.ui.cars
+
+import android.app.Application
+import android.net.Uri
+import app.cash.turbine.test
+import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.domain.repositories.ICarRepository
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.testing.CarEditorFixture
+import de.rogallab.mobile.testing.MainDispatcherRule
+import de.rogallab.mobile.ui.cars.input_detail.CarEffect
+import de.rogallab.mobile.ui.cars.input_detail.CarIntent
+import de.rogallab.mobile.ui.cars.input_detail.CarLoadFailure
+import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
+import de.rogallab.mobile.ui.cars.input_detail.MAX_CAR_IMAGE_COUNT
+import de.rogallab.mobile.ui.common.EditorMode
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.coroutines.cancellation.CancellationException
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class CarEditorValidationTest {
+   @get:Rule val main = MainDispatcherRule()
+   private val fixture = CarEditorFixture()
+   private val golf = Car(manufacturer = "VW", model = "Golf", price = 12000,
+      imagePaths = listOf("/images/golf.jpg"), id = "c1", personId = "p1")
+
+   @After fun close() = fixture.close()
+
+   @Test fun failedLoadOffersRetryAndRetryLoadsTheCar() = runTest(main.testDispatcher) {
+      fixture.repository.find = { Result.failure(IllegalStateException("offline")) }
+      val editor = fixture.open(id = golf.id)
+      runCurrent()
+      assertEquals(EditorMode.LoadFailed, editor.stateFlow.value.mode)
+      assertTrue(editor.stateFlow.value.loadFailure is CarLoadFailure.Failed)
+      // Input is blocked while the car is missing.
+      editor.onIntent(CarIntent.ManufacturerChanged("Audi"))
+      assertEquals("", editor.stateFlow.value.form.manufacturer)
+
+      fixture.repository.find = { Result.success(golf) }
+      editor.onIntent(CarIntent.RetryLoad)
+      runCurrent()
+      assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+      assertNull(editor.stateFlow.value.loadFailure)
+      assertEquals("VW", editor.stateFlow.value.form.manufacturer)
+   }
+
+   @Test fun missingCarOffersNoRetry() = runTest(main.testDispatcher) {
+      var calls = 0
+      fixture.repository.find = { calls++; Result.success(null) }
+      val editor = fixture.open(id = "missing")
+      runCurrent()
+      assertTrue(editor.stateFlow.value.loadFailure is CarLoadFailure.NotFound)
+
+      editor.onIntent(CarIntent.RetryLoad)
+      runCurrent()
+      assertEquals(1, calls)
+      editor.effects.test {
+         editor.onIntent(CarIntent.Cancel)
+         assertEquals(CarEffect.Cancelled, awaitItem())
+      }
+   }
+
+   @Test fun repeatedSaveWritesOnceAndCancelWaitsForTheWrite() = runTest(main.testDispatcher) {
+      val release = CompletableDeferred<Unit>()
+      var calls = 0
+      val repository = object : ICarRepository by fixture.repository {
+         override suspend fun create(car: Car): Result<Unit> {
+            calls++
+            release.await()
+            return fixture.repository.create(car)
+         }
+      }
+      val editor = fixture.open(repository = repository).withValidInput()
+
+      editor.effects.test {
+         editor.onIntent(CarIntent.Save)
+         assertEquals(EditorMode.Saving, editor.stateFlow.value.mode)
+         editor.onIntent(CarIntent.Save)
+         editor.onIntent(CarIntent.Cancel)
+         editor.onIntent(CarIntent.ModelChanged("Polo"))
+         runCurrent()
+         assertEquals(1, calls)
+         expectNoEvents()
+
+         release.complete(Unit)
+         assertEquals(CarEffect.Saved("VW Golf"), awaitItem())
+         assertEquals("Golf", fixture.repository.created.single().model)
+         editor.onIntent(CarIntent.Save)
+         runCurrent()
+         assertEquals(1, calls)
+         expectNoEvents()
+      }
+   }
+
+   @Test fun failedSaveKeepsTheInput() = runTest(main.testDispatcher) {
+      fixture.repository.createResult = Result.failure(IllegalStateException("write failed"))
+      val editor = fixture.open().withValidInput()
+      val form = editor.stateFlow.value.form
+
+      editor.effects.test {
+         editor.onIntent(CarIntent.Save)
+         assertTrue(awaitItem() is CarEffect.ShowError)
+         assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+         assertEquals(form, editor.stateFlow.value.form)
+         expectNoEvents()
+      }
+   }
+
+   @Test fun cancellationDuringLoadIsNoErrorMessage() = runTest(main.testDispatcher) {
+      fixture.repository.find = { throw CancellationException("load cancelled") }
+      val editor = fixture.open(id = golf.id)
+
+      editor.effects.test {
+         runCurrent()
+         assertNull(editor.stateFlow.value.loadFailure)
+         expectNoEvents()
+      }
+   }
+
+   @Test fun failedPeopleObservationOffersRetry() = runTest(main.testDispatcher) {
+      fixture.people.failingObservations = 1
+      val editor = fixture.open()
+      runCurrent()
+      assertNotNull(editor.stateFlow.value.peopleLoadFailure)
+      assertFalse(editor.stateFlow.value.isPeopleLoading)
+      // The editor itself stays usable.
+      assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+
+      editor.onIntent(CarIntent.RetryPeople)
+      runCurrent()
+      assertNull(editor.stateFlow.value.peopleLoadFailure)
+      assertEquals("p1", editor.stateFlow.value.people.single().id)
+      assertEquals(2, fixture.people.observations)
+   }
+
+   @Test fun oneFailedImageKeepsTheOthersAndShowsOneMessage() = runTest(main.testDispatcher) {
+      val storage = object : IImageFileStorage by fixture.storage {
+         override suspend fun copyImageToAppStorage(sourceUri: Uri): Result<String> =
+            if (sourceUri.lastPathSegment == "2") Result.failure(IllegalStateException("broken"))
+            else Result.success("/images/${sourceUri.lastPathSegment}.jpg")
+      }
+      val editor = fixture.open(storage = storage)
+      val uris = (1..3).map { Uri.parse("content://g/$it") }
+
+      editor.effects.test {
+         editor.onIntent(CarIntent.GalleryImagesSelected(uris))
+         assertTrue(awaitItem() is CarEffect.ShowError)
+         assertEquals(listOf("/images/1.jpg", "/images/3.jpg"), editor.stateFlow.value.form.imagePaths)
+         assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+         expectNoEvents()
+      }
+   }
+
+   @Test fun imagesAreLimitedToEight() = runTest(main.testDispatcher) {
+      var copies = 0
+      val storage = object : IImageFileStorage by fixture.storage {
+         override suspend fun copyImageToAppStorage(sourceUri: Uri): Result<String> =
+            Result.success("/images/${++copies}.jpg")
+      }
+      val editor = fixture.open(storage = storage)
+      val uris = (1..10).map { Uri.parse("content://g/$it") }
+
+      editor.onIntent(CarIntent.GalleryImagesSelected(uris))
+      runCurrent()
+      assertEquals(MAX_CAR_IMAGE_COUNT, editor.stateFlow.value.form.imagePaths.size)
+      // Only the free places are copied.
+      assertEquals(MAX_CAR_IMAGE_COUNT, copies)
+
+      editor.onIntent(CarIntent.CameraImageTaken("/images/camera.jpg"))
+      assertEquals(MAX_CAR_IMAGE_COUNT, editor.stateFlow.value.form.imagePaths.size)
+      assertFalse("/images/camera.jpg" in editor.stateFlow.value.form.imagePaths)
+   }
+
+   @Test fun textInputIsAllowedDuringImportButSaveIsBlocked() = runTest(main.testDispatcher) {
+      val release = CompletableDeferred<Result<String>>()
+      val storage = object : IImageFileStorage by fixture.storage {
+         override suspend fun copyImageToAppStorage(sourceUri: Uri): Result<String> =
+            release.await()
+      }
+      val editor = fixture.open(storage = storage).withValidInput()
+      editor.onIntent(CarIntent.GalleryImagesSelected(listOf(Uri.parse("content://g/1"))))
+      assertEquals(EditorMode.ImportingImage, editor.stateFlow.value.mode)
+
+      editor.onIntent(CarIntent.ModelChanged("Polo"))
+      editor.onIntent(CarIntent.SellerChanged("p2"))
+      editor.onIntent(CarIntent.Save)
+      runCurrent()
+      assertEquals("Polo", editor.stateFlow.value.form.model)
+      assertEquals("p2", editor.stateFlow.value.form.personId)
+      assertTrue(fixture.repository.created.isEmpty())
+
+      release.complete(Result.success("/images/new.jpg"))
+      runCurrent()
+      assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+      assertEquals(listOf("/images/camera.jpg", "/images/new.jpg"),
+         editor.stateFlow.value.form.imagePaths)
+   }
+
+   private fun CarViewModel.withValidInput(): CarViewModel = apply {
+      onIntent(CarIntent.ManufacturerChanged("VW"))
+      onIntent(CarIntent.ModelChanged("Golf"))
+      onIntent(CarIntent.SellerChanged("p1"))
+      onIntent(CarIntent.CameraImageTaken("/images/camera.jpg"))
+   }
+}

@@ -1,9 +1,8 @@
 package de.rogallab.mobile.ui.cars.input_detail
 
 import de.rogallab.mobile.domain.entities.Car
-import de.rogallab.mobile.ui.cars.input_detail.comp.CarForm
 
-// Domain -> form: a price becomes text for the TextField.
+// Aus der Zahl wird ein Text für das Eingabefeld.
 fun Car.toCarForm(): CarForm = CarForm(
    id = id,
    manufacturer = manufacturer,
@@ -13,15 +12,15 @@ fun Car.toCarForm(): CarForm = CarForm(
    personId = personId,
 )
 
-// Normalizes user input before validation. Stays a CarForm,
-// so the UI can show the cleaned values.
+// Erst Save entfernt Leerzeichen am Rand. Das Formular zeigt danach die
+// bereinigten Werte.
 fun CarForm.normalized(): CarForm = copy(
    manufacturer = manufacturer.trim(),
    model = model.trim(),
    priceInput = priceInput.trim(),
 )
 
-// Form -> domain: call only after successful validation.
+// Der Aufrufer hat das Formular vorher geprüft.
 fun CarForm.toCar(): Car = Car(
    id = id,
    manufacturer = manufacturer,

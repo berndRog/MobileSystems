@@ -6,7 +6,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
-// Domain -> form: the start instant becomes local text for the TextField.
+// Aus dem gespeicherten Instant wird ein Text in lokaler Zeit.
 fun TDrive.toTDriveForm(timeZone: TimeZone): TDriveForm = TDriveForm(
    id = id,
    personId = personId,
@@ -15,14 +15,14 @@ fun TDrive.toTDriveForm(timeZone: TimeZone): TDriveForm = TDriveForm(
    isCompleted = isCompleted,
 )
 
-// Normalizes user input before validation. Stays a TDriveForm,
-// so the UI can show the cleaned values.
+// Erst Save entfernt Leerzeichen am Rand. Das Formular zeigt danach die
+// bereinigten Werte.
 fun TDriveForm.normalized(): TDriveForm = copy(
    startInput = startInput.trim(),
 )
 
-// Form -> domain: call only after successful validation.
-// requireNotNull documents the precondition that the validator guarantees.
+// Der Aufrufer hat das Formular vorher geprüft. Fehlt hier ein Wert, ist das
+// ein Programmfehler.
 fun TDriveForm.toTDrive(timeZone: TimeZone): TDrive = TDrive(
    id = id,
    personId = requireNotNull(personId) { "A test drive requires a driver." },

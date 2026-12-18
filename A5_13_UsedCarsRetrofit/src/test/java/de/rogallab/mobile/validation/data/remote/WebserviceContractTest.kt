@@ -5,6 +5,10 @@ import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.di.appModule
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
+import de.rogallab.mobile.domain.readmodels.ITDriveReadModel
+import de.rogallab.mobile.domain.entities.Car
+import de.rogallab.mobile.domain.repositories.ICarRepository
+import kotlinx.serialization.json.jsonArray
 import de.rogallab.mobile.shared.data.network.HttpRequestException
 import de.rogallab.mobile.domain.repositories.IImageRepository
 import de.rogallab.mobile.domain.repositories.IPersonRepository
@@ -177,6 +181,37 @@ class WebserviceContractTest {
       val request = takeRequest()
       assertEquals("DELETE", request.method)
       assertEquals("/usedcarsapi/v1/people/p1", request.path)
+      assertTrue(requests.isEmpty())
+   }
+   @Test fun listProjectionsUseTheirOwnRoutesAndKeepServerValues() = runTest {
+      replies.add(Reply(200, """[{"id":"c1","displayName":"Fiat 500","sellerFullName":"Ada Lovelace"}]"""))
+      replies.add(Reply(200, """[{"id":"t1","driverFullName":"Grace Hopper","carDisplayName":"Fiat 500","start":"2026-10-20T15:00:00Z","isCompleted":false}]"""))
+
+      val cars = koin.get<ICarReadModel>().selectListItems().getOrThrow()
+      val drives = koin.get<ITDriveReadModel>().selectListItems().getOrThrow()
+
+      assertEquals("Ada Lovelace", cars.single().sellerFullName)
+      assertNull(cars.single().primaryImagePath)
+      assertEquals("Grace Hopper", drives.single().driverFullName)
+      assertEquals("Fiat 500", drives.single().carDisplayName)
+      assertEquals(kotlin.time.Instant.parse("2026-10-20T15:00:00Z"), drives.single().start)
+      assertEquals("/usedcarsapi/v1/cars/list-items", takeRequest().path)
+      assertEquals("/usedcarsapi/v1/tdrives/list-items", takeRequest().path)
+      assertTrue(requests.isEmpty())
+   }
+
+   @Test fun updateSendsTheEntireOrderedCarImageList() = runTest {
+      val urls = listOf("https://example.test/a.jpg", "https://example.test/b.jpg")
+      replies.add(Reply(200, """{"id":"c1","manufacturer":"Fiat","model":"500","imageUrls":[],"personId":"p1"}"""))
+
+      koin.get<ICarRepository>().update(Car(
+         id = "c1", manufacturer = "Fiat", model = "500", imagePaths = urls, personId = "p1",
+      )).getOrThrow()
+
+      val request = takeRequest()
+      assertEquals("PUT", request.method)
+      assertEquals("/usedcarsapi/v1/cars/c1", request.path)
+      assertEquals(urls, jsonBody(request).getValue("imageUrls").jsonArray.map { it.jsonPrimitive.content })
       assertTrue(requests.isEmpty())
    }
 }

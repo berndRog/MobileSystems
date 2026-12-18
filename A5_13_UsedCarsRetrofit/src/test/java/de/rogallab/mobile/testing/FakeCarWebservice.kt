@@ -2,6 +2,7 @@ package de.rogallab.mobile.testing
 
 import de.rogallab.mobile.data.remote.ICarWebservice
 import de.rogallab.mobile.data.remote.dtos.CarDto
+import de.rogallab.mobile.data.remote.dtos.CarListItemDto
 import retrofit2.Response
 
 class FakeCarWebservice : ICarWebservice {
@@ -9,6 +10,9 @@ class FakeCarWebservice : ICarWebservice {
    var current = carDto(imageUrls = listOf(IMAGE_URL))
    var createdDto: CarDto? = null
    var updatedDto: CarDto? = null
+
+   override suspend fun getListItems(): List<CarListItemDto> =
+      error("Unexpected cars/list-items request")
 
    override suspend fun getAll(): List<CarDto> = listOf(current)
    override suspend fun countAll(): Int = 1

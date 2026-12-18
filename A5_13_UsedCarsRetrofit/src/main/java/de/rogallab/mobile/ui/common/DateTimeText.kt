@@ -28,8 +28,11 @@ object DateTimeText {
       val normalizedValue = value.trim()
       if (normalizedValue.isBlank()) return null
 
-      return runCatching {
+      return try {
          LocalDateTime.parse(normalizedValue, formatter)
-      }.getOrNull()
+      }
+      catch (exception: IllegalArgumentException) {
+         null
+      }
    }
 }

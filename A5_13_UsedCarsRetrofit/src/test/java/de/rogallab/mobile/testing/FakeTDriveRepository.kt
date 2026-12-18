@@ -4,7 +4,6 @@ import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.domain.readmodels.*
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 
 class FakeTDriveRepository(tDrives: List<TDrive> = emptyList()) : ITDriveRepository, ITDriveReadModel {
    val tDrivesFlow = MutableStateFlow(Result.success(tDrives))
@@ -23,14 +22,18 @@ class FakeTDriveRepository(tDrives: List<TDrive> = emptyList()) : ITDriveReposit
       findCalls += id
       return find(id)
    }
-   override fun observeListItems() = tDrivesFlow.map { result ->
-      result.map { values -> values.map { TDriveListItem(it.id, it.personId, it.carId, it.start, it.isCompleted) } }
-   }
+   override suspend fun selectListItems() =
+      tDrivesFlow.value.map { values -> values.map { TDriveListItem(it.id, it.personId, it.carId, it.start, it.isCompleted) } }
+
    override suspend fun create(value: TDrive): Result<Unit> {
+      val failure = createResult.exceptionOrNull()
+      if (failure is kotlin.coroutines.cancellation.CancellationException) throw failure
       if (createResult.isSuccess) created += value
       return createResult
    }
    override suspend fun update(value: TDrive): Result<Unit> {
+      val failure = updateResult.exceptionOrNull()
+      if (failure is kotlin.coroutines.cancellation.CancellationException) throw failure
       if (updateResult.isSuccess) updated += value
       return updateResult
    }

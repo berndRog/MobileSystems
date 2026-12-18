@@ -16,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.readmodels.CarListItem
-import de.rogallab.mobile.domain.utilities.AppLogger
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.SwipeCard
 import de.rogallab.mobile.ui.cars.list.CarsIntent
 import de.rogallab.mobile.ui.cars.list.CarsUiState
@@ -31,7 +31,7 @@ fun CarsScreen(
    modifier: Modifier = Modifier,
 ) {
    var cCount by remember { mutableIntStateOf(0) }
-   SideEffect { AppLogger.compose(TAG, "Composition #${cCount++}") }
+   SideEffect { Alog.c(TAG, "Composition #${cCount++}") }
 
    val detailContentDescription = stringResource(R.string.accessibility_edit_car)
    val deleteContentDescription = stringResource(R.string.accessibility_delete_car)

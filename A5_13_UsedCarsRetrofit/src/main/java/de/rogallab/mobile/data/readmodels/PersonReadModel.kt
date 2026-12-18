@@ -1,6 +1,5 @@
 package de.rogallab.mobile.data.readmodels
 
-import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonListItem
 import de.rogallab.mobile.data.mapping.toPersonSelectItem
 import de.rogallab.mobile.data.remote.IPersonWebservice
@@ -11,18 +10,18 @@ import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 
 class PersonReadModel(
-   private val webservice: IPersonWebservice,
-   private val networkExceptionMapper: NetworkExceptionMapper,
+   private val _webservice: IPersonWebservice,
+   private val _networkExceptionMapper: NetworkExceptionMapper,
 ) : IPersonReadModel {
    override suspend fun selectListItems(): Result<List<PersonListItem>> =
       resultOf(
-         block = { webservice.getAll().map { it.toPerson().toPersonListItem() } },
-         mapException = networkExceptionMapper::map,
+         block = { _webservice.getAll().map { it.toPersonListItem() } },
+         mapException = _networkExceptionMapper::map,
       )
 
    override suspend fun selectSelectItems(): Result<List<PersonSelectItem>> =
       resultOf(
-         block = { webservice.getAll().map { it.toPerson().toPersonSelectItem() } },
-         mapException = networkExceptionMapper::map,
+         block = { _webservice.getAll().map { it.toPersonSelectItem() } },
+         mapException = _networkExceptionMapper::map,
       )
 }

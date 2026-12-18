@@ -1,6 +1,5 @@
 package de.rogallab.mobile.validation.data.readmodels
 
-import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonListItem
 import de.rogallab.mobile.data.readmodels.PersonReadModel
 import de.rogallab.mobile.shared.data.network.HttpRequestException
@@ -31,7 +30,7 @@ class PersonReadModelTest {
       val items = model.selectListItems().getOrThrow()
 
       // Only the server sorts. The app keeps its order.
-      assertEquals(listOf(zulu.toPerson().toPersonListItem(), alpha.toPerson().toPersonListItem()), items)
+      assertEquals(listOf(zulu.toPersonListItem(), alpha.toPersonListItem()), items)
       assertEquals(listOf("getAll"), web.calls)
    }
 

@@ -8,7 +8,6 @@ import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
-import kotlinx.coroutines.flow.flow
 import retrofit2.HttpException
 
 // Jede Operation sendet genau einen Request.
@@ -17,12 +16,6 @@ class PersonRepository(
    private val _networkExceptionMapper: NetworkExceptionMapper,
 ) : IPersonRepository {
 
-   fun observeAll() = flow {
-      emit(resultOf(
-         block = { _webservice.getAll().map { it.toPerson() } },
-         mapException = _networkExceptionMapper::map,
-      ))
-   }
 
    override suspend fun findById(id: String): Result<Person?> =
       resultOf(

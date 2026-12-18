@@ -1,66 +1,76 @@
 package de.rogallab.mobile.data.repositories
 
-import android.app.Application
+import de.rogallab.mobile.data.remote.ITDriveWebservice
 import de.rogallab.mobile.data.remote.dtos.TDriveDto
+import de.rogallab.mobile.domain.CarAlreadyBookedException
+import de.rogallab.mobile.domain.entities.TDrive
+import de.rogallab.mobile.shared.data.network.HttpRequestException
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.testing.FakeTDriveWebservice
-import kotlin.time.Instant
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import retrofit2.HttpException
 import retrofit2.Response
+import kotlin.time.Instant
 
-@OptIn(ExperimentalCoroutinesApi::class)
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
 class TDriveRepositoryTest {
-   private val webservice = FakeTDriveWebservice().apply {
-      drives = listOf(
-         drive("completed", "2026-11-03T10:00:00Z", completed = true),
-         drive("later", "2026-11-04T10:00:00Z"),
-         drive("earlier", "2026-11-02T10:00:00Z"),
-      )
-   }
-   private val repository = TDriveRepository(
-      _webservice = webservice,
-      _networkExceptionMapper = NetworkExceptionMapper(),
-   )
+   private val start = Instant.parse("2026-10-20T15:10:00Z")
+   private val drive = TDrive("t1", "p1", "c1", start, false)
+   private val requests = mutableListOf<String>()
 
-   @Test fun observeAllPreservesTheServerOrder() = runTest {
-      val drives = repository.observeAll().first().getOrThrow()
+   private fun repository(
+      body: String,
+      status: Int = 409,
+   ): TDriveRepository {
+      val webservice = object : ITDriveWebservice by FakeTDriveWebservice() {
+         override suspend fun create(tDrive: TDriveDto): TDriveDto {
+            requests += "POST"
+            throw HttpException(Response.error<Unit>(status, body.toResponseBody()))
+         }
 
-      assertEquals(listOf("completed", "later", "earlier"), drives.map { it.id })
-      assertEquals("p1", drives.first().personId)
-      assertEquals("c1", drives.first().carId)
-   }
-
-   @Test fun failedDeleteKeepsObservedDrive() = runTest {
-      webservice.deleteResponse = Response.error(500, "server error".toResponseBody())
-      val observed = mutableListOf<List<String>>()
-      backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-         repository.observeAll().collect { observed += it.getOrThrow().map { drive -> drive.id } }
+         override suspend fun update(
+            id: String,
+            tDrive: TDriveDto,
+         ): TDriveDto {
+            requests += "PUT $id"
+            throw HttpException(Response.error<Unit>(status, body.toResponseBody()))
+         }
       }
-
-      val drive = repository.findById("earlier").getOrThrow()!!
-      assertTrue(repository.remove(drive.id).isFailure)
-      assertEquals("earlier", webservice.deletedId)
-      assertEquals(listOf("completed", "later", "earlier"), observed.last())
+      return TDriveRepository(webservice, NetworkExceptionMapper(), Json { ignoreUnknownKeys = true })
    }
 
-   private fun drive(id: String, start: String, completed: Boolean = false) = TDriveDto(
-      id = id,
-      personId = "p1",
-      carId = "c1",
-      start = Instant.parse(start),
-      isCompleted = completed,
-   )
+   @Test fun bookingConflictReturnsTheFreeInstantOnCreateAndUpdate() = runTest {
+      val repository = repository("""{"status":409,"code":"tdrive.car_booked","freeFrom":"2026-10-20T15:31:00Z"}""")
+      val create = repository.create(drive).exceptionOrNull() as CarAlreadyBookedException
+      val update = repository.update(drive).exceptionOrNull() as CarAlreadyBookedException
+      assertEquals(Instant.parse("2026-10-20T15:31:00Z"), create.freeFrom)
+      assertEquals(create.freeFrom, update.freeFrom)
+      assertEquals(listOf("POST", "PUT t1"), requests)
+   }
+
+   @Test fun otherConflictCodesRemainAnHttpError() = runTest {
+      val repository = repository("""{"code":"tdrive.id_exists","freeFrom":"2026-10-20T15:31:00Z"}""")
+      val failure = repository.create(drive).exceptionOrNull() as HttpRequestException
+      assertEquals(409, failure.code)
+   }
+
+   @Test fun unreadableOrIncompleteConflictRemainsAnHttpError() = runTest {
+      for (body in listOf("invalid json", """{"code":"tdrive.car_booked","freeFrom":"invalid"}""",
+         """{"code":"tdrive.car_booked"}""")) {
+         val failure = repository(body).update(drive).exceptionOrNull() as HttpRequestException
+         assertEquals(409, failure.code)
+      }
+   }
+
+   @Test fun bookingCodeWithADifferentStatusRemainsAnHttpError() = runTest {
+      val repository = repository(
+         body = """{"code":"tdrive.car_booked","freeFrom":"2026-10-20T15:31:00Z"}""",
+         status = 400,
+      )
+      val failure = repository.update(drive).exceptionOrNull() as HttpRequestException
+      assertEquals(400, failure.code)
+   }
 }

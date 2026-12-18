@@ -22,7 +22,7 @@ data class PeopleUiState(
  *   Bestätigung über einen einmaligen Effect an.
  *
  * - Erst nach der Bestätigung wird das Repository geändert. Die aktualisierte
- *   Liste kommt anschließend wieder über observeAll() in den State.
+ *   Liste lädt anschließend erneut vom Server.
  *
  * - Die offene Bestätigungs-Snackbar wird bewusst nicht als dauerhafter State
  *   modelliert. Temporärer Removal-State und Undo werden erst in

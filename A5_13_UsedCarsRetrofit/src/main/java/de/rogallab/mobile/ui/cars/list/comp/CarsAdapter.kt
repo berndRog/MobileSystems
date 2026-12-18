@@ -1,8 +1,9 @@
 package de.rogallab.mobile.ui.cars.list.comp
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,8 +15,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -29,15 +33,21 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
+import de.rogallab.mobile.shared.ui.navigation.multiple.AppBottomNavigation
+import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import de.rogallab.mobile.ui.cars.list.CarsEffect
 import de.rogallab.mobile.ui.cars.list.CarsIntent
 import de.rogallab.mobile.ui.cars.list.CarsViewModel
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarsAdapter(
    viewModel: CarsViewModel,
+   snackbarHostState: SnackbarHostState,
    isActiveDestination: Boolean,
+   selectedTopLevel: TopLevelKey,
+   onTopLevelSelected: (TopLevelKey) -> Unit,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
    onConfirmRemove: (String, String, String) -> Unit,
@@ -66,32 +76,50 @@ fun CarsAdapter(
 
    Scaffold(
       modifier = Modifier.fillMaxSize(),
+      containerColor = MaterialTheme.colorScheme.surface,
       topBar = {
-         TopAppBar(title = { Text(stringResource(R.string.cars_title)) })
+         TopAppBar(
+            title = { Text(stringResource(R.string.cars_title)) })
+      },
+      snackbarHost = {
+         // Während einer Animation sind zwei Entries sichtbar. Nur der aktive
+         // zeigt die Snackbar.
+         if (isActiveDestination) {
+            SnackbarHost(snackbarHostState, modifier = Modifier.testTag("snackbarHost"))
+         }
+      },
+      bottomBar = {
+         AppBottomNavigation(
+            topLevelKeys = topLevelKeys,
+            selectedTopLevel = selectedTopLevel,
+            onTopLevelSelected = onTopLevelSelected,
+         )
       },
       floatingActionButton = {
          ExtendedFloatingActionButton(
             modifier = Modifier.testTag("carsCreateFab"),
             containerColor = colorScheme.secondary,
-            onClick = { viewModel.onIntent(CarsIntent.Create) },
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text(stringResource(R.string.action_create)) },
+            onClick = { viewModel.onIntent(CarsIntent.Create)
+            },
+            icon = { Icon(Icons.Default.Add, contentDescription = null)
+            },
+            text = { Text(stringResource(R.string.action_create))
+            },
          )
       },
    ) { innerPadding ->
-      if (carsUiState.isLoading) {
-         Box(
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-         ) {
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
+      // zweites Mal einrechnet.
+      val contentModifier = Modifier.fillMaxSize()
+         .padding(innerPadding).consumeWindowInsets(innerPadding)
+      if (carsUiState.isLoading && carsUiState.cars.isEmpty()) {
+         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
             CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
       }
       else if (loadFailure != null) {
          Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+            modifier = contentModifier.padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
@@ -106,19 +134,8 @@ fun CarsAdapter(
             carsUiState = carsUiState,
             lazyListState = lazyListState,
             onIntent = viewModel::onIntent,
-            modifier = Modifier
-               .fillMaxSize()
-               .padding(innerPadding),
+            modifier = contentModifier,
          )
       }
    }
 }
-
-/*
- * Didaktik und Lernziele
- *
- * - CarsAdapter übernimmt analog zu PeopleAdapter den vollständigen Scaffold.
- * - CarsScreen bleibt auf die Darstellung der Fahrzeugliste beschränkt.
- * - TopAppBar, FAB und Bottom-Navigation sind Rahmenaufgaben des
- *   Adapters und nicht Bestandteil des zustandslosen Screens.
- */

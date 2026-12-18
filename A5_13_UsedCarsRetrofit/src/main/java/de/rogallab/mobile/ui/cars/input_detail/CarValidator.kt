@@ -2,7 +2,6 @@ package de.rogallab.mobile.ui.cars.input_detail
 
 import android.content.Context
 import de.rogallab.mobile.R
-import de.rogallab.mobile.ui.cars.input_detail.comp.CarForm
 
 class CarValidator(
    private val context: Context,
@@ -24,8 +23,8 @@ class CarValidator(
       else null
    }
 
-   // Validates the complete form in the order used by the save action.
-   // The first error is returned; null means that the form is valid.
+   // Save prüft das ganze Formular. Der erste Fehler beendet die Prüfung.
+   // null heißt: Das Formular ist gültig.
    fun validateCar(form: CarForm): String? =
       validateManufacturer(form.manufacturer)
          ?: validateModel(form.model)

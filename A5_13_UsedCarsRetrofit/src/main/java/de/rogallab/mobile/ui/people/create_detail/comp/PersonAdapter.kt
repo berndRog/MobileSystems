@@ -11,6 +11,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
@@ -22,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -46,6 +49,7 @@ import de.rogallab.mobile.shared.R as SharedR
 @Composable
 fun PersonAdapter(
    viewModel: PersonViewModel,
+   snackbarHostState: SnackbarHostState,
    isActiveDestination: Boolean,
    onSaved: (String) -> Unit,
    onCancelled: () -> Unit,
@@ -117,6 +121,14 @@ fun PersonAdapter(
                      }
                   },
                )
+            },
+            snackbarHost = {
+               if (isActiveDestination) {
+                  SnackbarHost(
+                     hostState = snackbarHostState,
+                     modifier = Modifier.testTag("snackbarHost"),
+                  )
+               }
             },
          ) { padding ->
             // consumeWindowInsets verhindert, dass der Inhalt die Insets ein

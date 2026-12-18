@@ -1,47 +1,30 @@
 package de.rogallab.mobile.ui.navigation.comp
 
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.navigation3.runtime.entryProvider
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.IStringProvider
-import org.koin.compose.koinInject
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.ui.NavDisplay
 import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
+import de.rogallab.mobile.shared.ui.navigation.PopReason
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavDisplay
+import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigator
+import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
 import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
 import de.rogallab.mobile.ui.cars.input_detail.comp.CarAdapter
 import de.rogallab.mobile.ui.cars.list.CarsIntent
 import de.rogallab.mobile.ui.cars.list.CarsViewModel
 import de.rogallab.mobile.ui.cars.list.comp.CarsAdapter
-import de.rogallab.mobile.ui.navigation.AppNavigator
 import de.rogallab.mobile.ui.navigation.CarKey
-import de.rogallab.mobile.ui.navigation.CarListKey
-import de.rogallab.mobile.ui.navigation.ITopLevelNavItem
-import de.rogallab.mobile.ui.navigation.NavigationAnimations
+import de.rogallab.mobile.ui.navigation.CarsKey
+import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
-import de.rogallab.mobile.ui.navigation.PersonListKey
-import de.rogallab.mobile.ui.navigation.PopReason
 import de.rogallab.mobile.ui.navigation.TDriveKey
 import de.rogallab.mobile.ui.navigation.TDrivesKey
-import de.rogallab.mobile.ui.people.create_detail.BackReason
+import de.rogallab.mobile.ui.navigation.topLevelKeys
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.list.PeopleIntent
@@ -52,242 +35,228 @@ import de.rogallab.mobile.ui.tdrives.input_detail.comp.TDriveAdapter
 import de.rogallab.mobile.ui.tdrives.list.TDrivesIntent
 import de.rogallab.mobile.ui.tdrives.list.TDrivesViewModel
 import de.rogallab.mobile.ui.tdrives.list.comp.TDrivesAdapter
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun AppNavigation(timing: AppTiming = koinInject()) {
-
+fun AppNavigation() {
+   val timing = koinInject<AppTiming>()
    val strings = koinInject<IStringProvider>()
-   val navigationAnimations = remember(timing.animationDuration) {
-      NavigationAnimations(timing.animationDuration)
-   }
-   val navigationState = rememberAppNavigationState()
-   val navigator = remember(navigationState) { AppNavigator(navigationState) }
+   val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
+   val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // One SnackbarHostState and one controller are shared by all destinations.
+   // Die ViewModels der Listen liegen oberhalb der Entries. So bleiben sie bei
+   // einem Editor-Visit und beim Wechsel des Tabs erhalten.
+   val peopleViewModel = koinViewModel<PeopleViewModel>()
+   val carsViewModel = koinViewModel<CarsViewModel>()
+   val tDrivesViewModel = koinViewModel<TDrivesViewModel>()
+
+   // Alle Ziele teilen diesen Zustand. Eine Meldung übersteht so den Wechsel
+   // zwischen ihnen.
    val snackbarHostState = remember { SnackbarHostState() }
-   val snackbarController = rememberSnackbarController(
-      snackbarHostState = snackbarHostState,
-   )
+   val snackbarController = rememberSnackbarController(snackbarHostState)
+   LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   var currentPopReason by remember { mutableStateOf(PopReason.CANCEL) }
-
-   // The SnackbarHost and navigation bar share a Scaffold, so the snackbar
-   // remains above the bar and the nested list FAB.
-   val bottomBar: @Composable () -> Unit = {
-      AppBottomNavigationBar(
-         navItems = navigationState.navItems,
-         currentTopLevelNavItem = navigationState.currentTopLevelNavItem,
-         onTopLevelSelected = navigator::switchTopLevel,
-      )
-   }
-
-   val appEntryProvider = entryProvider {
-      entry<PersonListKey> { key ->
-         val viewModel = koinViewModel<PeopleViewModel>()
-         PeopleAdapter(
-            viewModel = viewModel,
-            isActiveDestination = navigationState.currentBackStack().lastOrNull() == key,
-            onMessage = snackbarController::showMessage,
-            onError = snackbarController::showError,
-            onConfirmRemove = { message, actionLabel, personId ->
-               snackbarController.showAction(
-                  message = message,
-                  actionLabel = actionLabel,
-                  onAction = {
-                     viewModel.onIntent(PeopleIntent.ConfirmRemove(personId))
-                  },
-               )
-            },
-            onNavigateTo = { personId ->
-               if (navigationState.currentBackStack().lastOrNull() == key) {
-                  navigator.push(PersonKey(personId))
-               }
-            },
-         )
-      }
-
-      entry<PersonKey> { key ->
-         val viewModel = koinViewModel<PersonViewModel> {
-            parametersOf(key.personId)
+   // Jeder Tab hat einen eigenen Backstack. owner nennt den Tab, zu dem die
+   // Entries gehören.
+   MultiNavDisplay(
+      navState = navigationState,
+      onSystemBack = navigator::onSystemBack,
+      animationDuration = timing.animationDuration,
+   ) { owner ->
+      entryProvider {
+         entry<PeopleKey> { key ->
+            PeopleAdapter(
+               viewModel = peopleViewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               selectedTopLevel = navigationState.selectedTopLevel,
+               onTopLevelSelected = navigator::selectTab,
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               onConfirmRemove = { message, actionLabel, personId ->
+                  snackbarController.showAction(
+                     message = message,
+                     actionLabel = actionLabel,
+                     onAction = { peopleViewModel.onIntent(PeopleIntent.ConfirmRemove(personId)) },
+                  )
+               },
+               onNavigateTo = { personId ->
+                  navigator.navigateTo(
+                     owner = owner,
+                     from = key,
+                     destination = PersonKey(personId = personId),
+                  )
+               },
+            )
          }
-         PersonAdapter(
-            viewModel = viewModel,
-            isActiveDestination = navigationState.currentBackStack().lastOrNull() == key,
-            onError = { message ->
-               if (navigationState.currentBackStack().lastOrNull() == key) {
-                  snackbarController.showError(message)
-               }
-            },
-            onSaved = { fullName ->
-               if (navigationState.currentBackStack().lastOrNull() == key) {
-                  currentPopReason = PopReason.SAVE
-                  navigator.pop()
-                  snackbarController.showMessage(strings.getString(R.string.message_person_saved, fullName))
-               }
-            },
-            onCancelled = {
-               if (navigationState.currentBackStack().lastOrNull() == key) {
-                  currentPopReason = PopReason.CANCEL
-                  navigator.pop()
-               }
-            },
-            onNavigateToCar = { carId ->
-               if (navigationState.currentBackStack().lastOrNull() == key) {
-                  navigator.push(CarKey(carId))
-               }
-            },
-         )
-      }
 
-      entry<CarListKey> { key ->
-         val viewModel = koinViewModel<CarsViewModel>()
-         CarsAdapter(
-            viewModel = viewModel,
-            isActiveDestination = navigationState.currentBackStack().lastOrNull() == key,
-            onMessage = snackbarController::showMessage,
-            onError = snackbarController::showError,
-            onConfirmRemove = { message, actionLabel, carId ->
-               snackbarController.showAction(
-                  message = message,
-                  actionLabel = actionLabel,
-                  onAction = {
-                     viewModel.onIntent(CarsIntent.ConfirmRemove(carId))
-                  },
-               )
-            },
-            onNavigateTo = { carId ->
-               if (navigationState.currentBackStack().lastOrNull() == key) {
-                  navigator.push(CarKey(carId))
-               }
-            },
-         )
-      }
-
-      entry<CarKey> { key ->
-         val viewModel = koinViewModel<CarViewModel> {
-            parametersOf(key.carId)
+         entry<PersonKey> { key ->
+            // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
+            // erhält deshalb ein eigenes ViewModel.
+            val viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) }
+            PersonAdapter(
+               viewModel = viewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               onSaved = { fullName ->
+                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+                  // false. Dann erscheint auch keine Meldung.
+                  if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
+                     snackbarController.showMessage(
+                        strings.getString(R.string.message_person_saved, fullName),
+                     )
+                  }
+               },
+               onCancelled = {
+                  navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
+               },
+               onError = { message ->
+                  if (navigationState.isActive(owner = owner, key = key)) {
+                     snackbarController.showError(message)
+                  }
+               },
+               onNavigateToCar = { carId ->
+                  // Das Auto bleibt im Tab, aus dem die Person geöffnet wurde.
+                  // Back führt deshalb zum Editor der Person zurück.
+                  navigator.navigateTo(
+                     owner = owner,
+                     from = key,
+                     destination = CarKey(carId = carId),
+                  )
+               },
+            )
          }
-         CarAdapter(
-            viewModel = viewModel,
-            onMessage = snackbarController::showMessage,
-            onError = snackbarController::showError,
-            onNavigateBack = { reason ->
-               if (navigationState.currentBackStack().lastOrNull() == key) {
-                  currentPopReason = reason.toPopReason()
-                  navigator.pop()
-               }
-            },
-         )
-      }
 
-      entry<TDrivesKey> { key ->
-         val viewModel = koinViewModel<TDrivesViewModel>()
-         TDrivesAdapter(
-            viewModel = viewModel,
-            isActiveDestination = navigationState.currentBackStack().lastOrNull() == key,
-            onMessage = snackbarController::showMessage,
-            onError = snackbarController::showError,
-            onConfirmRemove = { message, actionLabel, tDriveId ->
-               snackbarController.showAction(
-                  message = message,
-                  actionLabel = actionLabel,
-                  onAction = {
-                     viewModel.onIntent(TDrivesIntent.ConfirmRemove(tDriveId))
-                  },
-               )
-            },
-            onNavigateTo = { tDriveId ->
-               if (navigationState.currentBackStack().lastOrNull() == key) {
-                  navigator.push(TDriveKey(tDriveId))
-               }
-            },
-         )
-      }
-
-      entry<TDriveKey> { key ->
-         val viewModel = koinViewModel<TDriveViewModel> {
-            parametersOf(key.tDriveId)
+         entry<CarsKey> { key ->
+            CarsAdapter(
+               viewModel = carsViewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               selectedTopLevel = navigationState.selectedTopLevel,
+               onTopLevelSelected = navigator::selectTab,
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               onConfirmRemove = { message, actionLabel, carId ->
+                  snackbarController.showAction(
+                     message = message,
+                     actionLabel = actionLabel,
+                     onAction = { carsViewModel.onIntent(CarsIntent.ConfirmRemove(carId)) },
+                  )
+               },
+               onNavigateTo = { carId ->
+                  navigator.navigateTo(
+                     owner = owner,
+                     from = key,
+                     destination = CarKey(carId = carId),
+                  )
+               },
+            )
          }
-         TDriveAdapter(
-            viewModel = viewModel,
-            onMessage = snackbarController::showMessage,
-            onError = snackbarController::showError,
-            onNavigateBack = { reason ->
-               if (navigationState.currentBackStack().lastOrNull() == key) {
-                  currentPopReason = reason.toPopReason()
-                  navigator.pop()
-               }
-            },
-         )
-      }
-   }
 
-   Scaffold(
-      bottomBar = bottomBar,
-      snackbarHost = {
-         SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.imePadding().padding(bottom = 112.dp),
-         )
-      },
-   ) { innerPadding ->
-      NavDisplay(
-         modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
-         entries = navigationState.toDecoratedEntries(appEntryProvider),
-         onBack = {
-            currentPopReason = PopReason.CANCEL
-            navigator.pop()
-         },
-         transitionSpec = navigationAnimations.enterTransitionSpec,
-         popTransitionSpec = navigationAnimations.popTransitionSpec(currentPopReason),
-         predictivePopTransitionSpec = navigationAnimations.predictivePopTransitionSpec,
-      )
-   }
-}
+         entry<CarKey> { key ->
+            val viewModel = koinViewModel<CarViewModel> { parametersOf(key.carId) }
+            CarAdapter(
+               viewModel = viewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               onSaved = { displayName ->
+                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+                  // false. Dann erscheint auch keine Meldung.
+                  if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
+                     snackbarController.showMessage(
+                        strings.getString(R.string.message_car_saved, displayName),
+                     )
+                  }
+               },
+               onCancelled = {
+                  navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
+               },
+               onError = { message ->
+                  if (navigationState.isActive(owner = owner, key = key)) {
+                     snackbarController.showError(message)
+                  }
+               },
+            )
+         }
 
-private fun BackReason.toPopReason(): PopReason = when (this) {
-   BackReason.Save -> PopReason.SAVE
-   BackReason.Cancel -> PopReason.CANCEL
-}
+         entry<TDrivesKey> { key ->
+            TDrivesAdapter(
+               viewModel = tDrivesViewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               selectedTopLevel = navigationState.selectedTopLevel,
+               onTopLevelSelected = navigator::selectTab,
+               onMessage = snackbarController::showMessage,
+               onError = snackbarController::showError,
+               onConfirmRemove = { message, actionLabel, tDriveId ->
+                  snackbarController.showAction(
+                     message = message,
+                     actionLabel = actionLabel,
+                     onAction = { tDrivesViewModel.onIntent(TDrivesIntent.ConfirmRemove(tDriveId)) },
+                  )
+               },
+               onNavigateTo = { tDriveId ->
+                  navigator.navigateTo(
+                     owner = owner,
+                     from = key,
+                     destination = TDriveKey(tDriveId = tDriveId),
+                  )
+               },
+            )
+         }
 
-@Composable
-private fun AppBottomNavigationBar(
-   navItems: List<ITopLevelNavItem>,
-   currentTopLevelNavItem: ITopLevelNavItem,
-   onTopLevelSelected: (ITopLevelNavItem) -> Unit,
-) {
-   NavigationBar {
-      navItems.forEach { item ->
-         val selected = item == currentTopLevelNavItem
-         val label = stringResource(item.labelResourceId)
-         NavigationBarItem(
-            modifier = Modifier.testTag("nav-${item.logLabel}"),
-            selected = selected,
-            onClick = { onTopLevelSelected(item) },
-            icon = {
-               Icon(
-                  imageVector = if (selected) item.iconActive else item.iconOutlined,
-                  contentDescription = label,
-               )
-            },
-            label = { Text(label) },
-         )
+         entry<TDriveKey> { key ->
+            val viewModel = koinViewModel<TDriveViewModel> { parametersOf(key.tDriveId) }
+            TDriveAdapter(
+               viewModel = viewModel,
+               snackbarHostState = snackbarHostState,
+               isActiveDestination = navigationState.isActive(owner = owner, key = key),
+               onSaved = {
+                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
+                  // false. Dann erscheint auch keine Meldung.
+                  if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
+                     snackbarController.showMessage(
+                        strings.getString(R.string.message_test_drive_saved),
+                     )
+                  }
+               },
+               onCancelled = {
+                  navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
+               },
+               onError = { message ->
+                  if (navigationState.isActive(owner = owner, key = key)) {
+                     snackbarController.showError(message)
+                  }
+               },
+            )
+         }
       }
    }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * AppNavigation verbindet die Features mit der Navigation. Hier treffen
+ * NavKeys, ViewModels, Adapter und Snackbar zusammen. Kein Feature kennt ein
+ * anderes Feature.
  *
- * - AppNavigation stellt SnackbarHost und Bottom-Navigation im selben Scaffold
- *   bereit. Der gemeinsame State bleibt bei Zielwechseln erhalten.
- * - Jeder Adapter stellt seinen Scaffold mit TopAppBar bereit.
- * - Aus dem Person-Detail kann über das Fahrzeug-Bottom-Sheet direkt zu
- *   CarKey(carId) navigiert werden. PersonKey bleibt dabei auf dem Backstack.
- * - Listenadapter ergänzen TopAppBar und FAB; Detailadapter ergänzen eine
- *   navigierbare TopAppBar. Die Screens selbst bleiben zustandslos.
- * - Save/Cancel und Predictive Back verwenden weiterhin die bekannten
- *   unterschiedlichen Navigationstransitionen.
+ * Drei Tabs bedeuten drei Backstacks. Beim Wechsel des Tabs bleibt jeder
+ * Backstack bestehen, auch die Scrollposition seiner Liste. System Back führt
+ * zuerst im gewählten Tab zurück, dann zum ersten Tab. Erst von dort verlässt
+ * er die App.
+ *
+ * Der Editor einer Person kann eines ihrer Autos öffnen. Beide Entries liegen
+ * dann übereinander. Nur der oberste ist sichtbar. Das ViewModel der Person
+ * lebt darunter weiter und behält die ungespeicherten Eingaben.
+ *
+ * Jeder Callback nennt mit owner und key seinen Absender. Der Navigator führt
+ * ihn nur aus, wenn dieser Visit noch aktiv ist. Ein später Effect bleibt so
+ * ohne Folgen.
+ *
+ * Lernziele
+ * - Sie können mehrere Tabs mit eigenen Backstacks einbinden.
+ * - Sie können aus einem Editor einen zweiten Editor öffnen.
+ * - Sie können die Lebensdauer eines ViewModels aus seiner Position ableiten.
  */

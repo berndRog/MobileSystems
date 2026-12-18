@@ -4,7 +4,6 @@ import de.rogallab.mobile.domain.entities.Car
 import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.domain.readmodels.*
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 
 class FakeCarRepository(cars: List<Car> = emptyList()) : ICarRepository, ICarReadModel {
    val carsFlow = MutableStateFlow(Result.success(cars))
@@ -23,14 +22,18 @@ class FakeCarRepository(cars: List<Car> = emptyList()) : ICarRepository, ICarRea
       findCalls += id
       return find(id)
    }
-   override fun observeListItems() = carsFlow.map { result ->
-      result.map { values -> values.map { CarListItem(it.id, it.displayName, it.primaryImagePath, it.price, null) } }
-   }
+   override suspend fun selectListItems() =
+      carsFlow.value.map { values -> values.map { CarListItem(it.id, it.displayName, it.primaryImagePath, it.price, null) } }
+
    override suspend fun create(value: Car): Result<Unit> {
+      val failure = createResult.exceptionOrNull()
+      if (failure is kotlin.coroutines.cancellation.CancellationException) throw failure
       if (createResult.isSuccess) created += value
       return createResult
    }
    override suspend fun update(value: Car): Result<Unit> {
+      val failure = updateResult.exceptionOrNull()
+      if (failure is kotlin.coroutines.cancellation.CancellationException) throw failure
       if (updateResult.isSuccess) updated += value
       return updateResult
    }
@@ -45,9 +48,8 @@ class FakeCarRepository(cars: List<Car> = emptyList()) : ICarRepository, ICarRea
       }
       return removeResult
    }
-   override fun observeSelectItems() = carsFlow.map { result ->
-      result.map { cars -> cars.map { CarSelectItem(it.id, it.displayName) } }
-   }
+   override suspend fun selectSelectItems() =
+      carsFlow.value.map { cars -> cars.map { CarSelectItem(it.id, it.displayName) } }
    override suspend fun findBySellerId(sellerId: String) =
       Result.success(carsFlow.value.getOrDefault(emptyList()).filter { it.personId == sellerId }
          .map { SellerCarItem(it.id, it.displayName, it.primaryImagePath, it.price) })

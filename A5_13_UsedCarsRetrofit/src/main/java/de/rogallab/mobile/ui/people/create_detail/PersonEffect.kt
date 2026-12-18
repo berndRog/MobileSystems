@@ -9,5 +9,3 @@ sealed interface PersonEffect {
    data class Saved(val fullName: String) : PersonEffect
    data object Cancelled : PersonEffect
 }
-
-enum class BackReason { Save, Cancel }

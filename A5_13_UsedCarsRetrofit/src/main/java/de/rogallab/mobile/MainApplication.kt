@@ -10,6 +10,7 @@ import de.rogallab.mobile.shared.di.utilitiesModule
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
@@ -19,38 +20,73 @@ import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
 class MainApplication : Application() {
+
+   // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
+   // Jobs, wenn ein Job scheitert.
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+   // MainActivity wartet auf diesen Job. Nur die Anwendung setzt ihn.
+   lateinit var seedJob: Job
+      private set
 
    override fun onCreate() {
       super.onCreate()
-      Alog.set(true, true, true, true, false)
+
+      Alog.set(
+         useAndroidLog = true,
+         isVerbose = true,
+         isDebug = true,
+         isInfo = true,
+         isComp = false,
+      )
+
+      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
+      Alog.i(TAG, "onCreate(): startKoin{...}")
       startKoin {
          androidLogger(Level.DEBUG)
-         androidContext(this@MainApplication)
+         androidContext(androidContext = this@MainApplication)
+
+         // Shared stellt Retrofit und OkHttp bereit.
          modules(
             networkModule(
                baseUrl = Globals.baseUrl,
                isDebug = BuildConfig.DEBUG,
             )
          )
+
+         // Jedes ViewModel erhält seinen eigenen EffectDelegate.
          modules(effectModule())
+
+         // Shared stellt Hilfsdienste und den lokalen Bildspeicher bereit.
          modules(utilitiesModule())
          modules(imageStorageModule(Globals.imageDirectoryName))
-         // Override the generic image session with the URL-protected app factory.
          modules(appModule())
       }
+
+      // Der appScope überlebt eine Drehung des Geräts. Das Seeding bricht
+      // deshalb nicht ab.
       val seedApi: SeedApi = get()
-      appScope.launch { seedApi.seed() }
+      seedJob = appScope.launch {
+         seedApi.seed()
+      }
+   }
+
+   companion object {
+      private const val TAG = "<-MainApplication"
    }
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * MainApplication ist der erste eigene Code der App. Sie startet Koin mit den
+ * Modulen der App und von Shared. Shared liefert Retrofit, OkHttp und Json. Die
+ * App gibt nur die Basis-URL vor.
  *
- * - A5_12 behält Domain, UI und Beziehungen aus A5_02 bei und ersetzt Room
- *   durch die UsedCarsApi als Remote-Datenquelle.
- * - Shared stellt die gemeinsame Retrofit-, OkHttp-, JSON- und
- *   Netzwerkfehler-Infrastruktur bereit. A5_12 ergänzt nur seine fachlichen
- *   Webservices und Repositories.
- * - Person- und Fahrzeugbilder werden vor dem JSON-Request hochgeladen.
+ * Beim Start legt die App Beispieldaten an, falls der Server noch leer ist.
+ * Das Seeding läuft im Scope der Application. Dieser Scope lebt so lange wie
+ * der Prozess. MainActivity wartet auf den Job und zeigt erst danach die Liste.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer App mit Koin erklären.
+ * - Sie können begründen, warum das Seeding in den Application-Scope gehört.
  */

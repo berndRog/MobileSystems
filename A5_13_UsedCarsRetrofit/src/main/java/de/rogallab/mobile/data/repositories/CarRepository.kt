@@ -8,7 +8,6 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
-import kotlinx.coroutines.flow.flow
 import retrofit2.HttpException
 
 // Jede Operation sendet genau einen Request.
@@ -17,18 +16,7 @@ class CarRepository(
    private val _networkExceptionMapper: NetworkExceptionMapper,
 ) : ICarRepository {
 
-   fun observeAll() = flow {
-      emit(resultOf(
-         block = { _webservice.getAll().map { it.toCar() } },
-         mapException = _networkExceptionMapper::map,
-      ))
-   }
 
-   suspend fun findBySellerId(sellerId: String): Result<List<Car>> =
-      resultOf(
-         block = { _webservice.getByPersonId(sellerId).map { it.toCar() } },
-         mapException = _networkExceptionMapper::map,
-      )
 
    override suspend fun findById(id: String): Result<Car?> =
       resultOf(

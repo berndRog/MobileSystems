@@ -1,0 +1,37 @@
+package de.rogallab.mobile.testing
+
+import android.content.Context
+import androidx.lifecycle.ViewModelStore
+import androidx.test.core.app.ApplicationProvider
+import de.rogallab.mobile.domain.readmodels.PersonSelectItem
+import de.rogallab.mobile.domain.repositories.ICarRepository
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.ui.cars.input_detail.CarValidator
+import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
+
+class CarEditorFixture {
+   val repository = FakeCarRepository()
+   val people = FakePersonReadModel(listOf(PersonSelectItem("p1", "Lovelace, Ada")))
+   val storage = FakeImageFileStorage()
+   val images = FakeImageRepository()
+   val strings = FakeStringProvider()
+   private val store = ViewModelStore()
+
+   fun open(
+      id: String? = null,
+      repository: ICarRepository = this.repository,
+      storage: IImageFileStorage = this.storage,
+   ): CarViewModel = CarViewModel(
+      carId = id,
+      repository = repository,
+      personReadModel = people,
+      storage = storage,
+      strings = strings,
+      validator = CarValidator(ApplicationProvider.getApplicationContext<Context>()),
+      effectDelegate = EffectDelegate(),
+      saveCar = de.rogallab.mobile.domain.usecases.CarUcSave(repository, images, storage),
+   ).also { store.put("car", it) }
+
+   fun close() = store.clear()
+}

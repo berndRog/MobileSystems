@@ -32,10 +32,17 @@ fun Person.toPersonDto(): PersonDto =
  *   Android-Domainmodell.
  */
 
-fun Person.toPersonListItem() = de.rogallab.mobile.domain.readmodels.PersonListItem(
-   id, fullName, email, phone, imagePath,
+fun PersonDto.toPersonListItem() = de.rogallab.mobile.domain.readmodels.PersonListItem(
+   id = id,
+   fullName = "$firstName $lastName".trim(),
+   email = email,
+   phone = phone,
+   imagePath = imageUrl,
 )
 
-fun Person.toPersonSelectItem() = de.rogallab.mobile.domain.readmodels.PersonSelectItem(
-   id, listOf(lastName.trim(), firstName.trim()).filter(String::isNotBlank).joinToString(", "),
+fun PersonDto.toPersonSelectItem() = de.rogallab.mobile.domain.readmodels.PersonSelectItem(
+   id = id,
+   selectionName = listOf(lastName.trim(), firstName.trim())
+      .filter(String::isNotBlank)
+      .joinToString(", "),
 )

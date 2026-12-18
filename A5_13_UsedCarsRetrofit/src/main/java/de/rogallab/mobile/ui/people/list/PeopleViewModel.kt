@@ -14,8 +14,6 @@ import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import de.rogallab.mobile.shared.ui.network.userMessageOr
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -59,10 +57,7 @@ class PeopleViewModel(
       readJob?.cancel()
       state.update { it.copy(isLoading = true, loadFailure = null) }
       readJob = viewModelScope.launch {
-         val result = readModel.selectListItems()
-         // Ein älterer Read darf das Ergebnis des neuen Reads nicht ersetzen.
-         currentCoroutineContext().ensureActive()
-         result.onSuccess { items ->
+         readModel.selectListItems().onSuccess { items ->
             state.update { it.copy(listItems = items, isLoading = false) }
          }.onFailure { throwable ->
             Alog.e("<-PeopleViewModel", "Failed to read people", throwable)

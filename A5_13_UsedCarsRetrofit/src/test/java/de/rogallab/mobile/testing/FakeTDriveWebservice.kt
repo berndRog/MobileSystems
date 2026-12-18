@@ -2,12 +2,16 @@ package de.rogallab.mobile.testing
 
 import de.rogallab.mobile.data.remote.ITDriveWebservice
 import de.rogallab.mobile.data.remote.dtos.TDriveDto
+import de.rogallab.mobile.data.remote.dtos.TDriveListItemDto
 import retrofit2.Response
 
 class FakeTDriveWebservice : ITDriveWebservice {
    var drives: List<TDriveDto> = emptyList()
    var deleteResponse: Response<Unit> = Response.success(Unit)
    var deletedId: String? = null
+
+   override suspend fun getListItems(): List<TDriveListItemDto> =
+      error("Unexpected tdrives/list-items request")
 
    override suspend fun getAll() = drives
    override suspend fun countAll() = drives.size

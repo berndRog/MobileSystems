@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Checkbox
@@ -23,9 +22,10 @@ import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.readmodels.CarSelectItem
 import de.rogallab.mobile.domain.readmodels.PersonSelectItem
-import de.rogallab.mobile.domain.utilities.AppLogger
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.ui.common.DateTimeText
+import de.rogallab.mobile.ui.common.PersonSelectionField
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveForm
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveIntent
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveValidator
@@ -43,9 +43,9 @@ fun TDriveContent(
    carsLoadFailure: String? = null,
    modifier: Modifier = Modifier,
 ) {
-   val tag = "<-TDriveContent"
-   val cCount = remember { mutableIntStateOf(0) }
-   SideEffect { AppLogger.compose(tag, "Composition #${cCount.intValue++}") }
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
+   val nComp = remember { mutableIntStateOf(1) }
+   SideEffect { Alog.c("<-TDriveContent", "Composition #${nComp.intValue++}") }
 
    Column(
       modifier = modifier,
