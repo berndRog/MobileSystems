@@ -5,8 +5,6 @@ plugins {
 dependencies {
    // Compose Activity integration: https://developer.android.com/jetpack/androidx/releases/activity
    implementation(libs.androidx.activity.compose)
-   implementation(libs.androidx.media3.common.ktx)
-   implementation(libs.androidx.media3.exoplayer)
 
    // Navigation 3: https://developer.android.com/jetpack/androidx/releases/navigation3
    // Export types used by the shared navigation API without changing versions.
@@ -25,7 +23,6 @@ dependencies {
    // Koin dependency injection: https://insert-koin.io/docs/reference/koin-android/start/
    implementation(libs.koin.core)
    implementation(libs.koin.android)
-   implementation(libs.koin.androidx.compose)
 
    // Coil image loading: https://coil-kt.github.io/coil/
    implementation(libs.coil.compose)
@@ -37,15 +34,11 @@ dependencies {
 
    // Retrofit, JSON converters, and HTTP logging: https://square.github.io/retrofit/
    implementation(libs.retrofit2.core)
-   implementation(libs.retrofit2.gson)
    implementation(libs.retrofit2.kotlinx.serialization)
    implementation(libs.retrofit2.logging)
-   implementation(libs.gson.json)
 
    // Kotlin serialization: https://kotlinlang.org/docs/serialization.html
    implementation(libs.kotlinx.serialization.json)
-   // Kotlin date and time: https://github.com/Kotlin/kotlinx-datetime
-   implementation(libs.kotlinx.datetime)
 
    // Compose restoration and bottom-navigation tests on Robolectric.
    testImplementation(libs.androidx.ui.test.junit4)
@@ -59,10 +52,4 @@ dependencies {
 
    androidTestImplementation(libs.koin.test)
    androidTestImplementation(libs.koin.test.junit4)
-   androidTestImplementation(libs.koin.androidx.compose)
-
-   // Mockito: https://site.mockito.org/
-   androidTestImplementation(libs.mockito.core)
-   androidTestImplementation(libs.mockito.android)
-   androidTestImplementation(libs.mockito.kotlin)
 }
