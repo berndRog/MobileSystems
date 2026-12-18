@@ -47,26 +47,29 @@ class EffectDispatcher<E>(
    suspend fun showError(
       message: String,
       throwable: Throwable? = null,
-   ) {
-      // Eine übergebene CancellationException gehört zum Abbruchpfad.
-      if (throwable is CancellationException) throw throwable
-      currentCoroutineContext().ensureActive()
-
-      // Meldungen ohne zugehörigen Throwable werden
-      // ohne Exception-Log versendet.
-      if (throwable != null) Alog.e(_tag, message, throwable)
-      emit(_errorEffect(message))
-   }
+   ) = sendError(throwable) { message }
 
    suspend fun showError(
       @StringRes resId: Int,
       throwable: Throwable? = null,
       vararg args: Any,
+   ) = sendError(throwable) { _stringProvider.getString(resId, *args) }
+
+   private suspend fun sendError(
+      throwable: Throwable?,
+      message: () -> String,
    ) {
-      // Bei einem Abbruch entfällt bereits das Auflösen der String-Ressource.
+      // Eine übergebene CancellationException gehört zum Abbruchpfad.
       if (throwable is CancellationException) throw throwable
       currentCoroutineContext().ensureActive()
-      showError(_stringProvider.getString(resId, *args), throwable)
+
+      // Bei einem Abbruch entfällt bereits das Auflösen der String-Ressource.
+      val text = message()
+
+      // Meldungen ohne zugehörigen Throwable werden
+      // ohne Exception-Log versendet.
+      if (throwable != null) Alog.e(_tag, text, throwable)
+      emit(_errorEffect(text))
    }
 
    fun launchShowError(
@@ -85,22 +88,24 @@ class EffectDispatcher<E>(
     * @throws IllegalStateException Wenn keine Factory für Meldungs-Effects
     *    eingerichtet ist.
     */
-   suspend fun showMessage(message: String) {
+   suspend fun showMessage(message: String) =
+      sendMessage { message }
+
+   suspend fun showMessage(
+      @StringRes resId: Int,
+      vararg args: Any,
+   ) = sendMessage { _stringProvider.getString(resId, *args) }
+
+   private suspend fun sendMessage(message: () -> String) {
       currentCoroutineContext().ensureActive()
+      val text = message()
+
       // Wer nur Fehlermeldungen ausgibt, muss keine Factory
       // für Meldungs-Effects übergeben.
       val create = checkNotNull(_messageEffect) {
          "No message effect factory configured"
       }
-      emit(create(message))
-   }
-
-   suspend fun showMessage(
-      @StringRes resId: Int,
-      vararg args: Any,
-   ) {
-      currentCoroutineContext().ensureActive()
-      showMessage(_stringProvider.getString(resId, *args))
+      emit(create(text))
    }
 
    fun launchShowMessage(
