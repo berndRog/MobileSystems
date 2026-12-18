@@ -55,10 +55,10 @@ class MultiNavDisplayTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * Test notes
  *
- * Der Test sendet System Back über Espresso. Am Root Entry des zweiten Tabs
- * wird der erhaltene Detail-Entry im Start-Backstack sichtbar. Erst der nächste
- * Back-Aufruf entfernt diesen Visit. Die Tests in NavigationEntriesTest prüfen
- * getrennt davon den Zustand der Decorators.
+ * The test sends System Back through Espresso. At the root entry of the
+ * second tab, the kept detail entry in the start back stack becomes visible.
+ * Only the next back call removes this visit. The tests in
+ * NavigationEntriesTest check the decorator state separately.
  */

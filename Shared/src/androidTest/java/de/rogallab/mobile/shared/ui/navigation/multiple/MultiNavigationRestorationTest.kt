@@ -90,10 +90,10 @@ class MultiNavigationRestorationTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * Test notes
  *
- * Die Tests stellen die Tab-Auswahl und zwei beziehungsweise drei Backstacks
- * wieder her. StateRestorationTester prüft dabei den Saveable State.
- * Fachliche IDs, Visits und Owner bleiben auch bei Person -> Fahrzeug erhalten.
- * Den Neustart des gesamten Android-Prozesses deckt der Test nicht ab.
+ * The tests restore the tab selection and two or three back stacks.
+ * StateRestorationTester checks the saveable state.
+ * Domain IDs, visits and owners survive, also for person -> car.
+ * The test does not cover a restart of the whole Android process.
  */

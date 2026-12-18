@@ -35,9 +35,9 @@ internal data class DetailKey(
 internal val topLevelKeys: List<TopLevelKey> = listOf(FirstKey, SecondKey, ThirdKey)
 
 /*
- * Didaktik und Lernziele
+ * Test notes
  *
- * Technische Keys besitzen keine fachlichen Daten oder App-Ressourcen.
- * Zwei beziehungsweise drei Wurzeln und unabhängige Besuchsidentitäten
- * erlauben Navigationstests ohne Persistenz, Paging oder Feature-ViewModels.
+ * Technical keys carry no domain data or app resources.
+ * Two or three roots and independent visit identities allow navigation
+ * tests without persistence, paging or feature ViewModels.
  */

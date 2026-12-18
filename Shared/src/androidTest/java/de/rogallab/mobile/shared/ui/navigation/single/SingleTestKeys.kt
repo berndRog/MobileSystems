@@ -14,8 +14,8 @@ internal data class DetailKey(
 ) : NavKey
 
 /*
- * Didaktik und Lernziele
+ * Test notes
  *
- * Technische TestKeys trennen fachliche Identität und serialisierte
- * Besuchsidentität. Shared benötigt keine Keys einer konkreten Anwendung.
+ * Technical TestKeys separate domain identity and serialized
+ * visit identity. Shared needs no keys of a concrete app.
  */

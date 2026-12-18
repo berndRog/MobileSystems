@@ -33,6 +33,7 @@ fun ImageSelectionButtons(
    onTakePhoto: () -> Unit,
    onRemovePhoto: () -> Unit,
 ) {
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val cCount = remember { mutableIntStateOf(0) }
    SideEffect { Alog.c(TAG, "Composition #${cCount.intValue++}") }
 

@@ -121,10 +121,10 @@ class NetworkExceptionMapperTest {
    }
 
    @Test fun actualOkHttpCallTimeout_matchesTheVersionSpecificSignature() {
-      // Die installierte OkHttp-Version lässt sich mit einem Interceptor
-      // ohne realen Server oder Socket prüfen.
-      // Der Call-Timeout bricht den Aufruf ab. Das Abbruchsignal gibt
-      // den wartenden Interceptor frei.
+      // The installed OkHttp version can be checked with an interceptor
+      // without a real server or socket.
+      // The call timeout cancels the call. The cancel signal releases
+      // the waiting interceptor.
       val cancelled = CountDownLatch(1)
       val client = OkHttpClient.Builder()
          .callTimeout(100, TimeUnit.MILLISECONDS)
@@ -152,11 +152,11 @@ class NetworkExceptionMapperTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * Test notes
  *
- * - Reine JVM-Tests prüfen Klassifikation, Identität, HTTP-Status und Ursachen
- *   unabhängig von Android und von lokalisierten Benutzertexten.
- * - Der echte OkHttp-Aufruf sichert zusätzlich den versionsabhängigen
- *   Call-Timeout-Vertrag ab, ohne einen externen Server zu benötigen.
- * - Gegenbeispiele verhindern, dass jede Unterbrechung als Timeout gilt.
+ * - Plain JVM tests check classification, identity, HTTP status and causes
+ *   independent of Android and of localized user texts.
+ * - The real OkHttp call also covers the version-dependent call timeout
+ *   contract without an external server.
+ * - Counterexamples prevent every interruption from counting as a timeout.
  */

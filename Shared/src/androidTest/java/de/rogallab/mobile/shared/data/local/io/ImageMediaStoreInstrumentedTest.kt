@@ -36,8 +36,8 @@ class ImageMediaStoreInstrumentedTest {
 
    @Test
    fun exportAndDeleteImage_scopedMediaStore_roundTripsEntry() = runTest {
-      // Ab Android 10 verwendet die Implementierung Scoped Storage.
-      // Diesen Speicherpfad prüft der Test auf einem Gerät oder Emulator.
+      // From Android 10 on, the implementation uses scoped storage.
+      // The test checks this storage path on a device or emulator.
       assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
 
       val sourceFile = createSourceFile()

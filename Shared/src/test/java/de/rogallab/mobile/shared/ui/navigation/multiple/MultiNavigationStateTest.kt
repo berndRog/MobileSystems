@@ -12,8 +12,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Der Test prüft die Zustandsabfragen und die öffentliche
-// Ansicht der Backstacks.
+// The test checks the state queries and the public
+// view of the back stacks.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class MultiNavigationStateTest {
@@ -146,11 +146,11 @@ class MultiNavigationStateTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * Test notes
  *
- * MultiNavigationState beschreibt Zustand: Startseite,
- * gespeicherter TopLevelKey, Backstacks je Owner, aktiver Entry und PopReason.
- * Die Tests brauchen keine UI, Navigationseffekte, ViewModels oder Persistenz.
- * Wertgleiche wiederhergestellte Besuche bleiben aktiv; neue Besuchs-IDs nicht.
- * Die schreibgeschützten Ansichten bleiben an den Compose-Zustand gebunden.
+ * MultiNavigationState describes state: start page, saved TopLevelKey,
+ * back stacks per owner, active entry and PopReason.
+ * The tests need no UI, navigation effects, ViewModels or persistence.
+ * Restored visits that are equal by value stay active; new visit IDs do not.
+ * The read-only views stay bound to the Compose state.
  */

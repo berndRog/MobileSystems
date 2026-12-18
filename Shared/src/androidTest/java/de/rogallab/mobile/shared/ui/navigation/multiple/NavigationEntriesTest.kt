@@ -32,8 +32,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-// Der Test nutzt die produktiven Decorators und NavDisplay mit
-// technischen TestKeys.
+// The test uses the production decorators and NavDisplay with
+// technical TestKeys.
 @RunWith(AndroidJUnit4::class)
 class NavigationEntriesTest {
    @get:Rule val compose = createComposeRule()
@@ -135,8 +135,8 @@ class NavigationEntriesTest {
       show()
       assertEntries(FirstKey to FirstKey)
       compose.runOnIdle {
-         // Der Owner-spezifische Provider wurde bereits vor der Auswahl
-         // des zweiten Tabs aufgerufen.
+         // The owner-specific provider was already called before the
+         // second tab was selected.
          assertTrue(provided.contains(SecondKey to SecondKey))
          assertEquals(listOf(FirstKey), state.stackFor(FirstKey))
          assertEquals(listOf(SecondKey), state.stackFor(SecondKey))
@@ -161,7 +161,7 @@ class NavigationEntriesTest {
    }
 
    @Test fun equalKeysInDifferentStacksKeepTheProviderOfTheirActualOwner() {
-      // Bei identischen Content Keys wird die dekorierte Liste direkt geprüft.
+      // With identical content keys, check the decorated list directly.
       show(render = false)
       val shared = visit("same")
       change {
@@ -313,13 +313,13 @@ class NavigationEntriesTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * Test notes
  *
- * Metadaten des Test-Providers machen Owner und Entry-Reihenfolge sichtbar.
- * Die Tests vergleichen den ViewModelStore, die ViewModel-Instanz,
- * den Saveable State und die Scrollposition eines Visits vor und nach
- * dem Tabwechsel. Ein neuer Composition-Token zeigt, dass die Inhalte neu
- * komponiert wurden. Die Pop-Prüfung beobachtet onCleared. Nach einem neuen
- * Visit beginnen Zähler und Scrollposition wieder bei null. Gleiche Keys
- * in verschiedenen Backstacks werden direkt in der dekorierten Liste geprüft.
+ * Metadata of the test provider makes the owner and the entry order visible.
+ * The tests compare the ViewModelStore, the ViewModel instance,
+ * the saveable state and the scroll position of a visit before and after
+ * the tab change. A new composition token shows that the content was
+ * composed again. The pop check observes onCleared. After a new visit,
+ * counter and scroll position start at zero again. Equal keys in different
+ * back stacks are checked directly in the decorated list.
  */

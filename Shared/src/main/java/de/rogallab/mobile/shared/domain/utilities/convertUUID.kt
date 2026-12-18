@@ -16,7 +16,6 @@ fun String.as8(): String =
    if(this.length < 8) this
    else this.substring(0..7) + "..."
 
-
-//fun emptyUuid(): String = "00000000-0000-0000-0000-000000000000"
+// Baut eine gut lesbare feste UUID, etwa für Beispieldaten.
 fun createUuid(number:Int, value:Int): String =
    String.format(Locale.ROOT, "%08d-%04d-0000-0000-000000000000", number, value)

@@ -69,8 +69,8 @@ class SingleNavigationRestorationTest {
          assertFalse(state.isActive(RootKey))
          assertFalse(state.isActive(covered))
          assertTrue(state.isActive(current))
-         // PopReason startet nach der Wiederherstellung mit CANCEL,
-         // da er nicht im Backstack gespeichert wird.
+         // PopReason starts with CANCEL after the restoration,
+         // because the back stack does not store it.
          assertEquals(PopReason.CANCEL, state.popReason)
          assertFalse(navigator.navigateBack(from = old, reason = PopReason.SAVE))
          assertFalse(navigator.navigateBack(from = covered, reason = PopReason.SAVE))
@@ -90,10 +90,10 @@ class SingleNavigationRestorationTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * Test notes
  *
- * StateRestorationTester sichert den Zustand
- * der Factory mit rememberNavBackStack und stellt ihn wieder her.
- * Anschließend prüft der Test die Visit-Identität und die Guards. Er simuliert
- * die Wiederherstellung von Saveable State innerhalb des laufenden Prozesses.
+ * StateRestorationTester saves the state
+ * of the factory with rememberNavBackStack and restores it.
+ * Then the test checks the visit identity and the guards. It simulates
+ * the restoration of saveable state within the running process.
  */

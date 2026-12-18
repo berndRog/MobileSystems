@@ -55,13 +55,14 @@ fun InputValueString(
    imeAction: ImeAction = ImeAction.Done,
 ) {
    val tag = "<-InputValueString"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val focusManager = LocalFocusManager.current
 
    // Prüfung bei Fokusverlust setzt voraus, dass das Feld vorher Fokus hatte.
-   // onFocusChanged kann schon während der ersten Composition aufgerufen werden.
+   // onFocusChanged kann schon während der ersten Composition laufen.
    var hasBeenFocused by rememberSaveable { mutableStateOf(false) }
 
    // Dieser Zustand steuert nur, ob die Validierung sichtbar ist.

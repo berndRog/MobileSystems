@@ -71,9 +71,9 @@ class SingleNavigationStateTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * Test notes
  *
- * Zustandstests prüfen die öffentliche, stabile und reaktive Ansicht.
- * Ein wertgleicher wiederhergestellter Key bezeichnet denselben Visit. Für den
- * aktiven Visit müssen sowohl die fachliche ID als auch die entryId passen.
+ * State tests check the public, stable and reactive view.
+ * A restored key that is equal by value names the same visit. For the
+ * active visit, both the domain ID and the entryId must match.
  */

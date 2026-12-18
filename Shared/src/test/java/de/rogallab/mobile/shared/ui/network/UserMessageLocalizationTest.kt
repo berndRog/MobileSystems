@@ -82,10 +82,9 @@ class UserMessageLocalizationTest {
 }
 
 /*
- * Didaktik und Lernziele
+ * Test notes
  *
- * - Zusätzlich zu Tests mit IStringProvider-Fakes wird die tatsächliche
- *   Ressourcenauflösung auf Deutsch und Englisch einschließlich
- *   Formatargumenten geprüft. Technische Texte dürfen in keinem
- *   der Ergebnisse erscheinen.
+ * - Besides tests with IStringProvider fakes, these tests check the real
+ *   resource resolution in German and English, including format
+ *   arguments. No result may contain technical texts.
  */
