@@ -1,5 +1,5 @@
 <resources>
-  <string name="app_name">Material3</string>
+  <string name="app_name">A3_01 Material</string>
 
   <string name="person_create">Person hinzufügen</string>
   <string name="person_detail">Person bearbeiten</string>

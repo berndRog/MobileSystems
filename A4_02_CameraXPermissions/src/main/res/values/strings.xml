@@ -1,5 +1,5 @@
 <resources>
-  <string name="app_name">CameraXwithAudio</string>
+  <string name="app_name">A4_02 CameraXPermissions</string>
   <string name="permission_camera_rationale_preview">This app needs access to the camera to show the viewfinder and to take photos and videos.</string>
   <string name="action_grant_permission">Allow access</string>
   <string name="action_open_settings">Open settings</string>

@@ -1,5 +1,5 @@
 <resources>
-  <string name="app_name">CameraXwithAudio</string>
+  <string name="app_name">A4_02 CameraXPermissions</string>
   <string name="permission_camera_rationale_preview">App braucht die Kamera für den Sucher sowie für Foto- und Videoaufnahmen.</string>
   <string name="action_grant_permission">Zugriff erlauben</string>
   <string name="action_open_settings">Einstellungen öffnen</string>

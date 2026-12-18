@@ -4,7 +4,7 @@
   <integer name="person_name_char_max">50</integer>
   <integer name="char_min">2</integer>
   <integer name="char_max">50</integer>
-  <string name="app_name">A5_12 UsedCarsRetrofit</string>
+  <string name="app_name">A5_13 UsedCarsRetrofit</string>
 
   <string name="navigation_people">People</string>
   <string name="navigation_cars">Cars</string>

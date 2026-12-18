@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">A5_12 UsedCarsRetrofit</string>
+  <string name="app_name">A5_13 UsedCarsRetrofit</string>
 
   <integer name="person_name_char_min">2</integer>
   <integer name="person_name_char_max">50</integer>
