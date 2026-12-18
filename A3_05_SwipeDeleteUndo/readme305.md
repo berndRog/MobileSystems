@@ -115,7 +115,7 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 ## Deliberately accepted limitations
 
 - **Unsaved input is lost** if Android stops the process. The back stack is restored, the form is not.
-- **Rotating the device ends the Snackbar without a result.** The person then stays hidden but remains in Room. After an app restart the person is back.
+- **After a rotation the Snackbar starts over.** The Snackbar ends with the Activity. The ViewModel keeps the open undos, and `AppNavigation` shows them again. The display time then runs in full once more.
 - **Closing the app does not delete either.** While the Snackbar is visible, the person is still in Room.
 - **Several Snackbars wait for each other.** If you swipe several people quickly, the messages appear one after the other.
 - **Image files remain** when you delete a person.
@@ -128,9 +128,9 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 | Area | Content |
 | --- | --- |
 | Course tests | Both swipe gestures, list, Undo without a write, loading, converting form and person, navigation |
-| `validation` packages | Normalizing the input, failures while loading, saving and deleting, cancellation, retry, System Back, state restoration, deletion after the Snackbar ends, scrolling after Undo |
+| `validation` packages | Normalizing the input, failures while loading, saving and deleting, cancellation, retry, System Back, state restoration, deletion after the Snackbar ends, scrolling after Undo, Undo after a rotation |
 
-`PeopleUndoCourseTest` checks that Undo needs no write. `PeopleUndoValidationTest` checks the deletion after the Snackbar ends and the failure case.
+`PeopleUndoCourseTest` checks that Undo needs no write. `PeopleUndoValidationTest` checks the deletion after the Snackbar ends and the failure case. `PeopleUndoRecreationTest` checks Undo, deletion and the failure case after a rotation.
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -144,9 +144,10 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 3. Swipe again and wait for the Snackbar to end. When does the ViewModel call the repository?
 4. Compare `showAction` in `AppNavigation` with A3_04. What is the role of `onDismiss` here?
 5. Switch to the editor while the Snackbar is visible. Why does `CommitRemove` still arrive?
-6. Read `VisualRemovalDelegate`. Why does it need hidden ids and pending items?
-7. Read `PeopleUndoCourseTest`. How does the test recognize that there was no write?
-8. When is a question better than Undo? Give one example for each.
+6. Rotate the device while the Snackbar is visible. How does `AppNavigation` know that it must appear again?
+7. Read `VisualRemovalDelegate`. Why does it need hidden ids and pending items?
+8. Read `PeopleUndoCourseTest`. How does the test recognize that there was no write?
+9. When is a question better than Undo? Give one example for each.
 
 If time is short, steps 1 to 4 are enough.
 

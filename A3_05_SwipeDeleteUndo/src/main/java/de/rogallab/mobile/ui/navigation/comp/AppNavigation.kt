@@ -149,6 +149,8 @@ fun AppNavigation() {
  *
  * Das ist für Undo wichtig. Die Snackbar bleibt auch sichtbar, wenn der Nutzer
  * zum Editor wechselt. Ihr Ergebnis erreicht trotzdem das ViewModel der Liste.
+ * Eine Drehung beendet die Snackbar dagegen. Deshalb zeigt AppNavigation die
+ * offenen Undos des ViewModels danach erneut.
  *
  * Lernziele
  * - Sie können fachliche Effects mit der technischen Navigation verbinden.

@@ -115,7 +115,7 @@ Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/
 ## Bewusst akzeptierte Einschränkungen
 
 - **Ungespeicherte Eingaben gehen verloren,** wenn Android den Prozess beendet. Der Backstack wird wiederhergestellt, das Formular nicht.
-- **Eine Drehung beendet die Snackbar ohne Ergebnis.** Die Person bleibt dann ausgeblendet, aber in Room erhalten. Nach einem Neustart der App ist sie wieder da.
+- **Nach einer Drehung beginnt die Snackbar von vorn.** Die Snackbar endet mit der Activity. Das ViewModel merkt sich die offenen Undos, und `AppNavigation` zeigt sie danach erneut. Die Anzeigezeit läuft dann noch einmal ganz.
 - **Auch ein Ende der App löscht nicht.** Solange die Snackbar sichtbar ist, steht die Person in Room.
 - **Mehrere Snackbars warten aufeinander.** Wer schnell mehrere Personen wischt, sieht die Meldungen nacheinander.
 - **Bilddateien bleiben liegen,** wenn Sie eine Person löschen.
@@ -128,9 +128,9 @@ Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/
 | Bereich | Inhalt |
 | --- | --- |
 | Kurstests | Beide Wischgesten, Liste, Undo ohne Write, Laden, Formular und Person umwandeln, Navigation |
-| `validation`-Pakete | Aufbereiten der Eingaben, Fehlerfälle beim Laden, Speichern und Löschen, Cancellation, Retry, System Back, State Restoration, Löschen nach Ablauf der Snackbar, Scrollen nach Undo |
+| `validation`-Pakete | Aufbereiten der Eingaben, Fehlerfälle beim Laden, Speichern und Löschen, Cancellation, Retry, System Back, State Restoration, Löschen nach Ablauf der Snackbar, Scrollen nach Undo, Undo nach einer Drehung |
 
-`PeopleUndoCourseTest` prüft, dass Undo ohne Write auskommt. `PeopleUndoValidationTest` prüft das Löschen nach Ablauf und den Fehlerfall.
+`PeopleUndoCourseTest` prüft, dass Undo ohne Write auskommt. `PeopleUndoValidationTest` prüft das Löschen nach Ablauf und den Fehlerfall. `PeopleUndoRecreationTest` prüft Undo, Löschen und Fehlerfall nach einer Drehung.
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -144,9 +144,10 @@ Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/
 3. Wischen Sie erneut und warten Sie das Ende der Snackbar ab. Wann ruft das ViewModel das Repository auf?
 4. Vergleichen Sie `showAction` in `AppNavigation` mit A3_04. Welche Rolle hat `onDismiss` hier?
 5. Wechseln Sie zum Editor, während die Snackbar sichtbar ist. Warum kommt `CommitRemove` trotzdem an?
-6. Lesen Sie `VisualRemovalDelegate`. Warum braucht er ausgeblendete IDs und vorgemerkte Einträge?
-7. Lesen Sie `PeopleUndoCourseTest`. Woran erkennt der Test, dass kein Write stattfand?
-8. Wann ist eine Rückfrage besser als Undo? Nennen Sie je ein Beispiel.
+6. Drehen Sie das Gerät, während die Snackbar sichtbar ist. Woher weiß `AppNavigation`, dass sie erneut erscheinen muss?
+7. Lesen Sie `VisualRemovalDelegate`. Warum braucht er ausgeblendete IDs und vorgemerkte Einträge?
+8. Lesen Sie `PeopleUndoCourseTest`. Woran erkennt der Test, dass kein Write stattfand?
+9. Wann ist eine Rückfrage besser als Undo? Nennen Sie je ein Beispiel.
 
 Wenn die Zeit knapp ist, genügen die Schritte 1 bis 4.
 

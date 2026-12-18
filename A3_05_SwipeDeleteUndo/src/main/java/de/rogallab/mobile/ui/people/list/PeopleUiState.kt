@@ -25,7 +25,12 @@ data class PeopleUiState(
  * führt ihn aus und meldet RestoreHandled. Dann setzt das ViewModel den Wert
  * zurück. Ohne diese Meldung würde die Liste später noch einmal scrollen.
  *
+ * openUndos überbrückt eine Drehung. Die Snackbar endet mit der Activity, das
+ * ViewModel bleibt. Es merkt sich daher, für wen Undo noch möglich ist. Es
+ * speichert dafür ShowUndo, weil die Snackbar genau diese Angaben braucht.
+ *
  * Lernziele
  * - Sie können sichtbare Daten von gespeicherten Daten unterscheiden.
  * - Sie können einen einmaligen Auftrag im UiState ablegen und bestätigen.
+ * - Sie können Zustand ablegen, der eine neue Activity überdauern muss.
  */

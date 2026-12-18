@@ -141,7 +141,8 @@ class PeopleViewModel(
  * Didaktik
  * Wischen löscht hier scheinbar sofort. Die Zeile verschwindet, und die
  * Snackbar bietet Rückgängig an. In Room steht die Person aber noch. Erst wenn
- * die Snackbar ohne Undo endet, löscht CommitRemove sie wirklich.
+ * die Snackbar ohne Undo endet, löscht CommitRemove sie wirklich. Ab diesem
+ * Moment gibt es kein Undo mehr.
  *
  * Undo ist dadurch einfach. Das ViewModel blendet die Person wieder ein. Es
  * muss nichts neu anlegen, und die ID bleibt dieselbe. Wäre die Zeile schon
