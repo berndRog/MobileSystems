@@ -23,14 +23,13 @@ class MainApplication : Application() {
          isComp = false,
       )
 
-      // Initialize Koin dependency injection
       Alog.i(TAG, "onCreate(): startKoin{...}")
+      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
       startKoin {
-         // Use Koin Android Logger
          androidLogger(Level.DEBUG)
-         // Reference to Android context
          androidContext(androidContext = this@MainApplication)
-         // Load modules
+         // A4_02 braucht keine Datenbank. Bildspeicher und MediaStore kommen
+         // aus Shared.
          modules(appModule())
          modules(utilitiesModule())
          modules(imageStorageModule(Globals.imageDirectoryName))

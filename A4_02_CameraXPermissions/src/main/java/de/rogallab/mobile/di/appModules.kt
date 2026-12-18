@@ -21,6 +21,8 @@ fun appModule(): Module = module {
 
    val tag = "<-appModule"
 
+   // factory gibt dem ViewModel einen eigenen Channel für seine Effects.
+   // Der Qualifier unterscheidet die Typargumente, die zur Laufzeit fehlen.
    Alog.i(tag, "factory -> EffectDelegate<CameraEffect>")
    val cameraEffectQualifier = named("CameraEffect")
    factory<EffectDelegate<CameraEffect>>(cameraEffectQualifier) { EffectDelegate() }
@@ -53,6 +55,7 @@ fun appModule(): Module = module {
          effectDelegate = get<EffectDelegate<CameraEffect>>(cameraEffectQualifier),
       )
    }
+   // Jeder Visit übergibt seine Video-URI und erhält ein eigenes ViewModel.
    Alog.i(tag, "viewModel -> VideoViewerViewModel")
    viewModel { parameters ->
       VideoViewerViewModel(
@@ -60,3 +63,15 @@ fun appModule(): Module = module {
       )
    }
 }
+
+/*
+ * Didaktik
+ * Das Modul verbindet die Klassen der App. Bildspeicher und MediaStore-Dienste
+ * kommen aus den Modulen von Shared. Mit get fragt Koin nach dem passenden Typ.
+ *
+ * Die Use Cases sind factory. Sie halten keinen Zustand und sind schnell
+ * erzeugt.
+ *
+ * Lernziele
+ * - Sie können Use Cases und ViewModels über Koin verbinden.
+ */

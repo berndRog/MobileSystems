@@ -64,7 +64,8 @@ class CameraScreenInstrumentedTest {
    private fun showScreen(isRecording: Boolean, audioGranted: Boolean) {
       compose.setContent {
          CameraScreen(
-            surfaceRequest = null, // No real camera needed for control behaviour.
+            // No real camera is needed to test the controls.
+            surfaceRequest = null,
             isRecording = isRecording,
             audioGranted = audioGranted,
             onTakePhoto = { events += "photo" },

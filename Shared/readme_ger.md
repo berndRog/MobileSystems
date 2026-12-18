@@ -25,7 +25,7 @@ Die folgenden Quellpfade beziehen sich auf `src/main/java/de/rogallab/mobile/sha
 | UI-Effects | [ui/effects](src/main/java/de/rogallab/mobile/shared/ui/effects/): `EffectDelegate`, `IEffectSource`, `EffectHandler` und `SnackbarController` unterstützen einmalige Ereignisse und die Snackbar-Behandlung. |
 | Compose-Komponenten | [ui/components](src/main/java/de/rogallab/mobile/shared/ui/components/): `SwipeCard` erkennt Gesten, während Aufrufer den Karteninhalt liefern; `InputValueString` stellt wiederverwendbare Texteingabe bereit. `ScrollToItemIfNotVisible` unter `ui/lists` hilft beim Anzeigen wiederhergestellter Listeneinträge. |
 | Vorläufiges Entfernen | [ui/removal](src/main/java/de/rogallab/mobile/shared/ui/removal/): `IVisualRemoval` und `VisualRemovalDelegate` verwalten ausgeblendete und ausstehende Einträge für Undo ohne Repository-Zugriff. |
-| Bilder und externe Kamera | [ui/images](src/main/java/de/rogallab/mobile/shared/ui/images/): einfache/mehrfache Galerieauswahl, `CameraPickerHandler`, `ImageSelection`, `ImageRenderer` und `IImageEdit`/`ImageEdit`. |
+| Bilder und externe Kamera | [ui/images](src/main/java/de/rogallab/mobile/shared/ui/images/): einfache/mehrfache Galerieauswahl, `CameraPickerHandler`, `ImageSelection` und `ImageRenderer`. |
 | Bildspeicherung | [data/local/io](src/main/java/de/rogallab/mobile/shared/data/local/io/): `ImageFileStorage` speichert app-interne Bilder; `ImageMediaStore` verwaltet Bilder im gemeinsamen Medienspeicher. Schnittstellen und IO-Typen liegen unter `domain/images`. |
 | Video | `VideoPickerHandlerSingle` wählt eine Video-URI; `VideoPlayer` zeigt das Video mit Media3 an. `IVideoMediaStore`/`VideoMediaStore` verwalten vorläufige, veröffentlichte und zu löschende MediaStore-Videos. |
 | Kamera-Berechtigungsoberfläche | [ui/permissions](src/main/java/de/rogallab/mobile/shared/ui/permissions/): `CameraPermissionHandler`, `ButtonStepPermission` und `PermissionReport` liefern wiederverwendbare Bausteine für Berechtigungsoberflächen. |
@@ -42,7 +42,7 @@ Die Module unter [di](src/main/java/de/rogallab/mobile/shared/di/) werden geziel
 | `utilitiesModule()` | `IStringProvider` auf Basis der Android-Stringressourcen. |
 | `databaseModulePerson(databaseName, ioDispatcher)` | Die gemeinsame `AppDatabasePerson` und deren `IPersonDao`. Standard-Dispatcher ist `Dispatchers.IO`. |
 | `databaseModule<TDatabase>(databaseName, queryCoroutineContext)` | Eine von der App gewählte Room-Datenbank mit `BundledSQLiteDriver`. Standard-Abfragekontext ist `Dispatchers.IO`; app-spezifische DAO-Bindings bleiben in der App. |
-| `imageStorageModule(directoryName, ioDispatcher)` | `IImageFileStorage`, `IImageMediaStore`, **`IVideoMediaStore`** und `IImageEdit`. Standard-Dispatcher für Bild-IO ist `Dispatchers.IO`. |
+| `imageStorageModule(directoryName, ioDispatcher)` | `IImageFileStorage`, `IImageMediaStore` und **`IVideoMediaStore`**. Standard-Dispatcher für Bild-IO ist `Dispatchers.IO`. |
 | `networkModule(baseUrl, isDebug)` | Verbindungsprüfung/-Interceptor, Exception-Mapper, Logging, OkHttp, `Json` und Retrofit. |
 
 Das zum Datenmodell passende Datenbankmodul wählen, statt überlappende Datenbankdefinitionen zu registrieren. API-Schnittstellen und deren Retrofit-Service-Bindings gehören in die App.

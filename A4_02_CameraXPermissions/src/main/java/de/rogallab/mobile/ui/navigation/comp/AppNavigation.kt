@@ -24,6 +24,8 @@ fun AppNavigation(snackbarController: SnackbarController) {
    val navigationState = rememberSingleNavigationState(startKey = CameraKey)
    val navigator = remember(navigationState) { SingleNavigator(navigationState) }
 
+   // Jeder Entry kennt seinen Key. from = key verhindert, dass ein alter
+   // Visit den Backstack ändert, etwa bei einem doppelten Klick.
    val provider = entryProvider<NavKey> {
       entry<CameraKey> { key ->
          CameraAdapter(
@@ -41,6 +43,7 @@ fun AppNavigation(snackbarController: SnackbarController) {
 
       entry<VideoViewerKey> { key ->
          VideoViewerAdapter(
+            // Der Key übergibt die URI an das ViewModel dieses Visits.
             viewModel = koinViewModel<VideoViewerViewModel> { parametersOf(key.videoUri) },
             onNavigateBack = {
                navigator.navigateBack(from = key, reason = PopReason.CANCEL)
@@ -56,3 +59,17 @@ fun AppNavigation(snackbarController: SnackbarController) {
       entryProvider = provider,
    )
 }
+
+/*
+ * Didaktik
+ * A4_02 verwendet dieselbe Single Navigation aus Shared wie A4_01. Der
+ * Navigator prüft bei jedem Aufruf mit from, ob der Visit noch oben liegt.
+ * Ein zweiter Klick auf „Zurück zur Kamera“ während der Animation bleibt so
+ * ohne Wirkung. Ein leerer Backstack kann nicht entstehen.
+ *
+ * Die Snackbar liegt in MainActivity über der Navigation. Meldungen der
+ * Kamera bleiben deshalb auch im Viewer sichtbar.
+ *
+ * Lernziele
+ * - Sie können die Navigation aus Shared in einer neuen App einsetzen.
+ */

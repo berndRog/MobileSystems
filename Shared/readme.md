@@ -25,7 +25,7 @@ Paths below are relative to `src/main/java/de/rogallab/mobile/shared/`.
 | UI effects | [ui/effects](src/main/java/de/rogallab/mobile/shared/ui/effects/): `EffectDelegate`, `IEffectSource`, `EffectHandler`, and `SnackbarController` support one-time events and snackbar handling. |
 | Compose components | [ui/components](src/main/java/de/rogallab/mobile/shared/ui/components/): `SwipeCard` handles gestures while callers provide card content; `InputValueString` supplies reusable text input. `ScrollToItemIfNotVisible` in `ui/lists` helps reveal restored list items. |
 | Temporary list removal | [ui/removal](src/main/java/de/rogallab/mobile/shared/ui/removal/): `IVisualRemoval` and `VisualRemovalDelegate` track hidden and pending items for Undo without accessing a repository. |
-| Images and external camera | [ui/images](src/main/java/de/rogallab/mobile/shared/ui/images/): single/multiple gallery pickers, `CameraPickerHandler`, `ImageSelection`, `ImageRenderer`, and `IImageEdit`/`ImageEdit`. |
+| Images and external camera | [ui/images](src/main/java/de/rogallab/mobile/shared/ui/images/): single/multiple gallery pickers, `CameraPickerHandler`, `ImageSelection`, and `ImageRenderer`. |
 | Image storage | [data/local/io](src/main/java/de/rogallab/mobile/shared/data/local/io/): `ImageFileStorage` stores app-private images; `ImageMediaStore` manages images in shared media storage. Interfaces and IO types live in `domain/images`. |
 | Video | `VideoPickerHandlerSingle` selects a video URI; `VideoPlayer` renders it with Media3. `IVideoMediaStore`/`VideoMediaStore` manage pending, published, and deleted MediaStore videos. |
 | Camera permission UI | [ui/permissions](src/main/java/de/rogallab/mobile/shared/ui/permissions/): `CameraPermissionHandler`, `ButtonStepPermission`, and `PermissionReport` provide reusable permission-related UI. |
@@ -42,7 +42,7 @@ The [di](src/main/java/de/rogallab/mobile/shared/di/) modules are opt-in. Config
 | `utilitiesModule()` | `IStringProvider` backed by Android string resources. |
 | `databaseModulePerson(databaseName, ioDispatcher)` | The shared `AppDatabasePerson` and its `IPersonDao`. The dispatcher defaults to `Dispatchers.IO`. |
 | `databaseModule<TDatabase>(databaseName, queryCoroutineContext)` | An app-selected Room database using `BundledSQLiteDriver`. Query context defaults to `Dispatchers.IO`; app-specific DAO bindings remain in the app. |
-| `imageStorageModule(directoryName, ioDispatcher)` | `IImageFileStorage`, `IImageMediaStore`, **`IVideoMediaStore`**, and `IImageEdit`. The image IO dispatcher defaults to `Dispatchers.IO`. |
+| `imageStorageModule(directoryName, ioDispatcher)` | `IImageFileStorage`, `IImageMediaStore`, and **`IVideoMediaStore`**. The image IO dispatcher defaults to `Dispatchers.IO`. |
 | `networkModule(baseUrl, isDebug)` | Connection checker/interceptor, exception mapper, logging, OkHttp, `Json`, and Retrofit. |
 
 Choose the database module appropriate to the app's model rather than registering overlapping database definitions. API interfaces and their Retrofit service bindings belong in the app.

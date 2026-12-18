@@ -25,6 +25,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import de.rogallab.mobile.ui.findActivity
 import de.rogallab.mobile.R
 
+// Fragt Kamera und Mikrofon an. Der Inhalt erscheint erst mit Kamerarecht.
+// Das Mikrofon ist optional.
 @Composable
 fun CameraAndAudioPermissionsHandler(
    modifier: Modifier = Modifier,
@@ -39,7 +41,7 @@ fun CameraAndAudioPermissionsHandler(
    var cameraGranted by remember { mutableStateOf(isGranted(Manifest.permission.CAMERA)) }
    var audioGranted by remember { mutableStateOf(isGranted(Manifest.permission.RECORD_AUDIO)) }
 
-   // false after a permanent denial: the system shows no dialog anymore
+   // false nach dauerhafter Ablehnung. Android zeigt dann keinen Dialog mehr.
    var canAskAgain by rememberSaveable { mutableStateOf(true) }
    var hasRequestedPermissions by rememberSaveable { mutableStateOf(false) }
 
@@ -62,7 +64,7 @@ fun CameraAndAudioPermissionsHandler(
       }
    }
 
-   // The user may come back from the system settings.
+   // Der Nutzer kann aus den Einstellungen zurückkommen.
    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
       refresh()
    }
@@ -75,15 +77,15 @@ fun CameraAndAudioPermissionsHandler(
       }
    }
 
-   // The modifier is applied exactly once, to a container around both branches.
+   // Der Modifier gilt einmal für den Container um beide Zweige.
    Box(
       modifier = modifier.fillMaxSize()
    ) {
-      // Permissions are already granted
+      // Kamera erlaubt
       if (cameraGranted) {
          content(audioGranted)
       }
-      // Request permissions
+      // Kamera noch nicht erlaubt
       else {
          Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -117,3 +119,20 @@ fun CameraAndAudioPermissionsHandler(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Gefährliche Berechtigungen fragt die App zur Laufzeit an. Der Handler
+ * kennt drei Fälle: erlaubt, abgelehnt und dauerhaft abgelehnt. Im letzten
+ * Fall hilft nur der Weg in die Einstellungen.
+ *
+ * Nach einer Drehung startet LaunchedEffect erneut. rememberSaveable merkt
+ * sich deshalb, dass schon gefragt wurde. Ein zweiter Dialog erscheint nicht.
+ *
+ * Nach der Rückkehr aus den Einstellungen prüft ON_RESUME die Rechte neu.
+ *
+ * Lernziele
+ * - Sie können Berechtigungen zur Laufzeit anfragen und alle Antworten
+ *   behandeln.
+ * - Sie können Zustand über eine Drehung mit rememberSaveable erhalten.
+ */

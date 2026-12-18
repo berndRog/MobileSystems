@@ -65,7 +65,7 @@ Die Kopie ist nötig, weil die App später vielleicht nicht mehr auf das Origina
 4. Der Handler prüft, ob die Datei existiert und nicht leer ist.
 5. Der Adapter sendet `CameraImageTaken` mit dem privaten Pfad. Eine Kopie ist nicht nötig.
 
-Bei einem Abbruch löscht der Handler die vorbereitete Datei. Für beide Wege braucht die App keine Berechtigung im Manifest. Die Aufnahme macht eine andere App. Eine Kamera in der eigenen App zeigt [A4_02_CameraXPermissions](../A4_02_CameraXPermissions).
+Bei einem Abbruch löscht der Handler die vorbereitete Datei. Für beide Wege braucht die App keine Berechtigung im Manifest. Die Aufnahme macht eine andere App. Eine Kamera in der eigenen App zeigt [A4_02_CameraXPermissions](../A4_02_CameraXPermissions/readme402_ger.md).
 
 ## Editor
 

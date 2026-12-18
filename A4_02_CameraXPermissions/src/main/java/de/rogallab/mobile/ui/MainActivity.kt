@@ -19,12 +19,16 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
+      // Inhalte dürfen hinter den Systemleisten liegen. Das Scaffold hält
+      // über Insets den nötigen Abstand.
       enableEdgeToEdge()
 
       setContent {
 
          AppTheme {
 
+            // Host und Controller liegen über der Navigation. Eine Meldung
+            // bleibt so auch beim Wechsel des Screens sichtbar.
             val snackbarHostState = remember { SnackbarHostState() }
             val snackbarController = rememberSnackbarController(snackbarHostState)
 

@@ -22,11 +22,8 @@ import de.rogallab.mobile.shared.ui.images.VideoPlayer
 import de.rogallab.mobile.ui.videoviewer.VideoViewerIntent
 import de.rogallab.mobile.ui.videoviewer.VideoViewerViewModel
 
-// Stateful: connects the ViewModel with the picker and the stateless player.
-//
-// Two states:
-//   videoUri == null  -> selection: "Select video" / "Back to camera"
-//   videoUri != null  -> player:    "Close" returns to the selection state
+// Verbindet das ViewModel mit dem Picker und dem Player aus Shared.
+// Ohne Video zeigt der Screen die Auswahl, mit Video den Player.
 @Composable
 fun VideoViewerAdapter(
    viewModel: VideoViewerViewModel,
@@ -36,8 +33,8 @@ fun VideoViewerAdapter(
    val uiState by viewModel.stateFlow.collectAsStateWithLifecycle()
    val videoUri = uiState.videoUri
 
-   // While a video is shown, Back returns to the selection state first.
-   // Without a video the handler is disabled and NavDisplay.onBack leaves the screen.
+   // Zurück schließt zuerst das Video. Ohne Video ist der Handler aus, und
+   // die Navigation verlässt den Screen.
    BackHandler(enabled = videoUri != null) {
       viewModel.onIntent(VideoViewerIntent.ClearVideo)
    }
@@ -47,7 +44,7 @@ fun VideoViewerAdapter(
    ) { pickerActions ->
 
       if (videoUri == null) {
-         // Selection state: pick a video or go back to the camera.
+         // Auswahl: ein Video wählen oder zur Kamera zurück.
          Column(
             modifier = modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
@@ -64,14 +61,26 @@ fun VideoViewerAdapter(
             }
          }
       } else {
-         // Player state: leaving the composition releases the ExoPlayer (onDispose).
+         // Verlässt der Player die Composition, gibt er den ExoPlayer frei.
          VideoPlayer(
             uri = videoUri,
             onSelectOther = pickerActions.selectVideo,
-            // Closing the player returns to the selection state, not to the camera.
+            // Schließen führt zur Auswahl, nicht zur Kamera.
             onClose = { viewModel.onIntent(VideoViewerIntent.ClearVideo) },
             modifier = modifier,
          )
       }
    }
 }
+
+/*
+ * Didaktik
+ * Der Viewer hat zwei Zustände in einem Screen. Der BackHandler sorgt für
+ * die erwartete Reihenfolge: erst das Video schließen, dann den Screen.
+ *
+ * Picker und Player kommen aus Shared. Der Adapter verbindet sie nur mit dem
+ * ViewModel.
+ *
+ * Lernziele
+ * - Sie können System Back innerhalb eines Screens mit BackHandler steuern.
+ */

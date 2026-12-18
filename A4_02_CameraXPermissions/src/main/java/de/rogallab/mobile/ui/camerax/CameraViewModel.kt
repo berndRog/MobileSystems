@@ -45,35 +45,30 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// =====================================================================================
-// CameraViewModel – overview
-//
-//   1. Setup       state and the scope for finishing work
-//   2. CameraX     use cases: Preview, ImageCapture, VideoCapture
-//   3. Lifecycle   bind the camera to the screen and release it again
-//   4. Intents     single entry point for all user actions
-//   5. Photo       capture into a private file, then PhotoUcSave
-//   6. Video       record directly into MediaStore, then VideoUcFinish
-//   7. Cleanup     onCleared() and helpers
-//
-// Android Studio: Ctrl+Shift+Minus (macOS: Cmd+Shift+Minus) collapses all regions,
-// Ctrl+Shift+Plus expands them again.
-// =====================================================================================
+// Überblick über die sieben Regions:
+//   1. Setup       Zustand und Scope für den Abschluss
+//   2. CameraX     Use Cases Preview, ImageCapture und VideoCapture
+//   3. Lifecycle   Kamera an den Screen binden und wieder freigeben
+//   4. Intents     einziger Eingang für Aktionen des Nutzers
+//   5. Foto        private Datei, dann PhotoUcSave
+//   6. Video       direkt in den MediaStore, dann VideoUcFinish
+//   7. Aufräumen   onCleared() und Hilfsfunktionen
+// Strg+Umschalt+Minus (macOS: Cmd+Umschalt+Minus) klappt alle Regions zu.
 class CameraViewModel(
    application: Application,
-   // data sources (Shared)
+   // Datenquellen aus Shared
    private val imageFileStorage: IImageFileStorage,
    private val videoMediaStore: IVideoMediaStore,
-   // use cases (domain)
+   // Use Cases
    private val photoUcSave: PhotoUcSave,
    private val videoUcFinish: VideoUcFinish,
-   // UI support: texts and one-time effects
+   // Texte und Effects
    strings: IStringProvider,
    effectDelegate: EffectDelegate<CameraEffect>,
 ) : AndroidViewModel(application),
    IEffectSource<CameraEffect> by effectDelegate {
 
-   //region 1. Setup – state and scopes ---------------------------------------------
+   //region 1. Setup – Zustand und Scopes
 
    private val effectsOut = EffectDispatcher(
       _scope = viewModelScope,
@@ -84,31 +79,31 @@ class CameraViewModel(
       _tag = TAG,
    )
 
-   // State: the only persistent output of this ViewModel
+   // Der UiState ist die einzige dauerhafte Ausgabe des ViewModels.
    private val state = MutableStateFlow(CameraUiState())
    val stateFlow: StateFlow<CameraUiState> = state.asStateFlow()
 
-   // Two scopes with different tasks:
-   //   viewModelScope -> preparation, cancelled together with the ViewModel
-   //   finishScope    -> finishing work, must complete even after onCleared(),
-   //                     otherwise a hidden video or a private file is left behind
+   // viewModelScope bereitet vor und endet mit dem ViewModel. finishScope
+   // schließt ab und läuft auch nach onCleared() weiter. Sonst blieben ein
+   // verstecktes Video oder eine private Datei zurück.
    private val finishScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
    //endregion
 
-   //region 2. CameraX – use cases --------------------------------------------------
+   //region 2. CameraX – Use Cases
 
-   // Preview (viewfinder): publishes its SurfaceRequest as part of the UI state.
+   // Preview für den Sucher. Der SurfaceRequest wird Teil des UiState.
    private val preview = Preview.Builder().build().apply {
       setSurfaceProvider { request ->
          state.update { it.copy(surfaceRequest = request) }
       }
    }
 
-   // ImageCapture (photo)
+   // ImageCapture für Fotos
    private val imageCapture = ImageCapture.Builder().build()
 
-   // VideoCapture (video): the Recorder chooses HD or the next possible quality.
+   // VideoCapture für Videos. Der Recorder wählt HD oder die nächste
+   // mögliche Qualität.
    private val recorder = Recorder.Builder()
       .setQualitySelector(
          QualitySelector.from(
@@ -122,14 +117,12 @@ class CameraViewModel(
 
    //endregion
 
-   //region 3. Lifecycle – bind the camera to the screen ----------------------------
+   //region 3. Lifecycle – Kamera an den Screen binden
 
-   // Exception to the intent rule: this is a suspend function bound to the lifecycle
-   // of the composition, not a user action. It suspends until the caller is cancelled.
-   //
+   // Ausnahme von der Intent-Regel: Das ist keine Aktion des Nutzers. Die
+   // Funktion wartet, bis Compose den aufrufenden Effect abbricht.
    //   awaitInstance -> unbindAll -> bindToLifecycle -> awaitCancellation
-   //                                                    ... screen is left ...
-   //                                                 -> finally: unbindAll
+   //   Screen verlassen -> finally: unbindAll
    suspend fun bindToCamera(lifecycleOwner: LifecycleOwner) {
       try {
          val provider = ProcessCameraProvider.awaitInstance(getApplication())
@@ -145,11 +138,12 @@ class CameraViewModel(
             awaitCancellation()
          }
          finally {
-            // Der Screen gibt die Kamera auch bei einem Bindefehler frei.
+            // Die Kamera wird auch bei einem Bindefehler freigegeben.
             provider.unbindAll()
          }
       }
       catch (cancelled: CancellationException) { throw cancelled }
+      // Ein Gerät ohne passende Kamera meldet den Fehler, statt abzustürzen.
       catch (exception: Exception) {
          effectsOut.showError(R.string.camera_unavailable, exception)
       }
@@ -157,9 +151,9 @@ class CameraViewModel(
 
    //endregion
 
-   //region 4. Intents – entry point for user actions -------------------------------
+   //region 4. Intents – Eingang für Aktionen des Nutzers
 
-   // Dispatcher: single public entry point for all events coming from the UI layer.
+   // Einziger Eingang für alle Aktionen aus der UI.
    fun onIntent(intent: CameraIntent) {
       when (intent) {
          CameraIntent.TakePhoto -> takePhoto()
@@ -169,24 +163,23 @@ class CameraViewModel(
 
    //endregion
 
-   //region 5. Photo – private file, then PhotoUcSave -------------------------------
-   //
-   //   takePhoto()     1. empty private JPEG file      (viewModelScope)
-   //                   2. CameraX writes into the file
-   //   finishPhoto()   3. verify, export, delete       (finishScope)
+   //region 5. Foto – private Datei, dann PhotoUcSave
+   //   takePhoto()     1. leere private JPEG-Datei     (viewModelScope)
+   //                   2. CameraX schreibt in die Datei
+   //   finishPhoto()   3. prüfen, exportieren, löschen (finishScope)
 
    private fun takePhoto() {
       val app = getApplication<Application>()
 
       viewModelScope.launch {
-         // 1. Create an empty private JPEG file as the target of the capture.
+         // 1. Leere private JPEG-Datei als Ziel der Aufnahme.
          val imagePath = imageFileStorage.createPrivateImageFile()
             .getOrElse { throwable ->
                effectsOut.showError(R.string.camera_photo_failed, throwable)
                return@launch
             }
 
-         // 2. CameraX writes the JPEG directly into the private file.
+         // 2. CameraX schreibt das JPEG direkt in die private Datei.
          val output = ImageCapture.OutputFileOptions.Builder(File(imagePath)).build()
 
          try {
@@ -200,7 +193,7 @@ class CameraViewModel(
 
                   override fun onError(exception: ImageCaptureException) {
                      finishScope.launch {
-                        // Remove the empty private file of the failed capture.
+                        // Die leere Datei der gescheiterten Aufnahme löschen.
                         imageFileStorage.deleteImageFromAppStorage(imagePath)
                         effectsOut.showError(R.string.camera_photo_failed, exception)
                      }
@@ -209,14 +202,14 @@ class CameraViewModel(
             )
          }
          catch (exception: Exception) {
-            // takePicture could not even be started: discard the private file.
+            // takePicture startet nicht. Die private Datei wird gelöscht.
             imageFileStorage.deleteImageFromAppStorage(imagePath)
             effectsOut.showError(R.string.camera_photo_failed, exception)
          }
       }
    }
 
-   // 3. Verify the private file, export it to the gallery, remove the private copy.
+   // 3. Datei prüfen, in die Galerie exportieren, private Kopie löschen.
    private suspend fun finishPhoto(imagePath: String) {
       photoUcSave(imagePath, ALBUM, "IMG_${timestamp()}")
          .onSuccess { effectsOut.showMessage(R.string.camera_photo_saved) }
@@ -225,21 +218,22 @@ class CameraViewModel(
 
    //endregion
 
-   //region 6. Video – MediaStore entry, then VideoUcFinish -------------------------
-   //
-   //   toggleRecording()  running? -> stop()                      (Finalize follows)
-   //                      1. hidden MediaStore entry (IS_PENDING)  (viewModelScope)
-   //                      2. Recorder writes into its descriptor
-   //   finishVideo()      3. publish or discard                    (finishScope)
+   //region 6. Video – MediaStore-Eintrag, dann VideoUcFinish
+   //   toggleRecording()  läuft? -> stop()             (Finalize folgt)
+   //                      1. versteckter Eintrag       (viewModelScope)
+   //                      2. Recorder schreibt in den Descriptor
+   //   finishVideo()      3. veröffentlichen/verwerfen (finishScope)
 
-   private var activeRecording: Recording? = null  // != null while recording
-   private var pendingVideo: PendingVideo? = null  // hidden entry of the recording
-   private var isPreparingVideo = false            // guards against double clicks
+   // activeRecording und pendingVideo sind nur während einer Aufnahme
+   // gesetzt. isPreparingVideo schützt vor Doppelklicks.
+   private var activeRecording: Recording? = null
+   private var pendingVideo: PendingVideo? = null
+   private var isPreparingVideo = false
 
-   // The caller checks RECORD_AUDIO, without it the video is recorded without sound.
+   // Der Aufrufer prüft RECORD_AUDIO. Ohne Recht entsteht ein Video ohne Ton.
    @SuppressLint("MissingPermission")
    private fun toggleRecording(audioGranted: Boolean) {
-      // A recording is running: stop it, the Finalize event ends the recording.
+      // Eine Aufnahme läuft: stop(). Erst Finalize beendet die Aufnahme.
       val running = activeRecording
       if (running != null) {
          running.stop()
@@ -251,7 +245,7 @@ class CameraViewModel(
       viewModelScope.launch {
          val app = getApplication<Application>()
 
-         // 1. Hidden MediaStore entry plus writable descriptor.
+         // 1. Versteckter MediaStore-Eintrag mit beschreibbarem Descriptor.
          val pending = videoMediaStore
             .createPendingVideo(groupName = ALBUM, fileName = "VID_${timestamp()}")
             .getOrElse {
@@ -261,7 +255,7 @@ class CameraViewModel(
             }
          pendingVideo = pending
 
-         // 2. The recorder writes directly into the descriptor.
+         // 2. Der Recorder schreibt direkt in den Descriptor.
          try {
             val output = FileDescriptorOutputOptions.Builder(pending.fileDescriptor).build()
             var prepared = recorder.prepareRecording(app, output)
@@ -285,7 +279,7 @@ class CameraViewModel(
             }
          }
          catch (exception: Exception) {
-            // Recording could not be started: discard the hidden entry.
+            // Die Aufnahme ist nicht gestartet. Der Eintrag wird verworfen.
             pendingVideo = null
             pending.close()
             videoMediaStore.deleteVideoFromMediaStore(pending.uri)
@@ -297,19 +291,20 @@ class CameraViewModel(
       }
    }
 
-   // 3. Publish a finished video or discard a failed one.
+   // 3. Ein fertiges Video veröffentlichen oder ein gescheitertes verwerfen.
    private suspend fun finishVideo(
       pending: PendingVideo?,
       event: VideoRecordEvent.Finalize,
    ) {
       if (pending == null) return
+      // Auch eine durch Drehen beendete Aufnahme kann brauchbar sein.
       val usable = isUsableRecording(event.error)
       if (!usable) Alog.e(TAG, "recording failed, error code ${event.error}")
 
       videoUcFinish(pending, recordedSuccessfully = usable)
          .onSuccess { uri ->
             Alog.v(TAG, "video published, lastVideoUri = $uri")
-            // Remember the published video so that the viewer can open it directly.
+            // Der Viewer kann das letzte Video direkt öffnen.
             state.update { it.copy(lastVideoUri = uri) }
             effectsOut.showMessage(R.string.camera_video_saved)
          }
@@ -318,10 +313,10 @@ class CameraViewModel(
 
    //endregion
 
-   //region 7. Cleanup and helpers --------------------------------------------------
+   //region 7. Aufräumen und Hilfsfunktionen
 
    override fun onCleared() {
-      activeRecording?.stop()           // Finalize still runs and publishes the video
+      activeRecording?.stop()           // Finalize veröffentlicht noch
       super.onCleared()
    }
 
@@ -337,98 +332,47 @@ class CameraViewModel(
    //endregion
 }
 
+// ERROR_SOURCE_INACTIVE: Die Kamera wurde freigegeben, etwa beim Drehen.
+// Die Datei bis dahin ist laut CameraX trotzdem verwendbar.
 internal fun isUsableRecording(error: Int): Boolean =
    error == VideoRecordEvent.Finalize.ERROR_NONE ||
       error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE
 
 /*
- * Didaktik / Lernziele:
+ * Didaktik
+ * Das CameraViewModel folgt dem Muster der übrigen ViewModels. Die UI sendet
+ * Intents. Das ViewModel liefert einen UiState und einmalige Effects. Die
+ * Frage für State oder Effect lautet: Soll die Information eine Drehung
+ * überstehen? lastVideoUri ist deshalb State, „Video gespeichert“ ein Effect.
  *
- * - Gliederung: Das ViewModel ist in sieben Abschnitte (Regions) geteilt. In
- *   Android Studio lassen sich alle Regions zuklappen, dann bleibt nur die
- *   Gliederung sichtbar. Von dort aus kann man Abschnitt für Abschnitt
- *   "hineinzoomen".
+ * CameraX bindet drei Use Cases an einen LifecycleOwner: Preview, ImageCapture
+ * und VideoCapture. bindToCamera ist keine Nutzeraktion. Die Funktion lebt so
+ * lange wie der Effect im Adapter und gibt die Kamera danach frei.
  *
- * - Das CameraViewModel folgt dem Muster der übrigen ViewModels: Die UI sendet
- *   Intents über onIntent(), das ViewModel veröffentlicht seinen Zustand als
- *   StateFlow<CameraUiState> und einmalige Meldungen als Effects. Jede
- *   Information hat genau einen Weg:
+ * Fotos entstehen zuerst privat und gehen dann in den MediaStore. Videos
+ * schreibt der Recorder direkt in einen versteckten Eintrag. Die Use Cases
+ * entscheiden am Ende und räumen auf. CameraX bleibt im ViewModel, weil es an
+ * Lifecycle und UI gebunden ist.
  *
- *      UI -> ViewModel               CameraIntent (TakePhoto, ToggleRecording)
- *      ViewModel -> UI, dauerhaft    CameraUiState (surfaceRequest, isRecording,
- *                                                   lastVideoUri)
- *      ViewModel -> UI, einmalig     CameraEffect (ShowMessage, ShowError)
+ * Zwei Scopes haben verschiedene Aufgaben. viewModelScope bereitet vor und
+ * darf abbrechen. finishScope stellt einen sauberen Endzustand her und läuft
+ * deshalb weiter. Der SupervisorJob hält einen Fehler von anderen Jobs fern.
  *
- * - Entscheidungsfrage State oder Effect: Soll die Information nach einer Drehung
- *   des Geräts noch vorhanden sein? Dann ist sie State. lastVideoUri ist State,
- *   weil der Viewer-Screen die URI auch später noch braucht. "Video gespeichert"
- *   ist ein Effect, weil es nur ein Ereignis ist.
+ * CameraX meldet Ergebnisse über Callbacks. Der Callback startet eine
+ * Coroutine im finishScope. Dort sendet der EffectDispatcher die Meldung.
  *
- * - bindToCamera() ist die bewusste Ausnahme vom Intent-Prinzip. Die Funktion ist
- *   keine Nutzeraktion, sondern eine suspendierende Operation, die an den
- *   Lebenszyklus der Composition gebunden ist. Sie wartet mit awaitCancellation()
- *   und gibt die Kamera im finally-Block frei, sobald der Screen verlassen wird.
+ * Ein Video ist erst bei VideoRecordEvent.Finalize fertig, nicht beim Klick.
+ * Endet die Aufnahme durch Drehen oder die Home-Taste, gilt sie trotzdem als
+ * brauchbar.
  *
- * - CameraX bindet drei Use Cases an einen LifecycleOwner:
- *   Preview (Sucher), ImageCapture (Foto) und VideoCapture (Video). Der
- *   SurfaceRequest der Preview wird als State veröffentlicht, die UI zeichnet ihn
- *   mit dem CameraXViewfinder.
+ * Die Berechtigung für das Mikrofon prüft die UI. Das ViewModel erhält nur
+ * audioGranted und lässt sich so ohne Gerät testen.
  *
- * - Das Foto wird in zwei Stufen gespeichert. CameraX schreibt zuerst in eine
- *   private Datei (IImageFileStorage). Erst danach prüft PhotoUcSave die Datei und
- *   exportiert sie in den MediaStore (IImageMediaStore). Ein fehlgeschlagener
- *   Versuch hinterlässt kein halbes Bild in der Galerie.
+ * AndroidViewModel ist hier eine Vereinfachung, weil CameraX den Context der
+ * Application braucht. Sauberer wäre ein eigenes Interface für die Kamera.
  *
- * - Das Video wird dagegen direkt in den MediaStore geschrieben, weil Videos groß
- *   sind. Eine Kopie aus dem privaten Speicher würde den Platzbedarf verdoppeln.
- *   IVideoMediaStore legt zuerst einen unsichtbaren Eintrag (IS_PENDING) an. Der
- *   Recorder schreibt in dessen FileDescriptor. VideoUcFinish veröffentlicht den
- *   Eintrag oder verwirft ihn.
- *
- * - Warum UseCases? PhotoUcSave und VideoUcFinish verbinden mehrere Datenquellen
- *   bzw. treffen eine Entscheidung nach dem Ergebnis der Aufnahme und räumen im
- *   Fehlerfall auf. Das ist fachliche Logik. Einzelne Aufrufe wie
- *   createPendingVideo() oder createPrivateImageFile() greift das ViewModel direkt
- *   auf die Schnittstelle zu, dafür ist kein UseCase nötig. CameraX selbst bleibt
- *   im ViewModel, weil es an Lebenszyklus und UI gebunden ist.
- *
- * - Zwei Scopes mit unterschiedlicher Aufgabe:
- *   viewModelScope  -> Vorbereitung, wird mit dem ViewModel abgebrochen
- *   finishScope     -> Abschluss, muss auch nach onCleared() fertig werden,
- *                      sonst bleibt ein halbes Video oder eine private Datei zurück.
- *   Faustregel: Arbeit, die einen konsistenten Zustand herstellt, gehört nicht in
- *   einen Scope, der jederzeit abgebrochen werden kann. Der SupervisorJob sorgt
- *   dafür, dass ein Fehler spätere Abschlussarbeiten nicht beeinträchtigt.
- *
- * - Callbacks und Coroutines: CameraX meldet Ergebnisse über Callbacks
- *   (OnImageSavedCallback, VideoRecordEvent). Die Coroutine im finishScope
- *   sendet den Effect über die suspendierenden Methoden von EffectDispatcher.
- *
- * - Das Ende einer Aufnahme wird nicht beim Klick, sondern erst beim
- *   VideoRecordEvent.Finalize gemeldet. Erst dann ist die Datei vollständig.
- *   isPreparingVideo schützt vor doppeltem Klicken, solange die Aufnahme noch
- *   vorbereitet wird.
- *
- * - RECORD_AUDIO ist optional. Der Aufrufer prüft die Berechtigung und übergibt
- *   nur das Ergebnis (audioGranted). Das ViewModel kennt Manifest.permission nicht
- *   und ist dadurch ohne Gerät testbar. withAudioEnabled() ohne Berechtigung würde
- *   eine SecurityException auslösen, deshalb @SuppressLint("MissingPermission")
- *   mit Kommentar.
- *
- * - Texte entstehen im ViewModel über IStringProvider. Der Effect trägt den
- *   fertigen String, die UI braucht keinen Context und keine Ressourcen.
- *
- * - AndroidViewModel wird hier bewusst vereinfachend verwendet, weil CameraX den
- *   Application-Context braucht. Sauberer wäre ein Interface ICameraController in
- *   der Domain-Ebene mit einer Implementierung in der Data-Ebene (Übung).
- *
- * Lernziele:
- *
- * - Intent, State und Effect als getrennte Kommunikationswege unterscheiden.
- * - CameraX-Use-Cases an den Lebenszyklus binden und Ressourcen freigeben.
- * - Zweistufiges Speichern mit privater Datei bzw. IS_PENDING verstehen.
- * - Entscheiden, wann ein UseCase sinnvoll ist und wann nicht.
- * - Scopes nach ihrer Aufgabe wählen (viewModelScope und finishScope).
- * - Callback-APIs mit Coroutinen verbinden.
- * - Berechtigungsergebnisse als einfache Daten ins ViewModel geben.
+ * Lernziele
+ * - Sie können CameraX an den Lifecycle binden und die Kamera freigeben.
+ * - Sie können Fotos und Videos zweistufig und sicher speichern.
+ * - Sie können Scopes nach ihrer Aufgabe wählen.
  */

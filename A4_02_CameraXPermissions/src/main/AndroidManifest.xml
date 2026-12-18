@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-   <!-- The app accesses the camera hardware itself (CameraX), so it needs the permissions. -->
+   <!-- CameraX nutzt die Kamera selbst. Die App braucht deshalb die Rechte. -->
    <uses-permission android:name="android.permission.CAMERA" />
    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-   <!-- Saving into MediaStore needs no permission from API 29 on. -->
+   <!-- Ab API 29 braucht der MediaStore keine Schreibrechte. -->
    <uses-permission
      android:name="android.permission.WRITE_EXTERNAL_STORAGE"
      android:maxSdkVersion="28" />
 
-   <!-- Camera is optional for installation, Play Store does not filter devices out. -->
+   <!-- Die Kamera ist optional. Der Play Store filtert keine Geräte aus. -->
    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 

@@ -65,7 +65,7 @@ The copy is needed because the app may lose access to the original later. The us
 4. The handler checks that the file exists and is not empty.
 5. The adapter sends `CameraImageTaken` with the private path. No copy is needed.
 
-If the capture is canceled, the handler deletes the prepared file. Neither way needs a permission in the manifest, because another app takes the photo. [A4_02_CameraXPermissions](../A4_02_CameraXPermissions) shows a camera inside the app.
+If the capture is canceled, the handler deletes the prepared file. Neither way needs a permission in the manifest, because another app takes the photo. [A4_02_CameraXPermissions](../A4_02_CameraXPermissions/readme402.md) shows a camera inside the app.
 
 ## Editor
 

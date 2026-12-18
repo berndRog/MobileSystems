@@ -30,6 +30,7 @@ The projects build on one another. Each step adds one main concept to the previo
 - `A3_04_SwipeGestures`: swipe to open a person or to delete it after a question.
 - `A3_05_SwipeDeleteUndo`: hide people at once, offer Undo, and delete them only afterwards.
 - `A4_01_ImagePicker`: take images from gallery and camera and store their path with the person.
+- `A4_02_CameraXPermissions`: build an own camera with CameraX, request runtime permissions, store photos and videos in the gallery.
 - `A5_01_PeopleRoom3`: persist people in Room 3 behind a repository.
 - `A5_02_UsedCarsRoom3`: model sellers, cars, and test drives with Room relationships.
 - `A5_10_PeopleRetrofit`: store people and images on a server; upload the image first, then save the person.
@@ -62,6 +63,7 @@ Each app project and the `Shared` library have an English and a German guide. Fo
 | `A3_04_SwipeGestures` | Swipe actions and delete confirmation | [English](A3_04_SwipeGestures/readme304.md) · [Deutsch](A3_04_SwipeGestures/readme304_ger.md) |
 | `A3_05_SwipeDeleteUndo` | Hiding and Undo | [English](A3_05_SwipeDeleteUndo/readme305.md) · [Deutsch](A3_05_SwipeDeleteUndo/readme305_ger.md) |
 | `A4_01_ImagePicker` | Images from gallery and camera | [English](A4_01_ImagePicker/readme401.md) · [Deutsch](A4_01_ImagePicker/readme401_ger.md) |
+| `A4_02_CameraXPermissions` | Own camera with CameraX, permissions and MediaStore | [English](A4_02_CameraXPermissions/readme402.md) · [Deutsch](A4_02_CameraXPermissions/readme402_ger.md) |
 | `A5_01_PeopleRoom3` | People stored in Room 3 | [English](A5_01_PeopleRoom3/readme501.md) · [Deutsch](A5_01_PeopleRoom3/readme501_ger.md) |
 | `A5_02_UsedCarsRoom3` | Sellers, cars, and test drives with Room relationships | [English](A5_02_UsedCarsRoom3/readme502.md) · [Deutsch](A5_02_UsedCarsRoom3/readme502_ger.md) |
 | `A5_10_PeopleRetrofit` | People stored through the PeopleApi with image upload | [English](A5_10_PeopleRetrofit/readme510.md) · [Deutsch](A5_10_PeopleRetrofit/readme510_ger.md) |
@@ -84,13 +86,14 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 - `A3_04_SwipeGestures`: both swipe gestures, deletion with a question, editor, repository, and navigation.
 - `A3_05_SwipeDeleteUndo`: Undo without a write, deletion after the Snackbar ends, failures, scrolling after Undo, editor, repository, and navigation.
 - `A4_01_ImagePicker`: form, editor, image import, repository, delete confirmation, and navigation.
+- `A4_02_CameraXPermissions`: saving photos and videos with all error paths, camera not available, permission flow, and navigation to the viewer.
 - `A5_01_PeopleRoom3`: DAO, repository, editor, image import, list, and navigation.
 - `A5_02_UsedCarsRoom3`: relationships, foreign keys, JOINs, use case for test drives, three editors and lists, and navigation.
 - `A5_10_PeopleRetrofit`: order of image upload and save, requests sent to the API, repository, list, editor, and UI behavior.
 - `A5_11_NewsApiRetrofit`: search, saved articles, read model, DAO, repository, requests sent to the API, and navigation; on request a test against the real News API.
 - `A5_12_NewsApiPagingRetrofit`: loading, appending and retrying pages, image cache, saved articles, requests sent to the API, and navigation; on request a test against the real News API.
 - `A5_13_UsedCarsRetrofit`: saving a car with several images, lists with one request each, rejected bookings, requests sent to the API, the three editors and lists, and navigation.
-- `Shared`: local tests cover utilities, storage, image editing, `SnackbarController`, `EffectDelegate`, and visual removal. Instrumented tests cover Android-backed storage, database integration, image picking, and Compose components.
+- `Shared`: local tests cover utilities, storage, `SnackbarController`, `EffectDelegate`, and visual removal. Instrumented tests cover Android-backed storage, database integration, image picking, and Compose components.
 
 The apps target Android API 37. Android-related local tests using Robolectric 4.16.1 select supported test API 35 with `@Config(sdk = [35])`; this does not change the production target. `MainDispatcherRule` switches `Alog` to non-Android output so pure JVM tests do not call `android.util.Log`.
 

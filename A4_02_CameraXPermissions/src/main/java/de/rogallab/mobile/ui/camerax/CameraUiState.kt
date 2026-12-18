@@ -3,9 +3,11 @@ package de.rogallab.mobile.ui.camerax
 import android.net.Uri
 import androidx.camera.core.SurfaceRequest
 
-// Persistent UI state: everything the screen needs to render itself.
+// Alles, was der Screen zum Zeichnen braucht.
 data class CameraUiState(
-   val surfaceRequest: SurfaceRequest? = null,   // image source for the viewfinder
+   // Bildquelle des Suchers
+   val surfaceRequest: SurfaceRequest? = null,
    val isRecording: Boolean = false,
-   val lastVideoUri: Uri? = null                 // last published video, opened by the viewer
+   // zuletzt veröffentlichtes Video
+   val lastVideoUri: Uri? = null
 )
