@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-   <string name="action_save">Speichern</string>
    <string name="action_ok">OK</string>
    <string name="action_cancel">Abbrechen</string>
    <string name="action_select_photo">Foto auswählen</string>

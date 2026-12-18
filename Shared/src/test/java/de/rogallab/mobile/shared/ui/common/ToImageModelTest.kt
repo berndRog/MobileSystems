@@ -1,8 +1,7 @@
-package de.rogallab.mobile.shared.domain.utilities
+package de.rogallab.mobile.shared.ui.common
 
 import android.app.Application
 import android.net.Uri
-import de.rogallab.mobile.shared.ui.common.toImageModel as uiToImageModel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -19,40 +18,10 @@ import org.robolectric.annotation.Config
 class ToImageModelTest {
 
    @Test
-   fun domain_contentUriString_returnsUri() {
-      val value = "content://images/person/1"
-
-      val model = value.toImageModel()
-
-      assertTrue(model is Uri)
-      assertEquals(value, model.toString())
-   }
-
-   @Test
-   fun domain_fileUriString_returnsUri() {
-      val value = "file:///tmp/person.jpg"
-
-      val model = value.toImageModel()
-
-      assertTrue(model is Uri)
-      assertEquals(value, model.toString())
-   }
-
-   @Test
-   fun domain_plainPath_returnsFile() {
-      val value = "/data/user/0/app/files/images/person.jpg"
-
-      val model = value.toImageModel()
-
-      assertTrue(model is File)
-      assertEquals(value, (model as File).path)
-   }
-
-   @Test
    fun ui_contentUriString_returnsUri() {
       val value = "content://images/person/1"
 
-      val model = value.uiToImageModel()
+      val model = value.toImageModel()
 
       assertTrue(model is Uri)
       assertEquals(value, model.toString())
@@ -62,7 +31,7 @@ class ToImageModelTest {
    fun ui_fileUriString_returnsUri() {
       val value = "file:///tmp/person.jpg"
 
-      val model = value.uiToImageModel()
+      val model = value.toImageModel()
 
       assertTrue(model is Uri)
       assertEquals(value, model.toString())
@@ -72,7 +41,7 @@ class ToImageModelTest {
    fun ui_plainPath_returnsFile() {
       val value = "/data/user/0/app/files/images/person.jpg"
 
-      val model = value.uiToImageModel()
+      val model = value.toImageModel()
 
       assertTrue(model is File)
       assertEquals(value, (model as File).path)
