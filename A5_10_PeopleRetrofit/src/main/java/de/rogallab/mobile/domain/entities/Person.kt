@@ -17,8 +17,8 @@ data class Person(
 
 /*
  * Didaktik
- * Person ist das fachliche Modell der App. Es kennt weder Retrofit noch Compose.
- * Die Domain bleibt dadurch unabhängig von der Technik.
+ * Person ist das fachliche Modell der App. Es kennt weder Retrofit noch
+ * Compose. Die Domain bleibt dadurch unabhängig von der Technik.
  *
  * Eine Person erscheint in vier Formen. PersonForm hält die Eingaben. Person
  * beschreibt den geprüften Datensatz. PersonDto ist eine Zeile der Tabelle.

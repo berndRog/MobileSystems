@@ -10,7 +10,8 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 import retrofit2.HttpException
 
-// Jede Operation sendet genau einen Request.
+// Jede Operation sendet genau einen Request. Das Repository ist gebaut wie
+// das PersonRepository.
 class CarRepository(
    private val _webservice: ICarWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,

@@ -3,8 +3,9 @@ package de.rogallab.mobile.data.repositories
 import de.rogallab.mobile.data.mapping.toTestDrive
 import de.rogallab.mobile.data.mapping.toTestDriveDto
 import de.rogallab.mobile.data.remote.ITDriveWebservice
-import de.rogallab.mobile.data.remote.dtos.TDriveConflictDto
+import de.rogallab.mobile.data.remote.dtos.TDriveErrorDto
 import de.rogallab.mobile.domain.CarAlreadyBookedException
+import de.rogallab.mobile.domain.StartInPastException
 import kotlinx.serialization.json.Json
 import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
@@ -52,15 +53,17 @@ class TDriveRepository(
                write()
             }
             catch (exception: HttpException) {
-               if (exception.code() == 409) {
-                  // Nur die Servermeldung zur Buchung enthält die freie Startzeit.
-                  val conflict = resultOf(block = {
-                     exception.response()?.errorBody()?.use { body ->
-                        _json.decodeFromString<TDriveConflictDto>(body.string())
+               // Der Status allein genügt nicht. HTTP 409 kann auch eine
+               // doppelte ID bedeuten. Erst der code nennt den Grund.
+               when (exception.code()) {
+                  400 -> if (readError(exception)?.code == "tdrive.start_in_past") {
+                     throw StartInPastException()
+                  }
+                  409 -> {
+                     val error = readError(exception)
+                     if (error?.code == "tdrive.car_booked" && error.freeFrom != null) {
+                        throw CarAlreadyBookedException(error.freeFrom)
                      }
-                  }).getOrNull()
-                  if (conflict?.code == "tdrive.car_booked") {
-                     throw CarAlreadyBookedException(conflict.freeFrom)
                   }
                }
                throw exception
@@ -68,6 +71,14 @@ class TDriveRepository(
          },
          mapException = _networkExceptionMapper::map,
       )
+
+   // Ist der Inhalt nicht lesbar, bleibt es ein normaler Fehler.
+   private suspend fun readError(exception: HttpException): TDriveErrorDto? =
+      resultOf(block = {
+         exception.response()?.errorBody()?.use { body ->
+            _json.decodeFromString<TDriveErrorDto>(body.string())
+         }
+      }).getOrNull()
 
    override suspend fun remove(id: String): Result<Unit> =
       resultOf(
@@ -85,3 +96,24 @@ class TDriveRepository(
       private const val TAG = "<-TDriveRepository"
    }
 }
+
+/*
+ * Didaktik
+ * Die Regel mit den 30 Minuten prüft nur der Server. Er sieht alle Buchungen,
+ * auch die anderer Geräte. Die App würde nur ihren eigenen Stand kennen.
+ *
+ * Lehnt der Server ab, antwortet er mit HTTP 409 und ProblemDetails. Das Feld
+ * code nennt den Grund, freeFrom die nächste freie Zeit. Das Repository macht
+ * daraus eine CarAlreadyBookedException. Das ViewModel zeigt sie wie in
+ * A5_02 an.
+ *
+ * Auch den Beginn in der Zukunft prüft nur der Server. Seine Uhr gilt für
+ * alle Geräte. Er antwortet mit HTTP 400 und einem eigenen code. Daraus wird
+ * eine StartInPastException.
+ *
+ * Jeder andere Fehler läuft wie gewohnt über den NetworkExceptionMapper.
+ *
+ * Lernziele
+ * - Sie können eine fachliche Ablehnung des Servers erkennen.
+ * - Sie können eine Fehlerantwort in eine Exception der Domain übersetzen.
+ */

@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 fun AppTheme(
    darkTheme: Boolean = isSystemInDarkTheme(),
-   // Dynamic color is available on Android 12+
+   // Dynamic Color gibt es erst ab Android 12.
    dynamicColor: Boolean = true,
    content: @Composable () -> Unit
 ) {
@@ -23,13 +23,12 @@ fun AppTheme(
          val context = LocalContext.current
          if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
       }
-      darkTheme -> darkColorScheme()//DarkColorScheme
-      else -> lightColorScheme()// LightColorScheme
+      darkTheme -> darkColorScheme()
+      else -> lightColorScheme()
    }
 
    MaterialTheme(
       colorScheme = colorScheme,
-      //typography = Typography,
       content = content
    )
 }

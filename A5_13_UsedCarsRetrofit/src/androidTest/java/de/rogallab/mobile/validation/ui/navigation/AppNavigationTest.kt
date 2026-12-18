@@ -235,10 +235,12 @@ class AppNavigationTest {
 }
 
 /*
- * Didaktik und Lernziele
- *
- * - Navigation 3, echte Ressourcen und Compose-Adapter werden mit kontrollierten Daten geprüft.
- * - System-Back durchläuft Cancel und respektiert einen laufenden Save.
- * - Persistente Ladefehler stehen einmal im Screen und verschwinden nach Retry.
- * - Auswahlprojektionen liefern Pflichtbeziehungen ohne laufende REST-API.
+ * Test notes
+ * - Navigation 3, real resources and Compose adapters run with controlled
+ *   data.
+ * - System Back goes through Cancel and waits for a running save.
+ * - A persistent load error appears once and disappears after a successful
+ *   retry.
+ * - The selection lists provide the required relations without a running
+ *   REST API.
  */

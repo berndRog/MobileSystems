@@ -23,14 +23,6 @@ fun Person.toPersonDto(): PersonDto =
       imageUrl = imagePath,
    )
 
-/*
- * Didaktik und Lernziele
- *
- * - Die Mapping-Funktionen verhindern, dass Transporttypen die Data-Schicht
- *   verlassen. ViewModels und UI arbeiten weiterhin nur mit Person.
- * - imageUrl ist der JSON-Name der API, imagePath bleibt der bekannte Name im
- *   Android-Domainmodell.
- */
 
 fun PersonDto.toPersonListItem() = de.rogallab.mobile.domain.readmodels.PersonListItem(
    id = id,
@@ -46,3 +38,17 @@ fun PersonDto.toPersonSelectItem() = de.rogallab.mobile.domain.readmodels.Person
       .filter(String::isNotBlank)
       .joinToString(", "),
 )
+
+/*
+ * Didaktik
+ * Das Mapping trennt die Schichten. Nur Data kennt PersonDto. Die UI erhält
+ * Person, PersonListItem oder PersonSelectItem.
+ *
+ * imageUrl ist der Name im JSON der API. In der App heißt das Feld weiter
+ * imagePath, denn dort steht auch ein lokaler Pfad, solange das Bild noch
+ * nicht hochgeladen ist.
+ *
+ * Lernziele
+ * - Sie können Daten zwischen den Schichten mit Extension Functions abbilden.
+ * - Sie können den Nutzen getrennter Modelle begründen.
+ */

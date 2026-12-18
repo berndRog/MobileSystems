@@ -15,6 +15,7 @@ class CarReadModel(
    private val _webservice: ICarWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
 ) : ICarReadModel {
+   // Ein Request genügt. Der Server verbindet Auto, Verkäufer und Hauptbild.
    override suspend fun selectListItems(): Result<List<CarListItem>> =
       resultOf(
          block = { _webservice.getListItems().map { it.toCarListItem() } },
@@ -33,3 +34,18 @@ class CarReadModel(
          mapException = _networkExceptionMapper::map,
       )
 }
+
+/*
+ * Didaktik
+ * Die Liste zeigt Auto und Verkäufer. Beide Werte stehen in verschiedenen
+ * Tabellen. In A5_02 verbindet das SQL im DAO die Tabellen. Hier erledigt das
+ * der Server mit GET /cars/list-items.
+ *
+ * Die App könnte auch alle Autos und alle Personen laden und selbst
+ * verbinden. Dann würde sie zwei vollständige Bestände übertragen. Der Server
+ * hat die Daten und den Index. Er liefert genau die Zeilen der Liste.
+ *
+ * Lernziele
+ * - Sie können begründen, warum ein JOIN auf den Server gehört.
+ * - Sie können ein ReadModel auf einen einzigen Request zurückführen.
+ */

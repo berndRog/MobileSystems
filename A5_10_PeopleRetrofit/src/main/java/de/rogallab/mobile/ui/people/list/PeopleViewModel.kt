@@ -42,6 +42,7 @@ class PeopleViewModel(
       Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
          PeopleIntent.Read -> readPeople()
+         // Ein Doppelklick auf Retry startet keinen zweiten Abruf.
          PeopleIntent.RetryLoad -> if (state.value.loadFailure != null && !state.value.isLoading) readPeople()
          PeopleIntent.Create -> effectsOut.launchEmit(PeopleEffect.NavigateTo(null))
          is PeopleIntent.Detail -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
@@ -54,6 +55,7 @@ class PeopleViewModel(
       // Ein neuer Abruf ersetzt den laufenden. Der abgebrochene Abruf
       // ändert den UiState nicht mehr.
       readJob?.cancel()
+      // loadFailure bleibt stehen, bis ein Abruf gelingt.
       state.update { it.copy(isLoading = true) }
       readJob = viewModelScope.launch {
          readModel.selectListItems().onSuccess { items ->
@@ -116,8 +118,9 @@ class PeopleViewModel(
  * Erst ConfirmRemove löscht. Dazwischen entscheidet der Nutzer in der
  * Snackbar.
  *
- * Ein Lesefehler bleibt im UiState sichtbar. Die bisherige Liste bleibt
- * erhalten. Retry startet einen neuen Abruf.
+ * Ein Lesefehler bleibt im UiState, bis ein Abruf gelingt. Auch während
+ * Retry bleibt er sichtbar. Sonst würde kurz die alte Liste aufblitzen, als
+ * wäre der Server wieder erreichbar.
  *
  * Lernziele
  * - Sie können einen One-Shot Read mit einem UiState verbinden.

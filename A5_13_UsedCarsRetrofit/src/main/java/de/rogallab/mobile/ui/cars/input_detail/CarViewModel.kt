@@ -174,6 +174,8 @@ class CarViewModel(
 
    // Create legt ein neues Auto an. Update ändert das vorhandene.
    private fun save(current: CarUiState) {
+      // Eine eigene Kopie der Liste. Der Snapshot für Save ändert sich nicht
+      // mehr, auch wenn das Formular später neue Bilder erhält.
       val form = current.form.normalized().copy(imagePaths = current.form.imagePaths.toList())
       updateForm { form }
       validator.validateCar(form)?.let { error ->
@@ -186,7 +188,8 @@ class CarViewModel(
       setMode(EditorMode.Saving)
 
       viewModelScope.launch {
-         val result = saveCar(car = car, isNew = current.isNew)
+         // Der Use Case lädt neue Bilder hoch und speichert danach das Auto.
+      val result = saveCar(car = car, isNew = current.isNew)
          result.onSuccess {
             isFinished = true
             // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
@@ -224,9 +227,14 @@ class CarViewModel(
  * Personen, bleibt das Formular bedienbar. Deshalb hat die Auswahl im UiState
  * eine eigene Ladeanzeige und einen eigenen Fehler.
  *
- * Das Formular hält eine geordnete Liste von Bildpfaden. Der Import kopiert die
- * Bilder nacheinander, so bleibt die Reihenfolge erhalten. Scheitert eines,
- * bleiben die anderen. Der Nutzer sieht nur eine Meldung.
+ * Das Formular hält eine geordnete Liste aus URLs und lokalen Pfaden. Der
+ * Import kopiert neue Bilder nacheinander, so bleibt die Reihenfolge
+ * erhalten. Scheitert eines, bleiben die anderen. Der Nutzer sieht nur eine
+ * Meldung.
+ *
+ * Save übergibt die Liste an CarUcSave. Erst dort werden lokale Bilder
+ * hochgeladen. Scheitert der Upload, bleibt das Formular mit allen Bildern
+ * für einen neuen Versuch erhalten.
  *
  * Lernziele
  * - Sie können ein Muster auf einen Editor mit Auswahlliste übertragen.

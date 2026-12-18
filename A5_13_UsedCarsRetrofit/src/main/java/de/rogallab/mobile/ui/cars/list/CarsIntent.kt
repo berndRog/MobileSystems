@@ -1,6 +1,7 @@
 package de.rogallab.mobile.ui.cars.list
 
 sealed interface CarsIntent {
+   // Der Adapter sendet Read, sobald die Liste aktiv wird.
    data object Read : CarsIntent
    data object RetryLoad : CarsIntent
    data object Create : CarsIntent

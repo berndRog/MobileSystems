@@ -3,8 +3,7 @@ package de.rogallab.mobile.domain.readmodels
 import androidx.compose.runtime.Immutable
 import kotlin.time.Instant
 
-// Projection for one row of the test drive list.
-// Driver and car names are resolved by the query, not by the UI.
+// Werte für eine Zeile der Probefahrten. Beide Namen liefert der JOIN.
 @Immutable
 data class TDriveListItem(
    val id: String,

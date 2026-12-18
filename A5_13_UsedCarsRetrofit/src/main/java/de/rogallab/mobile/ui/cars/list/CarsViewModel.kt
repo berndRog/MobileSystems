@@ -43,6 +43,7 @@ class CarsViewModel(
       Alog.d("<-CarsViewModel", "intent: $intent")
       when (intent) {
          CarsIntent.Read -> readCars()
+         // Ein Doppelklick auf Retry startet keinen zweiten Abruf.
          CarsIntent.RetryLoad -> if (state.value.loadFailure != null && !state.value.isLoading) readCars()
          CarsIntent.Create -> effectsOut.launchEmit(CarsEffect.NavigateTo(null))
          is CarsIntent.Detail -> effectsOut.launchEmit(CarsEffect.NavigateTo(intent.carId))
@@ -55,6 +56,7 @@ class CarsViewModel(
       // Ein neuer Abruf ersetzt den laufenden. Der abgebrochene Abruf
       // ändert den UiState nicht mehr.
       readJob?.cancel()
+      // loadFailure bleibt stehen, bis ein Abruf gelingt.
       state.update { it.copy(isLoading = true) }
       readJob = viewModelScope.launch {
          readModel.selectListItems().onSuccess { items ->
@@ -92,6 +94,7 @@ class CarsViewModel(
             }
             .onFailure {
                val fallback = strings.getString(R.string.error_car_delete)
+               // HTTP 409: Zum Auto gibt es noch Probefahrten.
                val message = if (it is HttpRequestException && it.code == 409) {
                   strings.getString(R.string.error_car_delete)
                } else {
@@ -108,3 +111,19 @@ class CarsViewModel(
       return item
    }
 }
+
+/*
+ * Didaktik
+ * Die Liste folgt demselben Muster wie die Personenliste. Jeder Read ruft die
+ * fertigen Zeilen einmal vom Server ab. Löschen braucht eine Rückfrage,
+ * danach einen Request.
+ *
+ * Ein Auto mit Probefahrten lässt sich nicht löschen. Die App prüft das nicht
+ * vorher. Sie versucht es, und der Server lehnt mit HTTP 409 ab. So
+ * entscheidet immer der aktuelle Stand auf dem Server, auch bei Änderungen
+ * anderer Geräte.
+ *
+ * Lernziele
+ * - Sie können einen abgelehnten Request als normalen Fall behandeln.
+ * - Sie können begründen, warum der Server diese Regel prüft.
+ */

@@ -13,7 +13,7 @@
   <string name="person_offered_cars">Offered cars</string>
   <string name="person_offered_cars_empty">No cars offered.</string>
 
-  <!-- Names used by the current People/Person feature from A5_01. -->
+  <!-- Ressourcennamen für die aus A5_01 übernommene Personenverwaltung. -->
   <string name="people_list">People</string>
   <string name="person_create">Add person</string>
   <string name="person_detail">Edit person</string>
@@ -114,5 +114,6 @@
   <string name="message_person_removed">%1$s was deleted.</string>
   <string name="message_car_removed">%1$s was deleted.</string>
   <string name="error_test_drive_car_booked">The car is already booked at this time. It is available from %1$s.</string>
+  <string name="error_test_drive_start_in_past">The start must be in the future.</string>
   <string name="message_test_drive_removed">Test drive was deleted.</string>
 </resources>

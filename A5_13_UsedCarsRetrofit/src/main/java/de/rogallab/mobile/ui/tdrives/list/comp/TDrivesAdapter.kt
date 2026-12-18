@@ -57,6 +57,8 @@ fun TDrivesAdapter(
    val lazyListState = rememberLazyListState()
    val loadFailure = tDrivesUiState.loadFailure
 
+   // REST liefert keine Änderungen von selbst. Die Liste lädt neu, sobald
+   // sie aktiv wird, auch nach der Rückkehr aus dem Editor.
    LaunchedEffect(viewModel, isActiveDestination) {
       if (isActiveDestination) viewModel.onIntent(TDrivesIntent.Read)
    }
@@ -112,6 +114,9 @@ fun TDrivesAdapter(
       // zweites Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
+      // Ein Fehler bleibt auch während Retry sichtbar. Die große Ladeanzeige
+      // erscheint nur bei leerer Liste. Sonst bleibt die Liste beim Neuladen
+      // stehen und behält ihre Scrollposition.
       if (loadFailure != null) {
          Column(
             modifier = contentModifier.padding(24.dp),

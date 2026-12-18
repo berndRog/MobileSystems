@@ -84,9 +84,9 @@ class PersonRepository(
  * Umwandlung. Der NetworkExceptionMapper ordnet technische Fehler ein, zum
  * Beispiel Timeout oder HTTP 500. Die UI kann dazu passende Texte zeigen.
  *
- * Nicht jeder HTTP-Fehler ist ein Fehler der App. HTTP 404 beim Laden heißt nur,
- * dass es die Person nicht gibt. Das Repository meldet dafür success mit null,
- * so wie das Repository in A5_01.
+ * Nicht jeder HTTP-Fehler ist ein Fehler der App. HTTP 404 beim Laden heißt
+ * nur, dass es die Person nicht gibt. Das Repository meldet dafür success
+ * mit null, so wie das Repository in A5_01.
  *
  * Lernziele
  * - Sie können Fehler an der Grenze zu HTTP in ein Result umwandeln.

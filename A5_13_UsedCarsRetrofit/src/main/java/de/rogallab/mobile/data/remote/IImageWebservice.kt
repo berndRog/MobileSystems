@@ -7,8 +7,8 @@ import retrofit2.http.POST
 import retrofit2.http.Part
 
 interface IImageWebservice {
-   // Der Upload kennt keine Person. Die Antwort enthält nur die URL.
-   // Erst ein späterer Person-Request verweist auf das Bild.
+   // Der Upload kennt weder Person noch Auto. Die Antwort enthält nur die
+   // URL. Erst ein späterer Request für Person oder Auto verweist darauf.
    @Multipart
    @POST("usedcarsapi/v1/images")
    suspend fun upload(
@@ -21,8 +21,8 @@ interface IImageWebservice {
  * Ein Bild ist eine Datei und passt nicht gut in JSON. Multipart überträgt die
  * Datei unverändert. Der Name "file" ist Teil des Vertrags mit der API.
  *
- * Bild und Person sind zwei getrennte Ressourcen mit eigenen Adressen. Darum
- * gibt es auch zwei Interfaces.
+ * Bild, Person und Auto sind getrennte Ressourcen mit eigenen Adressen.
+ * Darum gibt es auch getrennte Interfaces.
  *
  * Lernziele
  * - Sie können eine Datei mit Retrofit als Multipart hochladen.

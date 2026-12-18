@@ -30,6 +30,7 @@ fun CarsScreen(
    onIntent: (CarsIntent) -> Unit,
    modifier: Modifier = Modifier,
 ) {
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    var cCount by remember { mutableIntStateOf(0) }
    SideEffect { Alog.c(TAG, "Composition #${cCount++}") }
 
@@ -39,6 +40,7 @@ fun CarsScreen(
    LazyColumn(
       modifier = modifier,
       state = lazyListState,
+      // Der Abstand unten hält die letzte Zeile über dem FAB.
       contentPadding = PaddingValues(
          start = 12.dp,
          end = 12.dp,

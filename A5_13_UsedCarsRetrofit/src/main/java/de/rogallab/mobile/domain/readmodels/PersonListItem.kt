@@ -1,6 +1,6 @@
 package de.rogallab.mobile.domain.readmodels
 
-// domain/readmodels/PeopleListItem.kt   (Projektion)
+// Werte für eine Zeile der Personenliste
 data class PersonListItem(
    val id: String,
    val fullName: String,

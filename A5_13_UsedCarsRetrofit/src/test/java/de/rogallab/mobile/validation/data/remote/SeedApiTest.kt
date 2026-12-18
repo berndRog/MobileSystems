@@ -14,11 +14,15 @@ import de.rogallab.mobile.domain.usecases.CarUcSave
 import de.rogallab.mobile.domain.usecases.PersonUcSave
 import de.rogallab.mobile.testing.*
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -75,6 +79,24 @@ class SeedApiTest {
       assertEquals(calls.sortedBy(listOf("count", "person", "car", "drive")::indexOf), calls)
       assertTrue(cars.created.flatMap { it.imagePaths }.all { it == FakeImageRepository.IMAGE_URL })
       assertTrue(images.uploaded.isNotEmpty())
+   }
+
+   @Test fun testDrivesAreRelativeToTheLocalDay() {
+      val berlin = TimeZone.of("Europe/Berlin")
+      // 23:30 UTC is already 00:30 on the next day in Berlin.
+      val now = Instant.parse("2026-12-17T23:30:00Z")
+
+      val tDrives = Seed(storage).createsTestDriveDtos(now = now, timeZone = berlin)
+
+      assertEquals(
+         listOf(
+            LocalDateTime(2026, 12, 19, 10, 0) to false,
+            LocalDateTime(2026, 12, 20, 14, 30) to false,
+            LocalDateTime(2026, 12, 17, 16, 0) to true,
+         ),
+         tDrives.map { it.start.toLocalDateTime(berlin) to it.isCompleted },
+      )
+      assertTrue(tDrives.all { it.isCompleted == (it.start < now) })
    }
 
    @Test fun failureStopsBeforeTheDrivesAndKeepsSavedPeople() = runTest {

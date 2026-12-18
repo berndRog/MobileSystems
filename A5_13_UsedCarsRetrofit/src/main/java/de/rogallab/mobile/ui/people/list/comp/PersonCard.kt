@@ -34,6 +34,7 @@ fun PersonCard(
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PersonCard"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 

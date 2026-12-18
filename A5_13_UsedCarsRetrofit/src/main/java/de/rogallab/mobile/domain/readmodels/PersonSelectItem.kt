@@ -2,8 +2,8 @@ package de.rogallab.mobile.domain.readmodels
 
 import androidx.compose.runtime.Immutable
 
-// Projection for selecting a person (seller, test driver).
-// selectionName is "lastName, firstName" and is also used for searching.
+// Werte für die Auswahl von Verkäufer oder Fahrer. selectionName hat die Form
+// „Nachname, Vorname“ und dient auch der Suche.
 @Immutable
 data class PersonSelectItem(
    val id: String,

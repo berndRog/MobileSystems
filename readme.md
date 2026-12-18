@@ -35,7 +35,7 @@ The projects build on one another. Each step adds one main concept to the previo
 - `A5_10_PeopleRetrofit`: store people and images on a server; upload the image first, then save the person.
 - `A5_11_NewsApiRetrofit`: search news through REST, save articles in Room, two tabs with their own back stacks.
 - `A5_12_NewsApiPagingRetrofit`: load search results page by page while scrolling and cache images.
-- `A5_13_UsedCarsRetrofit`: move the people, cars, and test-drive model from Room to Retrofit.
+- `A5_13_UsedCarsRetrofit`: store people, cars, and test drives on a server; upload several images, load finished lists, and let the server check bookings.
 
 The persistence examples form these pairs:
 
@@ -67,7 +67,7 @@ Each app project and the `Shared` library have an English and a German guide. Fo
 | `A5_10_PeopleRetrofit` | People stored through the PeopleApi with image upload | [English](A5_10_PeopleRetrofit/readme510.md) · [Deutsch](A5_10_PeopleRetrofit/readme510_ger.md) |
 | `A5_11_NewsApiRetrofit` | Read-only News API search; selected articles saved locally in Room | [English](A5_11_NewsApiRetrofit/readme511.md) · [Deutsch](A5_11_NewsApiRetrofit/readme511_ger.md) |
 | `A5_12_NewsApiPagingRetrofit` | News read model with Paging, German language filtering and Coil caching | [English](A5_12_NewsApiPagingRetrofit/readme512.md) · [Deutsch](A5_12_NewsApiPagingRetrofit/readme512_ger.md) |
-| `A5_13_UsedCarsRetrofit` | A5_02's people, cars, and test drives through Retrofit | [English](A5_13_UsedCarsRetrofit/readme512.md) · [Deutsch](A5_13_UsedCarsRetrofit/readme512_ger.md) |
+| `A5_13_UsedCarsRetrofit` | A5_02's people, cars, and test drives through the UsedCarsApi | [English](A5_13_UsedCarsRetrofit/readme513.md) · [Deutsch](A5_13_UsedCarsRetrofit/readme513_ger.md) |
 | `Shared` (library) | Reusable UI, image, Room, network, and DI components | [English](Shared/readme.md) · [Deutsch](Shared/readme_ger.md) |
 
 ## Test layout
@@ -89,7 +89,7 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 - `A5_10_PeopleRetrofit`: order of image upload and save, requests sent to the API, repository, list, editor, and UI behavior.
 - `A5_11_NewsApiRetrofit`: search, saved articles, read model, DAO, repository, requests sent to the API, and navigation; on request a test against the real News API.
 - `A5_12_NewsApiPagingRetrofit`: loading, appending and retrying pages, image cache, saved articles, requests sent to the API, and navigation; on request a test against the real News API.
-- `A5_13_UsedCarsRetrofit`: remote mapping, `Instant` serialization, image handling, repository deletion state, test-drive loading and sorting, and list ViewModels; there are currently no `src/androidTest` tests.
+- `A5_13_UsedCarsRetrofit`: saving a car with several images, lists with one request each, rejected bookings, requests sent to the API, the three editors and lists, and navigation.
 - `Shared`: local tests cover utilities, storage, image editing, `SnackbarController`, `EffectDelegate`, and visual removal. Instrumented tests cover Android-backed storage, database integration, image picking, and Compose components.
 
 The apps target Android API 37. Android-related local tests using Robolectric 4.16.1 select supported test API 35 with `@Config(sdk = [35])`; this does not change the production target. `MainDispatcherRule` switches `Alog` to non-Android output so pure JVM tests do not call `android.util.Log`.

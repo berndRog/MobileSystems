@@ -241,11 +241,10 @@ class NetworkErrorPresentationTest {
 }
 
 /*
- * Didaktik und Lernziele
- *
- * - Beide ViewModels werden mit denselben Fehlerfällen geprüft: Netzwerktyp,
- *   HTTP-Status, Serialisierung und Cancellation.
- * - Persistente Fehler bleiben im State; einmalige Fehler erzeugen genau einen
- *   Effect. Logging erhält die ursprüngliche Ursache genau einmal.
- * - Retry, NotFound und Bild-Commit behalten ihre bisherige Bedeutung.
+ * Test notes
+ * - Both ViewModels are checked with the same failures: network type, HTTP
+ *   status, serialization and cancellation.
+ * - A persistent failure stays in the state. A one-time failure emits
+ *   exactly one effect. Logging receives the original cause exactly once.
+ * - Retry and NotFound keep their meaning.
  */

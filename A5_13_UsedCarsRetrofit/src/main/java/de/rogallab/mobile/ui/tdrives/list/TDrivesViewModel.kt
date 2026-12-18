@@ -42,6 +42,7 @@ class TDrivesViewModel(
       Alog.d("<-TDrivesViewModel", "intent: $intent")
       when (intent) {
          TDrivesIntent.Read -> readTDrives()
+         // Ein Doppelklick auf Retry startet keinen zweiten Abruf.
          TDrivesIntent.RetryLoad -> if (state.value.loadFailure != null && !state.value.isLoading) readTDrives()
          TDrivesIntent.Create -> effectsOut.launchEmit(TDrivesEffect.NavigateTo(null))
          is TDrivesIntent.Detail -> effectsOut.launchEmit(TDrivesEffect.NavigateTo(intent.tDriveId))
@@ -54,6 +55,7 @@ class TDrivesViewModel(
       // Ein neuer Abruf ersetzt den laufenden. Der abgebrochene Abruf
       // ändert den UiState nicht mehr.
       readJob?.cancel()
+      // loadFailure bleibt stehen, bis ein Abruf gelingt.
       state.update { it.copy(isLoading = true) }
       readJob = viewModelScope.launch {
          readModel.selectListItems().onSuccess { items ->
@@ -102,3 +104,16 @@ class TDrivesViewModel(
       return item
    }
 }
+
+/*
+ * Didaktik
+ * Die Liste zeigt die Namen von Fahrer und Auto. Der Server liefert sie in
+ * jeder Zeile mit. Das ViewModel braucht deshalb keine eigenen Listen für
+ * Personen und Autos.
+ *
+ * Ändert jemand einen Namen, zeigt die Liste ihn beim nächsten Read. Anders
+ * als in A5_02 meldet niemand die Änderung von selbst.
+ *
+ * Lernziele
+ * - Sie können eine Liste aus fertigen Zeilen des Servers aufbauen.
+ */

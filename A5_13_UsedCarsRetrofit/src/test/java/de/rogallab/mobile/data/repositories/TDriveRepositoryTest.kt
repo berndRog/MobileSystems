@@ -3,6 +3,7 @@ package de.rogallab.mobile.data.repositories
 import de.rogallab.mobile.data.remote.ITDriveWebservice
 import de.rogallab.mobile.data.remote.dtos.TDriveDto
 import de.rogallab.mobile.domain.CarAlreadyBookedException
+import de.rogallab.mobile.domain.StartInPastException
 import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.shared.data.network.HttpRequestException
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
@@ -11,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
@@ -62,6 +64,24 @@ class TDriveRepositoryTest {
          """{"code":"tdrive.car_booked"}""")) {
          val failure = repository(body).update(drive).exceptionOrNull() as HttpRequestException
          assertEquals(409, failure.code)
+      }
+   }
+
+   @Test fun startInPastIsRecognisedOnCreateAndUpdate() = runTest {
+      val repository = repository(
+         body = """{"status":400,"title":"Bad Request","code":"tdrive.start_in_past"}""",
+         status = 400,
+      )
+      assertTrue(repository.create(drive).exceptionOrNull() is StartInPastException)
+      assertTrue(repository.update(drive).exceptionOrNull() is StartInPastException)
+      assertEquals(listOf("POST", "PUT t1"), requests)
+   }
+
+   @Test fun otherOrUnreadableBadRequestRemainsAnHttpError() = runTest {
+      for (body in listOf("""{"code":"tdrive.car_not_found"}""", "invalid json", "")) {
+         val failure = repository(body = body, status = 400)
+            .create(drive).exceptionOrNull() as HttpRequestException
+         assertEquals(400, failure.code)
       }
    }
 

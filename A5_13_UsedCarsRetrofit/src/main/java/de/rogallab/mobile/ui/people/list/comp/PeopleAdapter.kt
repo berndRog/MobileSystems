@@ -71,6 +71,8 @@ fun PeopleAdapter(
    by viewModel.stateFlow.collectAsStateWithLifecycle()
    val loadFailure = peopleUiState.loadFailure
 
+   // REST liefert keine Änderungen von selbst. Die Liste lädt neu, sobald
+   // sie aktiv wird, auch nach der Rückkehr aus dem Editor.
    LaunchedEffect(viewModel, isActiveDestination) {
       if (isActiveDestination) viewModel.onIntent(PeopleIntent.Read)
    }
@@ -141,6 +143,9 @@ fun PeopleAdapter(
       // zweites Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
+      // Ein Fehler bleibt auch während Retry sichtbar. Die große Ladeanzeige
+      // erscheint nur bei leerer Liste. Sonst bleibt die Liste beim Neuladen
+      // stehen und behält ihre Scrollposition.
       if (loadFailure != null) {
          Column(
             modifier = contentModifier.padding(24.dp),
@@ -189,7 +194,8 @@ fun PeopleAdapter(
  * Screens gibt er als Intents weiter.
  *
  * Der UiState wird nur gesammelt, solange die App sichtbar ist. Das spart
- * Arbeit im Hintergrund. Beim Zurückkehren lädt die Liste erneut.
+ * Arbeit im Hintergrund. Eine REST-Liste aktualisiert sich nicht von selbst.
+ * Deshalb sendet der Adapter Read, sobald die Liste aktiv wird.
  *
  * Die BottomNavigation steht nur im Scaffold der drei Listen. Ein Editor hat
  * keine. Der Nutzer verlässt ihn über Save, Cancel oder Back.

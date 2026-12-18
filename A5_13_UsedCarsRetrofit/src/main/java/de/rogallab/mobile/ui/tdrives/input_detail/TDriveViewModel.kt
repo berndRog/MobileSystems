@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.CarAlreadyBookedException
+import de.rogallab.mobile.domain.StartInPastException
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
@@ -19,8 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -49,12 +48,9 @@ class TDriveViewModel(
       _tag = "<-TDriveViewModel",
    )
 
-   // Eine neue Probefahrt beginnt jetzt, auf Minuten gekürzt.
+   // Eine neue Probefahrt beginnt zur nächsten vollen Stunde.
    private val defaultStartInput: String =
-      Clock.System.now()
-         .toLocalDateTime(timeZone)
-         .let { now -> LocalDateTime(now.date, LocalTime(now.hour, now.minute)) }
-         .let(DateTimeText::format)
+      DateTimeText.format(nextFullHour(now = Clock.System.now(), timeZone = timeZone))
 
    // Ohne id legt der Editor eine neue Probefahrt an (Create).
    // Mit id ändert er eine vorhandene Probefahrt (Update).
@@ -191,6 +187,8 @@ class TDriveViewModel(
                // zeigt ihn als lokale Zeit.
                val freeFrom = DateTimeText.format(it.freeFrom.toLocalDateTime(timeZone))
                effectsOut.showError(R.string.error_test_drive_car_booked, it, freeFrom)
+            } else if (it is StartInPastException) {
+               effectsOut.showError(R.string.error_test_drive_start_in_past, it)
             } else {
                val fallback = strings.getString(R.string.error_test_drive_save)
                effectsOut.showError(it.userMessageOr(fallback, strings), it)
@@ -217,17 +215,19 @@ class TDriveViewModel(
 /*
  * Didaktik
  * Eine Probefahrt verbindet eine Person mit einem Auto. Der Editor braucht
- * deshalb zwei Auswahllisten. Beide lädt ein ReadModel mit je einem Request. Jede
- * hat eine eigene Ladeanzeige und einen eigenen Retry.
+ * deshalb zwei Auswahllisten. Jede lädt ein ReadModel mit einem Request.
+ * Jede hat eine eigene Ladeanzeige und einen eigenen Retry.
  *
- * Der Server speichert die Startzeit als Instant. Ein Instant ist ein Zeitpunkt ohne
- * Zeitzone. Der Nutzer liest und schreibt lokale Zeit. Die Umrechnung liegt im
- * Mapping, die Zeitzone kennt nur das ViewModel.
+ * Der Server speichert die Startzeit in UTC, die App als Instant. Ein
+ * Instant ist ein Zeitpunkt ohne Zeitzone. Der Nutzer liest und schreibt
+ * lokale Zeit. Die Umrechnung liegt im Mapping, die Zeitzone kennt nur das
+ * ViewModel.
  *
- * Save sendet die Probefahrt an den Server. Er kann sie aus einem fachlichen
- * Grund ablehnen. Das ViewModel unterscheidet diesen Fall an der Exception und
- * nennt die nächste freie Startzeit. Das Formular bleibt in jedem Fall
- * erhalten.
+ * Save sendet die Probefahrt an den Server. Er prüft den Abstand von 30
+ * Minuten und kann sie deshalb ablehnen. Das ViewModel erkennt diesen Fall
+ * an der Exception und nennt die nächste freie Startzeit. Auch einen Beginn
+ * in der Vergangenheit lehnt der Server ab. Das Formular bleibt in jedem
+ * Fall erhalten.
  *
  * Lernziele
  * - Sie können zwei unabhängige Auswahllisten in einem UiState verwalten.

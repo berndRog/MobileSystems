@@ -9,6 +9,12 @@ import de.rogallab.mobile.shared.domain.images.ImageFileFormat
 import de.rogallab.mobile.shared.domain.utilities.sanitizeEmailInput
 import de.rogallab.mobile.shared.domain.utilities.sanitizePhoneInput
 import org.koin.core.component.KoinComponent
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Instant
@@ -50,7 +56,8 @@ class Seed(
          val firstName = firstNames[index]
          val lastName = lastNames[index]
 
-         val provider = emailProvider[index % emailProvider.size]   // rotiert bei Überlauf wieder von vorne
+         // Mit dem Rest der Division beginnt die Liste wieder von vorn.
+         val provider = emailProvider[index % emailProvider.size]
          val email = sanitizeEmailInput(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
                "${lastName.lowercase(locale = Locale.ROOT)}@$provider")
@@ -196,27 +203,41 @@ class Seed(
 
    }
 
-   fun createsTestDriveDtos(): List<TDriveDto> {
+   // Die Termine hängen vom aktuellen Tag ab. Der Server lehnt geplante
+   // Probefahrten in der Vergangenheit ab.
+   fun createsTestDriveDtos(
+      now: Instant,
+      timeZone: TimeZone,
+   ): List<TDriveDto> {
+      val today = now.toLocalDateTime(timeZone).date
+      fun start(
+         days: Int,
+         hour: Int,
+         minute: Int,
+      ): Instant = today.plus(days, DateTimeUnit.DAY)
+         .atTime(hour, minute)
+         .toInstant(timeZone)
+
       return  listOf(
          TDriveDto(
             id = TDRIVE_1_ID,
             personId = FRIEDA_ID,
             carId = FIAT_ID,
-            start = Instant.parse("2026-08-04T12:00:00Z"),
+            start = start(days = 1, hour = 10, minute = 0),
             isCompleted = false,
          ),
          TDriveDto(
             id = TDRIVE_2_ID,
             personId = FRIEDA_ID,
             carId = GOLF_ID,
-            start = Instant.parse("2026-08-06T08:30:00Z"),
+            start = start(days = 2, hour = 14, minute = 30),
             isCompleted = false,
          ),
          TDriveDto(
             id = TDRIVE_3_ID,
             personId = HANNA_ID,
             carId = FIAT_ID,
-            start = Instant.parse("2026-08-07T14:00:00Z"),
+            start = start(days = -1, hour = 16, minute = 0),
             isCompleted = true,
          )
       )

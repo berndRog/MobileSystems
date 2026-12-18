@@ -24,6 +24,7 @@ fun PeopleScreen(
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleScreen"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
@@ -34,6 +35,7 @@ fun PeopleScreen(
       modifier = modifier,
       verticalArrangement = Arrangement.spacedBy(8.dp),
    ) {
+      // Mit der ID erkennt Compose eine Zeile auch nach neuer Sortierung.
       items(
          items = people,
          key = { person: PersonListItem -> person.id },
@@ -59,28 +61,16 @@ fun PeopleScreen(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * LazyColumn erzeugt nur die sichtbaren Zeilen. Auch lange Listen bleiben
+ * dadurch flüssig. Die ID dient als stabiler Key. Compose erkennt damit eine
+ * Zeile wieder, wenn sich die Sortierung ändert.
  *
- * - A4_01 verwendet die gemeinsame SwipeCard aus Shared. Die PersonCard bleibt
- *   der konkrete Inhalt der Karte.
+ * SwipeCard meldet nur die Geste. Sie löscht nichts. Der Screen gibt die ID
+ * der Person über einen Callback weiter. Die Zeile verschwindet erst, wenn
+ * der Server eine neue Liste geliefert hat.
  *
- *      StartToEnd -> Detail einer bestehenden Person
- *      EndToStart -> Löschvorgang anfordern
- *
- * - Ein Tap auf PersonCard und Swipe StartToEnd verwenden denselben onDetail-
- *   Callback. Create bleibt davon getrennt und wird über den FAB ausgelöst.
- *
- * - Die LazyColumn verwendet stabile Person-IDs als Keys. Modifier.animateItem()
- *   animiert die Listenänderung, nachdem das Repository eine bestätigte Löschung
- *   ausgeführt und die neue Liste geladen hat.
- *
- * - Da A4_01 kein Undo enthält, benötigt der Screen weder restoredPersonId noch
- *   einen eigenen LazyListState für das gezielte Wiederanzeigen eines Elements.
- *   Diese Erweiterung folgt in A4_02_ImagePickerUndo.
- *
- * Lernziele:
- *
- * - Gemeinsame UI-Komponenten über Modulgrenzen hinweg wiederverwenden.
- * - Stabile Keys und animateItem() bei dynamischen Listen einsetzen.
- * - Delete-Bestätigung und Undo als getrennte Ausbaustufen verstehen.
+ * Lernziele
+ * - Sie können eine LazyColumn mit stabilen Keys aufbauen.
+ * - Sie können eine Geste als Callback weitergeben.
  */

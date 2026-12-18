@@ -141,12 +141,11 @@ class CarViewModelNetworkErrorTest {
 }
 
 /*
- * Didaktik und Lernziele
- *
- * - Ein einzelner Request-Fehler wird isoliert geprüft; abhängige Datenquellen
- *   liefern erfolgreiche Ergebnisse und erzeugen keine zusätzlichen Fehler.
- * - Netzwerktyp und repräsentativer HTTP-Status verwenden Shared-Ressourcen.
- *   Serialisierungs- und andere Fehler behalten den fachlichen Fallback.
- * - Fehlgeschlagenes Create und Update dürfen weder Erfolg noch Navigation melden.
- * - Die vollständige Klassifikation der Netzwerktypen wird nur in Shared getestet.
+ * Test notes
+ * - Each test checks one failing request in isolation. All other data
+ *   sources succeed and add no errors.
+ * - Network types and a representative HTTP status use Shared resources.
+ *   Serialization and other errors keep the feature fallback text.
+ * - A failed create or update reports neither success nor navigation.
+ * - The full classification of network types is tested in Shared only.
  */

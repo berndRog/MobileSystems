@@ -2,6 +2,8 @@ package de.rogallab.mobile.ui.tdrives.input_detail
 
 import android.app.Application
 import app.cash.turbine.test
+import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.StartInPastException
 import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.testing.MainDispatcherRule
 import de.rogallab.mobile.testing.TDriveEditorFixture
@@ -56,7 +58,7 @@ class TDriveEditorCourseTest {
    @Test fun savesANewTestDriveWithSelectedPersonAndCar() = runTest(main.testDispatcher) {
       val editor = fixture.open()
       runCurrent()
-      // A new test drive suggests the current time.
+      // A new test drive suggests the next full hour.
       assertNotNull(DateTimeText.parseOrNull(editor.stateFlow.value.form.startInput))
       editor.onIntent(TDriveIntent.PersonChanged("p1"))
       editor.onIntent(TDriveIntent.CarChanged("c1"))
@@ -85,6 +87,29 @@ class TDriveEditorCourseTest {
       assertEquals(drive.copy(isCompleted = true), fixture.repository.updated.single())
       assertTrue(fixture.repository.created.isEmpty())
    }
+
+   @Test fun startInPastShowsTheMessageAndKeepsTheForm() = runTest(main.testDispatcher) {
+      val editor = fixture.open()
+      runCurrent()
+      editor.onIntent(TDriveIntent.PersonChanged("p1"))
+      editor.onIntent(TDriveIntent.CarChanged("c1"))
+      editor.onIntent(TDriveIntent.StartChanged("04.08.2026 14:30"))
+      val form = editor.stateFlow.value.form
+      fixture.repository.createResult = Result.failure(StartInPastException())
+
+      editor.effects.test {
+         editor.onIntent(TDriveIntent.Save)
+         val error = awaitItem() as TDriveEffect.ShowError
+         assertEquals(
+            fixture.strings.getString(R.string.error_test_drive_start_in_past),
+            error.message,
+         )
+         assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+         assertEquals(form, editor.stateFlow.value.form)
+         expectNoEvents()
+      }
+   }
+
    @Test fun bookingRejectionShowsTheFreeLocalTimeAndKeepsTheForm() = runTest(main.testDispatcher) {
       val editor = fixture.open()
       runCurrent()

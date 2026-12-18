@@ -15,6 +15,7 @@ class PersonReadModel(
 ) : IPersonReadModel {
    override suspend fun selectListItems(): Result<List<PersonListItem>> =
       resultOf(
+         // Der Server liefert die Liste bereits sortiert.
          block = { _webservice.getAll().map { it.toPersonListItem() } },
          mapException = _networkExceptionMapper::map,
       )
@@ -25,3 +26,16 @@ class PersonReadModel(
          mapException = _networkExceptionMapper::map,
       )
 }
+
+/*
+ * Didaktik
+ * Lesen und Schreiben sind hier getrennt. Das Repository lädt und schreibt
+ * einzelne Personen. Das ReadModel lädt Listen. Beide verwenden denselben
+ * Webservice.
+ *
+ * Liste und Auswahl brauchen verschiedene Werte. Beide Mappings führen direkt
+ * vom DTO zum Listeneintrag, ohne Umweg über Person.
+ *
+ * Lernziele
+ * - Sie können eine suspend-Funktion für einen einmaligen Abruf schreiben.
+ */

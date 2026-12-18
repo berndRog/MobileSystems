@@ -15,7 +15,9 @@ class CarUcSave(
       car: Car,
       isNew: Boolean,
    ): Result<Unit> {
-      // Die Reihenfolge der Bilder bleibt beim Upload erhalten.
+      // Die Uploads laufen nacheinander. map behält die Reihenfolge, das
+      // erste Bild bleibt das Hauptbild. Scheitert ein Upload, endet der
+      // Use Case ohne Request für das Auto.
       val imageUrls = car.imagePaths.map { path ->
          if (path.isLocalImagePath())
             _imageRepository.upload(path).getOrElse { return Result.failure(it) }
@@ -26,7 +28,8 @@ class CarUcSave(
          if (isNew) _carRepository.create(savedCar)
          else _carRepository.update(savedCar)
 
-      // Bei einem Fehler bleiben lokale Bilder für den nächsten Versuch erhalten.
+      // Erst nach Erfolg löschen. Sonst fehlen die Bilder beim nächsten
+      // Versuch.
       result.onSuccess {
          car.imagePaths.filter { it.isLocalImagePath() }.forEach { path ->
             _imageFileStorage.deleteImageFromAppStorage(path)
@@ -36,3 +39,19 @@ class CarUcSave(
       return result
    }
 }
+
+/*
+ * Didaktik
+ * CarUcSave erweitert PersonUcSave aus A5_10 auf mehrere Bilder. Eine Liste
+ * enthält URLs vom Server und Pfade neuer lokaler Dateien. Nur die lokalen
+ * Dateien werden hochgeladen. Danach speichert ein Request das Auto mit
+ * allen URLs.
+ *
+ * Scheitert ein Upload, bleibt das Formular unverändert. Ein neuer Versuch
+ * lädt alle lokalen Bilder erneut hoch. Bereits hochgeladene Bilder bleiben
+ * dann ungenutzt auf dem Server. Das nimmt das Projekt bewusst in Kauf.
+ *
+ * Lernziele
+ * - Sie können mehrere Uploads der Reihe nach mit einem Request verbinden.
+ * - Sie können begründen, wann lokale Dateien gelöscht werden dürfen.
+ */

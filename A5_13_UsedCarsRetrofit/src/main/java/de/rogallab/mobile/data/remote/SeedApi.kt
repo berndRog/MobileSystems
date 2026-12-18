@@ -8,6 +8,8 @@ import de.rogallab.mobile.data.mapping.toCar
 import de.rogallab.mobile.data.mapping.toTestDrive
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
+import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
 
 class SeedApi(
    private val _personWeb: IPersonWebservice,
@@ -32,14 +34,18 @@ class SeedApi(
          Alog.d(TAG, "seed: api already seeded")
          return
       }
-      // Die Fremdschlüssel brauchen zuerst Personen und dann Autos.
+      // Der erste Fehler beendet das Seeding. Es gibt kein Rollback.
       for (person in _seed.createPersonDtos()) {
          _personUcSave(person = person.toPerson(), isNew = true).getOrThrow()
       }
       for (car in _seed.createCarDtos()) {
          _carUcSave(car = car.toCar(), isNew = true).getOrThrow()
       }
-      for (tDrive in _seed.createsTestDriveDtos()) {
+      val tDrives = _seed.createsTestDriveDtos(
+         now = Clock.System.now(),
+         timeZone = TimeZone.currentSystemDefault(),
+      )
+      for (tDrive in tDrives) {
          _tDriveRepository.create(tDrive.toTestDrive()).getOrThrow()
       }
       Alog.i(TAG, "seed: sample data created")
@@ -52,16 +58,20 @@ class SeedApi(
 
 /*
  * Didaktik
- * Das Seeding füllt einen leeren Server mit Beispieldaten. Zuerst fragt es nur
- * die Anzahl der Personen ab. Sind schon Personen vorhanden, ist es fertig.
+ * Das Seeding füllt einen leeren Server mit Beispieldaten. Zuerst fragt es
+ * nur die Anzahl der Personen ab. Sind schon Personen vorhanden, ist es
+ * fertig.
  *
- * Personen und Autos laufen durch ihre Save-Use-Cases. Für Beispieldaten gelten damit
- * dieselben Schritte wie für den Editor: Bild hochladen, Person speichern,
- * lokale Datei löschen.
+ * Personen und Autos laufen durch PersonUcSave und CarUcSave. Für
+ * Beispieldaten gelten damit dieselben Schritte wie im Editor: Bilder
+ * hochladen, Datensatz speichern, lokale Dateien löschen.
+ *
+ * Die Reihenfolge folgt den Fremdschlüsseln. Ein Auto braucht seinen
+ * Verkäufer, eine Probefahrt Fahrer und Auto.
  *
  * Scheitert ein Schritt, endet das Seeding. Es löscht bereits gespeicherte
- * Datensätze nicht. Beim nächsten Start ist der Server dann nicht mehr leer. Für
- * neue Beispieldaten muss man die Datenbank des Servers löschen.
+ * Datensätze nicht. Beim nächsten Start ist der Server dann nicht mehr leer.
+ * Für neue Beispieldaten muss man die Datenbank des Servers löschen.
  *
  * Lernziele
  * - Sie können einen Use Case an zwei Stellen wiederverwenden.

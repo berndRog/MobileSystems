@@ -1671,7 +1671,7 @@ Testreferenzen zu prüfen.
 | A5_10_PeopleRetrofit | Single Navigation, Storage und Picker ohne Session | Seit AP 11.9 umgesetzt. `PersonUcSave` lädt erst das Bild hoch und speichert dann die Person. |
 | A5_11_NewsApiRetrofit | Multiple Navigation, keine Bilddateien | Umgesetzt. Ladefehler stehen im UiState, eine neue Suche ersetzt die laufende. Use Cases fehlen, weil jede Aktion aus einem Schritt besteht. |
 | A5_12_NewsApiPagingRetrofit | Multiple Navigation, Paging und Bild-Cache | Umgesetzt. Bis auf Paging und Bild-Cache stimmt der Code mit A5_11 überein. `PagingData` steht bewusst in der Domain. |
-| A5_13_UsedCarsRetrofit | Gallery/Camera, Mehrbild-Picker und Session | Erst alle neuen Bilder hochladen. Geordnete URL-Liste speichern. Spätere Migration eigener Navigation/Editor-Integration bleibt separat. |
+| A5_13_UsedCarsRetrofit | Multiple Navigation, Einzel- und Mehrfachpicker ohne Session | Umgesetzt. Oberfläche wie A5_02, Datenzugriff wie A5_10. `CarUcSave` lädt neue Bilder der Reihe nach hoch und speichert dann das Auto. Listen kommen fertig vom Server. Die 30-Minuten-Regel prüft nur der Server. |
 
 Ab A3_01 hält der Personen-Editor seine Eingaben in `PersonForm`.
 Die A3-Projekte sind damit vollständig umgestellt. A2_03 und A2_04

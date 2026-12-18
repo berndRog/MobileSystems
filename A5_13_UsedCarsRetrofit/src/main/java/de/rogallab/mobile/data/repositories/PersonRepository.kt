@@ -16,7 +16,6 @@ class PersonRepository(
    private val _networkExceptionMapper: NetworkExceptionMapper,
 ) : IPersonRepository {
 
-
    override suspend fun findById(id: String): Result<Person?> =
       resultOf(
          block = {
@@ -78,16 +77,16 @@ class PersonRepository(
 /*
  * Didaktik
  * Das Repository ist die Grenze zwischen Domain und HTTP. Nach außen arbeitet
- * es mit Person, nach innen mit PersonDto. Das ViewModel deutet HTTP 409
- * beim Löschen als fachlichen Konflikt.
+ * es mit Person, nach innen mit PersonDto. ViewModels kennen dadurch weder
+ * Pfade noch Statuscodes.
  *
  * An dieser Grenze wird aus einer Exception ein Result. resultOf übernimmt die
  * Umwandlung. Der NetworkExceptionMapper ordnet technische Fehler ein, zum
  * Beispiel Timeout oder HTTP 500. Die UI kann dazu passende Texte zeigen.
  *
- * Nicht jeder HTTP-Fehler ist ein Fehler der App. HTTP 404 beim Laden heißt nur,
- * dass es die Person nicht gibt. Das Repository meldet dafür success mit null,
- * so wie das Repository in A5_01.
+ * Nicht jeder HTTP-Fehler ist ein Fehler der App. HTTP 404 beim Laden heißt
+ * nur, dass es die Person nicht gibt. Das Repository meldet dafür success
+ * mit null, so wie das Repository in A5_01.
  *
  * Lernziele
  * - Sie können Fehler an der Grenze zu HTTP in ein Result umwandeln.

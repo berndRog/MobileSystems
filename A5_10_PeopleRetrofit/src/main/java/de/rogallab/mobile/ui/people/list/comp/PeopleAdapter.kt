@@ -128,8 +128,9 @@ fun PeopleAdapter(
       // zweites Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
-      // Die große Ladeanzeige erscheint nur bei leerer Liste. Sonst bleibt die
-      // Liste beim Neuladen stehen und behält ihre Scrollposition.
+      // Ein Fehler bleibt auch während Retry sichtbar. Die große Ladeanzeige
+      // erscheint nur bei leerer Liste. Sonst bleibt die Liste beim Neuladen
+      // stehen und behält ihre Scrollposition.
       if (loadFailure != null) {
          Column(
             modifier = contentModifier.padding(24.dp),

@@ -184,6 +184,8 @@ class PersonViewModel(
       setMode(EditorMode.Saving)
 
       viewModelScope.launch {
+         // Der Use Case lädt ein lokales Bild hoch und speichert danach
+         // die Person.
          val result = savePerson(person = person, isNew = current.isNew)
          result.onSuccess {
             isFinished = true
@@ -226,7 +228,7 @@ class PersonViewModel(
  * eine Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
  * erscheint dort die Erfolgsmeldung.
  *
- * Repository und Storage liefern ein Result. onSuccess und onFailure
+ * Repository, Use Case und Storage liefern ein Result. onSuccess und onFailure
  * behandeln beide Fälle direkt am Aufruf. Cancellation ist kein Fehler. Sie
  * beendet die Coroutine und erreicht keinen der beiden Zweige.
  *
@@ -234,9 +236,10 @@ class PersonViewModel(
  * schreiben. Nur ein Erfolg schließt den Editor. Nach einem Fehler bleibt das
  * Formular erhalten.
  *
- * Das Formular hält nur den Bildpfad. Erst Save speichert ihn auf dem Server. Cancel
- * ändert weder den Server noch vorhandene Dateien. Nicht mehr verwendete
- * Bilddateien bleiben liegen. Das nimmt dieses Projekt bewusst in Kauf.
+ * Das Formular hält nur den Bildpfad. Erst Save lädt ein lokales Bild hoch
+ * und speichert die Person auf dem Server. Danach löscht der Use Case die
+ * lokale Datei. Cancel ändert nichts. Eine schon gewählte Datei bleibt dann
+ * liegen. Das nimmt dieses Projekt bewusst in Kauf.
  *
  * Die Autos einer Person lädt erst ein Klick. Sie stehen im UiState und nicht
  * im Formular, denn Save ändert sie nicht. ShowCars öffnet das Bottom Sheet

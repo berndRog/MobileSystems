@@ -21,11 +21,13 @@ object InstantAsStringSerializer : KSerializer<Instant> {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die UsedCarsApi überträgt Zeitpunkte als Text in UTC, etwa
+ * "2026-10-20T15:00:00Z". Die Domain arbeitet mit Instant. Der Serializer
+ * übersetzt zwischen beiden.
  *
- * - UsedCarsApi überträgt Zeitpunkte als UTC-Text im ISO-8601-Format.
- * - Der Serializer hält diese Transportregel in der Data-Schicht und ersetzt
- *   den früheren Gson-TypeAdapter beim Wechsel zu kotlinx.serialization.
- * - Die Domain verwendet weiterhin kotlin.time.Instant und kennt keine
- *   Retrofit- oder JSON-Klassen.
+ * Er gehört zur Data-Schicht. Die Domain kennt weder JSON noch Retrofit.
+ *
+ * Lernziele
+ * - Sie können einen eigenen KSerializer für einen Datentyp schreiben.
  */

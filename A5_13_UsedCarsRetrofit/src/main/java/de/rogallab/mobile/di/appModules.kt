@@ -46,8 +46,10 @@ fun appModule(): Module = module {
 
    single { AppTiming() }
 
+   // Retrofit aus Shared erzeugt die Clients für alle Webservices.
    single<IImageWebservice> { get<Retrofit>().create(IImageWebservice::class.java) }
    single<IImageRepository> { ImageRepository(get(), get()) }
+   // Use Cases sind zustandslos. Jeder Aufruf erhält eine neue Instanz.
    factory { PersonUcSave(get(), get(), get()) }
    single<IPersonWebservice> { get<Retrofit>().create(IPersonWebservice::class.java) }
    single<ICarWebservice> { get<Retrofit>().create(ICarWebservice::class.java) }
@@ -58,6 +60,7 @@ fun appModule(): Module = module {
 
    factory { CarUcSave(get(), get(), get()) }
 
+   // ReadModels und Repositories halten keinen Bestand. Eine Instanz genügt.
    single<IPersonReadModel> { PersonReadModel(get(), get()) }
    single<ICarReadModel> { CarReadModel(get(), get()) }
    single<ITDriveReadModel> { TDriveReadModel(get(), get()) }
@@ -73,6 +76,8 @@ fun appModule(): Module = module {
 
 
 
+   // Jeder Visit eines Editors übergibt seine id und erhält ein eigenes
+   // ViewModel.
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
@@ -138,3 +143,18 @@ fun appModule(): Module = module {
       )
    }
 }
+
+/*
+ * Didaktik
+ * Das Modul verbindet die Teile der App. Shared liefert Retrofit, OkHttp,
+ * Json, den Bildspeicher und die Effects. Hier entstehen daraus Webservices,
+ * Repositories, ReadModels, Use Cases und ViewModels.
+ *
+ * Gegenüber A5_02 ersetzen Webservices die DAOs. Die ViewModels bleiben
+ * gleich aufgebaut. Sie erhalten nur andere Implementierungen derselben
+ * Interfaces.
+ *
+ * Lernziele
+ * - Sie können die Abhängigkeiten einer App in einem Koin-Modul ordnen.
+ * - Sie können begründen, wann single und wann factory passt.
+ */

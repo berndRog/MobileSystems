@@ -11,6 +11,7 @@ class TDriveReadModel(
    private val _webservice: ITDriveWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
 ) : ITDriveReadModel {
+   // Ein Request genügt. Der Server liefert die Namen von Fahrer und Auto mit.
    override suspend fun selectListItems(): Result<List<TDriveListItem>> =
       resultOf(
          block = { _webservice.getListItems().map { it.toTDriveListItem() } },
