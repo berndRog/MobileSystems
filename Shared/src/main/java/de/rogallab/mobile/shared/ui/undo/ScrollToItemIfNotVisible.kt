@@ -1,4 +1,4 @@
-package de.rogallab.mobile.shared.ui.lists
+package de.rogallab.mobile.shared.ui.undo
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable

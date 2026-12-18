@@ -23,8 +23,8 @@ Paths below are relative to `src/main/java/de/rogallab/mobile/shared/`.
 | Area | Reusable code and responsibility |
 | --- | --- |
 | UI effects | [ui/effects](src/main/java/de/rogallab/mobile/shared/ui/effects/): `EffectDelegate`, `IEffectSource`, `EffectHandler`, and `SnackbarController` support one-time events and snackbar handling. |
-| Compose components | [ui/components](src/main/java/de/rogallab/mobile/shared/ui/components/): `SwipeCard` handles gestures while callers provide card content; `InputValueString` supplies reusable text input. `ScrollToItemIfNotVisible` in `ui/lists` helps reveal restored list items. |
-| Temporary list removal | [ui/removal](src/main/java/de/rogallab/mobile/shared/ui/removal/): `IVisualRemoval` and `VisualRemovalDelegate` track hidden and pending items for Undo without accessing a repository. |
+| Compose components | [ui/components](src/main/java/de/rogallab/mobile/shared/ui/components/): `SwipeCard` handles gestures while callers provide card content; `InputValueString` supplies reusable text input. |
+| Undo | [ui/undo](src/main/java/de/rogallab/mobile/shared/ui/undo/): `VisualRemovalDelegate` (with `IVisualRemoval` in `domain`) tracks hidden and pending items for Undo without accessing a repository. `ScrollToItemIfNotVisible` reveals a restored list item. |
 | Images and external camera | [ui/images](src/main/java/de/rogallab/mobile/shared/ui/images/): single/multiple gallery pickers, `CameraPickerHandler`, `ImageSelection`, and `ImageRenderer`. |
 | Image storage | [data/local/io](src/main/java/de/rogallab/mobile/shared/data/local/io/): `ImageFileStorage` stores app-private images; `ImageMediaStore` manages images in shared media storage. Interfaces and IO types live in `domain/images`. |
 | Video | `VideoPickerHandlerSingle` selects a video URI; `VideoPlayer` renders it with Media3. `IVideoMediaStore`/`VideoMediaStore` manage pending, published, and deleted MediaStore videos. |
@@ -116,7 +116,7 @@ Central navigation contains exactly 13 technical Kotlin files: three common help
 
 Apps explicitly pass a start key or static ordered top-level keys, plus animation duration. Shared navigation has no Koin, Globals, AppTiming, repository or feature ViewModel dependencies. Technical tests are centralized; actual app-key restoration and feature integration stay in the five reference apps. A5_13 follows only in its authorized migration task.
 
-[Architecture](../TeachingMaterials/03_Navigation3/SharedNavigationDesign.md), [complete sources and hashes](../TeachingMaterials/03_Navigation3/SharedNavigationCodeExamples.md), [current validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).
+[Architecture](../TeachingMaterials/03_Navigation3/SharedNavigationDesign.md), [diagrams](../TeachingMaterials/03_Navigation3/SharedNavigationDiagrams.md).
 
 ```bash
 ./gradlew -p A5_01_PeopleRoom3 :Shared:assembleDebug

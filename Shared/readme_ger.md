@@ -23,8 +23,8 @@ Die folgenden Quellpfade beziehen sich auf `src/main/java/de/rogallab/mobile/sha
 | Bereich | Wiederverwendbarer Code und Aufgabe |
 | --- | --- |
 | UI-Effects | [ui/effects](src/main/java/de/rogallab/mobile/shared/ui/effects/): `EffectDelegate`, `IEffectSource`, `EffectHandler` und `SnackbarController` unterstützen einmalige Ereignisse und die Snackbar-Behandlung. |
-| Compose-Komponenten | [ui/components](src/main/java/de/rogallab/mobile/shared/ui/components/): `SwipeCard` erkennt Gesten, während Aufrufer den Karteninhalt liefern; `InputValueString` stellt wiederverwendbare Texteingabe bereit. `ScrollToItemIfNotVisible` unter `ui/lists` hilft beim Anzeigen wiederhergestellter Listeneinträge. |
-| Vorläufiges Entfernen | [ui/removal](src/main/java/de/rogallab/mobile/shared/ui/removal/): `IVisualRemoval` und `VisualRemovalDelegate` verwalten ausgeblendete und ausstehende Einträge für Undo ohne Repository-Zugriff. |
+| Compose-Komponenten | [ui/components](src/main/java/de/rogallab/mobile/shared/ui/components/): `SwipeCard` erkennt Gesten, während Aufrufer den Karteninhalt liefern; `InputValueString` stellt wiederverwendbare Texteingabe bereit. |
+| Undo | [ui/undo](src/main/java/de/rogallab/mobile/shared/ui/undo/): `VisualRemovalDelegate` (mit `IVisualRemoval` in `domain`) verwaltet ausgeblendete und ausstehende Einträge für Undo ohne Repository-Zugriff. `ScrollToItemIfNotVisible` zeigt einen wiederhergestellten Listeneintrag an. |
 | Bilder und externe Kamera | [ui/images](src/main/java/de/rogallab/mobile/shared/ui/images/): einfache/mehrfache Galerieauswahl, `CameraPickerHandler`, `ImageSelection` und `ImageRenderer`. |
 | Bildspeicherung | [data/local/io](src/main/java/de/rogallab/mobile/shared/data/local/io/): `ImageFileStorage` speichert app-interne Bilder; `ImageMediaStore` verwaltet Bilder im gemeinsamen Medienspeicher. Schnittstellen und IO-Typen liegen unter `domain/images`. |
 | Video | `VideoPickerHandlerSingle` wählt eine Video-URI; `VideoPlayer` zeigt das Video mit Media3 an. `IVideoMediaStore`/`VideoMediaStore` verwalten vorläufige, veröffentlichte und zu löschende MediaStore-Videos. |
@@ -116,7 +116,7 @@ Die zentrale Navigation enthält genau 13 technische Kotlin-Dateien: drei gemein
 
 StartKey beziehungsweise statische geordnete TopLevelKeys und Animationsdauer werden explizit übergeben. Shared-Navigation kennt keine Koin-, Globals-, AppTiming-, Repository- oder fachlichen ViewModel-Abhängigkeiten. Technische Tests liegen zentral, App-Key-Restoration und fachliche Integration bleiben in den fünf Referenzanwendungen. A5_13 folgt erst in seinem freigegebenen Arbeitspaket.
 
-[Architecture](../TeachingMaterials/03_Navigation3/SharedNavigationDesign.md), [complete sources and hashes](../TeachingMaterials/03_Navigation3/SharedNavigationCodeExamples.md), [current validation](../TeachingMaterials/03_Navigation3/SharedNavigationValidation7b4.md).
+[Architektur](../TeachingMaterials/03_Navigation3/SharedNavigationDesign.md), [Diagramme](../TeachingMaterials/03_Navigation3/SharedNavigationDiagrams.md).
 
 ```bash
 ./gradlew -p A5_01_PeopleRoom3 :Shared:assembleDebug

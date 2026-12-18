@@ -24,7 +24,7 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.SwipeCard
-import de.rogallab.mobile.shared.ui.lists.ScrollToItemIfNotVisible
+import de.rogallab.mobile.shared.ui.undo.ScrollToItemIfNotVisible
 
 @Composable
 fun PeopleScreen(

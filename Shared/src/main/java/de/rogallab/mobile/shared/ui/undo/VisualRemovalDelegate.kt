@@ -1,4 +1,4 @@
-package de.rogallab.mobile.shared.ui.removal
+package de.rogallab.mobile.shared.ui.undo
 
 import de.rogallab.mobile.shared.domain.IVisualRemoval
 
