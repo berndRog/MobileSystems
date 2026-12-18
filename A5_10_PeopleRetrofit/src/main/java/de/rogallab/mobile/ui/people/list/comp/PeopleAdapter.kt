@@ -130,20 +130,30 @@ fun PeopleAdapter(
          .padding(innerPadding).consumeWindowInsets(innerPadding)
       // Die große Ladeanzeige erscheint nur bei leerer Liste. Sonst bleibt die
       // Liste beim Neuladen stehen und behält ihre Scrollposition.
-      if (peopleUiState.isLoading && peopleUiState.listItems.isEmpty()) {
-         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp))
-         }
-      } else if (loadFailure != null) {
+      if (loadFailure != null) {
          Column(
             modifier = contentModifier.padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
             Text(text = loadFailure)
-            Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
-               Text(text = stringResource(R.string.action_retry))
+            Button(
+               enabled = !peopleUiState.isLoading,
+               onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) },
+            ) {
+               if (peopleUiState.isLoading) {
+                  CircularProgressIndicator(
+                     modifier = Modifier.size(20.dp),
+                     strokeWidth = 2.dp,
+                  )
+               } else {
+                  Text(text = stringResource(R.string.action_retry))
+               }
             }
+         }
+      } else if (peopleUiState.isLoading && peopleUiState.listItems.isEmpty()) {
+         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
+            CircularProgressIndicator(modifier = Modifier.size(64.dp))
          }
       } else {
          PeopleScreen(

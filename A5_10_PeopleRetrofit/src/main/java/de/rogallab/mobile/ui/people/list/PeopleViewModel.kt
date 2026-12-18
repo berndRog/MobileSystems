@@ -42,7 +42,7 @@ class PeopleViewModel(
       Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
          PeopleIntent.Read -> readPeople()
-         PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) readPeople()
+         PeopleIntent.RetryLoad -> if (state.value.loadFailure != null && !state.value.isLoading) readPeople()
          PeopleIntent.Create -> effectsOut.launchEmit(PeopleEffect.NavigateTo(null))
          is PeopleIntent.Detail -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
@@ -54,10 +54,10 @@ class PeopleViewModel(
       // Ein neuer Abruf ersetzt den laufenden. Der abgebrochene Abruf
       // ändert den UiState nicht mehr.
       readJob?.cancel()
-      state.update { it.copy(isLoading = true, loadFailure = null) }
+      state.update { it.copy(isLoading = true) }
       readJob = viewModelScope.launch {
          readModel.selectListItems().onSuccess { items ->
-            state.update { it.copy(listItems = items, isLoading = false) }
+            state.update { it.copy(listItems = items, isLoading = false, loadFailure = null) }
          }.onFailure { throwable ->
             Alog.e("<-PeopleViewModel", "Failed to read people", throwable)
             val fallback = strings.getString(R.string.error_people_observe)

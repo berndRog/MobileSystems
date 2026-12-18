@@ -42,7 +42,7 @@ class TDrivesViewModel(
       Alog.d("<-TDrivesViewModel", "intent: $intent")
       when (intent) {
          TDrivesIntent.Read -> readTDrives()
-         TDrivesIntent.RetryLoad -> if (state.value.loadFailure != null) readTDrives()
+         TDrivesIntent.RetryLoad -> if (state.value.loadFailure != null && !state.value.isLoading) readTDrives()
          TDrivesIntent.Create -> effectsOut.launchEmit(TDrivesEffect.NavigateTo(null))
          is TDrivesIntent.Detail -> effectsOut.launchEmit(TDrivesEffect.NavigateTo(intent.tDriveId))
          is TDrivesIntent.RequestRemove -> requestRemove(intent.tDriveId)
@@ -54,10 +54,10 @@ class TDrivesViewModel(
       // Ein neuer Abruf ersetzt den laufenden. Der abgebrochene Abruf
       // ändert den UiState nicht mehr.
       readJob?.cancel()
-      state.update { it.copy(isLoading = true, loadFailure = null) }
+      state.update { it.copy(isLoading = true) }
       readJob = viewModelScope.launch {
          readModel.selectListItems().onSuccess { items ->
-            state.update { it.copy(tDrives = items, isLoading = false) }
+            state.update { it.copy(tDrives = items, isLoading = false, loadFailure = null) }
          }.onFailure { throwable ->
             Alog.e("<-TDrivesViewModel", "Failed to read tDrives", throwable)
             val fallback = strings.getString(R.string.error_test_drives_load)

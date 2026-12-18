@@ -107,4 +107,57 @@ class PeopleReadValidationTest {
       assertEquals(listOf(ada.id), repository.removed)
       assertNotNull(list.stateFlow.value.loadFailure)
    }
+
+   @Test fun retryKeepsTheFailureAndStartsOnlyOneReadUntilSuccess() = runTest(main.testDispatcher) {
+      val list = openList()
+      list.onIntent(PeopleIntent.Read)
+      runCurrent()
+      gates[0].complete(Result.failure(IllegalStateException("offline")))
+      runCurrent()
+      val failure = list.stateFlow.value.loadFailure
+      assertNotNull(failure)
+
+      list.onIntent(PeopleIntent.RetryLoad)
+      assertTrue(list.stateFlow.value.isLoading)
+      assertEquals(failure, list.stateFlow.value.loadFailure)
+      list.onIntent(PeopleIntent.RetryLoad)
+      runCurrent()
+      assertEquals(2, gates.size)
+      assertEquals(failure, list.stateFlow.value.loadFailure)
+
+      gates[1].complete(Result.success(listOf(grace)))
+      runCurrent()
+      assertFalse(list.stateFlow.value.isLoading)
+      assertNull(list.stateFlow.value.loadFailure)
+      assertEquals(listOf(grace), list.stateFlow.value.listItems)
+   }
+
+   @Test fun failedRetryReplacesTheMessageAndKeepsThePreviousRows() = runTest(main.testDispatcher) {
+      val list = openList()
+      list.onIntent(PeopleIntent.Read)
+      runCurrent()
+      gates[0].complete(Result.success(listOf(ada)))
+      runCurrent()
+
+      list.onIntent(PeopleIntent.Read)
+      runCurrent()
+      gates[1].complete(Result.failure(IllegalStateException("first failure")))
+      runCurrent()
+      val firstFailure = list.stateFlow.value.loadFailure
+      assertNotNull(firstFailure)
+
+      list.onIntent(PeopleIntent.RetryLoad)
+      assertTrue(list.stateFlow.value.isLoading)
+      assertEquals(firstFailure, list.stateFlow.value.loadFailure)
+      assertEquals(listOf(ada), list.stateFlow.value.listItems)
+      runCurrent()
+      gates[2].complete(Result.failure(
+         de.rogallab.mobile.shared.data.network.NetworkTimeoutException("timeout"),
+      ))
+      runCurrent()
+      assertFalse(list.stateFlow.value.isLoading)
+      assertNotNull(list.stateFlow.value.loadFailure)
+      assertTrue(firstFailure != list.stateFlow.value.loadFailure)
+      assertEquals(listOf(ada), list.stateFlow.value.listItems)
+   }
 }

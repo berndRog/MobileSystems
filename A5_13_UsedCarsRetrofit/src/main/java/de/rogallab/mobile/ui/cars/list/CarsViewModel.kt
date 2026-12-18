@@ -43,7 +43,7 @@ class CarsViewModel(
       Alog.d("<-CarsViewModel", "intent: $intent")
       when (intent) {
          CarsIntent.Read -> readCars()
-         CarsIntent.RetryLoad -> if (state.value.loadFailure != null) readCars()
+         CarsIntent.RetryLoad -> if (state.value.loadFailure != null && !state.value.isLoading) readCars()
          CarsIntent.Create -> effectsOut.launchEmit(CarsEffect.NavigateTo(null))
          is CarsIntent.Detail -> effectsOut.launchEmit(CarsEffect.NavigateTo(intent.carId))
          is CarsIntent.RequestRemove -> requestRemove(intent.carId)
@@ -55,10 +55,10 @@ class CarsViewModel(
       // Ein neuer Abruf ersetzt den laufenden. Der abgebrochene Abruf
       // ändert den UiState nicht mehr.
       readJob?.cancel()
-      state.update { it.copy(isLoading = true, loadFailure = null) }
+      state.update { it.copy(isLoading = true) }
       readJob = viewModelScope.launch {
          readModel.selectListItems().onSuccess { items ->
-            state.update { it.copy(cars = items, isLoading = false) }
+            state.update { it.copy(cars = items, isLoading = false, loadFailure = null) }
          }.onFailure { throwable ->
             Alog.e("<-CarsViewModel", "Failed to read cars", throwable)
             val fallback = strings.getString(R.string.error_cars_load)

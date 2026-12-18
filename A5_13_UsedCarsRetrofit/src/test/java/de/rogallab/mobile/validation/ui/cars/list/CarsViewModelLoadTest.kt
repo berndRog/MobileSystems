@@ -111,4 +111,57 @@ class CarsViewModelLoadTest {
       assertEquals(listOf(ada.id), repository.removeCalls)
       assertNotNull(list.stateFlow.value.loadFailure)
    }
+
+   @Test fun retryKeepsTheFailureAndStartsOnlyOneReadUntilSuccess() = runTest(main.testDispatcher) {
+      val list = openList()
+      list.onIntent(CarsIntent.Read)
+      runCurrent()
+      gates[0].complete(Result.failure(IllegalStateException("offline")))
+      runCurrent()
+      val failure = list.stateFlow.value.loadFailure
+      assertNotNull(failure)
+
+      list.onIntent(CarsIntent.RetryLoad)
+      assertTrue(list.stateFlow.value.isLoading)
+      assertEquals(failure, list.stateFlow.value.loadFailure)
+      list.onIntent(CarsIntent.RetryLoad)
+      runCurrent()
+      assertEquals(2, gates.size)
+      assertEquals(failure, list.stateFlow.value.loadFailure)
+
+      gates[1].complete(Result.success(listOf(grace)))
+      runCurrent()
+      assertFalse(list.stateFlow.value.isLoading)
+      assertNull(list.stateFlow.value.loadFailure)
+      assertEquals(listOf(grace), list.stateFlow.value.cars)
+   }
+
+   @Test fun failedRetryReplacesTheMessageAndKeepsThePreviousRows() = runTest(main.testDispatcher) {
+      val list = openList()
+      list.onIntent(CarsIntent.Read)
+      runCurrent()
+      gates[0].complete(Result.success(listOf(ada)))
+      runCurrent()
+
+      list.onIntent(CarsIntent.Read)
+      runCurrent()
+      gates[1].complete(Result.failure(IllegalStateException("first failure")))
+      runCurrent()
+      val firstFailure = list.stateFlow.value.loadFailure
+      assertNotNull(firstFailure)
+
+      list.onIntent(CarsIntent.RetryLoad)
+      assertTrue(list.stateFlow.value.isLoading)
+      assertEquals(firstFailure, list.stateFlow.value.loadFailure)
+      assertEquals(listOf(ada), list.stateFlow.value.cars)
+      runCurrent()
+      gates[2].complete(Result.failure(
+         de.rogallab.mobile.shared.data.network.NetworkTimeoutException("timeout"),
+      ))
+      runCurrent()
+      assertFalse(list.stateFlow.value.isLoading)
+      assertNotNull(list.stateFlow.value.loadFailure)
+      assertTrue(firstFailure != list.stateFlow.value.loadFailure)
+      assertEquals(listOf(ada), list.stateFlow.value.cars)
+   }
 }

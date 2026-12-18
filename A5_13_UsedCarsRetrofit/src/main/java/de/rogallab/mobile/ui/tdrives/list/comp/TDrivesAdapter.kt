@@ -112,24 +112,32 @@ fun TDrivesAdapter(
       // zweites Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
-      if (tDrivesUiState.isLoading && tDrivesUiState.tDrives.isEmpty()) {
-         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp))
-         }
-      }
-      else if (loadFailure != null) {
+      if (loadFailure != null) {
          Column(
             modifier = contentModifier.padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
             Text(text = loadFailure)
-            Button(onClick = { viewModel.onIntent(TDrivesIntent.RetryLoad) }) {
-               Text(stringResource(R.string.action_retry))
+            Button(
+               enabled = !tDrivesUiState.isLoading,
+               onClick = { viewModel.onIntent(TDrivesIntent.RetryLoad) },
+            ) {
+               if (tDrivesUiState.isLoading) {
+                  CircularProgressIndicator(
+                     modifier = Modifier.size(20.dp),
+                     strokeWidth = 2.dp,
+                  )
+               } else {
+                  Text(text = stringResource(R.string.action_retry))
+               }
             }
          }
-      }
-      else {
+      } else if (tDrivesUiState.isLoading && tDrivesUiState.tDrives.isEmpty()) {
+         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
+            CircularProgressIndicator(modifier = Modifier.size(64.dp))
+         }
+      } else {
          TDrivesScreen(
             tDrivesUiState = tDrivesUiState,
             lazyListState = lazyListState,
