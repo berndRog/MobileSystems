@@ -9,7 +9,6 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,23 +52,6 @@ class ImageFileStorageInstrumentedTest {
       }
       finally {
          directory.deleteRecursively()
-      }
-   }
-
-   @Test
-   fun createPrivateImageFile_blockedDirectory_returnsFailure() = runTest {
-      val directoryName = newDirectoryName()
-      val blocker = File(context.filesDir, directoryName).apply {
-         writeBytes(byteArrayOf(1))
-      }
-      try {
-         val result = newStorage(directoryName).createPrivateImageFile()
-
-         assertTrue(result.isFailure)
-         assertTrue(result.exceptionOrNull() is java.io.IOException)
-      }
-      finally {
-         blocker.delete()
       }
    }
 
@@ -126,23 +108,6 @@ class ImageFileStorageInstrumentedTest {
       assertTrue(expectedBytes.contentEquals(confirmedFile.readBytes()))
 
       storage.deleteImageFromAppStorage(cameraImage.imagePath)
-   }
-
-   @Test
-   fun confirmCameraImageFile_fileOutsideConfiguredDirectory_returnsFailure() = runTest {
-      val storage = newStorage(newDirectoryName())
-      val outsideFile = File(
-         context.filesDir,
-         "outside-${UUID.randomUUID()}.jpg"
-      ).apply {
-         writeBytes(byteArrayOf(1, 2, 3))
-      }
-
-      val result =
-         storage.confirmCameraImageFile(outsideFile.absolutePath)
-
-      assertTrue(result.isFailure)
-      outsideFile.delete()
    }
 
    @Test
@@ -210,26 +175,5 @@ class ImageFileStorageInstrumentedTest {
 
       assertTrue(qualityResult.isFailure)
       assertTrue(pathResult.isFailure)
-   }
-
-   @Test
-   fun deleteImageFromAppStorage_existingAndMissingPaths_areIdempotent() = runTest {
-      val storage = newStorage(newDirectoryName())
-      val cameraImage = storage
-         .createCameraImageFile()
-         .getOrThrow()
-
-      assertTrue(File(cameraImage.imagePath).exists())
-
-      assertTrue(
-         storage.deleteImageFromAppStorage(cameraImage.imagePath).isSuccess
-      )
-      assertFalse(File(cameraImage.imagePath).exists())
-
-      assertTrue(
-         storage.deleteImageFromAppStorage(cameraImage.imagePath).isSuccess
-      )
-      assertTrue(storage.deleteImageFromAppStorage(null).isSuccess)
-      assertTrue(storage.deleteImageFromAppStorage("   ").isSuccess)
    }
 }

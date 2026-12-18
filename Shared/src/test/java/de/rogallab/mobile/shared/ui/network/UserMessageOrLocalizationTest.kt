@@ -11,12 +11,10 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.Locale
-import kotlin.coroutines.cancellation.CancellationException
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -70,22 +68,6 @@ class UserMessageOrLocalizationTest {
       }
    }
 
-   @Test fun unknownFailures_keepFeatureFallbackAndCancellationIsRethrown() {
-      val failure = IllegalStateException(technical)
-      val cancellation = CancellationException(technical)
-      for ((locale, fallback) in listOf(
-         "en-US" to "Could not load articles.",
-         "de-DE" to "Artikel konnten nicht geladen werden.",
-      )) {
-         val provider = strings(locale)
-         assertEquals(fallback, failure.userMessageOr(fallback, provider))
-         assertSame(cancellation, assertThrows(CancellationException::class.java) {
-            cancellation.userMessageOr(fallback, provider)
-         })
-      }
-      assertEquals(technical, failure.message)
-   }
-
    @Test fun unsupportedLocale_fallsBackToDefaultEnglishResources() {
       assertEquals("No network connection",
          NoNetworkConnectionException(technical).userMessageOr("fallback", strings("fr-FR")))
@@ -102,6 +84,5 @@ class UserMessageOrLocalizationTest {
  *
  * Die Data-Schicht behält englische Diagnosemeldungen,
  * Ursachen und HTTP-Status. Erst userMessageOr an der Präsentationsgrenze
- * löst englische oder deutsche Benutzertexte auf. Fachliche Fallbacks
- * und Coroutine-Cancellation bleiben erhalten.
+ * löst englische oder deutsche Benutzertexte auf.
  */

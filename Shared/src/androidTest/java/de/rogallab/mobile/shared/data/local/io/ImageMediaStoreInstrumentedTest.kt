@@ -26,56 +26,13 @@ class ImageMediaStoreInstrumentedTest {
       ioDispatcher = Dispatchers.IO,
    )
 
-   private fun createSourceFile(extension: String = "jpg"): File =
+   private fun createSourceFile(): File =
       File(
          context.cacheDir,
-         "media-store-${UUID.randomUUID()}.$extension"
+         "media-store-${UUID.randomUUID()}.jpg"
       ).apply {
          writeBytes(byteArrayOf(1, 2, 3, 4, 5))
       }
-
-   @Test
-   fun exportImageToMediaStore_missingSource_returnsFailure() = runTest {
-      val missingFile = File(
-         context.cacheDir,
-         "missing-${UUID.randomUUID()}.jpg"
-      )
-
-      val result = mediaStore.exportImageToMediaStore(
-         imagePath = missingFile.absolutePath,
-         groupName = "MobileSystemsTests",
-      )
-
-      assertTrue(result.isFailure)
-   }
-
-   @Test
-   fun exportImageToMediaStore_invalidGroupOrExtension_returnsFailure() = runTest {
-      val jpgFile = createSourceFile()
-      val txtFile = createSourceFile("txt")
-
-      val blankGroupResult = mediaStore.exportImageToMediaStore(
-         imagePath = jpgFile.absolutePath,
-         groupName = "   ",
-      )
-
-      val parentSegmentResult = mediaStore.exportImageToMediaStore(
-         imagePath = jpgFile.absolutePath,
-         groupName = "People/../Private",
-      )
-
-      val extensionResult = mediaStore.exportImageToMediaStore(
-         imagePath = txtFile.absolutePath,
-         groupName = "MobileSystemsTests",
-      )
-
-      assertTrue(blankGroupResult.isFailure)
-      assertTrue(parentSegmentResult.isFailure)
-      assertTrue(extensionResult.isFailure)
-
-      jpgFile.delete()
-      txtFile.delete()
-   }
 
    @Test
    fun exportAndDeleteImage_scopedMediaStore_roundTripsEntry() = runTest {

@@ -1,16 +1,31 @@
 package de.rogallab.mobile.shared.ui.effects
 
+import android.app.Application
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
 class SnackbarControllerTest {
+
+   @get:Rule
+   val composeRule = createComposeRule()
 
    @Test
    fun showMessage_showsResolvedString() = runTest {
@@ -104,5 +119,37 @@ class SnackbarControllerTest {
 
       assertFalse(actionCalled)
       assertTrue(dismissCalled)
+   }
+
+   @Test
+   fun showAction_disposedWhileWaiting_callsNeitherCallback() {
+      val hostState = SnackbarHostState()
+      var hostVisible by mutableStateOf(true)
+      var actionCalled = false
+      var dismissCalled = false
+      lateinit var controller: SnackbarController
+      composeRule.setContent {
+         if (hostVisible) controller = rememberSnackbarController(hostState)
+      }
+
+      composeRule.runOnIdle {
+         controller.showAction(
+            message = "removed",
+            actionLabel = "undo",
+            onAction = { actionCalled = true },
+            onDismiss = { dismissCalled = true },
+         )
+      }
+      composeRule.runOnIdle {
+         assertEquals("removed", hostState.currentSnackbarData?.visuals?.message)
+         hostVisible = false
+      }
+
+      // The composition cancels the waiting job. This is no user decision.
+      composeRule.runOnIdle {
+         assertNull(hostState.currentSnackbarData)
+         assertFalse(actionCalled)
+         assertFalse(dismissCalled)
+      }
    }
 }

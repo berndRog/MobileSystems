@@ -37,6 +37,16 @@ class ToImageModelTest {
       assertEquals(value, model.toString())
    }
 
+   // Coil loads online images from the unchanged URL string.
+   @Test
+   fun ui_webUrls_stayStrings() {
+      for (value in listOf("http://localhost/1.jpg", "https://example.org/1.jpg")) {
+         val model: Any = value.toImageModel()
+
+         assertEquals(value, model)
+      }
+   }
+
    @Test
    fun ui_plainPath_returnsFile() {
       val value = "/data/user/0/app/files/images/person.jpg"

@@ -78,14 +78,6 @@ class EffectDispatcherTest {
       _tag = "DispatcherTest",
    )
 
-   @Test fun emit_buffersTypedEffectUntilACollectorArrives() = runTest {
-      val effects = dispatcher(this)
-      effects.emit(Event.Navigate(7))
-      assertEquals(Event.Navigate(7), delegate.effects.first())
-      assertTrue(strings.requests.isEmpty())
-      assertEquals("", output.toString())
-   }
-
    @Test fun resourceError_forwardsArgumentsAndLogsItsCauseExactlyOnce() = runTest {
       val failure = IllegalStateException("write failed")
       dispatcher(this).showError(10, failure, "Ada", 3)
@@ -131,6 +123,8 @@ class EffectDispatcherTest {
       effects.emit(Event.Navigate(1))
       assertEquals(Event.Error("Search required"), delegate.effects.first())
       assertEquals(Event.Navigate(1), delegate.effects.first())
+      assertTrue(strings.requests.isEmpty())
+      assertEquals("", output.toString())
    }
 
    @Test fun missingMessageFactory_failsExplicitlyForBothOverloads() = runTest {

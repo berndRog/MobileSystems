@@ -32,11 +32,12 @@ class SanitizePhoneInputTest {
    }
 
    @Test
-   fun unsupportedCharacters_areRemoved() {
+   fun unsupportedCharacters_areRemoved_andEmptyInputStaysEmpty() {
       assertEquals(
          "0511 123456",
          sanitizePhoneInput("Tel:0511 123456")
       )
+      assertEquals("", sanitizePhoneInput(""))
    }
 
    @Test
@@ -55,10 +56,5 @@ class SanitizePhoneInputTest {
          "123456789012345678901234567890",
          sanitizePhoneInput(input)
       )
-   }
-
-   @Test
-   fun emptyInput_returnsEmptyString() {
-      assertEquals("", sanitizePhoneInput(""))
    }
 }

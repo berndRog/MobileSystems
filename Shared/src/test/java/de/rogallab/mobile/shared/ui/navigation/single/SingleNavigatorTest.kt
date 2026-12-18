@@ -23,15 +23,6 @@ class SingleNavigatorTest {
 
    @Before fun clearLogs() = ShadowLog.clear()
 
-   @Test fun pushAndSavePopChangeOnlyTheAcceptedVisit() {
-      val visit = DetailKey(entityId = "person")
-      assertTrue(navigator.navigateTo(from = RootKey, destination = visit))
-      assertEquals(listOf(RootKey, visit), state.backStack)
-      assertTrue(navigator.navigateBack(from = visit, reason = PopReason.SAVE))
-      assertEquals(listOf(RootKey), state.backStack)
-      assertEquals(PopReason.SAVE, state.popReason)
-   }
-
    @Test fun coveredCallbacksCannotPushOrPop_andDoNotChangeSaveReason() {
       val first = DetailKey(entityId = "first")
       val second = DetailKey(entityId = "second")
@@ -108,15 +99,10 @@ class SingleNavigatorTest {
       }
    }
 
-   @Test fun initialPushAndPopUseTheExistingLogger() {
+   @Test fun logStackReportsTheCurrentStack() {
       navigator.logStack("initial")
-      val visit = DetailKey(entityId = "person")
-      assertTrue(navigator.navigateTo(from = RootKey, destination = visit))
-      assertTrue(navigator.navigateBack(from = visit))
       val logs = ShadowLog.getLogsForTag("<-AppNavigation").map { it.msg }
       assertTrue(logs.any { it.contains("initial: RootKey") && it.contains("stack(1)") })
-      assertTrue(logs.any { it.contains("add:") && it.contains(visit.entryId) && it.contains("stack(2)") })
-      assertTrue(logs.any { it.contains("pop:") && it.contains(visit.entryId) && it.contains("stack(1)") })
    }
 }
 

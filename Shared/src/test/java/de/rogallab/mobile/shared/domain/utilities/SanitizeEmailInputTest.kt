@@ -50,15 +50,11 @@ class SanitizeEmailInputTest {
    }
 
    @Test
-   fun disallowedCharacters_areRemoved() {
+   fun disallowedCharacters_areRemoved_andEmptyInputStaysEmpty() {
       assertEquals(
          "adaexample.org",
          sanitizeEmailInput(" ada!#example.org ")
       )
-   }
-
-   @Test
-   fun emptyInput_returnsEmptyString() {
       assertEquals("", sanitizeEmailInput(""))
    }
 }

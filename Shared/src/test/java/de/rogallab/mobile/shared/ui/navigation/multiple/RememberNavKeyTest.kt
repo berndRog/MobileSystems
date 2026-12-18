@@ -3,11 +3,12 @@ package de.rogallab.mobile.shared.ui.navigation.multiple
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.serialization.NavKeySerializer
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Rule
@@ -82,9 +83,13 @@ class RememberNavKeyTest {
    }
 
    @Test fun malformedSavedSelectionIsNotSilentlyReplaced() {
-      assertThrows(kotlinx.serialization.SerializationException::class.java) {
+      val decoded = runCatching {
          Json.decodeFromString(TopLevelKeyStateSerializer(topLevelKeys), "{")
       }
+      assertTrue(
+         "Expected a SerializationException but got $decoded",
+         decoded.exceptionOrNull() is SerializationException,
+      )
    }
 
    @Test fun emptyConfigurationIsRejected() {

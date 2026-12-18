@@ -5,7 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
 import org.junit.Rule
@@ -34,27 +34,6 @@ class SingleNavigationRestorationTest {
       compose.runOnIdle {
          assertSame(original, state)
          assertEquals(listOf(start), state.backStack)
-      }
-   }
-
-   @Test fun productionFactoryRestoresThePeopleRoot() {
-      val restoration = StateRestorationTester(compose)
-      lateinit var state: SingleNavigationState
-      restoration.setContent {
-         state = rememberSingleNavigationState(startKey = RootKey)
-         Text(state.backStack.last().toString())
-      }
-      lateinit var before: SingleNavigationState
-      compose.runOnIdle {
-         before = state
-         assertEquals(listOf(RootKey), state.backStack)
-      }
-      restoration.emulateSavedInstanceStateRestore()
-      compose.runOnIdle {
-         assertNotSame(before, state)
-         assertEquals(listOf(RootKey), state.backStack)
-         assertTrue(state.isActive(RootKey))
-         assertEquals(PopReason.CANCEL, state.popReason)
       }
    }
 
@@ -102,6 +81,10 @@ class SingleNavigationRestorationTest {
          assertEquals(listOf(RootKey, covered), state.backStack)
          assertTrue(state.isActive(covered))
          assertEquals(PopReason.SAVE, state.popReason)
+         // The restored root stays active after every restored visit is closed.
+         assertTrue(navigator.navigateBack(from = covered.copy()))
+         assertEquals(listOf(RootKey), state.backStack)
+         assertTrue(state.isActive(RootKey))
       }
    }
 }

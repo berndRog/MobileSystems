@@ -106,7 +106,8 @@ class SharedComposeComponentsInstrumentedTest {
    }
 
    @Test
-   fun imageSelectionButtons_disabled_disablesAllVisibleActions() {
+   fun imageSelectionButtons_enabledAppliesToAllVisibleActions() {
+      var enabled by mutableStateOf(false)
       val selectText = context.getString(R.string.action_select_photo)
       val cameraText = context.getString(R.string.action_take_photo)
       val removeText = context.getString(R.string.action_remove_photo)
@@ -115,7 +116,7 @@ class SharedComposeComponentsInstrumentedTest {
          MaterialTheme {
             ImageSelectionButtons(
                imagePath = "/images/person.jpg",
-               enabled = false,
+               enabled = enabled,
                onSelectPhoto = {},
                onTakePhoto = {},
                onRemovePhoto = {},
@@ -127,26 +128,8 @@ class SharedComposeComponentsInstrumentedTest {
       composeRule.onNodeWithText(selectText).assertIsNotEnabled()
       composeRule.onNodeWithText(cameraText).assertIsNotEnabled()
       composeRule.onNodeWithText(removeText).assertIsNotEnabled()
-   }
 
-   @Test
-   fun imageSelectionButtons_enabled_enablesAllVisibleActions() {
-      val selectText = context.getString(R.string.action_select_photo)
-      val cameraText = context.getString(R.string.action_take_photo)
-      val removeText = context.getString(R.string.action_remove_photo)
-
-      composeRule.setContent {
-         MaterialTheme {
-            ImageSelectionButtons(
-               imagePath = "/images/person.jpg",
-               enabled = true,
-               onSelectPhoto = {},
-               onTakePhoto = {},
-               onRemovePhoto = {},
-            )
-         }
-      }
-      composeRule.waitForIdle()
+      composeRule.runOnIdle { enabled = true }
 
       composeRule.onNodeWithText(selectText).assertIsEnabled()
       composeRule.onNodeWithText(cameraText).assertIsEnabled()

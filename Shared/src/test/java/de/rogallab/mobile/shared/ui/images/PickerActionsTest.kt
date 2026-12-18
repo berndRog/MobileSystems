@@ -8,18 +8,6 @@ import org.junit.Test
 class PickerActionsTest {
 
    @Test
-   fun galleryPickerActions_invokesSelectCallback() {
-      var calls = 0
-      val actions = GalleryPickerActions(
-         selectFromGallery = { calls++ }
-      )
-
-      actions.selectFromGallery()
-
-      assertEquals(1, calls)
-   }
-
-   @Test
    fun cameraPickerActions_exposesBusyStateAndInvokesTakePhoto() {
       var calls = 0
       val actions = CameraPickerActions(

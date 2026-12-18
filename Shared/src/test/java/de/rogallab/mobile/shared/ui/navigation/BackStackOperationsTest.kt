@@ -52,17 +52,6 @@ class BackStackOperationsTest {
    }
 
    @Test
-   fun everyRootSurvivesRepeatedRootPops() {
-      val roots = listOf(FirstRoot, SecondRoot, ThirdRoot)
-      val histories = roots.associateWith { mutableListOf<NavKey>(it) }
-      histories.forEach { (root, history) ->
-         remove(history)
-         remove(history)
-         assertEquals(listOf(root), history)
-      }
-   }
-
-   @Test
    fun pushAndPopChangeOnlyTheGivenHistory_andProtectEveryRoot() {
       val first = mutableListOf<NavKey>(FirstRoot)
       val second = mutableListOf<NavKey>(SecondRoot)
@@ -81,24 +70,10 @@ class BackStackOperationsTest {
       remove(second)
       remove(second)
       remove(third)
+      remove(third)
       assertEquals(listOf(FirstRoot), first)
       assertEquals(listOf(SecondRoot), second)
       assertEquals(listOf(ThirdRoot), third)
-   }
-
-   @Test
-   fun nestedVisitsPopInReverseOrder() {
-      val history = mutableListOf<NavKey>(FirstRoot)
-      val first = Visit(entityId = "first")
-      val second = Visit(entityId = "second")
-
-      add(destination = first, backStack = history)
-      add(destination = second, backStack = history)
-      assertEquals(listOf(FirstRoot, first, second), history)
-      remove(history)
-      assertEquals(first, history.last())
-      remove(history)
-      assertEquals(listOf(FirstRoot), history)
    }
 
    @Test
@@ -112,6 +87,7 @@ class BackStackOperationsTest {
       add(destination = parent, backStack = first)
       add(destination = fromFirst, backStack = first)
       add(destination = fromSecond, backStack = second)
+      assertEquals(listOf(FirstRoot, parent, fromFirst), first)
       assertNotEquals(fromFirst.entryId, fromSecond.entryId)
       assertNotEquals(fromFirst, fromSecond)
 
