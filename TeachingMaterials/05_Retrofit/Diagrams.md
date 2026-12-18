@@ -1,6 +1,6 @@
 # Architektur und Abläufe
 
-Stand: AP 11.9. Die Diagramme 1 bis 8 beschreiben den Code von A5_10 in [CodeExamples](CodeExamples.md), 9 und 10 gehören zu A5_11, 11 und 12 zu A5_12. Blau: UI und Navigation. Rot: Domain. Grün: Data.
+Die Diagramme 1 bis 8 beschreiben den Code von [A5_10](../../A5_10_PeopleRetrofit/readme510_ger.md), 9 und 10 gehören zu A5_11, 11 und 12 zu A5_12. Blau: UI und Navigation. Rot: Domain. Grün: Data.
 
 ## 1 – Komponenten
 

@@ -1,6 +1,6 @@
 # Shared Navigation – aktuelle Architektur- und Ablaufdiagramme
 
-Stand AP 7b.4, Basis `61f1feb3`. Alle elf Diagramme beschreiben die implementierte Technik, keine zukünftigen Alternativen oder temporären lokalen Kopien. UI- und Navigationskomponenten sind blau, Ablaufdiagramme bevorzugt im Querformat. [Vollständige aktuelle Quellen](SharedNavigationCodeExamples.md), [Verträge und Grenzen](SharedNavigationDesign.md), [aktuelle Abnahme](SharedNavigationValidation7b4.md).
+Alle elf Diagramme beschreiben die implementierte Technik, keine zukünftigen Alternativen oder temporären lokalen Kopien. UI- und Navigationskomponenten sind blau, Ablaufdiagramme bevorzugt im Querformat. [Verträge und Grenzen](SharedNavigationDesign.md).
 
 ## 1 – Gesamtarchitektur Shared und Anwendungen
 

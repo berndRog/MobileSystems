@@ -1,6 +1,6 @@
 # Folientexte – 5.1.2 Room: Result, EditorMode und Use Cases
 
-> **Arbeitsstand:** Entwurf aus AP 11.7k für Android-5, Folien 58–63. Die PowerPoint-Datei ist noch nicht geändert. Alle Kotlin-Ausschnitte stammen aus A5_01_PeopleRoom3 nach AP 11.7k. Die Kotlin-Tokens entsprechen `fcd95d1c` mit einer Ausnahme. Seit AP 11.7m ruft `save()` bei einem Validierungsfehler `effectsOut.launchShowError(error)` auf. Auslassungen sind mit `...` markiert.
+> **Arbeitsstand:** Entwurf für Android-5, Folien 58–63. Die PowerPoint-Datei ist noch nicht geändert. Die Kotlin-Ausschnitte stammen aus A5_01_PeopleRoom3. Auslassungen sind mit `...` markiert.
 
 Der Entwurf ersetzt den bisherigen Weg „`onSuccess`/`onFailure` wird zu `getOrThrow`“. Der aktuelle Code verarbeitet ein Result direkt.
 
@@ -301,7 +301,7 @@ Die folgenden Folien zeigen noch einen früheren Stand. Dieser Entwurf ersetzt s
 | 11, 19 | Nennen Use Cases im Ablauf von A5_01 |
 | 28, 29, 37, 39, 41 | `remove(person)` und `delete(dto)` statt `remove(id)` und `deleteById(id)` |
 | 32–34 | Koin mit Use Cases und Bildsession |
-| 40 | `resultOf` fängt auf der Folie `Exception`, in Shared `Throwable`. AP 11.7s behandelt `resultOf`. |
+| 40 | `resultOf` fängt auf der Folie `Exception`, in Shared `Throwable`. |
 | 43–47, 51–55 | `observePeople()` mit `ensureActive`, `cancelAndJoin` oder `try`-`catch`. Der aktuelle Code nutzt `observation?.cancel()` und `onSuccess`/`onFailure`. |
 | 57 | `confirmRemove()` mit Use Case. Passt nicht mehr zur neuen Folie 59. |
 

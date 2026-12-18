@@ -1,6 +1,6 @@
 # Folientexte
 
-Stand: AP 11.9. Die Texte sind eine Grundlage für neue Folien. Vorhandene Präsentationen bleiben unverändert.
+Die Texte sind eine Grundlage für neue Folien. Vorhandene Präsentationen bleiben unverändert.
 
 ## 1 – Room und Retrofit
 

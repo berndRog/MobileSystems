@@ -1,6 +1,6 @@
 # Didaktische Erläuterungen
 
-Stand: A5_10 nach AP 11.9, A5_11 nach Commit `5f3d4b5d`, A5_12 nach Commit `5ea14bc4`. Der Code zu A5_10 steht in [CodeExamples](CodeExamples.md). Die Abschnitte zu A5_11 verweisen auf das [Projekt](../../A5_11_NewsApiRetrofit/readme511_ger.md).
+Der Code zu A5_10 steht im [Projekt](../../A5_10_PeopleRetrofit/readme510_ger.md). Die Abschnitte zu A5_11 verweisen auf das [Projekt](../../A5_11_NewsApiRetrofit/readme511_ger.md).
 
 ## HTTP muss keine Datenbank nachahmen
 

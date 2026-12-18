@@ -1,6 +1,6 @@
 # Shared Navigation 3 – endgültige Architektur
 
-Stand AP 7b.4, Basis `61f1feb3`. Dies ist die implementierte Architektur. Historische Vergleiche und Laufzahlen stehen ausschließlich in den jeweiligen Prüfberichten; aktuelle Ergebnisse in [Validation7b4](SharedNavigationValidation7b4.md).
+Dies ist die implementierte Architektur.
 
 ## Modulgrenzen und Bestand
 
@@ -85,7 +85,7 @@ Shared ist kein eigenständiger Gradle-Build. Seine Tasks werden über einen vor
 
 ## Teststrategie und bestehende API-Voraussetzungen
 
-[Die vollständige Zuordnung der 46 ursprünglichen Testdateien](SharedNavigationMigrationPlan.md) dokumentiert zentrale Nachfolger und verbleibende Anwendungstests. Gemeinsame Helfer, State-/Navigator-/Display-/Restoration-Technik und BottomNavigation werden in Shared geprüft. Fachliche Pfade, echte App-Key-Restoration, Effects, Snackbar/Scaffold/IME und Paging bleiben in den Anwendungen.
+Gemeinsame Helfer, State-/Navigator-/Display-/Restoration-Technik und BottomNavigation werden in Shared geprüft. Fachliche Pfade, echte App-Key-Restoration, Effects, Snackbar/Scaffold/IME und Paging bleiben in den Anwendungen.
 
 Caller müssen konfigurierte TopLevelKeys verwenden. MultiNavigator führt für unbekannte Auswahl-/Owner-Keys keine zusätzliche Eingabevalidierung ein; ein ungültiger Key kann am getValue-Zugriff scheitern. Die vorhandenen Anwendungen liefern ausschließlich ihre statischen konfigurierten Keys. Diese bestehende API-Voraussetzung wurde nicht funktional geändert.
 
@@ -117,8 +117,4 @@ Validierung und Save/Cancel laufen beim Feature. In A5_01 sendet das ViewModel d
 
 Öffentlich sind konfigurierte Factories, lesende Abfragen und bewachte Operationen. Veränderbare Stacks bleiben intern. Single und Multiple benötigen keine gemeinsame Basisklasse.
 
-## Historische Entscheidungen
-
-AP 7a hat die vorhandene Technik als Grundlage freigegeben. AP 7b.1 zentralisierte gemeinsame Helfer, AP 7b.2 die Single-Variante und AP 7b.3 die Multiple-Variante. Vorübergehende lokale Helfer-Kopien sind vollständig entfernt.
-
-[Quellcode mit Prüfsummen](SharedNavigationCodeExamples.md), [Diagramme](SharedNavigationDiagrams.md), [AP 7b.2 historisch](SharedNavigationValidation7b2.md), [AP 7b.3 historisch](SharedNavigationValidation7b3.md), [aktuelle Abschlussprüfung](SharedNavigationValidation7b4.md). A5_13 migriert später direkt auf diese implementierte Shared-Technik.
+Weiter: [Diagramme](SharedNavigationDiagrams.md).

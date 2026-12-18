@@ -1,13 +1,13 @@
 # Folientexte – 3.5 Navigation 3 mit Shared – Single-Backstack
 
-> **Arbeitsstand:** Code-Ausschnitte mit Shared und A3_03_Navigation abgeglichen (AP 11.13k). Die SVG-Grafiken (Folie 6 und 10) müssen neben dieser Markdown-Datei liegen.
+> **Arbeitsstand:** Code-Ausschnitte mit Shared und A3_03_Navigation abgeglichen. Die SVG-Grafiken (Folie 6 und 10) müssen neben dieser Markdown-Datei liegen.
 
 Einordnung in Android-3-UI_Compose_M3_Navigation.pptx:
 - Folien 164–183 (Idee, Konzepte, BackStack, NavKey, entryProvider, NavDisplay) bleiben.
 - Dieser Block ersetzt die Folien 184–190 (AppNavEntryProvider, AppNavigation, BackStackOperations).
 - Folien 191–206 (Programmlauf) bleiben; add()/remove() werden durch navigator.navigateTo()/navigateBack() ersetzt.
 Referenzprojekt: A3_03_Navigation.
-Die Folien zeigen den Code aus A3_03, stellenweise gekürzt. Das ViewModel sendet nach Speichern oder Abbrechen den Effect Saved oder Cancelled an den Adapter. A3_04, A3_05, A4_01 und A5_01 verwenden dasselbe Muster. [Stand AP 10.2](SharedNavigationMigration10_2_ger.md)
+Die Folien zeigen den Code aus A3_03, stellenweise gekürzt. Das ViewModel sendet nach Speichern oder Abbrechen den Effect Saved oder Cancelled an den Adapter. A3_04, A3_05, A4_01 und A5_01 verwenden dasselbe Muster.
 Format je Folie: Titel · Label · Text (Stichpunkte) · Code/Grafik · Kernaussage (eigener Kasten) · ggf. Sprechernotiz.
 
 ---

@@ -1,6 +1,6 @@
 # Retrofit: Daten vom Server
 
-Referenz: [A5_10_PeopleRetrofit](../../A5_10_PeopleRetrofit/readme510_ger.md), Stand AP 11.9. Testergebnisse stehen in [Validation](Validation.md).
+Referenz: [A5_10_PeopleRetrofit](../../A5_10_PeopleRetrofit/readme510_ger.md).
 
 HTTP kennt nur Anfrage und Antwort. Ein Aufruf mit Retrofit liefert genau eine Antwort oder eine Exception. Spätere Änderungen auf dem Server meldet er nicht.
 
@@ -48,4 +48,4 @@ HTTP kennt nur Anfrage und Antwort. Ein Aufruf mit Retrofit liefert genau eine A
 | Alte Suche beenden | `cancel` | `flatMapLatest` |
 | Retry | Sucht noch einmal | Wiederholt die gescheiterte Seite |
 
-Weiter: [Codebeispiele](CodeExamples.md), [Diagramme](Diagrams.md), [Erläuterungen](Didactics.md), [Folientexte](Slides.md), [Quellen](SourceReferences.md), [Vergleich mit Room](../11_ArchitectureComparison/RoomVsRetrofit.md).
+Weiter: [Diagramme](Diagrams.md), [Erläuterungen](Didactics.md), [Folientexte](Slides.md), [Vergleich mit Room](../11_ArchitectureComparison/RoomVsRetrofit.md).
