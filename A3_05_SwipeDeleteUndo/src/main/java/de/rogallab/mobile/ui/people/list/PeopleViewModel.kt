@@ -57,6 +57,7 @@ class PeopleViewModel(
          is PeopleIntent.Detail -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.Remove -> removeVisually(intent.personId)
          is PeopleIntent.UndoRemove -> {
+            closeUndo(intent.personId)
             if (visualRemoval.undo(intent.personId)) publishVisiblePeople(intent.personId)
          }
          is PeopleIntent.CommitRemove -> commitRemove(intent.personId)
@@ -90,18 +91,26 @@ class PeopleViewModel(
       // Ein zweites Wischen für dieselbe Person bleibt ohne Wirkung.
       if (!visualRemoval.remove(person)) return
       publishVisiblePeople()
-      effectsOut.launchEmit(
-         PeopleEffect.ShowUndo(
-            message = strings.getString(R.string.message_person_removed, person.fullName),
-            actionLabel = strings.getString(R.string.action_undo),
-            personId = id,
-         ),
+      val undo = PeopleEffect.ShowUndo(
+         message = strings.getString(R.string.message_person_removed, person.fullName),
+         actionLabel = strings.getString(R.string.action_undo),
+         personId = id,
       )
+      state.update { it.copy(openUndos = it.openUndos + undo) }
+      effectsOut.launchEmit(undo)
+   }
+
+   private fun closeUndo(id: String) {
+      state.update { current ->
+         current.copy(openUndos = current.openUndos.filterNot { it.personId == id })
+      }
    }
 
    private fun commitRemove(id: String) {
       // Nach Undo gibt es nichts mehr zu löschen.
       if (visualRemoval.pending(id) == null) return
+      // Ab hier läuft das Löschen. Eine Drehung darf kein Undo mehr anbieten.
+      closeUndo(id)
       viewModelScope.launch {
          delay(timing.delayWrite)
          repository.remove(id)

@@ -10,6 +10,9 @@ data class PeopleUiState(
    val loadFailure: String? = null,
    // Diese Person ist gerade wieder erschienen. Die Liste scrollt zu ihr.
    val restoredPersonId: String? = null,
+   // Für diese Personen ist Undo noch möglich. Nach einer Drehung zeigt
+   // AppNavigation damit die Snackbar erneut.
+   val openUndos: List<PeopleEffect.ShowUndo> = emptyList(),
 )
 
 /*

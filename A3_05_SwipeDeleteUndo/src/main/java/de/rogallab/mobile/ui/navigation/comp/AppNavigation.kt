@@ -45,6 +45,28 @@ fun AppNavigation() {
       snackbarHostState = snackbarHostState,
    )
 
+   // Erst das Ende der Snackbar ohne Undo gibt die Löschung frei.
+   val showUndo = { message: String, actionLabel: String, personId: String ->
+      snackbarController.showAction(
+         message = message,
+         actionLabel = actionLabel,
+         onAction = {
+            peopleViewModel.onIntent(PeopleIntent.UndoRemove(personId))
+         },
+         onDismiss = {
+            peopleViewModel.onIntent(PeopleIntent.CommitRemove(personId))
+         },
+      )
+   }
+
+   // Eine Drehung beendet die Snackbar ohne Ergebnis. Das ViewModel bleibt
+   // erhalten und kennt die offenen Undos. Sie erscheinen hier erneut.
+   LaunchedEffect(snackbarController) {
+      peopleViewModel.stateFlow.value.openUndos.forEach { undo ->
+         showUndo(undo.message, undo.actionLabel, undo.personId)
+      }
+   }
+
    LaunchedEffect(navigator) {
       navigator.logStack("initial")
    }
@@ -57,21 +79,7 @@ fun AppNavigation() {
             isActiveDestination = navigationState.isActive(key),
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
-            // Erst das Ende der Snackbar ohne Undo gibt die Löschung frei.
-            onUndo = { message, actionLabel, personId ->
-               snackbarController.showAction(
-                  message = message,
-                  actionLabel = actionLabel,
-                  onAction = {
-                     peopleViewModel.onIntent(
-                        PeopleIntent.UndoRemove(personId),
-                     )
-                  },
-                  onDismiss = {
-                     peopleViewModel.onIntent(PeopleIntent.CommitRemove(personId))
-                  },
-               )
-            },
+            onUndo = showUndo,
             onNavigateTo = { personId ->
                navigator.navigateTo(
                   from = key,

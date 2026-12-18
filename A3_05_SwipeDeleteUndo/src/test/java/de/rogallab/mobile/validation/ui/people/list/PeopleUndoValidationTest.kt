@@ -13,6 +13,7 @@ import de.rogallab.mobile.testing.FakeStringProvider
 import de.rogallab.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,11 +29,11 @@ class PeopleUndoValidationTest {
    private val strings = FakeStringProvider()
    private val repository = FakePersonRepository(listOf(ada, grace))
 
-   private fun viewModel() = PeopleViewModel(
+   private fun viewModel(delayWrite: Long = 0) = PeopleViewModel(
       repository = repository,
       strings = strings,
       effectDelegate = EffectDelegate(),
-      timing = AppTiming(delayRead = 0, delayWrite = 0),
+      timing = AppTiming(delayRead = 0, delayWrite = delayWrite),
    )
 
    @Test
@@ -97,5 +98,32 @@ class PeopleUndoValidationTest {
          advanceUntilIdle()
          assertEquals(listOf(ada, updatedGrace), viewModel.stateFlow.value.people)
       }
+   }
+
+   @Test
+   fun runningDeleteIsNoLongerOfferedForUndo() = runTest {
+      val viewModel = viewModel(delayWrite = 1_000)
+      advanceUntilIdle()
+      viewModel.onIntent(PeopleIntent.Remove(ada.id))
+      viewModel.onIntent(PeopleIntent.Remove(grace.id))
+      assertEquals(
+         listOf(ada.id, grace.id),
+         viewModel.stateFlow.value.openUndos.map { it.personId },
+      )
+
+      viewModel.onIntent(PeopleIntent.CommitRemove(ada.id))
+      runCurrent()
+
+      // The delete has started but is not finished. Only Grace can come back.
+      assertTrue(repository.removed.isEmpty())
+      assertEquals(
+         listOf(grace.id),
+         viewModel.stateFlow.value.openUndos.map { it.personId },
+      )
+
+      viewModel.onIntent(PeopleIntent.UndoRemove(grace.id))
+      assertTrue(viewModel.stateFlow.value.openUndos.isEmpty())
+      advanceUntilIdle()
+      assertEquals(listOf(ada.id), repository.removed)
    }
 }
