@@ -81,9 +81,12 @@ class SingleNavigator(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Jeder Callback nennt den NavKey, von dem er kommt. Der Navigator vergleicht
+ * ihn mit dem obersten Key. Ein später Callback eines früheren Visits bleibt
+ * so ohne Wirkung. Das gilt auch, wenn dieselbe Entität inzwischen erneut
+ * geöffnet ist.
  *
- * Der Navigator vergleicht den NavKey des Callbacks mit dem obersten Key. Damit
- * bleibt ein verspäteter Callback eines früheren Visits auch dann wirkungslos,
- * wenn inzwischen dieselbe fachliche Entität erneut geöffnet wurde.
+ * Lernziele
+ * - Sie können einen Callback an seinen Visit binden.
  */

@@ -15,9 +15,11 @@ interface TopLevelKey : NavKey {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Shared kennt nur das Interface TopLevelKey. Die konkreten Keys und ihre
+ * Ressourcen liegen in der App. Das Interface bündelt, was Navigation und
+ * Tabs brauchen. Shared legt so keine konkreten Ziele fest.
  *
- * Shared arbeitet gegen TopLevelKey. Konkrete Keys und Ressourcen bleiben im
- * Anwendungsmodul. Das Interface bündelt dadurch die nötigen Angaben für
- * Navigation und Tab-Darstellung, ohne konkrete Ziele in Shared festzulegen.
+ * Lernziele
+ * - Sie können mit einem Interface Shared von der App trennen.
  */

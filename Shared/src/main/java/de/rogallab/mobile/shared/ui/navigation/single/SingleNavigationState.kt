@@ -52,9 +52,11 @@ fun rememberSingleNavigationState(
 }
 
 /*
- * Didaktik und Lernziele
- *
+ * Didaktik
  * Der State hält den Backstack. Der SingleNavigator entscheidet, wann er
- * ihn ändert. Die Factory stellt den gespeicherten Backstack wieder her.
- * PopReason beginnt im neu erzeugten Zustand mit CANCEL.
+ * ihn ändert. Die Factory stellt einen gespeicherten Backstack wieder her.
+ * Ein neuer State beginnt mit dem PopReason CANCEL.
+ *
+ * Lernziele
+ * - Sie können Zustand und Navigationsregeln getrennt halten.
  */

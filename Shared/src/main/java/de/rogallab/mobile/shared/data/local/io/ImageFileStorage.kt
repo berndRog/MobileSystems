@@ -418,22 +418,25 @@ class ImageFileStorage(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Über das Interface IImageFileStorage nutzen mehrere Apps denselben
+ * Dateizugriff. Im Test ersetzt ihn ein Fake. Den Dispatcher für I/O
+ * wählt der Aufrufer.
  *
- * - Die Schnittstelle IImageFileStorage erlaubt die Wiederverwendung
- *   des Dateizugriffs und den Einsatz eines Fakes im Test.
- *   Der Aufrufer stellt den Dispatcher für I/O bereit.
- * - use schließt InputStream und OutputStream auch bei Fehlern. Beim Fehlschlag
- *   versucht die Implementierung, eine bereits erzeugte Datei zu löschen.
- * - Content-URIs ermöglichen kontrollierten Zugriff aus einer anderen App.
- *   Einen lokalen absoluten Pfad kann die eigene App nach erfolgreicher
- *   Übernahme in Room speichern.
- * - canonicalFile löst symbolische Links und relative Pfadsegmente auf.
- *   Bei der Bestätigung der Kameraaufnahme prüft die Implementierung
- *   anschließend die Verzeichnisgrenze.
- * - MIME-Typ und Dateiendung erfüllen unterschiedliche Aufgaben.
- *   Der ContentResolver liefert nach Möglichkeit die Information
- *   über das Quellformat.
- * - createImageFile(), determineSourceExtension(), drawableToBitmap() und
- *   normalizeFileName() trennen Teilaufgaben der Dateiverwaltung.
+ * use schließt die Streams auch bei Fehlern. Scheitert das Kopieren, löscht
+ * die Implementierung eine schon angelegte Datei.
+ *
+ * Eine Content-URI erlaubt einer anderen App einen kontrollierten Zugriff.
+ * Den absoluten Pfad der eigenen Datei speichert die App nach dem Kopieren
+ * in Room.
+ *
+ * canonicalFile löst Links und relative Teile eines Pfads auf. So prüft die
+ * Implementierung bei einem Kamerabild, ob es im erlaubten Verzeichnis liegt.
+ *
+ * MIME-Typ und Dateiendung haben verschiedene Aufgaben. Das Format der Quelle
+ * liefert, wenn möglich, der ContentResolver.
+ *
+ * Lernziele
+ * - Sie können Bilder sicher in den privaten Speicher kopieren.
+ * - Sie können Content-URI und Dateipfad unterscheiden.
  */

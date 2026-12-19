@@ -21,12 +21,14 @@ class ConnectionInterceptor(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Als Application Interceptor prüft er das Netzwerk vor jedem Aufruf von
+ * OkHttp. Die ConnectionPolicy legt fest, welche Verbindung genügt. Ohne
+ * diese Prüfung zeigt erst der Verbindungsversuch, ob es klappt.
  *
- * - Als Application Interceptor prüft er das Netzwerk zu Beginn
- *    jedes OkHttp-Aufrufs.
- * - Die ConnectionPolicy legt fest, welche Verbindung dafür ausreicht.
- *   Ohne Vorabprüfung entscheidet der Verbindungsversuch über den Erfolg.
- * - Schlägt checkConnection() fehl, wird der Request nicht ausgeführt und die
- *   entsprechende IOException bis zum Repository weitergereicht.
+ * Scheitert checkConnection(), läuft der Request nicht. Die IOException
+ * erreicht das Repository.
+ *
+ * Lernziele
+ * - Sie können eine Prüfung vor jedem Request einbauen.
  */

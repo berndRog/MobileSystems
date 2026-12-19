@@ -11,8 +11,11 @@ enum class PopReason {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Speichern und Verwerfen sind Aufgaben des Features. Die Navigation kennt
+ * nur den Grund für den Rücksprung. Der PopReason sagt dem NavDisplay,
+ * welche Animation passt.
  *
- * Fachliches Speichern und Verwerfen sind Aufgaben des Features. Der PopReason
- * übermittelt dem NavDisplay die passende Rückwärtsanimation.
+ * Lernziele
+ * - Sie können fachliches Ergebnis und Animation voneinander trennen.
  */

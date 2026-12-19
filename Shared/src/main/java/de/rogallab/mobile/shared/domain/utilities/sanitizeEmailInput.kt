@@ -64,17 +64,18 @@ fun sanitizeEmailInput(
 }
 
 /*
- * Didaktik / Lernziele:
+ * Didaktik
+ * Eine Eingabe lässt sich schon beim Tippen umformen.
  *
- * - Eingaben können bereits während der Eingabe transformiert werden.
- * - Unicode-Zeichen können aus einem Grundzeichen und zusätzlichen
- *   diakritischen Zeichen bestehen.
- * - Normalizer.Form.NFD zerlegt z. B. é in e + Akzent.
- * - Sprachspezifische Regeln wie ä -> ae werden nach der ersten NFD-Zerlegung
- *   auf Grundzeichen und kombinierende Zeichen angewendet. Die abschließende
- *   Normalisierung und Zeichenfilterung entfernen übrige Akzente.
- * - filter behält nur die ausdrücklich zugelassenen Zeichen.
+ * Manche Unicode-Zeichen bestehen aus einem Grundzeichen und einem Akzent.
+ * Normalizer.Form.NFD zerlegt etwa é in e und Akzent. Danach greifen Regeln
+ * für die Sprache, etwa ä -> ae. Die letzte Normalisierung und der Filter
+ * entfernen die übrigen Akzente. filter behält nur erlaubte Zeichen.
  *
- * Die Funktion prüft nicht, ob eine syntaktisch gültige E-Mail-Adresse
- * vorliegt. Diese Aufgabe bleibt der anschließenden Validierung überlassen.
+ * Ob die Adresse gültig ist, prüft die Funktion nicht. Das macht die
+ * Validierung danach.
+ *
+ * Lernziele
+ * - Sie können Eingaben beim Tippen bereinigen.
+ * - Sie können erklären, wie NFD Zeichen mit Akzent zerlegt.
  */

@@ -37,9 +37,11 @@ fun GalleryPickerHandlerSingle(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * PickVisualMedia liefert höchstens eine Content-URI. Der Photo Picker
+ * öffnet sich erst mit selectFromGallery. Das ViewModel kopiert das Bild
+ * danach über IImageFileStorage.
  *
- * - PickVisualMedia liefert höchstens eine Content-URI.
- * - Erst selectFromGallery öffnet den Photo Picker.
- * - Das ViewModel kopiert das gewählte Bild über IImageFileStorage.
+ * Lernziele
+ * - Sie können mit dem Photo Picker ein Bild auswählen.
  */

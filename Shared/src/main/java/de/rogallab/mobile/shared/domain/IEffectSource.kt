@@ -12,16 +12,12 @@ interface IEffectSource<E> {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * IEffectSource<E> beschreibt nur, was andere sehen: den Flow der Effects.
+ * Channel und Flow baut der EffectDelegate. Der Typparameter E hält das
+ * typsicher, etwa für PersonEffect oder PeopleEffect.
  *
- * - IEffectSource<E> beschreibt nur die nach außen sichtbare Schnittstelle.
- *   Die konkrete Implementierung mit Channel und Flow liegt im EffectDelegate.
- *
- * - Der generische Typparameter E hält die Effect-Verarbeitung typsicher, zum
- *   Beispiel für PersonEffect oder PeopleEffect.
- *
- * Lernziele:
- *
- * - Interface und Implementierung voneinander trennen.
- * - Generische Schnittstellen für unterschiedliche Feature-Typen verwenden.
+ * Lernziele
+ * - Sie können Interface und Implementierung trennen.
+ * - Sie können ein generisches Interface für verschiedene Features nutzen.
  */

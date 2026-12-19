@@ -97,10 +97,13 @@ fun rememberMultiNavigationState(
 }
 
 /*
- * Didaktik und Lernziele
- *
- * Top-Level-Auswahl und Historien sind voneinander unabhängig.
+ * Didaktik
+ * Die Auswahl des Tabs und die Historien hängen nicht voneinander ab.
  * rememberNavBackStack speichert jede Historie, rememberNavKey die Auswahl.
- * PopReason beginnt nach einer Wiederherstellung erneut mit CANCEL,
- * da ihn die Factory nicht speichert.
+ *
+ * Die Factory speichert den PopReason nicht. Nach einer Wiederherstellung
+ * beginnt er deshalb wieder mit CANCEL.
+ *
+ * Lernziele
+ * - Sie können Tab-Auswahl und Backstacks getrennt speichern.
  */

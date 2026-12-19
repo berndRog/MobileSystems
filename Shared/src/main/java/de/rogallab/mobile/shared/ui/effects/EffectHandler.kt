@@ -25,11 +25,14 @@ fun <E> EffectHandler(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * LaunchedEffect bindet das Sammeln an die Composition und an den Flow.
+ * Bleibt der Flow derselbe, startet eine Recomposition kein neues Sammeln.
  *
- * - LaunchedEffect bindet die Sammlung an die Composition und den Effect-Flow.
- *   Gleichbleibende Flow-Identität führt bei einer Recomposition
- *   nicht zu einer neuen Sammlung.
- * - Die fachliche Bedeutung eines Effects legt der aufrufende Adapter fest.
- *   So kann dieselbe Technik Meldungen und Navigationswünsche verarbeiten.
+ * Was ein Effect bedeutet, legt der Adapter fest. So verarbeitet dieselbe
+ * Technik Meldungen und Navigationswünsche.
+ *
+ * Lernziele
+ * - Sie können einen Flow mit LaunchedEffect in der UI sammeln.
+ * - Sie können erklären, wann LaunchedEffect neu startet.
  */

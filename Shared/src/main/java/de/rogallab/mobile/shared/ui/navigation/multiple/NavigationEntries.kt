@@ -41,11 +41,15 @@ fun MultiNavigationState.toDecoratedEntries(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Saveable State und ViewModelStore haben verschiedene Aufgaben.
  *
- * Saveable State und ViewModelStore haben verschiedene Aufgaben. Gespeicherte
- * Werte können nach State Restoration einen neuen Entry initialisieren.
- * Der Store hält die ViewModel-Instanz des laufenden Visits auch
- * bei einem Tabwechsel. Ein Pop kann den Store freigeben. Ein neuer Visit
- * hat einen eigenen Store.
+ * Gespeicherte Werte füllen nach einer State Restoration einen neuen Entry.
+ * Der Store hält das ViewModel des laufenden Visits, auch beim Tabwechsel.
+ * Ein Pop kann den Store freigeben. Ein neuer Visit bekommt einen eigenen
+ * Store.
+ *
+ * Lernziele
+ * - Sie können Saveable State und ViewModelStore unterscheiden.
+ * - Sie können die Lebensdauer eines ViewModels einem Visit zuordnen.
  */

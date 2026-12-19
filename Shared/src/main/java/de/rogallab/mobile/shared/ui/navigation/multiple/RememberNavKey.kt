@@ -62,15 +62,20 @@ internal class TopLevelKeyStateSerializer(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Gespeichert wird der Key selbst, nie sein Index in der Liste.
  *
- * Gespeichert wird ein konkreter Key, niemals dessen Listenindex.
- * NavKeySerializer verwendet unter Android den konkreten Klassennamen und
- * dessen generierten Serializer, auch wenn die Klasse im App-Modul liegt.
- * Shared implementiert keine eigene Reflection und keine Serializer-Registry.
- * Die offene TopLevelKey-Schnittstelle wird nicht durch ihren eigenen
- * polymorphen Standardserializer gespeichert; die explizite Delegation bleibt.
- * Ein lesbarer, aber hier unzulässiger Key fällt auf die erste Wurzel zurück.
- * Beschädigte Daten oder fehlende Key-Klassen werfen weiterhin ihren Fehler.
- * Anwendungstests prüfen die Restoration mit konkreten Keys über Modulgrenzen.
+ * NavKeySerializer nutzt unter Android den Namen der konkreten Klasse und
+ * ihren generierten Serializer. Das klappt auch, wenn die Klasse im App-Modul
+ * liegt. Shared braucht deshalb keine eigene Reflection und kein Register
+ * für Serializer. TopLevelKey ist ein offenes Interface. Sein eigener
+ * polymorpher Serializer wird daher nicht benutzt.
+ *
+ * Ein lesbarer Key, der hier nicht erlaubt ist, fällt auf den ersten Tab
+ * zurück. Beschädigte Daten oder eine fehlende Klasse lösen weiter einen
+ * Fehler aus. Die Tests der Apps prüfen die Restoration mit echten Keys.
+ *
+ * Lernziele
+ * - Sie können erklären, warum ein Key und kein Index gespeichert wird.
+ * - Sie können erklären, wie Shared Keys aus dem App-Modul speichert.
  */

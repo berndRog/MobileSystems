@@ -90,14 +90,15 @@ class NavigationAnimations(private val animationDuration: Int) {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die Bewegungsrichtung zeigt, ob ein Screen dazukommt oder verschwindet.
+ * Das gilt auch, wenn sich die Toolbar nicht ändert.
  *
- * - Die Bewegungsrichtung hilft, Push und Pop auch ohne Änderung
- *    der Toolbar zu erkennen.
- * - SAVE verwendet eine horizontale Rückbewegung. CANCEL blendet den vorherigen
- *   Screen ein und bewegt den aktuellen Screen nach unten.
- * - Predictive Back nutzt Skalieren und Überblenden für die Vorschau.
+ * SAVE bewegt den Screen waagerecht zurück. CANCEL schiebt den aktuellen
+ * Screen nach unten und blendet den vorherigen ein. Predictive Back zeigt
+ * die Vorschau mit Skalieren und Überblenden.
  *
- * Lernziel: transitionSpec, popTransitionSpec
- * und predictivePopTransitionSpec zuordnen.
+ * Lernziele
+ * - Sie können transitionSpec, popTransitionSpec und
+ *   predictivePopTransitionSpec ihren Situationen zuordnen.
  */

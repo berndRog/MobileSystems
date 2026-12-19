@@ -112,11 +112,15 @@ class MultiNavigator(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Ein Ziel kann in einen anderen Bereich führen, etwa von einer Person zu
+ * einem Fahrzeug. Die Owner-Prüfung merkt sich, woher der Aufruf kam. So
+ * bleibt der Backstack der Personen zuständig.
  *
- * Die Owner-Prüfung bindet fachbereichsübergreifende Ziele an ihre Herkunft.
- * Beim Wechsel zu einer Fahrzeugdestination kann der Personen-Backstack
- * daher zuständig bleiben. Der Guard prüft den auslösenden Visit
- * erst bei Ausführung des Callbacks. So können verspätete Effects
- * den aktuellen Visit nicht beenden.
+ * Der Guard prüft den Visit erst, wenn der Callback ausgeführt wird. Ein
+ * später Effect kann so den aktuellen Visit nicht beenden.
+ *
+ * Lernziele
+ * - Sie können erklären, wozu ein Ziel seinen Owner kennt.
+ * - Sie können einen Callback an seinen Visit binden.
  */

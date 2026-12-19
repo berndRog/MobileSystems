@@ -91,46 +91,34 @@ fun rememberSnackbarController(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * SnackbarHostState.showSnackbar() ist eine suspend-Funktion. Der Controller
+ * hat dafür einen eigenen CoroutineScope. Aufrufer nutzen normale
+ * Funktionen.
  *
- * - SnackbarHostState.showSnackbar() ist suspendierend.
- *   Der Controller kapselt den benötigten CoroutineScope, sodass Aufrufer
- *   normale Funktionen verwenden.
+ * Der Name der Funktion sagt, welche Art von Snackbar erscheint:
  *
- * - Die drei öffentlichen Methoden beschreiben bereits die Art der Snackbar:
+ *    showMessage() -> kurze Information
+ *    showError()   -> lange Fehlermeldung mit Schließen-Button
+ *    showAction()  -> Meldung mit Aktion, etwa Löschen oder Rückgängig
  *
- *      showMessage() -> kurze Informationsmeldung
- *      showError()   -> lange Fehlermeldung mit Dismiss-Schaltfläche
- *      showAction()  -> Meldung mit Aktion, z. B. Delete oder Undo
+ * Ein eigener Nachrichtentyp ist deshalb nicht nötig. Er würde dieselbe
+ * Information noch einmal abbilden.
  *
- *   Ein zusätzliches Nachrichtenobjekt mit eigenem Typ ist deshalb nicht
- *   erforderlich. Die Information wäre sonst doppelt modelliert.
+ * Liegt der Controller oberhalb von NavDisplay, überlebt sein Scope den
+ * Wechsel zwischen Screens. SnackbarHostState reiht gleichzeitige Snackbars
+ * selbst ein. Eine eigene Warteschlange mit IDs braucht es nicht.
  *
- * - Erzeugt die Anwendung den Controller oberhalb von NavDisplay, überdauert
- *   sein Scope den Wechsel zwischen PeopleScreen und PersonScreen.
+ * Der Controller bekommt fertige Strings. Ressourcen löst schon das
+ * ViewModel mit IStringProvider auf.
  *
- * - SnackbarHostState übernimmt die Verwaltung gleichzeitig angeforderter
- *   Snackbars. Eine eigene Message-Queue, IDs und MessageConsumed-Intents sind
- *   nicht erforderlich.
+ * showAction unterscheidet zwei Ergebnisse. ActionPerformed ruft onAction
+ * auf, Dismissed ruft onDismiss auf. Eine Rückfrage vor dem Löschen und Undo
+ * nach dem Löschen nutzen dieselbe Technik.
  *
- * - Der Controller arbeitet ausschließlich mit fertigen Strings. Ressourcen
- *   werden bereits im ViewModel über IStringProvider aufgelöst.
- *
- * - showAction unterscheidet die beiden Ergebnisse einer Action-Snackbar:
- *
- *      ActionPerformed -> onAction()
- *      Dismissed       -> onDismiss()
- *
- *   In A3_04 bestätigt ActionPerformed eine angeforderte Löschung; Dismissed
- *   lässt den Datensatz unverändert. In A3_05 wird dieselbe Infrastruktur für
- *   Undo bzw. das endgültige Repository-Commit verwendet.
- *
- * Lernziele:
- *
- * - Suspendierende UI-Aufrufe hinter normalen Funktionen kapseln.
- * - SnackbarHostState als vorhandene Material-3-Infrastruktur wiederverwenden.
- * - Screenübergreifende Meldungen ohne Coordinator-ViewModel anzeigen.
- * - Unterschiedliche Snackbar-Varianten durch klar benannte
- *    Funktionen abbilden.
- * - Bestätigung und Undo über dieselbe Action-Snackbar-Infrastruktur abbilden.
+ * Lernziele
+ * - Sie können eine suspend-Funktion hinter einer normalen Funktion
+ *   verbergen.
+ * - Sie können Meldungen über mehrere Screens hinweg anzeigen.
+ * - Sie können Rückfrage und Undo mit einer Action-Snackbar umsetzen.
  */

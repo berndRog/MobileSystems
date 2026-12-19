@@ -174,93 +174,51 @@ fun CameraPickerHandler(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * CameraPickerHandler steuert ein Foto mit der Activity Result API. Anders
+ * als bei der Galerie muss die Zieldatei schon vor dem Start der Kamera-App
+ * bereitstehen.
  *
- * - CameraPickerHandler kapselt den technischen Ablauf einer Kameraaufnahme
- *   mit der Android Activity Result API.
+ * Der Ablauf bei Erfolg:
  *
- * - Anders als bei der Galerie muss die Zieldatei bereits vor dem Start
- *   der externen Kamera-Anwendung vorbereitet werden.
+ *    takePhoto()
+ *       -> IImageFileStorage.createCameraImageFile()
+ *       -> launcher.launch(cameraImageFile.contentUri)
+ *       -> Kamera-App
+ *       -> TakePicture liefert true
+ *       -> confirmCameraImageFile(imagePath)
+ *       -> onPhotoStored(confirmedImagePath)
  *
- * - Der erfolgreiche Ablauf ist:
+ * CameraImageFile nennt dasselbe Bild auf zwei Arten. contentUri ist die
+ * FileProvider-URI für die Kamera-App. imagePath ist der interne Pfad für
+ * die App. TakePicture liefert nur ein Boolean. Den Pfad muss der Handler
+ * deshalb selbst aufheben.
  *
- *      takePhoto()
- *          -> IImageFileStorage.createCameraImageFile()
- *          -> CameraImageFile
- *               imagePath
- *               contentUri
- *          -> launcher.launch(cameraImageFile.contentUri)
- *          -> Externe Kamera-Anwendung
- *          -> TakePicture result = true
- *          -> confirmCameraImageFile(imagePath)
- *          -> onPhotoStored(confirmedImagePath)
+ * Der Handler kennt drei Phasen:
  *
- * - CameraImageFile enthält zwei Referenzen auf dasselbe Bild:
+ *    isPreparing                     -> die Zieldatei entsteht
+ *    pendingCameraImagePath != null  -> die Kamera läuft
+ *    isProcessing                    -> der Handler prüft oder löscht
  *
- *      contentUri
- *          FileProvider-URI für die externe Kamera-Anwendung.
+ * isBusy wird daraus berechnet und nicht extra gespeichert.
  *
- *      imagePath
- *          Interner Dateipfad für die weitere Verarbeitung.
+ * remember hält die kurzen Zustände während einer Coroutine.
+ * rememberSaveable hält den Pfad, wenn die Activity neu entsteht.
+ * rememberUpdatedState liefert den Callbacks immer die aktuellen
+ * Referenzen.
  *
- * - ActivityResultContracts.TakePicture liefert nur Boolean.
- *   Der Dateipfad muss deshalb separat gespeichert werden.
+ * Bei Erfolg bestätigt der Handler die Datei und gibt erst dann den Pfad
+ * weiter. Bei Abbruch oder Fehler versucht er, die vorläufige Datei zu
+ * löschen. Scheitert das, meldet er es über onError. try/finally setzt die
+ * kurzen Zustände danach immer zurück.
  *
- * - Die Zustandsverwaltung unterscheidet drei Phasen:
+ * Nach der Bestätigung gehört die Datei dem Aufrufer. Der Adapter sieht nur
+ * CameraPickerActions mit isBusy und takePhoto() sowie den Pfad aus
+ * onPhotoStored.
  *
- *      isPreparing
- *          Die vorläufige Zieldatei wird erzeugt.
- *
- *      pendingCameraImagePath != null
- *          Die Datei wurde vorbereitet und das Kameraergebnis
- *          steht noch aus.
- *
- *      isProcessing
- *          Der Handler prüft die Datei oder versucht, sie zu löschen.
- *
- * - isBusy wird aus diesen Zuständen abgeleitet:
- *
- *      isBusy = isPreparing ||
- *               pendingCameraImagePath != null ||
- *               isProcessing
- *
- * - remember wird für kurzlebige Coroutine-Zustände verwendet.
- *
- * - rememberSaveable bewahrt den ausstehenden Dateipfad bei einer Neuerstellung
- *   der Activity, sofern Android den Saveable State wiederherstellt.
- *
- * - rememberUpdatedState stellt den Callbacks die aktuellen
- *   Referenzen auf Storage und Callback-Funktionen bereit.
- *
- * - Bei erfolgreicher Aufnahme wird die Datei zunächst bestätigt.
- *   Erst danach wird der interne Dateipfad weitergegeben.
- *
- * - Nach einem negativen Ergebnis oder einer fehlgeschlagenen
- *   Bestätigung versucht der Handler, die vorläufige Datei zu löschen.
- *   Fehler aus diesem Löschversuch meldet er über onError.
- *
- * - try/finally sorgt dafür, dass die kurzlebigen Zustände
- *   nach der jeweiligen Operation zurückgesetzt werden.
- *
- * - CameraPickerHandler verwaltet nur die technische Lebensdauer
- *   der Kamera-Datei bis zu ihrer Bestätigung.
- *
- * - Nach der Bestätigung verwaltet der Aufrufer die Bilddatei.
- *
- * - PersonAdapter erhält lediglich CameraPickerActions:
- *
- *      isBusy
- *      takePhoto()
- *
- *   sowie über onPhotoStored den bestätigten Dateipfad.
- *
- * Lernziele:
- *
- * - ActivityResultContracts.TakePicture in Compose verwenden.
- * - FileProvider-URI und internen Dateipfad unterscheiden.
- * - Asynchrone Activity-Ergebnisse einer Datei zuordnen.
- * - remember und rememberSaveable gezielt einsetzen.
- * - Zusammengesetzte UI-Zustände ableiten statt doppelt speichern.
- * - Vorläufige Dateien nach Abbruch oder Fehler aufräumen.
- * - Technische Dateioperationen von der Edit-Session trennen.
+ * Lernziele
+ * - Sie können TakePicture in Compose nutzen und FileProvider-URI und
+ *   internen Pfad unterscheiden.
+ * - Sie können remember und rememberSaveable gezielt einsetzen.
+ * - Sie können eine vorläufige Datei nach Abbruch oder Fehler aufräumen.
  */

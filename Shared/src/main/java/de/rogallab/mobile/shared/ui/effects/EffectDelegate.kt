@@ -31,33 +31,27 @@ class EffectDelegate<E> : IEffectSource<E> {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der EffectDelegate verwaltet einmalige Effects für die UI. Intern nutzt er
+ * einen Channel mit Puffer. receiveAsFlow() gibt ihn nach außen als Flow
+ * weiter. Den Channel selbst sieht niemand.
  *
- * - Der EffectDelegate kapselt die technische Verwaltung einmaliger UI-Effects.
+ * Das ViewModel muss Channel und Flow nicht selbst schreiben. Es übergibt
+ * die Arbeit mit "by" an den Delegate:
  *
- * - Intern wird ein gepufferter Channel verwendet. receiveAsFlow() stellt
- *   diesen Channel nach außen als Flow bereit, ohne den Channel selbst
- *   zugänglich zu machen.
+ *    class PersonViewModel(
+ *       private val effectDelegate: EffectDelegate<PersonEffect>
+ *    ) : ViewModel(),
+ *       IEffectSource<PersonEffect> by effectDelegate
  *
- * - Das ViewModel muss Channel und Flow dadurch nicht selbst implementieren.
- *   Es kann die Implementierung des Interfaces delegieren:
+ * "by" übernimmt die Eigenschaft effects aus dem Delegate. Das ViewModel
+ * bleibt bei seinen fachlichen Aufgaben.
  *
- *      class PersonViewModel(
- *         private val effectDelegate: EffectDelegate<PersonEffect>
- *      ) : ViewModel(),
- *         IEffectSource<PersonEffect> by effectDelegate
+ * Genau eine Stelle in der UI sammelt den Flow. Mehrere Sammler würden die
+ * Effects untereinander aufteilen. Jeder bekäme nur einen Teil.
  *
- * - Das Schlüsselwort "by" übernimmt die Implementierung von effects aus dem
- *   Delegate. Das ViewModel bleibt auf seine fachlichen Aufgaben konzentriert.
- *
- * - Für einen Feature-Effect sollte genau eine UI-Stelle den Flow konsumieren.
- *   Mehrere parallele Collector desselben Channel-Flow würden einzelne Effects
- *   untereinander aufteilen und sind deshalb hier nicht vorgesehen.
- *
- * Lernziele:
- *
- * - Channel und Flow für einmalige UI-Effects einsetzen.
- * - Implementierungsdelegation mit "by" verstehen.
- * - Wiederverwendbare technische Logik aus ViewModels auslagern.
- * - State und einmalige Effects voneinander unterscheiden.
+ * Lernziele
+ * - Sie können State und einmalige Effects unterscheiden.
+ * - Sie können Channel und Flow für einmalige Effects einsetzen.
+ * - Sie können eine Interface-Implementierung mit "by" übernehmen.
  */

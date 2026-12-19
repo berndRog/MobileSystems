@@ -50,10 +50,14 @@ fun SingleNavDisplay(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Ein Decorator gibt jedem Entry, was er für seine Lebensdauer braucht.
+ * Der SingleNavigator führt Back aus.
  *
- * Ein Decorator ergänzt den Entry um die für seine Lebensdauer benötigte
- * Infrastruktur. Der SingleNavigator verarbeitet die Back-Operation.
- * An der Root-Szene kann Androids reguläre Activity-Back-Verarbeitung greifen,
- * da NavDisplay eine Vorgängerszene benötigt.
+ * Am Root braucht NavDisplay eine Szene davor. Dort gibt es keine. Deshalb
+ * übernimmt Android das Back und beendet die Activity.
+ *
+ * Lernziele
+ * - Sie können erklären, was ein Decorator zum Entry beiträgt.
+ * - Sie können Back am Root vom Back innerhalb der App unterscheiden.
  */

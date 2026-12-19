@@ -33,18 +33,19 @@ fun sanitizePhoneInput(
       .take(30)
 
 /*
- * Didaktik / Lernziele:
+ * Didaktik
+ * Eine Eingabe lässt sich schon beim Tippen filtern. buildString baut den
+ * neuen String Zeichen für Zeichen auf. when fasst die Regeln für einzelne
+ * Zeichen übersichtlich zusammen.
  *
- * - Eingaben können bereits während der Eingabe gefiltert werden.
- * - buildString ermöglicht den schrittweisen Aufbau eines neuen Strings.
- * - Mit when können unterschiedliche Regeln für einzelne Zeichen
- *   übersichtlich formuliert werden.
- * - Kontextabhängige Regeln sind möglich:
- *   '+' ist beispielsweise nur am Anfang zulässig.
- * - Formatierungszeichen wie Leerzeichen, '-', '/', '.', '(' und ')'
- *   bleiben erhalten, ohne ein bestimmtes Telefonnummernformat zu erzwingen.
- * - take(30) begrenzt die maximale Länge der Eingabe.
+ * Regeln können vom Kontext abhängen. '+' ist etwa nur am Anfang erlaubt.
+ * Leerzeichen, '-', '/', '.', '(' und ')' bleiben erhalten. Ein festes
+ * Format wird nicht erzwungen. take(30) begrenzt die Länge.
  *
- * Die Funktion prüft nicht, ob eine gültige Telefonnummer vorliegt.
- * Diese Aufgabe bleibt der anschließenden Validierung überlassen.
+ * Ob die Nummer gültig ist, prüft die Funktion nicht. Das macht die
+ * Validierung danach.
+ *
+ * Lernziele
+ * - Sie können mit buildString und when Zeichen gezielt filtern.
+ * - Sie können eine Regel formulieren, die von der Position abhängt.
  */

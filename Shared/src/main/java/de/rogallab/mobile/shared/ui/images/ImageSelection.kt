@@ -65,10 +65,12 @@ fun ImageSelection(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * ImageSelection zeigt die Bildauswahl und meldet Eingaben über Callbacks.
+ * Sie kennt keinen ActivityResultLauncher, keinen IImageFileStorage und
+ * kein Koin. Die Picker-Handler verbindet der Adapter.
  *
- * - ImageSelection zeigt die Bildauswahl an und meldet Eingaben über Callbacks.
- * - Sie kennt weder ActivityResultLauncher noch IImageFileStorage oder Koin.
- * - GalleryPickerHandlerSingle, GalleryPickerHandlerMultiple
- *    und CameraPickerHandler werden im Adapter verbunden.
+ * Lernziele
+ * - Sie können Anzeige und Android-Technik in getrennten Composables
+ *   halten.
  */

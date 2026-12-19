@@ -40,9 +40,11 @@ fun AppBottomNavigation(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die App hält die Auswahl und reagiert auf Klicks. Das Composable zeigt
+ * nur an und meldet Klicks. So lässt es sich mit festen Keys und einem
+ * Callback ohne Navigation testen.
  *
- * Die Anwendung hält die Auswahl und reagiert auf Klicks.
- * Damit lässt sich das Composable mit vorgegebenen Keys und einem Callback
- * getrennt von der Navigation testen.
+ * Lernziele
+ * - Sie können ein zustandsloses Composable mit State Hoisting bauen.
  */

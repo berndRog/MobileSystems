@@ -66,17 +66,22 @@ class NetworkExceptionMapper {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der Mapper ordnet technische Fehler ein. Er braucht dafür keinen Context
+ * und keine Ressourcen. Texte für Nutzer entstehen erst in der UI.
  *
- * - Der Mapper klassifiziert technische Fehler ohne Android-Context und ohne
- *   String-Ressourcen. Benutzermeldungen werden erst in Shared/UI aufgelöst.
- * - Cancellation ist Kontrollfluss und wird unverändert weitergeworfen.
- * - Bereits klassifizierte NetworkExceptions bleiben dieselben Instanzen;
- *   dieser Zweig steht insbesondere vor der allgemeinen IOException-Behandlung.
- * - cause bewahrt die ursprüngliche technische Exception einschließlich ihrer
- *   Meldung. Der HTTP-Status wird zusätzlich als unabhängiger Wert übernommen.
- * - Socket-Timeout und der versionsabhängige OkHttp-Call-Timeout werden
- *   erkannt. Eine beliebige InterruptedIOException bedeutet dagegen
- *   nicht automatisch Timeout.
- * - Unbekannte Fehler, insbesondere Serialisierungsfehler, bleiben unverändert.
+ * Cancellation steuert den Ablauf und wird unverändert weitergeworfen.
+ * Eine schon eingeordnete NetworkException bleibt dieselbe Instanz. Dieser
+ * Zweig steht deshalb vor der allgemeinen IOException.
+ *
+ * cause hält die ursprüngliche Exception mit ihrer Meldung. Der HTTP-Status
+ * steht zusätzlich als eigener Wert bereit.
+ *
+ * Der Mapper erkennt Socket-Timeout und Call-Timeout von OkHttp. Nicht jede
+ * InterruptedIOException ist aber ein Timeout. Unbekannte Fehler, etwa bei
+ * der Serialisierung, bleiben unverändert.
+ *
+ * Lernziele
+ * - Sie können technische Fehler in wenige Klassen einordnen.
+ * - Sie können begründen, warum Cancellation nicht eingeordnet wird.
  */

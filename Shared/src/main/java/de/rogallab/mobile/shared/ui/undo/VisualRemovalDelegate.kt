@@ -81,44 +81,33 @@ class VisualRemovalDelegate<T>(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * VisualRemovalDelegate verwaltet nur den Zustand einer vorläufigen
+ * Entfernung. Er kennt kein Repository, keinen UiState, keine Snackbar und
+ * kein Compose.
  *
- * - VisualRemovalDelegate kapselt ausschließlich den temporären Zustand einer
- *   visuellen Entfernung. Er kennt weder das Repository noch PeopleUiState,
- *   PeopleEffect, SnackbarController oder Compose.
+ * Er führt drei Mengen. _items ist die zuletzt bekannte Liste aus der
+ * Datenquelle. _hiddenIds nennt die Einträge, die gerade ausgeblendet sind.
+ * _pendingItems hält die Einträge, die nach dem Undo-Fenster gelöscht werden
+ * sollen.
  *
- * - _items enthält den zuletzt bekannten persistenten Ausgangszustand.
- *   _hiddenIds beschreibt davon abweichend nur, welche Einträge aktuell in der
- *   Oberfläche verborgen bleiben. _pendingItems hält zusätzlich die Objekte,
- *   die beim Ablauf des Undo-Fensters noch über das Repository zu löschen sind.
+ * remove() ändert nur diesen Zustand. undo() nimmt ihn ganz zurück. Im
+ * Repository ist nichts rückgängig zu machen.
  *
- * - remove(...) verändert deshalb nur den temporären Zustand. undo(...) kann
- *   diesen Zustand vollständig zurücknehmen, ohne eine Repository-Operation
- *   rückgängig machen zu müssen.
+ * Nach einem erfolgreichen Löschen hebt commit() die Vormerkung auf. Solange
+ * die Quellliste den Eintrag noch enthält, bleibt er ausgeblendet. Kam die
+ * neue Liste über update() schon an, gibt commit() die ID sofort frei. Die
+ * Reihenfolge von neuer Liste und Löschergebnis spielt so keine Rolle.
  *
- * - Nach erfolgreicher Löschung hebt commit(...) die Vormerkung auf.
- *   Solange die Quellliste den Eintrag noch enthält, bleibt er ausgeblendet.
- *   Hat update(...) die Löschung schon bestätigt, kann commit(...) die ID
- *   sofort aus der Menge der ausgeblendeten Einträge entfernen.
+ * Nach einem Fehler beim Löschen hebt restore() Vormerkung und Ausblendung
+ * auf. Das ViewModel zeigt die Liste dann neu und meldet den Fehler.
  *
- * - Damit spielt es keine Rolle, ob die neue Repository-Liste kurz vor oder
- *   kurz nach der erfolgreichen Rückgabe des Löschaufrufs im Repository
- *   eintrifft. Der Delegate hält beide möglichen Reihenfolgen konsistent.
+ * Der Delegate hat bewusst keinen StateFlow und keine Coroutines. Den State
+ * des Screens hält allein das ViewModel.
  *
- * - Nach einem Persistenzfehler hebt restore(...)
- *   Vormerkung und Ausblendung auf. Ist der Eintrag noch in der Quellliste,
- *   kann das ViewModel die sichtbare Liste anschließend neu veröffentlichen
- *   und zusätzlich einen ShowError-Effect erzeugen.
- *
- * - Der Delegate besitzt bewusst keinen StateFlow und keine Coroutines. Der
- *   beobachtbare Screen-State bleibt vollständig im jeweiligen ViewModel.
- *
- * Lernziele:
- *
- * - Temporären UI-Zustand in einer wiederverwendbaren Komponente kapseln.
- * - Delegation durch Komposition statt ViewModel-Vererbung einsetzen.
- * - Persistenzverantwortung weiterhin im ViewModel bzw. Repository belassen.
- * - Unterschiedliche Reihenfolgen asynchroner Zustandsänderungen
- *    berücksichtigen.
- * - Undo implementieren, bevor eine destruktive Persistenzoperation erfolgt.
+ * Lernziele
+ * - Sie können vorläufigen UI-Zustand in einer eigenen Klasse kapseln.
+ * - Sie können Undo umsetzen, bevor das Löschen gespeichert wird.
+ * - Sie können zwei mögliche Reihenfolgen asynchroner Ereignisse
+ *   berücksichtigen.
  */

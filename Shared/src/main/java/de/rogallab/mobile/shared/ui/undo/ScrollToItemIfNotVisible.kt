@@ -49,30 +49,24 @@ fun <T, K> ScrollToItemIfNotVisible(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * ScrollToItemIfNotVisible ist eine kleine Hilfsfunktion für LazyColumn und
+ * LazyRow. Sie kennt keine Person und kein ViewModel.
  *
- * - ScrollToItemIfNotVisible ist eine kleine, generische UI-Hilfsfunktion für
- *   LazyColumn und LazyRow. Sie kennt weder Person noch PeopleViewModel.
+ * targetKey ist ein einmaliger Auftrag. Nach Undo soll der Eintrag wieder
+ * sichtbar sein. Die Funktion sucht dazu seinen Index in der aktuellen
+ * Liste.
  *
- * - targetKey modelliert einen einmaligen Auftrag: Nach Undo soll der zuvor
- *   entfernte Eintrag wieder sichtbar sein. Die Funktion sucht dazu den Index
- *   des Elements in der aktuellen Liste.
+ * Ob der Eintrag sichtbar ist, prüft sie über seinen Key. Ein Index reicht
+ * nicht. Nach Entfernen und Undo verschieben sich die Einträge, während
+ * LazyListState noch das alte Layout kennt. Nur wenn der Eintrag außerhalb
+ * liegt, scrollt animateScrollToItem() zu ihm.
  *
- * - Die Sichtbarkeitsprüfung verwendet den stabilen Item-Key. Ein Index reicht
- *   nach Entfernen und Undo nicht aus, weil sich die Elemente in der Liste
- *   verschieben können, während LazyListState noch Layoutinformationen enthält.
+ * onHandled() meldet den Auftrag als erledigt. Das ViewModel setzt targetKey
+ * dann auf null. So scrollt die Liste nicht ein zweites Mal.
  *
- * - Nur wenn der konkrete Key außerhalb des sichtbaren Bereichs liegt, wird
- *   mit animateScrollToItem(...) zu seinem aktuellen Index gescrollt.
- *
- * - onHandled() bestätigt die Verarbeitung des Auftrags. Das ViewModel kann
- *   anschließend den targetKey wieder auf null setzen und verhindert damit,
- *   dass derselbe Scroll-Auftrag mehrfach ausgeführt wird.
- *
- * Lernziele:
- *
- * - LazyListState zur gezielten Steuerung einer LazyColumn verwenden.
- * - Stabile Keys auch für die Zuordnung sichtbarer LazyList-Elemente verwenden.
- * - Einmalige UI-Aufträge im Zustand ablegen und nach Abschluss bestätigen.
- * - Generische UI-Hilfsfunktionen unabhängig von konkreten Entitäten entwerfen.
+ * Lernziele
+ * - Sie können eine LazyColumn mit LazyListState gezielt scrollen.
+ * - Sie können mit stabilen Keys prüfen, ob ein Eintrag sichtbar ist.
+ * - Sie können einen einmaligen Auftrag im State ablegen und bestätigen.
  */

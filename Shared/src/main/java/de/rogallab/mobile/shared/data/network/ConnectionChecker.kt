@@ -103,60 +103,41 @@ class ConnectionChecker(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Netzwerk ist nicht gleich Internet. Der ConnectivityManager liefert das
+ * Netzwerk, das Android gerade nutzt. NetworkCapabilities beschreibt seine
+ * Art, etwa WLAN, Ethernet, Mobilfunk oder VPN, und seine Fähigkeiten.
+ * NET_CAPABILITY_INTERNET heißt: Das Netzwerk ist für Internet eingerichtet.
+ * NET_CAPABILITY_VALIDATED heißt: Android hat den Zugang auch geprüft.
  *
- * Netzwerk- und Internetverbindung
- * - ConnectivityManager ermöglicht den Zugriff auf das aktuell von Android
- *   verwendete Standardnetzwerk.
- * - NetworkCapabilities beschreibt die Transportarten (WLAN, Ethernet,
- *   Mobilfunk, VPN) und die Fähigkeiten eines Netzwerks.
- * - NET_CAPABILITY_INTERNET bedeutet, dass das Netzwerk grundsätzlich
- *   für den Internetzugang eingerichtet ist.
- * - NET_CAPABILITY_VALIDATED bedeutet, dass Android den Internetzugang
- *   erfolgreich überprüft hat.
- * - Eine Netzwerkverbindung ist nicht gleichbedeutend mit einer
- *   Internetverbindung.
+ * Welche Prüfung sinnvoll ist, hängt vom Weg zum REST-Server ab:
  *
- * Konfigurierbare Netzwerkprüfung
- * - Die erforderliche Netzwerkprüfung hängt vom Standort und vom
- *   Verbindungsweg zum REST-Server ab.
- * - ConnectionPolicy.NONE:
- *   Keine Vorabprüfung bei Loopback-Verbindungen oder beim Zugriff
- *   auf den Entwicklungsrechner aus dem Android-Emulator.
- * - ConnectionPolicy.LOCAL_NETWORK:
- *   WLAN oder Ethernet wird vorausgesetzt, Internetzugang dagegen nicht.
- * - ConnectionPolicy.INTERNET:
- *   Ein von Android bestätigter Internetzugang wird vorausgesetzt.
- * - Die ConnectionPolicy trennt die Anforderungen an die Netzwerkverbindung
- *   von der technischen Implementierung der Netzwerkprüfung.
+ *    NONE          -> keine Prüfung, etwa für den Emulator auf dem
+ *                     eigenen Rechner
+ *    LOCAL_NETWORK -> WLAN oder Ethernet, Internet ist nicht nötig
+ *    INTERNET      -> von Android bestätigter Internetzugang
  *
- * Automatische Konfiguration
- * - Die ConnectionPolicy wird anhand des Hosts der baseUrl abgeleitet.
- * - Die Auswertung erfolgt ausschließlich syntaktisch, ohne DNS-Abfrage
- *   und ohne Netzwerkkommunikation.
- * - Die automatische Ableitung basiert auf vereinfachten Annahmen über
- *   lokale und öffentliche Serveradressen.
+ * Die Policy beschreibt die Anforderung. Der Checker setzt sie technisch um.
+ * Die Policy ergibt sich aus dem Host der baseUrl. Dafür wird nur der Text
+ * gelesen, ohne DNS und ohne Netzwerk. Die Regeln für lokale und öffentliche
+ * Adressen sind bewusst einfach.
  *
- * Fehlerbehandlung
- * - NoNetworkConnectionException signalisiert ein fehlendes aktives
- *   Netzwerk oder fehlende Informationen über dessen Fähigkeiten.
- * - NoLocalNetworkException signalisiert, dass das aktive Netzwerk
- *   die Anforderungen der LOCAL_NETWORK-Policy nicht erfüllt.
- *   Die technische englische Meldung dient der Diagnose; userMessageOr löst
- *   den Benutzertext erst in Shared/UI lokalisiert auf.
- * - NoInternetConnectionException signalisiert einen fehlenden oder
- *   nicht bestätigten Internetzugang.
- * - Durch die Vorabprüfung können ungeeignete Netzwerkverbindungen
- *   frühzeitig erkannt werden.
+ * Fehlt etwas, wirft der Checker eine Exception:
  *
- * Grenzen der Netzwerkprüfung
- * - Die Prüfung betrachtet ausschließlich das aktive Standardnetzwerk.
- * - Eine erfolgreiche Netzwerkprüfung garantiert nicht die Erreichbarkeit
- *   des REST-Servers.
- * - Zwischen Netzwerkprüfung und HTTP-Request kann sich der Zustand
- *   der Netzwerkverbindung ändern.
- * - Auch bei ConnectionPolicy.NONE werden Verbindungsfehler durch
- *   OkHttp erkannt.
- * - Die Netzwerkprüfung ergänzt die reguläre Fehlerbehandlung,
- *   ersetzt sie aber nicht.
+ *    NoNetworkConnectionException  -> kein aktives Netzwerk
+ *    NoLocalNetworkException       -> weder WLAN noch Ethernet
+ *    NoInternetConnectionException -> kein bestätigtes Internet
+ *
+ * Die englische Meldung dient der Diagnose. Den Text für Nutzer liefert
+ * später userMessageOr in der UI.
+ *
+ * Die Prüfung hat Grenzen. Sie sieht nur das aktive Netzwerk. Sie sagt
+ * nicht, ob der Server erreichbar ist. Bis zum Request kann sich das
+ * Netzwerk ändern. Auch bei NONE erkennt OkHttp Verbindungsfehler. Die
+ * Prüfung ergänzt also die normale Fehlerbehandlung, ersetzt sie aber nicht.
+ *
+ * Lernziele
+ * - Sie können Netzwerk, Internet und Erreichbarkeit des Servers
+ *   unterscheiden.
+ * - Sie können die passende ConnectionPolicy für eine Umgebung wählen.
  */

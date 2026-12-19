@@ -405,24 +405,30 @@ class ImageMediaStore(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * ImageFileStorage verwaltet private Dateien. ImageMediaStore kopiert ein
+ * Bild bewusst in den gemeinsamen Medienspeicher.
  *
- * - ImageFileStorage verwaltet private Dateien. ImageMediaStore kopiert
- *   ausgewählte Bilder bewusst in den gemeinsamen Medienspeicher.
- * - ContentResolver greift über Content-URIs auf Einträge zu. ContentValues
- *   beschreibt beim Anlegen Dateiname, MIME-Typ und Zielverzeichnis.
- * - Mit Scoped Storage legt die App zunächst einen unveröffentlichten
- *   Eintrag an. Sie schreibt die Daten und nimmt IS_PENDING
- *   erst nach erfolgreichem Kopieren zurück.
- * - Ältere Geräte verwenden DATA mit einem absoluten Pfad. Die Schnittstelle
- *   liefert in beiden Fällen eine Content-URI als Referenz für den Aufrufer.
- * - Lässt sich die Kopie nach dem Anlegen des Eintrags nicht abschließen,
- *   versucht die Implementierung, den Eintrag und gegebenenfalls
- *   die Teildatei zu entfernen. Auch die Bereinigung kann scheitern.
- * - Die Hilfsfunktionen kapseln jeweils eine klar abgegrenzte Aufgabe:
- *   copyFileToUri()        -> Daten kopieren
- *   determineMimeType()    -> MIME-Typ bestimmen
- *   createDisplayName()    -> Dateinamen erzeugen
- *   normalizeGroupName()   -> Zielpfad prüfen
- *   createUniqueTargetFile() -> Namenskollisionen vermeiden
+ * Der ContentResolver greift über Content-URIs auf Einträge zu. Beim Anlegen
+ * beschreiben ContentValues Dateiname, MIME-Typ und Zielordner.
+ *
+ * Mit Scoped Storage legt die App zuerst einen verborgenen Eintrag an. Sie
+ * schreibt die Daten und nimmt IS_PENDING erst nach dem Kopieren zurück.
+ * Ältere Geräte nutzen DATA mit einem absoluten Pfad. In beiden Fällen
+ * bekommt der Aufrufer eine Content-URI.
+ *
+ * Scheitert das Kopieren, versucht die Implementierung, den Eintrag und eine
+ * halbe Datei zu entfernen. Auch das kann scheitern.
+ *
+ * Jede Hilfsfunktion hat eine Aufgabe:
+ *
+ *    copyFileToUri()          -> Daten kopieren
+ *    determineMimeType()      -> MIME-Typ bestimmen
+ *    createDisplayName()      -> Dateinamen erzeugen
+ *    normalizeGroupName()     -> Zielpfad prüfen
+ *    createUniqueTargetFile() -> doppelte Namen vermeiden
+ *
+ * Lernziele
+ * - Sie können ein Bild über den MediaStore veröffentlichen.
+ * - Sie können erklären, wozu IS_PENDING dient.
  */

@@ -341,51 +341,47 @@ class VideoMediaStore(
 }
 
 /*
- * Didaktik / Lernziele:
+ * Didaktik
+ * Videos sind groß. Bei Bildern nimmt die App zuerst privat auf und kopiert
+ * dann in den MediaStore. Bei Videos würde das den Speicherbedarf
+ * verdoppeln. Deshalb schreibt der Recorder hier direkt in den Eintrag im
+ * MediaStore. Die Datengröße bestimmt also den Weg.
  *
- * - Videos sind groß. Der Weg "erst in eine private Datei aufnehmen,
- *   dann in den MediaStore kopieren" (wie bei ImageMediaStore) würde
- *   den Speicherbedarf verdoppeln. Deshalb schreibt der Recorder
- *   hier direkt in den MediaStore- Eintrag. Die Studierenden sehen,
- *   dass die Wahl der Strategie von der Datengröße abhängt.
+ * Ab Android 10 bleibt der Eintrag verborgen, solange IS_PENDING gesetzt
+ * ist. publishVideo() nimmt das Flag nach der Aufnahme zurück. Erst dann
+ * zeigt die Galerie das Video. Android 9 und älter kennen weder
+ * RELATIVE_PATH noch IS_PENDING. Dort ist der Eintrag sofort sichtbar, und
+ * publishVideo() hat nichts zu tun. Die Klasse verbirgt diesen Unterschied.
  *
- * - Ab Android 10 bleibt der Eintrag während der Aufnahme für andere Apps
- *   verborgen, solange IS_PENDING gesetzt ist. publishVideo() setzt dieses
- *   Flag nach erfolgreicher Aufnahme zurück. So erscheint das Video erst
- *   nach der Veröffentlichung in der Galerie.
+ * Das Schreiben hat drei Schritte an verschiedenen Stellen:
  *
- * - Das Schreiben ist ein Vorgang in drei Schritten, die an unterschiedlichen
- *   Stellen passieren:
- *   createPendingVideo()      -> Eintrag anlegen und Descriptor öffnen
- *   Aufnahme (CameraX)        -> Daten schreiben
- *   publishVideo() / delete   -> veröffentlichen oder verwerfen
- *   Der Zustand dazwischen wird in PendingVideo gehalten.
+ *    createPendingVideo()    -> Eintrag anlegen, Descriptor öffnen
+ *    Aufnahme mit CameraX    -> Daten schreiben
+ *    publishVideo() / delete -> veröffentlichen oder verwerfen
  *
- * - ParcelFileDescriptor ist das Android-Gegenstück zu einem geöffneten
- *   Dateihandle. Er entkoppelt die Domain von CameraX: Die Schnittstelle
- *   kennt weder MediaStoreOutputOptions noch andere CameraX-Typen. Jede
- *   Bibliothek, die in einen Descriptor schreiben kann, ist einsetzbar.
+ * Dazwischen hält PendingVideo den Zustand.
  *
- * - Der Modus "rw" ist nötig, weil der MP4-Container beim Beenden der Aufnahme
- *   zurückspringt und den Header schreibt. Ein nur schreibbarer, nicht
- *   suchbarer Datenstrom reicht dafür nicht aus.
+ * Ein ParcelFileDescriptor ist ein geöffnetes Dateihandle. Das Interface
+ * kennt dadurch keine Typen von CameraX. Jede Bibliothek, die in einen
+ * Descriptor schreiben kann, passt.
  *
- * - PendingVideo implementiert Closeable. Das Schließen des Descriptors gehört
- *   zu dem, der ihn benutzt, und geschieht erst nach dem Finalize-Ereignis der
- *   Aufnahme.
+ * Der Modus "rw" ist nötig. Am Ende der Aufnahme springt MP4 zurück und
+ * schreibt den Header. Ein Strom nur zum Schreiben reicht dafür nicht.
  *
- * - Lässt sich der Eintrag nicht zum Schreiben öffnen, versucht die Klasse,
- *   ihn sofort zu löschen. Scheitert erst die Aufnahme, veranlasst der
- *   Aufrufer das Löschen des Eintrags.
+ * PendingVideo ist Closeable. Wer den Descriptor nutzt, schließt ihn. Das
+ * geschieht erst, wenn die Aufnahme abgeschlossen ist.
  *
- * - Android 9 und älter kennen weder RELATIVE_PATH noch IS_PENDING. Der Eintrag
- *   ist dort sofort sichtbar, publishVideo() hat in diesem Fall nichts zu tun.
- *   Die Kapselung verbirgt den Unterschied vor den aufrufenden Schichten.
+ * Lässt sich der Eintrag nicht öffnen, löscht die Klasse ihn sofort.
+ * Scheitert erst die Aufnahme, löscht der Aufrufer den Eintrag.
  *
- * - Dependency Inversion: ViewModel und UseCases kennen nur IVideoMediaStore.
- *   Context, ContentResolver, ContentValues und Environment bleiben in der
- *   Data-Schicht. Das ViewModel lässt sich mit einem Fake testen.
+ * ViewModel und Use Cases kennen nur IVideoMediaStore. Context,
+ * ContentResolver und Environment bleiben in der Data-Schicht. Im Test
+ * ersetzt ein Fake die Klasse. Result<T> und resultOf machen Erfolg und
+ * Fehler zu einem Teil des Interfaces.
  *
- * - Result<T> und resultOf machen Erfolg und Fehler zu einem Teil der
- *   Schnittstelle, wie bei IImageFileStorage und IImageMediaStore.
+ * Lernziele
+ * - Sie können begründen, warum Videos direkt in den MediaStore gehen.
+ * - Sie können die drei Schritte pending, schreiben und veröffentlichen
+ *   zuordnen.
+ * - Sie können Android-Technik hinter einem Interface verbergen.
  */

@@ -56,16 +56,19 @@ fun Throwable.userMessageOr(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die Data-Schicht ordnet technische Fehler ein. Sie behält Ursache und
+ * HTTP-Status für die Diagnose. Die UI kann so etwa eine ungültige Anfrage,
+ * eine fehlende Ressource und einen Serverfehler unterscheiden.
  *
- * Data klassifiziert technische Fehler und behält Ursache und HTTP-Status
- * zur Diagnose. Die Präsentation kann dadurch etwa zwischen ungültiger Anfrage,
- * fehlender Ressource und allgemeinem Serverfehler unterscheiden.
- * userMessageOr(...) liest den passenden Text aus den Ressourcen. In values
- * liegen die englischen Standardtexte und in values-de die deutschen Texte.
- * Allgemeine HTTP-Fehler verwenden %1$d für den Status.
+ * userMessageOr() holt den passenden Text aus den Ressourcen. values enthält
+ * die englischen Texte, values-de die deutschen. Allgemeine HTTP-Fehler
+ * zeigen den Status über %1$d.
  *
- * Die fachliche Interpretation bleibt im Repository oder im Feature.
- * Beispiel: Ein Repository kann HTTP 404 für findById als gültiges
- * null-Ergebnis behandeln.
+ * Was ein Fehler fachlich bedeutet, entscheidet das Repository oder das
+ * Feature. Ein Repository kann HTTP 404 bei findById etwa als null werten.
+ *
+ * Lernziele
+ * - Sie können technische Fehler in verständliche Texte übersetzen.
+ * - Sie können technische Einordnung und fachliche Bedeutung trennen.
  */

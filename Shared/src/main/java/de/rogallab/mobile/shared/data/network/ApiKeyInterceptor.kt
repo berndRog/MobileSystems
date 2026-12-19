@@ -29,13 +29,17 @@ class ApiKeyInterceptor(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Ein Interceptor hängt den API-Schlüssel an jeden Request. Die Methoden des
+ * Webservice beschreiben dadurch nur fachliche Requests.
  *
- * - Ein Interceptor bündelt die Authentifizierung über einen API-Schlüssel.
- *   So bleiben die Webservice-Methoden auf fachliche Requests beschränkt.
- * - Die App liefert den Schlüssel aus ihrer Konfiguration
- *   und registriert diesen Interceptor am Client der vorgesehenen API.
- *   networkModule fügt die zusätzlichen Interceptors vor dem HTTP-Logger ein.
- * - Das Maskieren von X-Api-Key schützt den Header-Wert im Log. Der übertragene
- *   Header und die Inhalte von Requests und Responses bleiben davon unabhängig.
+ * Die App liest den Schlüssel aus ihrer Konfiguration. Sie registriert den
+ * Interceptor nur am Client für diese API. networkModule fügt ihn vor dem
+ * HTTP-Logger ein.
+ *
+ * Im Log ist X-Api-Key maskiert. Der gesendete Header bleibt unverändert.
+ *
+ * Lernziele
+ * - Sie können mit einem Interceptor jeden Request ergänzen.
+ * - Sie können einen geheimen Header im Log verbergen.
  */

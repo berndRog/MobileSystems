@@ -55,10 +55,14 @@ internal fun logNavigationOperation(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Navigation 3 nutzt als Backstack eine veränderbare Liste von NavKeys.
+ * Diese Funktionen fügen Keys hinzu, entfernen sie und schreiben ein Log.
  *
- * Navigation 3 verwendet eine veränderbare Liste von NavKeys als Backstack.
- * Diese Funktionen kapseln Hinzufügen, Entfernen und Protokollieren.
- * Fachliches Save oder Cancel muss vor dem angeforderten Pop verarbeitet sein;
- * die Backstack-Funktionen führen keine Persistenz oder Bildbereinigung aus.
+ * Sie speichern nichts und räumen keine Bilder auf. Das Feature erledigt
+ * Speichern oder Verwerfen, bevor es den Pop anfordert.
+ *
+ * Lernziele
+ * - Sie können einen Backstack als Liste von NavKeys verändern.
+ * - Sie können begründen, warum ein Pop keine Persistenz auslöst.
  */

@@ -42,10 +42,12 @@ fun GalleryPickerHandlerMultiple(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * PickMultipleVisualMedia liefert eine Liste von Content-URIs. Der Aufrufer
+ * erlaubt nur so viele Bilder, wie noch Plätze frei sind. Ist nur ein Platz
+ * frei, nutzt er GalleryPickerHandlerSingle. Das ViewModel kopiert die
+ * Bilder über IImageFileStorage.
  *
- * - PickMultipleVisualMedia liefert eine Liste von Content-URIs.
- * - Der Aufrufer begrenzt die Auswahl auf die noch freien Bildplätze.
- * - Bei nur einem freien Platz wird GalleryPickerHandlerSingle verwendet.
- * - Das ViewModel kopiert die Bilder über IImageFileStorage.
+ * Lernziele
+ * - Sie können mehrere Bilder mit einer Obergrenze auswählen lassen.
  */

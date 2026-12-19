@@ -43,13 +43,15 @@ class BearerTokenInterceptor(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Dependency Injection kann auch eine Funktion übergeben. Die App bestimmt
+ * so, woher das aktuelle Token kommt. Der Client bleibt über mehrere
+ * Anmeldungen hinweg nutzbar.
  *
- * Dependency Injection kann auch eine Funktion übergeben. So bleibt der Client
- * über mehrere Sitzungen hinweg verwendbar, während die Anwendung die Herkunft
- * des aktuellen Tokens bestimmt.
+ * Anmeldung und Logging gehören zusammen eingerichtet. Der Client ist nur
+ * für diese API gedacht. Der Authorization-Header geht über HTTPS mit dem
+ * Request und ist im Log maskiert.
  *
- * Authentifizierung und Logging gehören zusammen konfiguriert. Der Client ist
- * auf die vorgesehene API beschränkt. Der Authorization-Header gehört bei HTTPS
- * in den Request und wird im Log maskiert.
+ * Lernziele
+ * - Sie können ein wechselndes Token über eine Funktion bereitstellen.
  */

@@ -42,10 +42,14 @@ fun MultiNavDisplay(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * MultiNavDisplay verbindet die dekorierten Entries mit den Übergängen von
+ * Navigation 3.
  *
- * MultiNavDisplay verbindet die dekorierten Entries mit den Übergängen
- * von Navigation 3. Die Auswahl und die Backstacks bleiben auch während
- * der Vorschau einer Predictive-Back-Geste im Navigationszustand.
- * Erst der Back-Callback verarbeitet die abgeschlossene Geste.
+ * Während der Vorschau einer Predictive-Back-Geste ändert sich nichts am
+ * Zustand. Auswahl und Backstacks bleiben gleich. Erst der Back-Callback
+ * verarbeitet die abgeschlossene Geste.
+ *
+ * Lernziele
+ * - Sie können Vorschau und Abschluss einer Back-Geste unterscheiden.
  */

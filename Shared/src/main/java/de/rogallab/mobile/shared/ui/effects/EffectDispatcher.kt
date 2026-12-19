@@ -118,37 +118,30 @@ class EffectDispatcher<E>(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Der EffectDispatcher bereitet Meldungen auf. Der EffectDelegate
+ * transportiert sie. Beide nutzen denselben Delegate wie das ViewModel.
  *
- * - EffectDispatcher bereitet Meldungen auf; EffectDelegate transportiert sie.
- *   Er verwendet denselben Delegate wie IEffectSource im ViewModel und arbeitet
- *   mit dem CoroutineScope des Aufrufers.
+ * Factory-Funktionen bauen die Effects des Features. Eine Message-Factory
+ * ist optional, denn manche Features melden nur Fehler.
  *
- * - Factory-Funktionen erzeugen die typisierten Effects des jeweiligen
- *   Features. Eine optionale Message-Factory unterstützt
- *   Features mit reinen Fehlermeldungen.
+ * showError, showMessage und emit sind suspend-Funktionen. Sie laufen in der
+ * Coroutine des Aufrufers. Nur die launch-Varianten starten eine eigene
+ * Coroutine im Scope und geben ihren Job zurück. Effects aus derselben
+ * Coroutine kommen in ihrer Reihenfolge an. Ein gesendeter Effect ist damit
+ * aber noch nicht in der UI angekommen.
  *
- * - showError, showMessage und emit sind suspendierend und bleiben
- *   im Kontext des Aufrufers. Nur launchShowError, launchShowMessage
- *   und launchEmit starten eine neue Coroutine im übergebenen Scope
- *   und liefern deren Job zurück.
+ * Ressourcen und Formatargumente löst IStringProvider auf. Fertige Texte
+ * bleiben, wie sie sind. Einen Fehler mit Throwable schreibt der Dispatcher
+ * ins Log. Der Aufrufer braucht keinen zweiten Logeintrag. Bei Cancellation
+ * bricht er vor dem Auflösen des Textes ab.
  *
- * - Zusammengehörige Effects werden innerhalb derselben Coroutine nacheinander
- *   gesendet. Ein abgeschlossener Versand bestätigt noch keine UI-Verarbeitung.
+ * Ladefehler im State, Validierung und fachliche Abläufe bleiben im
+ * ViewModel. Der Dispatcher verwaltet keinen Zustand.
  *
- * - Ressourcen und Formatargumente werden über IStringProvider aufgelöst.
- *   Bereits aufgelöste Texte bleiben unverändert.
- *   Nur Fehler mit Throwable protokolliert der Dispatcher.
- *   So kann der Aufrufer auf einen zweiten Logeintrag verzichten.
- *   Cancellation wird vor dem Auflösen des Textes weitergegeben.
- *
- * - Persistente Ladefehler, Validierungsentscheidungen und fachliche Abläufe
- *   bleiben im ViewModel. Der Dispatcher übernimmt keine Zustandsverwaltung.
- *
- * Lernziele:
- *
- * - Aufbereitung, Transport und UI-Verarbeitung von Effects unterscheiden.
- * - Generische Infrastruktur mit typisierten Factory-Funktionen konfigurieren.
- * - Suspendierende Aufrufe von neu gestarteten Coroutines unterscheiden.
- * - Cancellation, Effect-Reihenfolge und Scope-Lebensdauer berücksichtigen.
+ * Lernziele
+ * - Sie können Aufbereitung, Transport und Anzeige von Effects trennen.
+ * - Sie können suspend-Aufrufe von neu gestarteten Coroutines
+ *   unterscheiden.
+ * - Sie können die Wirkung von Cancellation auf das Senden erklären.
  */

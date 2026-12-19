@@ -140,37 +140,32 @@ fun networkModule(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Die Netzwerktechnik hängt an keiner bestimmten REST-API. Mehrere Projekte
+ * nutzen sie deshalb gemeinsam. Das Interface des Webservice bleibt im
+ * Projekt. Retrofit baut dort daraus den Client.
  *
- * - Die technische Netzwerk-Infrastruktur ist nicht an eine konkrete
- *   REST-API gebunden und kann deshalb von mehreren Vorlesungsprojekten
- *   verwendet werden.
+ * Der Client entsteht in Schichten:
  *
- * - Zusätzliche projektspezifische Interceptors werden nach der
- *   Verbindungsprüfung und vor dem Logging in denselben Client eingefügt.
- *   Ohne Parameter bleibt das Verhalten der vorhandenen Projekte unverändert.
- * - HttpLoggingInterceptor verwendet BASIC bei isDebug=true und sonst NONE.
- *   BASIC hält das Log auch bei Bild-Uploads kurz. Für die Fehlersuche
- *   kann man vorübergehend HEADERS oder BODY setzen.
- *   Authorization, Cookie, Set-Cookie und X-Api-Key werden unabhängig von der
- *   Stufe maskiert. Übertragene Header bleiben dabei unverändert.
- *   Ab HEADERS bleiben die Header-Namen im Log sichtbar. Die Maskierung
- *   erfasst weder URL-Werte noch den Inhalt von Requests und Responses.
- * - ConnectionChecker wertet das aktive Netzwerk gemäß ConnectionPolicy aus.
- *   Nur die Policy INTERNET verlangt bestätigten Internetzugang.
- * - ConnectionInterceptor prüft die Verbindung zu Beginn des OkHttp-Aufrufs
- *   und bricht ihn ab, wenn die konfigurierte Voraussetzung nicht erfüllt ist.
- * - NetworkExceptionMapper übersetzt technische Netzwerk-,
- *   Timeout- und HTTP-Fehler in technische NetworkException-Typen
- *   ohne Ressourcenabhängigkeit. Erst userMessageOr(...)
- *   in Shared/UI löst lokalisierte Benutzermeldungen auf.
- * - OkHttpClient führt anschließend die eigentliche HTTP-Kommunikation aus.
- *   Connect-, Read-, Write- und Gesamt-Timeout verhindern unbegrenzt wartende
- *   Requests und werden zentral für alle verwendenden Projekte festgelegt.
- * - Json konfiguriert kotlinx.serialization für die JSON-Konvertierung.
- * - Retrofit verbindet Base-URL, OkHttpClient und JSON-Converter.
+ *    ConnectionInterceptor     -> prüft vor jedem Aufruf die Verbindung
+ *    eigene Interceptors       -> etwa für einen API-Schlüssel
+ *    HttpLoggingInterceptor    -> schreibt das Log
+ *    OkHttpClient              -> führt den Request aus
+ *    Retrofit                  -> verbindet baseUrl, Client und JSON
  *
- * - Die projektspezifische Webservice-Schnittstelle bleibt außerhalb
- *   von Shared. Retrofit erzeugt daraus im jeweiligen Projekt
- *   den Client für den Webservice.
+ * Ohne eigene Interceptors bleibt das Verhalten gleich. Der Logger nutzt im
+ * Debug BASIC, sonst NONE. BASIC hält das Log auch bei Bild-Uploads kurz.
+ * Zur Fehlersuche kann man kurz HEADERS oder BODY setzen. Authorization,
+ * Cookie, Set-Cookie und X-Api-Key sind immer maskiert. Werte in der URL
+ * und im Body maskiert der Logger aber nicht.
+ *
+ * Nur die Policy INTERNET verlangt ein bestätigtes Internet. Timeouts für
+ * Verbindung, Lesen, Schreiben und den ganzen Aufruf verhindern endloses
+ * Warten. Sie gelten für alle Projekte. NetworkExceptionMapper übersetzt
+ * Fehler in NetworkException-Typen. Texte für Nutzer entstehen erst in der
+ * UI. Json richtet kotlinx.serialization ein.
+ *
+ * Lernziele
+ * - Sie können den Aufbau eines OkHttpClient mit Interceptors erklären.
+ * - Sie können eine gemeinsame Netzwerktechnik für mehrere Projekte nutzen.
  */

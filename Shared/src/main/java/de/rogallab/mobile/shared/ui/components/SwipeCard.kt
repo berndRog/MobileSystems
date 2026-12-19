@@ -154,39 +154,34 @@ fun SwipeCard(
    }
 }
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * SwipeCard enthält die Mechanik zum Wischen. Sie kennt keine Person und
+ * kein Auto. Den Inhalt der Karte übergibt der Aufrufer im content-Lambda.
  *
- * - SwipeCard kapselt die wiederverwendbare Swipe-Mechanik und kennt keine
- *   fachliche Entität wie Person oder Car. Der konkrete Karteninhalt wird über
- *   das nachgestellte content-Lambda übergeben.
+ * Die beiden Richtungen haben im Kurs eine feste Bedeutung:
  *
- * - Die beiden Wischrichtungen haben im Kurs eine feste Bedeutung:
+ *    StartToEnd -> Detail einer Entität öffnen
+ *    EndToStart -> Löschen anfordern
  *
- *      StartToEnd -> Detailansicht einer Entität öffnen
- *      EndToStart -> Löschen einer Entität anfordern
+ * Das Stift-Symbol zeigt, dass das Detail bearbeitbar ist. Die Aktion heißt
+ * trotzdem onDetail.
  *
- * - Das Edit-Symbol bleibt als visuelles Zeichen für den bearbeitbaren
- *   Detail-Screen erhalten. Die fachliche Aktion heißt trotzdem onDetail.
+ * Farbe und Symbol folgen dismissDirection. So reagiert die Karte schon zu
+ * Beginn der Geste und nicht erst am Ende.
  *
- * - Farbe und Symbol richten sich nach dismissDirection. Dadurch erscheint das
- *   visuelle Feedback bereits beim Beginn der Wischbewegung und nicht erst beim
- *   Erreichen eines späteren targetValue.
+ * remember() hält onDismiss stabil. rememberUpdatedState liefert trotzdem
+ * immer die aktuellen Callbacks onDetail und onDelete.
  *
- * - onDismiss wird mit remember(...) stabil gehalten. rememberUpdatedState
- *   liefert trotzdem immer die aktuellen onDetail- und onDelete-Callbacks.
- *   So verwendet auch ein zuvor angelegter Handler die Callbacks
- *   der aktuellen Composition.
+ * Vor onDetail() oder onDelete() setzt snapTo(Settled) die Karte zurück.
+ * Erst danach dürfen Navigation oder eine geänderte Liste die Composition
+ * verändern.
  *
- * - Vor onDetail() oder onDelete() wird SwipeToDismissBoxState mit
- *   snapTo(Settled) zurückgesetzt. Erst danach dürfen Navigation oder eine
- *   Listenänderung die umgebende Composition verändern.
+ * Die Beschreibungen für Bedienungshilfen übergibt der Aufrufer. Shared
+ * braucht so keine Ressourcen einer App.
  *
- * - Die Content-Descriptions werden vom Aufrufer übergeben. Shared bleibt damit
- *   unabhängig von den String-Ressourcen eines konkreten Beispielmoduls.
- *
- * Lernziele:
- *
- * - Eine UI-Komponente über ein content-Lambda fachlich entkoppeln.
- * - Aktuelle Gestenrichtung und endgültige Swipe-Aktion unterscheiden.
- * - Stabilen Callback-Zustand bei Recomposition und Undo sicherstellen.
+ * Lernziele
+ * - Sie können eine Komponente mit einem content-Lambda wiederverwendbar
+ *   machen.
+ * - Sie können die Richtung einer Geste von ihrem Ergebnis unterscheiden.
+ * - Sie können mit rememberUpdatedState aktuelle Callbacks nutzen.
  */

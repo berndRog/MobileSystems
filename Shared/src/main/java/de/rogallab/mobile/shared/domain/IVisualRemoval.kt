@@ -51,24 +51,22 @@ interface IVisualRemoval<T> {
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * IVisualRemoval beschreibt nur die Operationen für eine vorläufige
+ * Entfernung. Das Interface kennt keine Person, kein Room, keine Snackbar,
+ * kein Compose und keine Coroutines.
  *
- * - IVisualRemoval beschreibt nur die Operationen für einen vorübergehenden
- *   visuellen Löschzustand. Die Schnittstelle kennt weder Person noch Room,
- *   Snackbar, Compose oder Coroutines.
+ * Das ViewModel implementiert das Interface nicht selbst. Es bekommt ein
+ * IVisualRemoval<T> als Abhängigkeit und ruft dessen Funktionen auf. Das
+ * ist Delegation durch Komposition.
  *
- * - Das ViewModel implementiert diese Schnittstelle bewusst nicht selbst.
- *   Stattdessen erhält es ein IVisualRemoval<T> als Abhängigkeit und ruft die
- *   benötigten Operationen explizit auf. Damit wird eine Aufgabe durch
- *   Komposition an ein spezialisiertes Objekt delegiert.
+ * Beim EffectDelegate ist es anders. Dort übernimmt das ViewModel mit "by"
+ * das Interface. Hier wird das ViewModel nicht selbst zu einem
+ * IVisualRemoval<T>.
  *
- * - Diese Form unterscheidet sich von der Kotlin Interface Delegation mit
- *   "by", wie sie beim EffectDelegate verwendet wird. Das ViewModel wird also
- *   nicht selbst zu einem IVisualRemoval<T>.
- *
- * Lernziele:
- *
- * - Interface Delegation mit "by" von Delegation durch Komposition abgrenzen.
- * - Eine klar umrissene Verantwortung über ein kleines Interface kapseln.
- * - UI-, Persistenz- und temporären Bearbeitungszustand getrennt halten.
+ * Lernziele
+ * - Sie können Delegation mit "by" von Delegation durch Komposition
+ *   unterscheiden.
+ * - Sie können eine klar begrenzte Aufgabe hinter einem kleinen Interface
+ *   verbergen.
  */
