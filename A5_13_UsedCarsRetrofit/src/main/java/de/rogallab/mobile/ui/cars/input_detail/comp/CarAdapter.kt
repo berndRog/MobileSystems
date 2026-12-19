@@ -17,15 +17,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -61,15 +58,15 @@ fun CarAdapter(
    SideEffect { Alog.c("<-CarAdapter", "Composition #${nComp.intValue++}") }
 
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
-   val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
    val pickerError = stringResource(SharedR.string.error_image_save)
 
-   // Der Handler bleibt beim Speichern aktiv. Sonst würde Back den Visit vor
-   // dem Ende des Write schließen.
+   // Der Handler ist nur beim Speichern aktiv und verwirft Back. Sonst würde
+   // Back den Visit vor dem Ende des Write schließen. In allen anderen
+   // Zuständen übernimmt NavDisplay die Geste und zeigt die Vorschau.
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-      isBackEnabled = isActiveDestination && lifecycle.isAtLeast(Lifecycle.State.RESUMED),
-      onBackCompleted = { viewModel.onIntent(CarIntent.Cancel) },
+      isBackEnabled = isActiveDestination && state.mode == EditorMode.Saving,
+      onBackCompleted = {},
    )
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {

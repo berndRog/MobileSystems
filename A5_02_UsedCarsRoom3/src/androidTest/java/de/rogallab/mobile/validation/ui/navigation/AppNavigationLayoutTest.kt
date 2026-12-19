@@ -240,15 +240,18 @@ class AppNavigationLayoutTest {
          select(section)
          compose.onNodeWithTag(section.fabTag).performClick()
          awaitText(text(section.createTitle))
-         edgeBack(cancel = true)
+         edgeBack(section = section, cancel = true)
          compose.onNodeWithText(text(section.createTitle)).assertIsDisplayed()
-         edgeBack(cancel = false)
+         edgeBack(section = section, cancel = false)
          awaitText(section.row)
          assertListGeometry(section)
       }
    }
 
-   private fun edgeBack(cancel: Boolean) {
+   private fun edgeBack(
+      section: Section,
+      cancel: Boolean,
+   ) {
       val automation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
       val downTime = android.os.SystemClock.uptimeMillis()
       val y = rootView.height * 0.45f
@@ -264,17 +267,27 @@ class AppNavigationLayoutTest {
          }
       }
       send(android.view.MotionEvent.ACTION_DOWN, 1f)
-      for (step in 1..12) {
-         android.os.SystemClock.sleep(16)
-         send(android.view.MotionEvent.ACTION_MOVE, rootView.width * 0.5f * step / 12)
-      }
-      if (cancel) {
-         for (step in 11 downTo 0) {
+      try {
+         for (step in 1..12) {
             android.os.SystemClock.sleep(16)
-            send(android.view.MotionEvent.ACTION_MOVE, 1f + rootView.width * 0.5f * step / 12)
+            send(android.view.MotionEvent.ACTION_MOVE, rootView.width * 0.5f * step / 12)
+         }
+         // The gesture is still open: the list is already visible as a preview.
+         compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag(section.fabTag).fetchSemanticsNodes().isNotEmpty()
+         }
+         compose.onNodeWithText(text(section.createTitle)).assertExists()
+         if (cancel) {
+            for (step in 11 downTo 0) {
+               android.os.SystemClock.sleep(16)
+               send(android.view.MotionEvent.ACTION_MOVE, 1f + rootView.width * 0.5f * step / 12)
+            }
          }
       }
-      send(android.view.MotionEvent.ACTION_UP, if (cancel) 1f else rootView.width * 0.5f)
+      finally {
+         // A failed check must not leave a pressed pointer on the device.
+         send(android.view.MotionEvent.ACTION_UP, if (cancel) 1f else rootView.width * 0.5f)
+      }
       automation.waitForIdle(100, 3_000)
       compose.waitForIdle()
    }

@@ -381,18 +381,28 @@ class AppNavigationTest {
          finally { event.recycle() }
       }
       send(MotionEvent.ACTION_DOWN, 1f)
-      for (step in 1..12) {
-         SystemClock.sleep(16)
-         send(MotionEvent.ACTION_MOVE, rootView.width * 0.5f * step / 12)
-         assertTrue(hostCount() <= 1)
-      }
-      if (cancel) {
-         for (step in 11 downTo 0) {
+      try {
+         for (step in 1..12) {
             SystemClock.sleep(16)
-            send(MotionEvent.ACTION_MOVE, 1f + rootView.width * 0.5f * step / 12)
+            send(MotionEvent.ACTION_MOVE, rootView.width * 0.5f * step / 12)
+            assertTrue(hostCount() <= 1)
+         }
+         // The gesture is still open: the list is already visible as a preview.
+         compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("peopleCreateFab").fetchSemanticsNodes().isNotEmpty()
+         }
+         compose.onNodeWithTag("personSnackbarHost:null").assertExists()
+         if (cancel) {
+            for (step in 11 downTo 0) {
+               SystemClock.sleep(16)
+               send(MotionEvent.ACTION_MOVE, 1f + rootView.width * 0.5f * step / 12)
+            }
          }
       }
-      send(MotionEvent.ACTION_UP, if (cancel) 1f else rootView.width * 0.5f)
+      finally {
+         // A failed check must not leave a pressed pointer on the device.
+         send(MotionEvent.ACTION_UP, if (cancel) 1f else rootView.width * 0.5f)
+      }
       automation.waitForIdle(100, 3_000)
       compose.waitForIdle()
    }

@@ -15,7 +15,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,8 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.navigationevent.NavigationEventInfo
@@ -53,14 +50,14 @@ fun PersonAdapter(
    SideEffect { Alog.c("<-PersonAdapter", "Composition #${nComp.intValue++}") }
 
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
-   val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
 
-   // Der Handler bleibt beim Speichern aktiv. Sonst würde Back den Visit vor
-   // dem Ende des Write schließen.
+   // Der Handler ist nur beim Speichern aktiv und verwirft Back. Sonst würde
+   // Back den Visit vor dem Ende des Write schließen. In allen anderen
+   // Zuständen übernimmt NavDisplay die Geste und zeigt die Vorschau.
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-      isBackEnabled = isActiveDestination && lifecycle.isAtLeast(Lifecycle.State.RESUMED),
-      onBackCompleted = { viewModel.onIntent(PersonIntent.Cancel) },
+      isBackEnabled = isActiveDestination && state.mode == EditorMode.Saving,
+      onBackCompleted = {},
    )
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
