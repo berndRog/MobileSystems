@@ -1,7 +1,7 @@
 package de.rogallab.mobile.data.repositories
 
-import de.rogallab.mobile.shared.data.local.IPersonDao
-import de.rogallab.mobile.shared.data.local.dtos.PersonDto
+import de.rogallab.mobile.peopledata.data.local.IPersonDao
+import de.rogallab.mobile.peopledata.data.local.dtos.PersonDto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 

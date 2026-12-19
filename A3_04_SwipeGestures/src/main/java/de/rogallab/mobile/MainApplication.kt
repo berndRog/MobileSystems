@@ -1,10 +1,10 @@
 package de.rogallab.mobile
 
 import android.app.Application
-import de.rogallab.mobile.data.local.SeedDatabase
+import de.rogallab.mobile.peopledata.data.local.SeedDatabase
 import de.rogallab.mobile.di.appModule
 import de.rogallab.mobile.di.effectModule
-import de.rogallab.mobile.shared.di.databaseModulePerson
+import de.rogallab.mobile.peopledata.di.databaseModulePerson
 import de.rogallab.mobile.shared.di.imageStorageModule
 import de.rogallab.mobile.shared.di.utilitiesModule
 import de.rogallab.mobile.shared.domain.utilities.Alog
@@ -51,7 +51,7 @@ class MainApplication : Application() {
       // Eine leere Datenbank erhält die Beispieldaten. Der Main Thread bleibt
       // dabei frei.
       val job = appScope.launch {
-         seedDatabase.seedPerson()
+         seedDatabase.seedPeople(withDetails = true)
       }
       appScope.launch {
          job.join()
@@ -67,11 +67,11 @@ class MainApplication : Application() {
 /*
  * Didaktik
  * MainApplication ist der erste eigene Code der App. Sie startet Koin mit den
- * Modulen der App und von Shared. Danach kann jede Klasse ihre Abhängigkeiten
- * über den Konstruktor erhalten.
+ * Modulen der App und der Bibliotheken. Klassen können ihre Abhängigkeiten
+ * danach über den Konstruktor erhalten.
  *
- * Datenbank und Bildspeicher kommen als fertige Module aus Shared. Die App legt
- * nur den Namen der Datenbank und das Bildverzeichnis fest.
+ * PeopleData liefert die Datenbank. Shared liefert den Bildspeicher. Die App
+ * legt den Namen der Datenbank und das Bildverzeichnis fest.
  *
  * Die Beispieldaten entstehen beim Start im Hintergrund. Beim ersten Start ist
  * die Liste zuerst leer. Sie füllt sich, sobald Room die neuen Personen meldet.

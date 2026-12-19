@@ -1,7 +1,7 @@
 package de.rogallab.mobile.data.readmodels
 
-import de.rogallab.mobile.shared.data.local.IPersonDao
-import de.rogallab.mobile.shared.data.local.dtos.PersonDto
+import de.rogallab.mobile.peopledata.data.local.IPersonDao
+import de.rogallab.mobile.peopledata.data.local.dtos.PersonDto
 import de.rogallab.mobile.data.mapping.toPersonListItem
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem

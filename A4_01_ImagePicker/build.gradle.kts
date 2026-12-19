@@ -6,6 +6,7 @@ plugins {
 dependencies {
    // Shared Android library: ../Shared/build.gradle.kts
    implementation(project(":Shared"))
+   implementation(project(":PeopleData"))
 
    // Compose animation: https://developer.android.com/jetpack/androidx/releases/compose-animation
    implementation(libs.androidx.animation)

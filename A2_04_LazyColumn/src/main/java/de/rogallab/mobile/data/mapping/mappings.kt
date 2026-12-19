@@ -1,7 +1,7 @@
 package de.rogallab.mobile.data.mapping
 
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.shared.data.local.dtos.PersonDto
+import de.rogallab.mobile.peopledata.data.local.dtos.PersonDto
 
 
 fun PersonDto.toPerson(): Person = Person(
@@ -13,7 +13,10 @@ fun PersonDto.toPerson(): Person = Person(
 fun Person.toPersonDto(): PersonDto = PersonDto(
    firstName = firstName,
    lastName = lastName,
-   id = id
+   email = null,
+   phone = null,
+   imagePath = null,
+   id = id,
 )
 
 

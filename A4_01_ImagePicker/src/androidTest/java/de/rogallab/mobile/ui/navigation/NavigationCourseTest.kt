@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rogallab.mobile.R
-import de.rogallab.mobile.shared.data.local.IPersonDao
+import de.rogallab.mobile.peopledata.data.local.IPersonDao
 import de.rogallab.mobile.ui.navigation.comp.AppNavigation
 import de.rogallab.mobile.ui.theme.AppTheme
 import androidx.test.espresso.Espresso.closeSoftKeyboard

@@ -4,8 +4,8 @@ import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonDto
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.shared.data.local.IPersonDao
-import de.rogallab.mobile.shared.data.local.dtos.PersonDto
+import de.rogallab.mobile.peopledata.data.local.IPersonDao
+import de.rogallab.mobile.peopledata.data.local.dtos.PersonDto
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -37,7 +37,7 @@ class PersonRepository(
 
    override suspend fun remove(id: String): Result<Unit> =
       resultOf(block = {
-         // Das DAO aus Shared löscht nur ein ganzes DTO. Deshalb liest das
+         // Das DAO aus PeopleData löscht nur ein ganzes DTO. Daher liest das
          // Repository die Zeile zuerst.
          val dto = _personDao.findById(id)
             ?: throw NoSuchElementException("Person $id not found")
@@ -58,7 +58,7 @@ class PersonRepository(
  * observeAll liefert einen Flow. Room sendet nach jedem Write eine neue Liste.
  * Die anderen Funktionen laufen einmal und liefern ein einzelnes Ergebnis.
  *
- * Das DAO kommt fertig aus Shared. Seine Writes liefern keine Zahl der
+ * Das DAO kommt aus PeopleData. Seine Writes liefern keine Zahl der
  * betroffenen Zeilen. Ein Update ohne Treffer fällt hier deshalb nicht auf.
  *
  * Lernziele

@@ -6,6 +6,7 @@ plugins {
 dependencies {
    // Shared Android library: ../Shared/build.gradle.kts
    implementation(project(":Shared"))
+   implementation(project(":PeopleData"))
 
    // Error Prone @Immutable: https://errorprone.info/api/latest/com/google/errorprone/annotations/Immutable.html
    implementation(libs.errorprone.annotations)

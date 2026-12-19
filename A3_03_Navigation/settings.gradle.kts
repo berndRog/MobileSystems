@@ -35,6 +35,9 @@ dependencyResolutionManagement {
 
 rootProject.name = rootDir.name
 
-// Only the selected application and the one shared library are imported.
+// The selected application includes both course libraries.
 include(":Shared")
 project(":Shared").projectDir = file("../Shared")
+
+include(":PeopleData")
+project(":PeopleData").projectDir = file("../PeopleData")

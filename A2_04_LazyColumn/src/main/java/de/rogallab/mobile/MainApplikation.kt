@@ -1,9 +1,9 @@
 package de.rogallab.mobile
 
 import android.app.Application
-import de.rogallab.mobile.data.local.SeedDatabase
+import de.rogallab.mobile.peopledata.data.local.SeedDatabase
 import de.rogallab.mobile.di.appModule
-import de.rogallab.mobile.shared.di.databaseModulePerson
+import de.rogallab.mobile.peopledata.di.databaseModulePerson
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +41,7 @@ class MainApplication : Application() {
 
       val seedDatabase: SeedDatabase = get()
       val job = appScope.launch {
-         seedDatabase.seedPerson()
+         seedDatabase.seedPeople(withDetails = false)
       }
       appScope.launch {
          job.join()   // waits until seeding is finished

@@ -3,8 +3,8 @@ package de.rogallab.mobile.validation.data.repositories
 import de.rogallab.mobile.data.repositories.FakePersonDao
 import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.shared.data.local.IPersonDao
-import de.rogallab.mobile.shared.data.local.dtos.PersonDto
+import de.rogallab.mobile.peopledata.data.local.IPersonDao
+import de.rogallab.mobile.peopledata.data.local.dtos.PersonDto
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test

@@ -1,11 +1,11 @@
 package de.rogallab.mobile.di
 
-import de.rogallab.mobile.data.local.Seed
-import de.rogallab.mobile.data.local.SeedDatabase
+import de.rogallab.mobile.peopledata.data.local.Seed
+import de.rogallab.mobile.peopledata.data.local.SeedDatabase
 import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.domain.IPersonRepository
-import de.rogallab.mobile.shared.data.local.IPersonDao
-import de.rogallab.mobile.shared.data.local.database.AppDatabasePerson
+import de.rogallab.mobile.peopledata.data.local.IPersonDao
+import de.rogallab.mobile.peopledata.data.local.database.AppDatabasePerson
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
@@ -30,9 +30,9 @@ fun appModule(): Module = module {
    Alog.i(tag, "single    -> SeedDatabase")
    single<SeedDatabase> {
       SeedDatabase(
-         _personDao = get<IPersonDao>(),
-         _database = get< AppDatabasePerson>(),
-         _seed = get<Seed>()
+         personDao = get<IPersonDao>(),
+         database = get<AppDatabasePerson>(),
+         seed = get<Seed>(),
       )
    }
 

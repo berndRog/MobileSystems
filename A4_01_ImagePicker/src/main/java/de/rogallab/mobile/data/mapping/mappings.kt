@@ -1,6 +1,6 @@
 package de.rogallab.mobile.data.mapping
 
-import de.rogallab.mobile.shared.data.local.dtos.PersonDto
+import de.rogallab.mobile.peopledata.data.local.dtos.PersonDto
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.readmodels.PersonListItem
 
@@ -36,7 +36,7 @@ fun PersonDto.toPersonListItem(): PersonListItem =
 /*
  * Didaktik
  * Jede Schicht verwendet ihr eigenes Modell. PersonDto passt zur Tabelle und
- * gehört hier zu Shared. Person gehört zur Domain der App und PersonListItem
+ * gehört zu PeopleData. Person gehört zur Domain der App und PersonListItem
  * zur Liste. Das Mapping verbindet die Modelle.
  *
  * Der Preis dafür ist etwas zusätzlicher Code. Extension Functions halten ihn

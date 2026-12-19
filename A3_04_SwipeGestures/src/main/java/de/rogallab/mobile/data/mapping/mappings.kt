@@ -1,7 +1,7 @@
 package de.rogallab.mobile.data.mapping
 
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.shared.data.local.dtos.PersonDto
+import de.rogallab.mobile.peopledata.data.local.dtos.PersonDto
 
 fun PersonDto.toPerson(): Person = Person(
    firstName = firstName,
@@ -23,8 +23,8 @@ fun Person.toPersonDto(): PersonDto = PersonDto(
 
 /*
  * Didaktik
- * PersonDto passt zur Tabelle und gehört zu Shared. Person gehört zur Domain
- * der App. Das Mapping verbindet beide Modelle. ViewModel und Screen kennen nur
+ * PersonDto passt zur Tabelle und gehört zu PeopleData. Person gehört zur
+ * Domain der App. Das Mapping verbindet beide Modelle. ViewModel und Screen kennen nur
  * Person.
  *
  * Der Preis dafür ist etwas zusätzlicher Code. Extension Functions halten ihn
