@@ -86,7 +86,7 @@ Der `EditorMode` beschreibt, was der Editor gerade tut.
 
 **Save:** Formular aufbereiten → prüfen → Person als Snapshot bilden → Repository → DAO. Nach einem Erfolg sendet das ViewModel `Saved`. Bei einem Fehler wird der Editor wieder `Ready`, und das Formular bleibt erhalten.
 
-**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back löst denselben Intent aus. Während `Saving` fängt der Adapter Back ab.
+**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back übernimmt NavDisplay mit Vorschau und `PopReason.CANCEL`. Nur während `Saving` fängt der Adapter Back ab und verwirft es.
 
 Nach `Saved` oder `Cancelled` nimmt das ViewModel keine Intents mehr an. Das ist nötig, weil der Entry bis zum Ende der Exit-Animation bestehen bleibt.
 

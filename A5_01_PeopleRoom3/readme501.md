@@ -86,7 +86,7 @@ The `EditorMode` describes what the editor is doing.
 
 **Save:** normalize the form → validate → build a person as a snapshot → repository → DAO. After a success the ViewModel sends `Saved`. After an error the editor becomes `Ready` again and keeps the form.
 
-**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. System Back triggers the same intent. During `Saving` the adapter intercepts Back.
+**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. NavDisplay handles System Back with a preview and `PopReason.CANCEL`. Only during `Saving` does the adapter intercept Back and discard it.
 
 After `Saved` or `Cancelled` the ViewModel accepts no more intents. This matters because the entry stays alive until the exit animation ends.
 

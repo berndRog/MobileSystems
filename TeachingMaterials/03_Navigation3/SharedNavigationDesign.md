@@ -71,7 +71,7 @@ Beide Displays verwenden LocalActivity und den bisherigen expliziten Back-Callba
 
 NavigationAnimations erhält die Animationsdauer explizit. Vorwärts-, SAVE-, CANCEL- und Predictive-Transitionen bleiben erhalten. Die Animation führt keine Persistenz und kein fachliches Closing aus.
 
-Eine abgebrochene Predictive-Geste verändert weder Auswahl noch Stack. Der lediglich als Vorschau sichtbare Entry ist noch nicht aktiv. Fachliche BackHandler und Closing-/Busy-Guards bleiben bei den Adaptern.
+Eine abgebrochene Predictive-Geste verändert weder Auswahl noch Stack. Der lediglich als Vorschau sichtbare Entry ist noch nicht aktiv. Fachliche BackHandler und Busy-Guards bleiben bei den Adaptern. Ein Editor aktiviert seinen Handler nur während des Speicherns. Sonst übernimmt NavDisplay die Geste und zeigt die Vorschau.
 
 Lokale Scaffolds, Toolbar, BottomNavigation-Slot, FAB, Insets und IME bleiben in den Anwendungen. Nur der aktive Entry komponiert einen SnackbarHost für den oberhalb der Ziele gehaltenen gemeinsamen Snackbar-Zustand. Nachrichten und Actions behalten ihren fachlichen Kontext.
 

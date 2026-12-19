@@ -620,20 +620,20 @@ SingleNavigator   Guard → popReason setzen → remove() → true
 SingleNavDisplay  popTransitionSpec(SAVE  |  CANCEL)
 AppNavigation     nach Saved und true: Snackbar „gespeichert“
 
-System Back im Editor:
-NavigationBackHandler (PersonAdapter) → PersonIntent.Cancel
-   → weiter wie Abbrechen, während Saving ohne Wirkung
-
-System Back ohne eigenen Handler, z. B. auf der Liste:
+System Back im Editor und auf der Liste:
 NavDisplay.onBack → navigator.onSystemBack()
    → navigateBack(oberster Key, CANCEL)
    → am Root: Back geht an Android (reguläres Activity-Back),
      finish() nur als Fallback
+
+Während Saving im Editor:
+NavigationBackHandler (PersonAdapter) aktiv → Back wird verworfen
 ```
 
 **Text:**
 - Save: erst speichern, dann Effect Saved → Save-Animation und Meldung
-- Cancel / System Back: Effect Cancelled → Cancel-Animation, Room bleibt unverändert
+- Cancel: Effect Cancelled → Cancel-Animation, Room bleibt unverändert
+- System Back: NavDisplay zeigt die Vorschau, der Navigator poppt mit CANCEL
 - Schlägt Save fehl: ShowError statt Saved → der Editor bleibt offen
 - PersonKey wird entfernt → ViewModelStore des Entries → PersonViewModel freigegeben
 - Am Root: Navigator lehnt den Pop ab, NavDisplay gibt Back an Android ab → reguläres Activity-Back; finish() nur als Fallback
@@ -641,7 +641,7 @@ NavDisplay.onBack → navigator.onSystemBack()
 > **Kernaussage:** Fachliches Back und System Back enden beide im Navigator. Nur der PopReason unterscheidet die Animation.
 
 
-**Sprechernotiz:** In A3_03 fängt der Editor System Back selbst ab (`NavigationBackHandler` → `PersonIntent.Cancel`). So kann Back den Visit nicht schließen, solange Room noch schreibt. Der Weg führt über `Cancelled` und `navigateBack()`, nicht über `NavDisplay.onBack`. Die späteren Projekte verhalten sich genauso.
+**Sprechernotiz:** Im Editor übernimmt NavDisplay die Back-Geste. Deshalb zeigt Predictive Back die Liste als Vorschau. Nur während `Saving` ist der `NavigationBackHandler` des Editors aktiv und verwirft Back. So kann Back den Visit nicht schließen, solange Room noch schreibt. Cancel braucht keinen eigenen Weg, denn es schreibt nichts. In A3_03 dauert die Öffnungsanimation 5 Sekunden (Zeitlupe). Die Geste erst danach ausführen. Die späteren Projekte verhalten sich genauso.
 
 
 ---

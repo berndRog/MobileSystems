@@ -181,12 +181,12 @@ sequenceDiagram
       D->>D: kein Pop / kein Tabwechsel
    else Geste abgeschlossen
       G->>N: abgeschlossener Back
-      N->>N: bestehender Feature-Handler oder System-Back-Callback
-      N-->>D: fachliches Closing und akzeptierte Navigation
+      N->>N: System-Back-Callback (Feature-Handler nur während Saving)
+      N-->>D: Pop mit CANCEL
    end
 ```
 
-Der bestehende fachliche BackHandler hat weiterhin seine Verantwortung. Ein bloß sichtbarer Vorschau-Entry wird nicht als aktive Destination behandelt und startet in A5_10 keinen Listen-Read.
+Der fachliche BackHandler eines Editors ist nur während des Speicherns aktiv und verwirft Back dann. Sonst übernimmt NavDisplay die Geste und zeigt die Vorschau. Ein bloß sichtbarer Vorschau-Entry wird nicht als aktive Destination behandelt und startet in A5_10 keinen Listen-Read.
 
 ## 10 – Serialisierung und Wiederherstellung
 
