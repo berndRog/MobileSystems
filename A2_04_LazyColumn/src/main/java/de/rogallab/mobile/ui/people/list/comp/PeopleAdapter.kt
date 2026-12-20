@@ -20,7 +20,7 @@ fun PeopleAdapter(
 ) {
    val tag = "<-PeopleAdapter"
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val state: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()

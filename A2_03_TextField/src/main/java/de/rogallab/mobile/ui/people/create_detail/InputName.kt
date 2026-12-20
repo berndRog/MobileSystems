@@ -18,7 +18,7 @@ fun InputName(
 ) {
    val tag = "<-InputName"
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    TextField(
       modifier = Modifier

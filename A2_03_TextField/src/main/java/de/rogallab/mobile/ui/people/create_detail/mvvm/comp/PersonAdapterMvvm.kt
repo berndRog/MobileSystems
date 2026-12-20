@@ -19,7 +19,7 @@ fun PersonAdapterMvvm(
 ) {
    val tag = "<-PersonAdapterMvvm"
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // Stateholder -> ViewModel
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()

@@ -32,7 +32,7 @@ fun PersonScreen(
 ) {
    val tag = "<-PersonScreen"
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val enableSave = firstName.isNotEmpty() && lastName.isNotEmpty()
 

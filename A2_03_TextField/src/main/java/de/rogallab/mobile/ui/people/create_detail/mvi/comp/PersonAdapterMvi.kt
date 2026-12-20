@@ -18,9 +18,9 @@ fun PersonAdapterMvi(
    viewModel: PersonViewModelMvi = viewModel(),
    modifier: Modifier
 ) {
-   val tag = "<-PersonAdapter"
+   val tag = "<-PersonAdapterMvi"
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // Stateholder = ViewModel mit beobachtbare Zuständen (StateFlow)
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
