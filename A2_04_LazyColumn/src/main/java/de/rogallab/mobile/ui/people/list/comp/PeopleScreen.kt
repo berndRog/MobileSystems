@@ -3,7 +3,6 @@ package de.rogallab.mobile.ui.people.list.comp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -14,7 +13,6 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 // PeopleScreen zeigt die Liste. Er kennt weder ViewModel noch Room.
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleScreen(
    people: List<Person>,
@@ -49,7 +47,7 @@ fun PeopleScreen(
                onDetail(person)
             },
             onRemove = {
-               Alog.d(tag, "onRemove clicked}")
+               Alog.d(tag, "onRemove clicked")
                onRemove(person)
             }
          )

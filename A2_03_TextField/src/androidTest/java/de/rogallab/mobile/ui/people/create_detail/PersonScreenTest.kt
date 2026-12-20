@@ -41,6 +41,22 @@ class PersonScreenTest {
       composeRule.runOnIdle { assertEquals(1, saves) }
    }
 
+   @Test fun saveStaysDisabledWhenFirstNameIsOnlyWhitespace() {
+      composeRule.setContent {
+         PersonScreen(
+            firstName = "  ",
+            onFirstNameChange = {},
+            lastName = "Lovelace",
+            onLastNameChange = {},
+            onSave = {},
+            onCancel = {},
+            modifier = Modifier,
+         )
+      }
+
+      composeRule.onNodeWithText("Speichern").assertIsNotEnabled()
+   }
+
    @Test fun mviAdapterDispatchesSaveAndCancel() {
       val viewModel = PersonViewModelMvi()
       composeRule.setContent {

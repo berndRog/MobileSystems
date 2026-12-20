@@ -40,7 +40,7 @@ A `TextField` does not store its text itself. It shows `value` and reports every
 
 `PersonForm.toPerson()` turns the input into a person. While typing, every text stays unchanged. Only then can you enter `Anna Lena`, because `Anna ` is in the field in between.
 
-**Save** puts the trimmed names back into the form. There is no repository yet. **Cancel** clears the form. Save is only enabled when both fields contain something.
+**Save** puts the trimmed names back into the form. There is no repository yet. **Cancel** clears the form. Save is only enabled when both fields contain more than spaces.
 
 ## Components
 
@@ -59,7 +59,7 @@ A `TextField` does not store its text itself. It shows `value` and reports every
 | Test | Content |
 | --- | --- |
 | `PersonViewModelsTest` | Both ViewModels: raw values while typing, every intermediate value of double names, trimming on save, cancel. Also `PersonForm.toPerson()` |
-| `PersonScreenTest` (device) | Save is enabled only with both names. The MVI adapter sends save and cancel |
+| `PersonScreenTest` (device) | Save is enabled only with both names, not with spaces alone. The MVI adapter sends save and cancel |
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -68,7 +68,6 @@ A `TextField` does not store its text itself. It shows `value` and reports every
 
 ## Deliberately accepted limitations
 
-- **Spaces alone enable Save.** The screen checks for empty fields, not for spaces.
 - **Nothing is stored.** Save only writes to the log and to the form.
 
 ## Learning path

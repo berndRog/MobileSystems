@@ -40,7 +40,7 @@ Ein `TextField` speichert seinen Text nicht selbst. Es zeigt `value` und meldet 
 
 `PersonForm.toPerson()` macht aus den Eingaben eine Person. Beim Tippen bleibt jeder Text unverändert. Nur so lässt sich `Anna Lena` eingeben, denn zwischendurch steht `Anna ` im Feld.
 
-**Speichern** übernimmt die getrimmten Namen in das Formular. Ein Repository gibt es noch nicht. **Abbrechen** leert das Formular. Speichern ist nur aktiv, wenn beide Felder etwas enthalten.
+**Speichern** übernimmt die getrimmten Namen in das Formular. Ein Repository gibt es noch nicht. **Abbrechen** leert das Formular. Speichern ist nur aktiv, wenn beide Felder mehr als Leerzeichen enthalten.
 
 ## Komponenten
 
@@ -59,7 +59,7 @@ Ein `TextField` speichert seinen Text nicht selbst. Es zeigt `value` und meldet 
 | Test | Inhalt |
 | --- | --- |
 | `PersonViewModelsTest` | Beide ViewModels: Rohwerte beim Tippen, jeder Zwischenstand von Doppelnamen, Trimmen bei Save, Cancel. Dazu `PersonForm.toPerson()` |
-| `PersonScreenTest` (Gerät) | Speichern erst mit beiden Namen aktiv. Der MVI-Adapter sendet Save und Cancel |
+| `PersonScreenTest` (Gerät) | Speichern erst mit beiden Namen aktiv, nicht mit Leerzeichen allein. Der MVI-Adapter sendet Save und Cancel |
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -68,7 +68,6 @@ Ein `TextField` speichert seinen Text nicht selbst. Es zeigt `value` und meldet 
 
 ## Bewusst akzeptierte Einschränkungen
 
-- **Nur Leerzeichen aktivieren Speichern.** Der Screen prüft auf leere Felder, nicht auf Leerzeichen.
 - **Es wird nichts gespeichert.** Speichern schreibt nur ins Log und in das Formular.
 
 ## Lernpfad

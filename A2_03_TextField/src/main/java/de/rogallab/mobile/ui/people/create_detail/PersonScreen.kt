@@ -37,7 +37,7 @@ fun PersonScreen(
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // Der Wert entsteht bei jeder Recomposition neu aus den beiden Namen.
-   val enableSave = firstName.isNotEmpty() && lastName.isNotEmpty()
+   val enableSave = firstName.isNotBlank() && lastName.isNotBlank()
 
    Column(
       modifier = modifier.padding(top = 8.dp).fillMaxSize(),

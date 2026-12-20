@@ -24,10 +24,6 @@ class CountViewModel: ViewModel() {
       Alog.d(TAG, "incrementCount() count=${_stateFlow.value}")
    }
 
-   override fun onCleared() {
-      super.onCleared()
-   }
-
    companion object {
       private const val TAG = "<-CountViewModel"
    }
