@@ -26,19 +26,15 @@ fun PersonAdapterMvi(
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    PersonScreen(
-      firstName = personUiState.person.firstName,           // State ↓
+      firstName = personUiState.form.firstName,           // State ↓
       onFirstNameChange = { firstName: String ->            // Event ↑
          viewModel.onIntent(PersonIntent.FirstNameChange(firstName))
       },
-      lastName = personUiState.person.lastName,             // State ↓
+      lastName = personUiState.form.lastName,             // State ↓
       onLastNameChange = { lastName: String ->              // Event ↑
          viewModel.onIntent(PersonIntent.LastNameChange(lastName)) },
-      onSave = {
-         Alog.d(tag, "onSave clicked")
-      },
-      onCancel = {
-         Alog.d(tag, "onCancel clicked")
-      },
+      onSave = { viewModel.onIntent(PersonIntent.Save) },
+      onCancel = { viewModel.onIntent(PersonIntent.Cancel) },
       modifier = modifier
    )
 

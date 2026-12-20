@@ -6,10 +6,10 @@ import de.rogallab.mobile.peopledata.data.local.dtos.PersonDto
 import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toPersonDto
 import de.rogallab.mobile.domain.IPersonRepository
+import de.rogallab.mobile.shared.domain.utilities.resultOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import kotlin.collections.map
 import kotlin.coroutines.cancellation.CancellationException
 
 class PersonRepository(
@@ -21,57 +21,20 @@ class PersonRepository(
          .map { dtos ->
             Result.success(dtos.map(PersonDto::toPerson))
          }
-         // Flow.catch handles upstream failures, but does not catch exceptions used for
-         // flow cancellation. Therefore, CancellationException propagates normally.
          .catch { throwable ->
+            if (throwable is CancellationException) throw throwable
             emit(Result.failure(throwable))
          }
 
    override suspend fun findById(id: String): Result<Person?> =
-      try {
-         Result.success(_personDao.findById(id)?.toPerson())
-      }
-      // don't handle CancellationException, let it propagate to the caller
-      // viewModelScope will catch it and cancel the coroutine
-      catch (e: CancellationException) {
-         throw e
-      }
-      // handle other exceptions and return a failure result
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
+      resultOf(block = { _personDao.findById(id)?.toPerson() })
 
    override suspend fun create(person: Person): Result<Unit> =
-      try {
-         Result.success(_personDao.insert(person.toPersonDto()))
-      }
-      catch (e: CancellationException) {
-         throw e
-      }
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
+      resultOf(block = { _personDao.insert(person.toPersonDto()) })
 
    override suspend fun update(person: Person): Result<Unit> =
-      try {
-         Result.success(_personDao.update(person.toPersonDto()))
-      }
-      catch (e: CancellationException) {
-         throw e
-      }
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
+      resultOf(block = { _personDao.update(person.toPersonDto()) })
 
    override suspend fun remove(person: Person): Result<Unit> =
-      try {
-         Result.success(_personDao.delete(person.toPersonDto()))
-      }
-      catch (e: CancellationException) {
-         throw e
-      }
-      catch (e: Throwable) {
-         Result.failure(e)
-      }
-
+      resultOf(block = { _personDao.delete(person.toPersonDto()) })
 }

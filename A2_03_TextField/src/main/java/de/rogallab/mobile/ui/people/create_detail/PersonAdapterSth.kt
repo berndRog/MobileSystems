@@ -6,10 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
 @Composable
@@ -24,24 +22,24 @@ fun PersonAdapterSth(
    // var firstName by remember { mutableStateOf("") }
    // var lastName  by remember { mutableStateOf("") }
 
-   // immutable state of a Person object,
-   var person by remember { mutableStateOf(Person()) }
+   // Das Formular hält den lokalen Zustand der Eingabefelder.
+   var form by remember { mutableStateOf(PersonForm()) }
 
    PersonScreen(
-      firstName = person.firstName,              // State ↓
+      firstName = form.firstName,              // State ↓
       onFirstNameChange = { it: String ->        // Event ↑
          Alog.d(tag, "onFirstNameChange: $it")
       // firstName = it
-         person = person.copy(firstName = it)   // Update immutable person state
+         form = form.copy(firstName = it)   // Unveränderlichen Formularzustand aktualisieren
       },
 
-      lastName = person.lastName,
+      lastName = form.lastName,
       onLastNameChange = { it: String ->
          Alog.d(tag, "onLastNameChange: $it")
       // lastName = it
-         person = person.copy(lastName = it)  // Update immutable person state
+         form = form.copy(lastName = it)  // Unveränderlichen Formularzustand aktualisieren
       },
-      onSave = { Alog.d(tag, "onSave clicked $person") },
+      onSave = { Alog.d(tag, "onSave clicked ${form.toPerson()}") },
       onCancel = { Alog.d(tag, "onCancel clicked") },
       modifier = modifier
    )

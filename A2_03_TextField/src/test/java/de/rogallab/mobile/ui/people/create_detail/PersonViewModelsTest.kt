@@ -18,12 +18,12 @@ class PersonViewModelsTest {
       viewModel.changeFirstName("  Ada  ")
       viewModel.changeLastName("  Lovelace  ")
 
-      assertEquals("  Ada  ", viewModel.stateFlow.value.person.firstName)
-      assertEquals("  Lovelace  ", viewModel.stateFlow.value.person.lastName)
+      assertEquals("  Ada  ", viewModel.stateFlow.value.form.firstName)
+      assertEquals("  Lovelace  ", viewModel.stateFlow.value.form.lastName)
 
       viewModel.cancel()
-      assertEquals("", viewModel.stateFlow.value.person.firstName)
-      assertEquals("", viewModel.stateFlow.value.person.lastName)
+      assertEquals("", viewModel.stateFlow.value.form.firstName)
+      assertEquals("", viewModel.stateFlow.value.form.lastName)
    }
 
    @Test fun mvi_preservesRawInputAndCancelClearsNames() {
@@ -31,12 +31,12 @@ class PersonViewModelsTest {
       viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
       viewModel.onIntent(PersonIntent.LastNameChange("  Lovelace  "))
 
-      assertEquals("  Ada  ", viewModel.stateFlow.value.person.firstName)
-      assertEquals("  Lovelace  ", viewModel.stateFlow.value.person.lastName)
+      assertEquals("  Ada  ", viewModel.stateFlow.value.form.firstName)
+      assertEquals("  Lovelace  ", viewModel.stateFlow.value.form.lastName)
 
       viewModel.onIntent(PersonIntent.Cancel)
-      assertEquals("", viewModel.stateFlow.value.person.firstName)
-      assertEquals("", viewModel.stateFlow.value.person.lastName)
+      assertEquals("", viewModel.stateFlow.value.form.firstName)
+      assertEquals("", viewModel.stateFlow.value.form.lastName)
    }
    @Test fun mvvm_acceptsEveryPrefixOfDoubleNames() {
       val viewModel = PersonViewModelMvvm()
@@ -46,8 +46,8 @@ class PersonViewModelsTest {
             val input = name.take(length)
             viewModel.changeFirstName(input)
             viewModel.changeLastName(input)
-            assertEquals(input, viewModel.stateFlow.value.person.firstName)
-            assertEquals(input, viewModel.stateFlow.value.person.lastName)
+            assertEquals(input, viewModel.stateFlow.value.form.firstName)
+            assertEquals(input, viewModel.stateFlow.value.form.lastName)
          }
       }
    }
@@ -59,8 +59,8 @@ class PersonViewModelsTest {
             val input = name.take(length)
             viewModel.onIntent(PersonIntent.FirstNameChange(input))
             viewModel.onIntent(PersonIntent.LastNameChange(input))
-            assertEquals(input, viewModel.stateFlow.value.person.firstName)
-            assertEquals(input, viewModel.stateFlow.value.person.lastName)
+            assertEquals(input, viewModel.stateFlow.value.form.firstName)
+            assertEquals(input, viewModel.stateFlow.value.form.lastName)
          }
       }
    }
@@ -72,8 +72,8 @@ class PersonViewModelsTest {
 
       viewModel.save()
 
-      assertEquals("Anna  Lena", viewModel.stateFlow.value.person.firstName)
-      assertEquals("Meyer  Schmidt", viewModel.stateFlow.value.person.lastName)
+      assertEquals("Anna  Lena", viewModel.stateFlow.value.form.firstName)
+      assertEquals("Meyer  Schmidt", viewModel.stateFlow.value.form.lastName)
    }
 
    @Test fun mvi_saveTrimsOnlyNameEdgesInUiState() {
@@ -83,8 +83,16 @@ class PersonViewModelsTest {
 
       viewModel.onIntent(PersonIntent.Save)
 
-      assertEquals("Anna  Lena", viewModel.stateFlow.value.person.firstName)
-      assertEquals("Meyer  Schmidt", viewModel.stateFlow.value.person.lastName)
+      assertEquals("Anna  Lena", viewModel.stateFlow.value.form.firstName)
+      assertEquals("Meyer  Schmidt", viewModel.stateFlow.value.form.lastName)
+   }
+   @Test fun personForm_trimsOnlyNameEdgesWhenConvertedToPerson() {
+      val form = PersonForm(firstName = "  Anna  Lena ", lastName = "  Meyer  ")
+      val person = form.toPerson()
+
+      assertEquals("Anna  Lena", person.firstName)
+      assertEquals("Meyer", person.lastName)
+      assertEquals("  Anna  Lena ", form.firstName)
    }
 }
 

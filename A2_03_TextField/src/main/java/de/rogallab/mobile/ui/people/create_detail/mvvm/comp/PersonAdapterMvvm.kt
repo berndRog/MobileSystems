@@ -25,12 +25,12 @@ fun PersonAdapterMvvm(
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    PersonScreen(
-      firstName = personUiState.person.firstName,      // State ↓
+      firstName = personUiState.form.firstName,      // State ↓
       onFirstNameChange = { firstName ->               // Event ↑
          viewModel.changeFirstName(firstName)
       },
 
-      lastName = personUiState.person.lastName,       // State ↓
+      lastName = personUiState.form.lastName,       // State ↓
       onLastNameChange = { lastName ->                // Event ↑
          viewModel.changeLastName(lastName)
       },

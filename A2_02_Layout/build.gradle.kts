@@ -9,8 +9,4 @@ dependencies {
 
    // Material icons: https://developer.android.com/jetpack/androidx/releases/compose-material
    implementation(libs.androidx.material.icons.extended)
-
-   // Coil image loading: https://coil-kt.github.io/coil/
-   implementation(libs.coil.compose)
-   implementation(libs.coil.network.okhttp)
 }

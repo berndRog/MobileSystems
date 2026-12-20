@@ -19,7 +19,7 @@ fun Stateholder(
 ) {
    val tag = "<-Stateholder"
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // Observable State,  state by delegate
    var count: Int by rememberSaveable { mutableIntStateOf(initCount) }

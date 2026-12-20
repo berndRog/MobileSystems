@@ -2,6 +2,8 @@ package de.rogallab.mobile.ui.people.create_detail.mvvm
 
 import androidx.lifecycle.ViewModel
 import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.ui.people.create_detail.PersonForm
+import de.rogallab.mobile.ui.people.create_detail.PersonUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,37 +24,29 @@ class PersonViewModelMvvm(
       Alog.d(TAG, "changeFirstName: $firstName")
       _stateFlow.update { state: PersonUiState ->
 
-         val person = state.person
-         state.copy(person = person.copy(firstName = firstName))
-//       state.copy(person = state.person.copy(firstName = firstName))
+         state.copy(form = state.form.copy(firstName = firstName))
       }
    }
 
    fun changeLastName(lastName: String) {
       Alog.d(TAG, "changeLastName: $lastName")
       _stateFlow.update { state: PersonUiState ->
-         state.copy(person = state.person.copy(lastName = lastName))
+         state.copy(form = state.form.copy(lastName = lastName))
       }
    }
 
    fun save() {
-      // Normalize both names only when saving and publish the same values to the UI.
+      val person = _stateFlow.value.form.toPerson()
+      Alog.d(TAG, "save: $person")
       _stateFlow.update { state ->
-         state.copy(person = state.person.copy(
-            firstName = state.person.firstName.trim(),
-            lastName = state.person.lastName.trim(),
-         ))
+         state.copy(form = PersonForm(firstName = person.firstName, lastName = person.lastName))
       }
-      Alog.d(TAG, "save: ${_stateFlow.value.person}")
    }
 
    fun cancel() {
       Alog.d(TAG, "cancel()")
-      _stateFlow.update { state: PersonUiState ->
-         state.copy(person = state.person.copy(firstName = "", lastName = ""))
-      }
+      _stateFlow.update { state -> state.copy(form = PersonForm()) }
    }
-
 
    companion object {
                               //12345678901234567890

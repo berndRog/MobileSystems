@@ -28,7 +28,7 @@ fun CountScreen3(
 
    val tag = "<-CountScreen3"
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    Column(modifier = modifier) {
       Text(

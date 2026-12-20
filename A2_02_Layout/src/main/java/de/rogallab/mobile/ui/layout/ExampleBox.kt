@@ -47,7 +47,7 @@ fun ExampleBox(
 
          IconButton(
             onClick = {
-               Alog.d("<-ExmapleBox","Bild entfernen")
+               Alog.d("<-ExampleBox","Bild entfernen")
             },
             modifier = Modifier.align(Alignment.BottomEnd)
          ) {

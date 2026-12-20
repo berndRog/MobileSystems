@@ -22,11 +22,11 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 @Composable
 fun CountScreen2(
    initCount: Int,      // State ↓
-   modifier: Modifier   // State ↓
+   modifier: Modifier
 ) {
    val tag = "<-CountScreen2"
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // using delegated property to get and set the value of the mutable state
    var count: Int by remember { mutableIntStateOf(initCount) }

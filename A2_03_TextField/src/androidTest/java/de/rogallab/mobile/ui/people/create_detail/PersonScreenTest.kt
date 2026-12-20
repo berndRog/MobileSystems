@@ -8,6 +8,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import de.rogallab.mobile.ui.people.create_detail.mvi.PersonViewModelMvi
+import de.rogallab.mobile.ui.people.create_detail.mvi.comp.PersonAdapterMvi
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -37,5 +39,34 @@ class PersonScreenTest {
       composeRule.onNodeWithText("Nachname").performTextInput("Lovelace")
       composeRule.onNodeWithText("Speichern").assertIsEnabled().performClick()
       composeRule.runOnIdle { assertEquals(1, saves) }
+   }
+
+   @Test fun mviAdapterDispatchesSaveAndCancel() {
+      val viewModel = PersonViewModelMvi()
+      composeRule.setContent {
+         PersonAdapterMvi(viewModel = viewModel, modifier = Modifier)
+      }
+
+      composeRule.onNodeWithText("Vorname").performTextInput(" Anna Lena ")
+      composeRule.onNodeWithText("Nachname").performTextInput(" Meyer ")
+      composeRule.runOnIdle {
+         assertEquals(
+            PersonForm(firstName = " Anna Lena ", lastName = " Meyer "),
+            viewModel.stateFlow.value.form,
+         )
+      }
+
+      composeRule.onNodeWithText("Speichern").performClick()
+      composeRule.runOnIdle {
+         assertEquals(
+            PersonForm(firstName = "Anna Lena", lastName = "Meyer"),
+            viewModel.stateFlow.value.form,
+         )
+      }
+
+      composeRule.onNodeWithText("Abbrechen").performClick()
+      composeRule.runOnIdle {
+         assertEquals(PersonForm(), viewModel.stateFlow.value.form)
+      }
    }
 }

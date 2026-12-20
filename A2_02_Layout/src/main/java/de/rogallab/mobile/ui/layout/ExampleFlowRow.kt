@@ -61,15 +61,6 @@ fun ExampleFlowRow(
    }
 }
 
-fun randomColor(): Color {
-   return Color(
-      red = Random.nextFloat(),
-      green = Random.nextFloat(),
-      blue = Random.nextFloat(),
-      alpha = 1f
-   )
-}
-
 fun randomBrightColor(): Color {
    val hue = Random.nextFloat() * 360f
    // HSV: max saturation and value for brightness

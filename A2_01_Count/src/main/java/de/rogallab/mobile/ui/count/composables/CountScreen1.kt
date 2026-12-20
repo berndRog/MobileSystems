@@ -27,7 +27,7 @@ fun CountScreen1(
 ) {
    val tag = "<-CountScreen1"
    val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.value++}") }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // Observable State,  state by delegate
    val state: MutableState<Int> = remember { mutableIntStateOf(initCount) }
@@ -58,4 +58,3 @@ fun CountScreen1(
       }
    }
 }
-
