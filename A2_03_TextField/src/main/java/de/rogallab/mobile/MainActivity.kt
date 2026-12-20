@@ -20,6 +20,7 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
+      // isComp = false blendet die Zähler der Recomposition aus.
       Alog.set(
          useAndroidLog = true,
          isVerbose = true,
@@ -28,6 +29,8 @@ class MainActivity : BaseActivity(TAG) {
          isComp = false
       )
 
+      // Inhalte dürfen hinter den Systemleisten liegen. Der Scaffold hält
+      // über innerPadding den nötigen Abstand.
       enableEdgeToEdge()
 
       setContent {
@@ -38,6 +41,8 @@ class MainActivity : BaseActivity(TAG) {
                modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
 
+               // Drei Varianten desselben Formulars. Kommentieren Sie genau
+               // eine ein: lokaler Zustand, MVVM oder MVI.
                PersonAdapterSth(
                   modifier = Modifier
                      .padding(innerPadding)

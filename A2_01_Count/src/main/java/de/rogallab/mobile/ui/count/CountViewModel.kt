@@ -9,14 +9,14 @@ import kotlinx.coroutines.flow.update
 
 class CountViewModel: ViewModel() {
 
-   // Define a MutableStateFlow with the initial CountUiState
-   private val _stateFlow: MutableStateFlow<Int> = MutableStateFlow(0)  // factory method
+   // Nur das ViewModel ändert den Zähler. Deshalb bleibt der MutableStateFlow
+   // privat.
+   private val _stateFlow: MutableStateFlow<Int> = MutableStateFlow(0)
 
-   // Expose MutableStateFlow as a read-only StateFlow to the UI
+   // Die UI erhält eine Sicht, die sie nur lesen kann.
    val stateFlow: StateFlow<Int> = _stateFlow.asStateFlow()
 
-   // Increment the count value and update the MutableStateFlow
-   // with a new CountUiState
+   // update liest den alten Wert und setzt den neuen in einem Schritt.
    fun incrementCount() {
       _stateFlow.update { count: Int ->
          count + 1
@@ -33,3 +33,17 @@ class CountViewModel: ViewModel() {
    }
 
 }
+
+/*
+ * Didaktik
+ * Das ViewModel hält den Zähler außerhalb von Compose. Es lebt länger als die
+ * Activity. Nach einer Drehung des Geräts entsteht eine neue Activity, das
+ * ViewModel bleibt dasselbe. Der Zählerstand bleibt deshalb erhalten.
+ *
+ * Der StateFlow hat immer einen aktuellen Wert. Jeder neue Wert erreicht alle,
+ * die ihn beobachten. Der Adapter macht daraus einen State für Compose.
+ *
+ * Lernziele
+ * - Sie können einen Zustand mit StateFlow im ViewModel halten.
+ * - Sie können erklären, warum der Zähler im ViewModel eine Drehung übersteht.
+ */

@@ -12,8 +12,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
+// resultOf liefert Fehler als Result.failure und wirft Cancellation weiter.
 class PersonRepository(
-   private val _personDao: IPersonDao  // ctor injection
+   private val _personDao: IPersonDao  // Koin übergibt das DAO
 ) : IPersonRepository {
 
    override fun observeAll(): Flow<Result<List<Person>>> =
@@ -21,7 +22,9 @@ class PersonRepository(
          .map { dtos ->
             Result.success(dtos.map(PersonDto::toPerson))
          }
+         // Ein Fehler beendet den Flow.
          .catch { throwable ->
+            // Ein Abbruch der Coroutine ist kein Lesefehler.
             if (throwable is CancellationException) throw throwable
             emit(Result.failure(throwable))
          }
@@ -38,3 +41,21 @@ class PersonRepository(
    override suspend fun remove(person: Person): Result<Unit> =
       resultOf(block = { _personDao.delete(person.toPersonDto()) })
 }
+
+/*
+ * Didaktik
+ * Das Repository ist die Grenze zwischen Domain und Room. Nach außen arbeitet
+ * es mit Person, nach innen mit PersonDto. ViewModels kennen dadurch weder SQL
+ * noch Tabellen.
+ *
+ * An dieser Grenze wird aus einer Exception ein Result. Bei einzelnen Zugriffen
+ * übernimmt das resultOf, beim Flow der Operator catch. Deshalb brauchen die
+ * ViewModels kein try und kein catch.
+ *
+ * observeAll liefert einen Flow. Room sendet nach jedem Write eine neue Liste.
+ * Die anderen Funktionen laufen einmal und liefern ein einzelnes Ergebnis.
+ *
+ * Lernziele
+ * - Sie können Fehler an der Grenze zu Room in ein Result umwandeln.
+ * - Sie können die Aufgabe eines Repository beschreiben.
+ */

@@ -22,7 +22,7 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
-      // Log-Settings
+      // Alog schreibt in Logcat. isComp zeigt die Zähler der Recomposition.
       Alog.set(
          useAndroidLog = true,
          isVerbose = true,
@@ -31,15 +31,21 @@ class MainActivity : BaseActivity(TAG) {
          isComp = true
       )
 
-      // Enable edge-to-edge mode (status bar and navigation bar are transparent)
+      // Inhalte dürfen hinter den Systemleisten liegen. safeDrawingPadding hält
+      // den nötigen Abstand.
       enableEdgeToEdge()
 
-      // Set the content of the activity to a composable function
+      // setContent legt fest, welches Composable die Activity zeigt.
       setContent {
-         // Apply the app's theme
+         // AppTheme legt Farben und Textstile für alle Composables fest.
          AppTheme {
+            // Ohne Scaffold hält safeDrawingPadding den Inhalt frei von den
+            // Systemleisten.
             val modifier = Modifier.safeDrawingPadding().padding(horizontal = 8.dp)
 
+            // Kommentieren Sie genau ein Beispiel ein. ExampleColumn braucht
+            // fillMaxHeight, damit weight die restliche Höhe verteilen kann.
+            // ExampleBackgroundImage legt seine Abstände selbst fest.
             ExampleColumn(modifier = modifier.fillMaxHeight())
 //            ExampleRow(modifier = modifier)
 //            ExampleBox(modifier = modifier)

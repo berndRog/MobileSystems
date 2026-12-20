@@ -11,18 +11,22 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.count.CountViewModel
 
-// Stateful Composable
+// Der Adapter verbindet das ViewModel mit dem zustandslosen CountScreen3.
 
-@Composable  // Stateful
+@Composable
 fun CountAdapter(
+   // viewModel() liefert dasselbe ViewModel, solange die Activity existiert.
+   // Das gilt auch nach einer Drehung des Geräts.
    viewModel: CountViewModel = viewModel(),
    modifier: Modifier
 ) {
    val tag = "<-CountAdapter"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Observe state changes of count, via StateFlow
+   // Der Adapter sammelt den StateFlow nur, solange die App sichtbar ist.
+   // Jeder neue Wert löst eine Recomposition aus.
    val count: Int
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 

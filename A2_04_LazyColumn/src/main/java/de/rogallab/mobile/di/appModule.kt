@@ -12,11 +12,8 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
-// defines the Koin module for the application,
-// including dependencies for seeding the database, repositories, and view models.
-//
-// singletons are created for Seed, SeedDatabase, and PersonRepository
-// PeopleViewModel erhält das Repository.
+// Das Modul verbindet die Klassen der App. Datenbank und DAO liefert
+// PeopleData.
 fun appModule(): Module = module {
 
    val tag = "<-appModules"
@@ -49,3 +46,17 @@ fun appModule(): Module = module {
       )
    }
 }
+
+/*
+ * Didaktik
+ * Koin erzeugt die Objekte der App und reicht sie weiter. Mit get fragt Koin
+ * nach dem passenden Typ. Das DAO kommt aus dem Datenbankmodul von PeopleData.
+ *
+ * single erzeugt ein Objekt für die ganze App. viewModel bindet ein ViewModel
+ * an seinen Besitzer, hier an die Activity. Nach einer Drehung des Geräts
+ * erhält die neue Activity dasselbe ViewModel.
+ *
+ * Lernziele
+ * - Sie können Klassen mit Koin über den Konstruktor verbinden.
+ * - Sie können single und viewModel unterscheiden.
+ */

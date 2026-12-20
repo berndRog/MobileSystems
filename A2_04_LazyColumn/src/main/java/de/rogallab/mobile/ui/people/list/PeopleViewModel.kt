@@ -12,44 +12,41 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// MVI ViewModel for the PeopleScreen.
+// Das ViewModel der Liste nach dem MVI-Muster.
 class PeopleViewModel(
    private val _repository: IPersonRepository
 ): ViewModel() {
 
-   // StateFlow PersonScreen
+   // Nur das ViewModel ändert den UiState.
    private val _stateFlow: MutableStateFlow<PeopleUiState> = MutableStateFlow(PeopleUiState())
    val stateFlow: StateFlow<PeopleUiState> = _stateFlow.asStateFlow()
 
 
-   // Job to observe the repository for changes to the list of people.
+   // Der Job der laufenden Beobachtung.
    private var _observeJob: Job? = null
 
-   // initialize the ViewModel by observing the repository for changes to the list of people.
+   // Die Beobachtung beginnt, sobald das ViewModel entsteht.
    init {
       observePeople()
    }
 
-   // Observe the repository for changes to the list of people and update the UI state accordingly.
+   // Room sendet nach jedem Write eine neue Liste. Der UiState folgt ihr.
    private fun observePeople() {
 
-      // Cancel any existing observation job before starting a new one.
+      // Eine neue Beobachtung beendet zuerst die alte.
       _observeJob?.cancel()
 
-      // Start a new observation job to collect changes from the repository.
       _observeJob = viewModelScope.launch {
 
-         // Show the loading indicator until the first result arrives.
+         // Die Ladeanzeige bleibt, bis die erste Liste eintrifft.
          _stateFlow.update { state: PeopleUiState ->
             state.copy(isLoading = true)
          }
 
-         // Observe the repository for changes to the list of people.
          _repository.observeAll().collect { result: Result<List<Person>> ->
 
-            // pattern .onSuccess { people -> ... } .onFailure { ... } is used to handle the
             result
-               // Repository operation succeeded: Update the UI state with the list of people
+               // Erfolg: Die neue Liste ersetzt die alte.
                .onSuccess { people ->
                   _stateFlow.update { state: PeopleUiState ->
                      state.copy(people = people, isLoading = false)
@@ -57,8 +54,8 @@ class PeopleViewModel(
                   Alog.d(TAG, "observePeople ${_stateFlow.value.people.size}")
                }
 
-               // Repository operation failed: Update the UI state to indicate that loading
-               // has finished and show an error message.
+               // Fehler: Der Flow endet. Die Ladeanzeige verschwindet, der
+               // Fehler steht nur im Log.
                .onFailure {
                   _stateFlow.update { state: PeopleUiState ->
                      state.copy(isLoading = false)
@@ -69,10 +66,11 @@ class PeopleViewModel(
       }
    }
 
-   // Dispatcher: transform intent into an action
+   // onIntent ist der einzige öffentliche Einstieg.
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "onIntent: $intent")
       when (intent) {
+         // Ohne Navigation hat OpenDetail noch keine Wirkung.
          is PeopleIntent.OpenDetail ->
             Alog.d(TAG, "OpenDetail: Navigate to DetailScreen")
          is PeopleIntent.Remove ->
@@ -80,6 +78,8 @@ class PeopleViewModel(
       }
    }
 
+   // Nach dem Write sendet Room eine neue Liste. Deshalb ändert remove den
+   // UiState nicht.
    private fun remove(person: Person) {
       viewModelScope.launch {
          _repository.remove(person)
@@ -96,3 +96,17 @@ class PeopleViewModel(
       private const val TAG = "<-PeopleViewModel"
    }
 }
+
+/*
+ * Didaktik
+ * Die Liste ist reaktiv. Das ViewModel beobachtet einen Flow aus dem
+ * Repository. Nach jedem Write sendet Room eine neue Liste.
+ *
+ * Beim Löschen ruft das ViewModel nur das Repository auf. Danach ändert sich
+ * der UiState über den Flow. Scheitert das Löschen, bleibt die Liste
+ * unverändert.
+ *
+ * Lernziele
+ * - Sie können einen Flow aus Room mit einem UiState verbinden.
+ * - Sie können erklären, warum die Liste nach dem Löschen von selbst stimmt.
+ */

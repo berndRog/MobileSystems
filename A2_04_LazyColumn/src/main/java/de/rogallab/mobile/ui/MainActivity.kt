@@ -23,7 +23,8 @@ class MainActivity : BaseActivity(TAG) {
       enableEdgeToEdge()
 
       setContent {
-         // ListScreen
+         // koinViewModel bindet das ViewModel an die Activity. Nach einer
+         // Drehung erhält die neue Activity dasselbe ViewModel.
          val peopleViewModel = koinViewModel<PeopleViewModel>()
 
          AppTheme {
@@ -35,6 +36,8 @@ class MainActivity : BaseActivity(TAG) {
                   .padding(innerPadding)
                   .padding(horizontal = 16.dp)
                   .fillMaxSize()
+               // TestLazyColumn zeigt drei Arten, Elemente anzulegen.
+               // Kommentieren Sie dafür PeopleAdapter aus.
                PeopleAdapter(viewModel = peopleViewModel, modifier = modifier)
 //               TestLazyColumn(modifier = modifier)
             }

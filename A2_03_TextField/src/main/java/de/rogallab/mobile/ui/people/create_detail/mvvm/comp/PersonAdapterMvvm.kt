@@ -18,10 +18,12 @@ fun PersonAdapterMvvm(
    modifier: Modifier
 ) {
    val tag = "<-PersonAdapterMvvm"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Stateholder -> ViewModel
+   // Das ViewModel ist hier der Stateholder. Der Adapter sammelt den
+   // StateFlow nur, solange die App sichtbar ist.
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    PersonScreen(

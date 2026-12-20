@@ -29,7 +29,7 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
-      // Log-Settings
+      // Alog schreibt in Logcat. isComp zeigt die Zähler der Recomposition.
       Alog.set(
          useAndroidLog = true,
          isVerbose = true,
@@ -38,23 +38,28 @@ class MainActivity : BaseActivity(TAG) {
          isComp = true
       )
 
-      // Enable edge-to-edge mode (status bar and navigation bar are transparent)
+      // Inhalte dürfen hinter den Systemleisten liegen. Der Scaffold hält
+      // über innerPadding den nötigen Abstand.
       enableEdgeToEdge()
 
-      // Set the content of the activity to a composable function
+      // setContent legt fest, welches Composable die Activity zeigt.
       setContent {
          Alog.d(TAG,"setContent() Composition")
 
-         // Apply the app's theme
+         // AppTheme legt Farben und Textstile für alle Composables fest.
          AppTheme {
 
-            // Scaffold provides a basic layout structure with slots for top bar, bottom bar,
-            // floating action button, etc.
+            // Der Scaffold bietet Plätze für Leisten und Buttons. Hier
+            // liefert er nur innerPadding.
             Scaffold(
                modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
 
                   Alog.d(TAG, "before CountScreen() Composition")
+                  // Vier Varianten desselben Zählers. Kommentieren Sie
+                  // genau eine ein. CountScreen1 und CountScreen2 halten
+                  // den Zustand selbst. Stateholder hebt ihn an.
+                  // CountAdapter holt ihn aus dem ViewModel.
 //                  CountScreen1(
 //                     initCount = 0,
 //                     modifier = Modifier
@@ -77,6 +82,8 @@ class MainActivity : BaseActivity(TAG) {
                      initCount = 0,
                      modifier = Modifier
                         .padding(innerPadding)
+                        // consumeWindowInsets verhindert, dass der Inhalt
+                        // die Insets ein zweites Mal einrechnet.
                         .consumeWindowInsets(innerPadding)
                         .padding(horizontal = 8.dp)
                         .fillMaxWidth()
@@ -97,6 +104,7 @@ class MainActivity : BaseActivity(TAG) {
    }
 }
 
+// Die Vorschau zeigt CountScreen1 in Android Studio, ohne die App zu starten.
 @Preview(showBackground = true)
 @Composable
 fun CountScreen1Preview() {
@@ -116,7 +124,7 @@ fun CountScreen1Preview() {
    }
 }
 
-// zu testen
+// Dieselbe Vorschau im dunklen Modus
 @Preview(showBackground = true)
 @Composable
 fun CountScreen1DarkPreview() {
@@ -135,3 +143,23 @@ fun CountScreen1DarkPreview() {
       }
    }
 }
+
+/*
+ * Didaktik
+ * Die Activity ist der Einstieg in die Oberfläche. Statt eines XML-Layouts
+ * ruft sie setContent auf. Ab dann beschreibt Compose die Oberfläche mit
+ * Funktionen.
+ *
+ * Ein Composable beschreibt, was zu sehen ist. Ändert sich ein State, den es
+ * liest, führt Compose es erneut aus. Das heißt Recomposition. Die Zähler im
+ * Log zeigen, wann das passiert.
+ *
+ * Die vier Varianten zeigen denselben Zähler. Sie unterscheiden sich nur darin,
+ * wo der Zustand liegt. Vergleichen Sie im Log, was nach einer Drehung des
+ * Geräts vom Zählerstand übrig bleibt.
+ *
+ * Lernziele
+ * - Sie können ein Composable mit setContent in einer Activity anzeigen.
+ * - Sie können eine Variante gezielt ein- und auskommentieren und ihr
+ *   Verhalten im Log verfolgen.
+ */

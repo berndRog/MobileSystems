@@ -9,17 +9,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-// MVVM ViewModel for PersonScreen.
+// Das ViewModel der MVVM-Variante. Der Adapter ruft seine Funktionen direkt
+// auf.
 
 class PersonViewModelMvvm(
    // repository: IPersonRepository
 ) : ViewModel() {
 
-   // StateFlow
+   // Nur das ViewModel ändert den UiState.
    private val _stateFlow: MutableStateFlow<PersonUiState> = MutableStateFlow(PersonUiState())
    val stateFlow: StateFlow<PersonUiState> = _stateFlow.asStateFlow()
 
-   // Processing events
+   // Für jedes Ereignis gibt es eine öffentliche Funktion.
    fun changeFirstName(firstName: String) {
       Alog.d(TAG, "changeFirstName: $firstName")
       _stateFlow.update { state: PersonUiState ->
@@ -35,6 +36,8 @@ class PersonViewModelMvvm(
       }
    }
 
+   // Ein Repository gibt es hier noch nicht. Save übernimmt nur die
+   // getrimmten Namen in das Formular.
    fun save() {
       val person = _stateFlow.value.form.toPerson()
       Alog.d(TAG, "save: $person")
@@ -49,17 +52,21 @@ class PersonViewModelMvvm(
    }
 
    companion object {
-                              //12345678901234567890
       const val TAG: String = "<-PersonViewModelMvvm"
    }
 
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Das ViewModel hält das Formular außerhalb von Compose. Es übersteht eine
+ * Drehung des Geräts. Die Eingaben bleiben deshalb erhalten.
  *
- * - Namenseingaben bleiben während des Tippens als Rohwerte im UiState.
- *   Der Zwischenstand "Anna " ist zum Eingeben von "Anna Lena" erforderlich.
- * - Erst Save entfernt äußere Leerzeichen und aktualisiert den UiState.
- *   Innere Leerzeichen bleiben erhalten. Die einfache Architektur bleibt bestehen.
+ * Bei MVVM ruft die UI für jedes Ereignis eine eigene Funktion auf. Das ist
+ * einfach zu lesen. Mit jeder neuen Aktion wächst aber die öffentliche
+ * Schnittstelle des ViewModels.
+ *
+ * Lernziele
+ * - Sie können ein Formular mit StateFlow im ViewModel halten.
+ * - Sie können erklären, warum die Eingaben eine Drehung überstehen.
  */

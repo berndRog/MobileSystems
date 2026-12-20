@@ -13,11 +13,11 @@ class PersonViewModelMvi(
    // repository: IPersonRepository
 ) : ViewModel() {
 
-   // StateFlow
+   // Nur das ViewModel ändert den UiState.
    private val _stateFlow: MutableStateFlow<PersonUiState> = MutableStateFlow(PersonUiState())
    val stateFlow: StateFlow<PersonUiState> = _stateFlow.asStateFlow()
 
-   // Processing intents
+   // onIntent ist der einzige öffentliche Einstieg.
    fun onIntent(intent: PersonIntent) {
       Alog.d(TAG, "intent: $intent")
       when(intent) {
@@ -28,7 +28,7 @@ class PersonViewModelMvi(
       }
    }
 
-   // Actions are private!!!
+   // Die Aktionen sind privat. Der Adapter erreicht sie nur über Intents.
    private fun changeFirstName(firstName: String) {
       Alog.d(TAG, "changeFirstName: ${firstName}")
       _stateFlow.update { state: PersonUiState ->
@@ -42,6 +42,8 @@ class PersonViewModelMvi(
       }
    }
 
+   // Ein Repository gibt es hier noch nicht. Save übernimmt nur die
+   // getrimmten Namen in das Formular.
    private fun save() {
       val person = _stateFlow.value.form.toPerson()
       Alog.d(TAG, "save: $person")
@@ -62,10 +64,15 @@ class PersonViewModelMvi(
 }
 
 /*
- * Didaktik und Lernziele
+ * Didaktik
+ * Bei MVI kennt die UI nur eine Funktion des ViewModels: onIntent. Jede Aktion
+ * ist ein Objekt vom Typ PersonIntent. when ordnet jedem Intent seine Aktion
+ * zu.
  *
- * - Namenseingaben bleiben während des Tippens als Rohwerte im UiState.
- *   Der Zwischenstand "Anna " ist zum Eingeben von "Anna Lena" erforderlich.
- * - Erst Save entfernt äußere Leerzeichen und aktualisiert den UiState.
- *   Innere Leerzeichen bleiben erhalten. Die einfache Architektur bleibt bestehen.
+ * PersonIntent ist ein sealed interface. Der Compiler kennt damit alle
+ * möglichen Intents. Fehlt im when ein Fall, meldet er einen Fehler.
+ *
+ * Lernziele
+ * - Sie können Benutzeraktionen als Intents modellieren.
+ * - Sie können MVI und MVVM am Aufruf des ViewModels unterscheiden.
  */

@@ -2,29 +2,68 @@
 
 English | [Deutsch](readme202_ger.md)
 
-## Purpose
+## Purpose and prerequisites
 
-This project demonstrates how Jetpack Compose arranges content with `Column`, `Row`, `Box`, and `FlowRow`, and how modifiers affect size, padding, and available space. It also contains image examples using Compose `Image` and Coil `AsyncImage`.
+This project shows how Compose arranges content. Six small examples cover `Column`, `Row`, `Box`, `FlowRow` and images. Each example lives in its own file. You always show exactly one of them.
+
+Prerequisites are composables and state from [A2_01_Count](../A2_01_Count/readme201.md).
+
+## Learning objectives
+
+- You can arrange elements with `Column`, `Row` and `Box`.
+- You can compare fixed sizes, fractions and `weight`.
+- You can explain why the order of modifiers matters.
+- You can arrange elements in several lines with `FlowRow`.
+- You can distinguish `ContentScale.Crop` from `ContentScale.Fit`.
 
 ## Examples
 
-| Composable | What to inspect |
+| Composable | Focus |
 | --- | --- |
-| `ExampleColumn` | Vertical placement, fixed sizes, `fillMaxWidth`, and `weight` in a column |
-| `ExampleRow` | Horizontal placement and how weighted children divide remaining width |
-| `ExampleBox` | Stacking content in the same area |
-| `ExampleFlowRow` | Wrapping items onto further rows when width runs out |
-| `ImagesScreen` | Image loading and the effect of `ContentScale` |
+| `ExampleColumn` | Three boxes below each other. The middle one fills the remaining height with `weight` |
+| `ExampleRow` | Four rows with fixed widths, `fraction` and `weight` |
+| `ExampleBox` | An image with a button on top. `align` puts the button in the corner |
+| `ExampleFlowRow` | 20 colored boxes that wrap into new lines |
+| `ExampleImage` | Two square images side by side with `Crop` and `Fit` |
+| `ExampleBackgroundImage` | An image as background with a transparent `Scaffold` on top |
 
-`MainActivity` currently calls `ExampleColumn` inside a Material 3 `Scaffold`. Calls for the other examples are commented out so they can be enabled one at a time. The activity applies the scaffold's inner padding before the example-specific modifiers. The examples are independent layout experiments rather than a navigation flow or a data-entry app.
+The images are in `res/drawable`.
 
-## Try it
+## Choosing an example
 
-Open this directory as an Android Studio project, or run:
+`MainActivity` shows `ExampleColumn`. Comment in exactly one other call.
+
+The activity uses no `Scaffold`. `safeDrawingPadding` keeps the content clear of the status bar and the navigation bar. `ExampleColumn` also gets `fillMaxHeight`. Only with a bounded height can `weight` distribute the rest. `ExampleBackgroundImage` sets its own insets and gets no modifier.
+
+## Sizes in Column and Row
+
+| Modifier | Effect |
+| --- | --- |
+| `size`, `width`, `height` | Fixed size in dp |
+| `fillMaxWidth(0.9f)` | 90 percent of the available width |
+| `weight(1f)` | Share of the space left after the fixed sizes |
+| `fillMaxHeight(0.25f)` in a row | 25 percent of the height the row allows at most, not of the neighbors' height |
+
+## Tests
+
+| Test | Content |
+| --- | --- |
+| `ExampleColumnTest` (device) | Heading visible, the three boxes are stacked in the right order |
+
+This project has no local JVM tests.
 
 ```bash
-./gradlew assembleDebug
-./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
 ```
 
-Switch the call in `MainActivity` to another example. Compare the same layout on different screen widths and orientations, and adjust `weight`, fixed sizes, and `ContentScale` to see which area each child occupies. The included tests are starter examples, not targeted layout assertions.
+## Learning path
+
+1. Remove `fillMaxHeight` from `ExampleColumn` in `MainActivity`. What happens to the green box?
+2. Activate `ExampleRow`. Why is the blue box in the second row so tall?
+3. Add `.padding(8.dp)` to a box once before and once after `background`. What changes?
+4. Activate `ExampleFlowRow` and rotate the device. How are the boxes distributed?
+5. Activate `ExampleImage`. Replace `Fit` with `FillBounds`. What happens to the cow?
+
+## Continue with A2_03
+
+[A2_03_TextField](../A2_03_TextField/readme203.md) builds a form with text fields and compares three places for the state.

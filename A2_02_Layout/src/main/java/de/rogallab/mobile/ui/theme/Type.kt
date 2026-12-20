@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
+// Eigene Textstile. Alle übrigen Stile kommen unverändert von Material 3.
 val Typography = Typography(
    bodyLarge = TextStyle(
       fontFamily = FontFamily.Default,

@@ -45,6 +45,7 @@ fun ExampleBox(
             modifier = Modifier.fillMaxSize()
          )
 
+         // Später notierte Kinder liegen oben. align gibt es nur in einer Box.
          IconButton(
             onClick = {
                Alog.d("<-ExampleBox","Bild entfernen")
@@ -62,3 +63,14 @@ fun ExampleBox(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Eine Box legt ihre Kinder übereinander. Das zuletzt notierte Kind liegt
+ * oben. Mit align verschiebt ein Kind sich an eine Ecke oder Kante der Box.
+ *
+ * So entsteht etwa ein Bild mit einem Button darauf.
+ *
+ * Lernziele
+ * - Sie können Elemente mit Box und align übereinanderlegen.
+ */

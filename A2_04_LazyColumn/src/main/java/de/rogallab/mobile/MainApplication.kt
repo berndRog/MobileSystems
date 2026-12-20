@@ -17,6 +17,8 @@ import org.koin.core.logger.Level
 
 class MainApplication : Application() {
 
+   // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
+   // Jobs, wenn ein Job scheitert.
    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
@@ -30,8 +32,7 @@ class MainApplication : Application() {
          isComp = true
       )
 
-      // Initialize any global state or dependencies here
-      // Composition Root for Koin
+      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(androidContext = this@MainApplication)
@@ -39,12 +40,14 @@ class MainApplication : Application() {
          modules(databaseModulePerson(Globals.databaseName))
       }
 
+      // Eine leere Datenbank erhält die Beispieldaten. Der Main Thread bleibt
+      // dabei frei.
       val seedDatabase: SeedDatabase = get()
       val job = appScope.launch {
          seedDatabase.seedPeople(withDetails = false)
       }
       appScope.launch {
-         job.join()   // waits until seeding is finished
+         job.join()   // wartet nur auf das Ende der Beispieldaten
       }
 
    }
@@ -53,3 +56,21 @@ class MainApplication : Application() {
       private const val TAG = "<-MainApplication"
    }
 }
+
+/*
+ * Didaktik
+ * MainApplication ist der erste eigene Code der App. Sie startet Koin mit dem
+ * Modul der App und dem Datenbankmodul aus PeopleData. Klassen erhalten ihre
+ * Abhängigkeiten danach über den Konstruktor.
+ *
+ * Die Beispieldaten entstehen beim Start im Hintergrund. Beim ersten Start ist
+ * die Liste zuerst leer. Sie füllt sich, sobald Room die neuen Personen meldet.
+ *
+ * Der Scope der Application lebt so lange wie der Prozess. Ein viewModelScope
+ * endet mit seinem ViewModel. Arbeit für die ganze App gehört deshalb in den
+ * Application-Scope.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer App mit Koin erklären.
+ * - Sie können Application-Scope und viewModelScope unterscheiden.
+ */

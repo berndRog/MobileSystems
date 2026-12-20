@@ -2,25 +2,98 @@
 
 [English](readme204.md) | Deutsch
 
-## Zielsetzung
+## Ziel und Voraussetzungen
 
-Dieses Projekt stellt Personen in einer Compose-`LazyColumn` dar und verbindet Listenereignisse mit einem ViewModel im MVI-Stil und einem Room-Repository. Die früheren UI-Beispiele erhalten damit eine beobachtbare Datenquelle und Dependency Injection.
+Das Projekt zeigt eine Liste von Personen in einer `LazyColumn`. Die Personen kommen aus einer Room-Datenbank. Ein ViewModel beobachtet sie über ein Repository. Löschen Sie eine Person, meldet Room die neue Liste, und der Screen folgt von selbst. Koin verbindet die Klassen.
 
-## Daten- und UI-Fluss
+PeopleData liefert die Room-Datenbank mit DAO und die Beispieldaten.
 
-`MainApplication` startet Koin und die Einrichtung der Beispieldaten. `SeedDatabase` fügt Beispielpersonen ein, wenn die Datenbank leer ist. `PersonRepository` bildet zwischen der Domain-Entity `Person` und dem DAO-DTO ab; `observeAll()` liefert Room-Änderungen als `Flow<Result<List<Person>>>`.
+Shared stellt `BaseActivity`, `Alog`, `newUuid` und `resultOf` bereit.
 
-`PeopleViewModel` sammelt diesen Flow in `PeopleUiState`. `PeopleAdapter` beobachtet den Zustand mit `collectAsStateWithLifecycle()` und übergibt Liste und Callbacks an `PeopleScreen`. Der Screen stellt die Einträge in einer `LazyColumn` mit der `id` jeder Person als stabilem Schlüssel dar. Ein Löschereignis gelangt über `PeopleIntent.Remove` zum Repository; Room liefert anschließend die aktualisierte Liste. Der Detail-Intent wird derzeit nur geloggt; Navigation ist dafür noch nicht angeschlossen.
+Vorausgesetzt werden State Hoisting, `StateFlow` und Intents aus [A2_03_TextField](../A2_03_TextField/readme203_ger.md).
 
-`PersonViewModel` und `PersonAdapter` bilden ein separates Beispiel für ein Erfassungs- und Detailformular. `MainActivity` zeigt derzeit `PeopleAdapter`; der Formularaufruf ist auskommentiert. `TestLazyColumn` in der Activity demonstriert `item`, indizierte `items(count = ...)` und `items(items = ..., key = ...)` mit einer Liste im Arbeitsspeicher.
+## Lernziele
 
-## Ausprobieren
+- Sie können eine Liste mit `LazyColumn` und `items` anzeigen.
+- Sie können erklären, wozu ein stabiler `key` dient.
+- Sie können einen Flow aus Room mit einem UiState verbinden.
+- Sie können erklären, warum die Liste nach dem Löschen von selbst stimmt.
+- Sie können die Aufgabe eines Repository beschreiben.
+- Sie können Klassen mit Koin über den Konstruktor verbinden.
 
-Öffne den Ordner als Android-Studio-Projekt oder führe aus:
+## Der Weg der Daten
+
+`Room` → `PersonRepository.observeAll()` → `PeopleViewModel` → `PeopleUiState` → `PeopleAdapter` → `PeopleScreen`
+
+Ein Klick auf das Icon einer Karte geht den umgekehrten Weg: `PersonCard` → `PeopleIntent.Remove` → `PeopleViewModel` → `PersonRepository.remove()` → Room. Danach sendet Room die neue Liste. Das ViewModel ändert den UiState beim Löschen deshalb nicht selbst.
+
+## LazyColumn und key
+
+Eine `LazyColumn` erzeugt nur die sichtbaren Elemente. `PeopleScreen` legt mit `items` für jede Person eine `PersonCard` an. Der `key` ist die ID der Person. So bleibt jede Karte an ihre Person gebunden, auch wenn sich die Positionen ändern.
+
+`TestLazyColumn` vergleicht drei Arten, Elemente anzulegen:
+
+| Aufruf | Zuordnung |
+| --- | --- |
+| `item { … }` | Genau ein Element |
+| `items(count = …)` | Nach Position |
+| `items(items = …, key = …)` | Nach ID |
+
+Für `TestLazyColumn` kommentieren Sie in `MainActivity` den `PeopleAdapter` aus und `TestLazyColumn` ein.
+
+## Start der App
+
+`MainApplication` startet Koin mit `appModule` und `databaseModulePerson` aus PeopleData. Danach füllt `SeedDatabase` eine leere Datenbank im Hintergrund mit Namen. Beim ersten Start ist die Liste deshalb kurz leer.
+
+## Zwei Personenmodelle
+
+| Modell | Ort | Aufgabe |
+| --- | --- | --- |
+| `Person` | Domain | Vorname, Nachname, ID |
+| `PersonDto` (PeopleData) | Room | Zeile der Tabelle, hier ohne E-Mail, Telefon und Bild |
+
+`mappings.kt` wandelt beide ineinander um. ViewModel und Screen kennen nur `Person`.
+
+## Komponenten
+
+| Komponente | Aufgabe |
+| --- | --- |
+| `MainApplication` | Startet Koin und die Beispieldaten |
+| `appModule` | Verbindet Seed, Repository und ViewModel |
+| `MainActivity` | Holt das ViewModel und zeigt die Liste |
+| `PeopleAdapter`, `PeopleScreen`, `PersonCard` | Zeigen die Liste |
+| `PeopleViewModel` | Beobachtet die Liste und löscht |
+| `PersonRepository` | Grenze zwischen Domain und Room. Liefert Fehler als `Result` |
+| `SeedDatabase`, `Seed` (PeopleData) | Füllen eine leere Datenbank beim Start |
+| `TestLazyColumn` | Spielplatz mit festen Daten |
+
+## Tests
+
+| Test | Inhalt |
+| --- | --- |
+| `PersonMappingsTest` | `Person` → `PersonDto` → `Person` behält ID und Namen |
+| `PeopleScreenTest` (Gerät) | Die Karte zeigt den Namen und meldet Klick und Löschen |
 
 ```bash
-./gradlew assembleDebug
 ./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
 ```
 
-Starte die App und entferne eine Beispielperson. Verfolge das Ereignis von der Zeile über ViewModel und DAO zurück zur beobachteten Liste. Vergleiche die `items`-Varianten von `TestLazyColumn` und erkläre die Bedeutung stabiler Schlüssel bei Änderungen der Liste. Die enthaltenen Tests sind Startbeispiele, keine gezielten Listen- oder Repository-Tests.
+## Bewusst akzeptierte Einschränkungen
+
+- **Ein Klick auf die Karte hat keine Wirkung.** `OpenDetail` steht nur im Log. Navigation folgt in A3_03.
+- **Löschen geschieht sofort,** ohne Rückfrage.
+- **Fehler stehen nur im Log.**
+- **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
+
+## Lernpfad
+
+1. Starten Sie die App und löschen Sie eine Person. Verfolgen Sie den Klick bis zur neuen Liste.
+2. Suchen Sie die Stelle, an der der UiState nach dem Löschen neu entsteht. Warum steht sie nicht in `remove`?
+3. Aktivieren Sie `TestLazyColumn`. Was zeigen die drei Abschnitte?
+4. Entfernen Sie in `PeopleScreen` testweise den `key`. Was ändert sich im Log der Recomposition beim Löschen?
+5. Öffnen Sie `appModule`. Woher kommt das DAO, das `PersonRepository` erhält?
+
+## Weiter mit A3_01
+
+[A3_01_Material](../A3_01_Material/readme301_ger.md) baut einen Editor mit Material 3, Validierung und zwei Sprachen.

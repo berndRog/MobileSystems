@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Stateful Composable, holds state and passes it down to stateless composable CountScreen3
+// Stateholder hält den Zustand und gibt ihn an CountScreen3 weiter.
 
 @Composable
 fun Stateholder(
@@ -18,13 +18,15 @@ fun Stateholder(
    modifier: Modifier
 ) {
    val tag = "<-Stateholder"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Observable State,  state by delegate
+   // rememberSaveable sichert den Wert, wenn die Activity neu entsteht. Der
+   // Zähler übersteht dadurch eine Drehung des Geräts.
    var count: Int by rememberSaveable { mutableIntStateOf(initCount) }
 
-   // State change
+   // Nur der Stateholder ändert den Zustand.
    fun incrementCount() {
       count += 1
       Alog.d(tag, "onIncrementCount() $count")
@@ -37,3 +39,18 @@ fun Stateholder(
    )
 
 }
+
+/*
+ * Didaktik
+ * Der Stateholder trennt Zustand und Darstellung. Er hält den Zähler und
+ * ändert ihn. CountScreen3 zeigt ihn nur an.
+ *
+ * remember verliert den Wert bei einer Drehung des Geräts. rememberSaveable
+ * legt ihn vorher in einem Bundle ab und liest ihn danach wieder. Das geht
+ * nur für einfache Werte. Größere Zustände gehören in ein ViewModel wie bei
+ * CountAdapter.
+ *
+ * Lernziele
+ * - Sie können remember und rememberSaveable unterscheiden.
+ * - Sie können einen Zustand in ein aufrufendes Composable anheben.
+ */

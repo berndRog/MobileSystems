@@ -95,13 +95,3 @@ class PersonViewModelsTest {
       assertEquals("  Anna  Lena ", form.firstName)
    }
 }
-
-
-/*
- * Didaktik und Lernziele
- *
- * - Namenseingaben bleiben während des Tippens als Rohwerte im UiState.
- *   Der Zwischenstand "Anna " ist zum Eingeben von "Anna Lena" erforderlich.
- * - Erst Save entfernt äußere Leerzeichen und aktualisiert den UiState.
- *   Innere Leerzeichen bleiben erhalten. Die einfache Architektur bleibt bestehen.
- */

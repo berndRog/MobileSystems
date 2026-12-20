@@ -4,6 +4,8 @@ import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 import java.util.UUID
 
+// @Immutable sagt Compose, dass sich eine Person nach dem Erzeugen nicht
+// mehr ändert.
 @Immutable
 data class Person(
    val firstName: String = "",

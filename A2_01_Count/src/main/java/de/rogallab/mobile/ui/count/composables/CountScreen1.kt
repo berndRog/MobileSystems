@@ -18,7 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Stateful Composable,  State is created and used inside the Composable
+// CountScreen1 erzeugt und ändert seinen Zustand selbst.
 
 @Composable
 fun CountScreen1(
@@ -26,10 +26,12 @@ fun CountScreen1(
    modifier: Modifier   // Value
 ) {
    val tag = "<-CountScreen1"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Observable State,  state by delegate
+   // remember behält den State über Recompositions hinweg. Ohne remember
+   // stünde der Zähler nach jeder Recomposition wieder auf initCount.
    val state: MutableState<Int> = remember { mutableIntStateOf(initCount) }
 
    Column(
@@ -37,7 +39,7 @@ fun CountScreen1(
    ) {
 
       Text(
-         text = state.value.toString(),  // state
+         text = state.value.toString(),  // liest den State
          textAlign = TextAlign.Center,
          modifier = Modifier
             .border(border = BorderStroke(3.dp, Color.Gray))
@@ -49,7 +51,7 @@ fun CountScreen1(
          onClick = {
             state.value++
             Alog.d(tag, "${state.value}")
-         },  // setter
+         },  // schreibt den State
          modifier = Modifier
             .padding(vertical = 8.dp)
             .fillMaxWidth()
@@ -58,3 +60,18 @@ fun CountScreen1(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Ein State ist ein beobachtbarer Wert. Liest ein Composable state.value,
+ * merkt sich Compose diese Abhängigkeit. Ändert sich der Wert, führt Compose
+ * genau die betroffenen Composables erneut aus.
+ *
+ * remember speichert den State in der Composition. Nach einer Drehung des
+ * Geräts entsteht die Composition neu. Der Zähler beginnt dann wieder bei
+ * initCount.
+ *
+ * Lernziele
+ * - Sie können einen State mit remember und mutableIntStateOf anlegen.
+ * - Sie können erklären, wann Compose ein Composable erneut ausführt.
+ */

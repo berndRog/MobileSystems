@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
+// Eine Karte für eine Person. Ein Klick auf die Karte meldet onDetail, das
+// Icon meldet onRemove.
 @Composable
 fun PersonCard(
    firstName: String,                  // State ↓
@@ -33,6 +35,7 @@ fun PersonCard(
    modifier: Modifier = Modifier
 ) {
    val tag = "<-PersonCard"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
@@ -51,6 +54,7 @@ fun PersonCard(
          verticalAlignment = Alignment.CenterVertically,
       ) {
 
+         // Text und Icon teilen die Breite im Verhältnis 85 zu 15.
          Column(
             modifier = Modifier.weight(0.85f)
          ) {

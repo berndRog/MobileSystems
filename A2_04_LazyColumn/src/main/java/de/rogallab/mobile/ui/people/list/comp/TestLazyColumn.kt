@@ -15,11 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.domain.entities.Person
 
+// Ein Spielplatz für LazyColumn mit festen Beispieldaten.
 @Composable
 fun TestLazyColumn(
    modifier: Modifier = Modifier
 ) {
 
+   // mutableStateListOf meldet Änderungen der Liste an Compose.
    val people = remember {
       mutableStateListOf(
          Person("Arne", "Arndt"),
@@ -33,7 +35,7 @@ fun TestLazyColumn(
       state = rememberLazyListState(),
       modifier = modifier
    ) {
-      // Single item
+      // item fügt genau ein Element hinzu.
       item {
          HorizontalDivider()
          Text(
@@ -45,7 +47,8 @@ fun TestLazyColumn(
          HorizontalDivider()
       }
 
-      // multiple items addressed by index
+      // items mit count kennt nur die Position. Nach dem Einfügen oder
+      // Löschen gehört eine Position zu einer anderen Person.
       items(
          count = people.size,
       ) { index ->
@@ -63,7 +66,7 @@ fun TestLazyColumn(
 
       }
 
-      // multiple items with key
+      // items mit key bindet jedes Element an seine Person.
       items(
          items = people,
          key = { person -> person.id }

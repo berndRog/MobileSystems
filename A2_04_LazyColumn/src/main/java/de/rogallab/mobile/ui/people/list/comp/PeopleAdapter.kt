@@ -13,18 +13,23 @@ import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
 
-@Composable  // MVI pattern
+// Der Adapter verbindet PeopleViewModel und PeopleScreen.
+@Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel = koinActivityViewModel<PeopleViewModel>(),
    modifier: Modifier = Modifier
 ) {
    val tag = "<-PeopleAdapter"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
+   // ViewModel beobachtet Room unabhängig davon.
    val state: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
+   // Während des Ladens zeigt der Adapter noch nichts an.
    if (state.isLoading) {
       SideEffect {Alog.d(tag, "Loading ...") }
    }

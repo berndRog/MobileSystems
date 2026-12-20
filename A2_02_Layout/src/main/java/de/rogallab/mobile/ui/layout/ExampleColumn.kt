@@ -31,6 +31,7 @@ fun ExampleColumn(
 
       Column {
          Box(modifier = Modifier
+            // Über testTag findet der Compose-Test die Box.
             .testTag("redBox")
             .size(80.dp, 160.dp)
             .background(Color.Red)
@@ -38,6 +39,7 @@ fun ExampleColumn(
          Box(modifier = Modifier
             .testTag("greenBox")
             .fillMaxWidth(fraction = 1f)
+            // weight erhält die Höhe, die nach den festen Boxen übrig bleibt.
             .weight(1f)
             .background(Color.Green)
          )
@@ -49,3 +51,17 @@ fun ExampleColumn(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Eine Column ordnet ihre Kinder untereinander an. Zuerst misst sie die Kinder
+ * mit fester Größe. Den restlichen Platz verteilt sie danach über weight.
+ * weight funktioniert deshalb nur, wenn die Column eine begrenzte Höhe hat.
+ *
+ * Der Modifier legt Größe, Abstand und Aussehen fest. Compose wendet seine
+ * Teile der Reihe nach an. Die Reihenfolge zählt deshalb.
+ *
+ * Lernziele
+ * - Sie können Elemente mit Column, size und weight untereinander anordnen.
+ * - Sie können erklären, warum die Reihenfolge der Modifier zählt.
+ */

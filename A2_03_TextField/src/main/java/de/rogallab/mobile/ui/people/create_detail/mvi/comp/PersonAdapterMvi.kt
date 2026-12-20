@@ -19,10 +19,12 @@ fun PersonAdapterMvi(
    modifier: Modifier
 ) {
    val tag = "<-PersonAdapterMvi"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Stateholder = ViewModel mit beobachtbare Zuständen (StateFlow)
+   // Das ViewModel ist hier der Stateholder. Der Adapter sammelt den
+   // StateFlow nur, solange die App sichtbar ist.
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    PersonScreen(
@@ -41,29 +43,15 @@ fun PersonAdapterMvi(
 }
 
 /*
- * Didaktik / Lernziele:
+ * Didaktik
+ * Der Adapter verbindet zwei Schnittstellen. Zum ViewModel spricht er mit
+ * PersonUiState und PersonIntent. Zum PersonScreen spricht er mit einfachen
+ * Werten und Callbacks. Fachliche Logik enthält er nicht.
  *
- * - Der PersonAdapter bildet die Schnittstelle zwischen ViewModel und UI.
- *   Er kennt sowohl die MVI-Seite mit PersonUiState und PersonIntent als
- *   auch die einfache Parameter-Schnittstelle des PersonScreen.
+ * Der Datenfluss läuft in eine Richtung. Der State kommt vom ViewModel zum
+ * Screen. Benutzeraktionen gehen als Intents zurück zum ViewModel.
  *
- * - Der PersonScreen bleibt dadurch unabhängig von ViewModel, StateFlow
- *   und konkreten Intent-Typen. Er erhält nur Daten und Callbacks.
- *
- * - Das unterstützt State Hoisting:
- *   Der Zustand liegt außerhalb des Screens und wird von oben übergeben.
- *
- * - Gleichzeitig bleibt der Datenfluss unidirektional:
- *   State fließt vom ViewModel zum Screen,
- *   Benutzeraktionen fließen als Intents zurück zum ViewModel.
- *
- * - Der Adapter enthält keine fachliche Logik. Er beobachtet State und
- *   übersetzt lediglich zwischen zwei Schnittstellen.
- *
- * - Diese Trennung erleichtert Tests und Previews, weil der PersonScreen
- *   ohne echtes ViewModel mit einfachen Beispielwerten aufgerufen werden kann.
- *
- * - Die zusätzliche Adapter-Schicht erzeugt etwas Boilerplate, macht dafür
- *   aber die Architekturgrenze zwischen zustandsbehafteter MVI-Schicht und
- *   zustandsloser Compose-UI explizit sichtbar.
+ * Lernziele
+ * - Sie können einen Adapter zwischen ViewModel und Screen schreiben.
+ * - Sie können den unidirektionalen Datenfluss an MVI erklären.
  */

@@ -33,7 +33,7 @@ fun ExampleRow(
       )
 
       Row {
-         // one box fills the remaining width
+         // fillMaxWidth(0.9f) nimmt 90 Prozent der verfügbaren Breite.
          Box(modifier = Modifier
             .fillMaxWidth(fraction = 0.9f)
             .height(120.dp)
@@ -52,6 +52,9 @@ fun ExampleRow(
          )
          Box(modifier = Modifier
             .width(120.dp)
+            // fillMaxHeight bezieht sich auf die Höhe, die die Row höchstens
+            // zulässt. Das ist der Rest des Bildschirms, nicht die Höhe der
+            // Nachbarn.
             .fillMaxHeight(0.20f)
             .background(Color.Blue)
          )
@@ -64,7 +67,7 @@ fun ExampleRow(
          )
          Box(modifier = Modifier
             .height( 160.dp)
-            .weight(1f)       //
+            .weight(1f)       // nimmt die Breite, die rot und blau übrig lassen
             .background(Color.Green)
          )
          Box(modifier = Modifier
@@ -82,7 +85,7 @@ fun ExampleRow(
          )
          Box(modifier = Modifier
             .height( 160.dp)
-            .weight(1f) // does not fill
+            .weight(1f) // drei gleiche Anteile an der Breite
             .background(Color.Green)
          )
          Box(modifier = Modifier
@@ -93,3 +96,17 @@ fun ExampleRow(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Eine Row ordnet ihre Kinder nebeneinander an. Feste Breiten misst sie
+ * zuerst. Den restlichen Platz erhalten die Kinder mit weight. Gleiche
+ * Gewichte bedeuten gleiche Anteile.
+ *
+ * Die Row ist so hoch wie ihr höchstes Kind. Die Kinder werden nicht
+ * automatisch gleich hoch.
+ *
+ * Lernziele
+ * - Sie können feste Breiten, Anteile mit fraction und weight in einer Row
+ *   vergleichen.
+ */

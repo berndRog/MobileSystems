@@ -79,7 +79,7 @@ Die Tests verwenden die üblichen Android-Source-Sets: `src/test/java` für loka
 
 - `A2_01_Count`: lokaler Test des ViewModel-Zustands und instrumentierter Test des Zähler-Buttons.
 - `A2_02_Layout`: ein instrumentierter Test prüft Überschrift und vertikale Reihenfolge der drei Boxen; das Layout-Beispiel hat keinen eigenen lokalen JVM-Test.
-- `A2_03_TextField`: lokale Tests der MVVM-/MVI-Zustände und ein instrumentierter Formular-Test für die Aktivierung des Speichern-Buttons.
+- `A2_03_TextField`: lokale Tests der MVVM-/MVI-Zustände und instrumentierte Tests für die Aktivierung des Speichern-Buttons und den MVI-Adapter.
 - `A2_04_LazyColumn`: lokaler Test des Personen-Mappings und instrumentierter Test der Interaktionen mit einer Listenkarte.
 - `A3_01_Material`: Mapping, Validierung, Editor, Liste und Repository, Formular und Liste auf dem Gerät.
 - `A3_02_EffectHandling`: Effects im ViewModel, Snackbar auf dem Gerät, Editor, Liste und Repository.

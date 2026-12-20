@@ -20,16 +20,21 @@ import de.rogallab.mobile.R
 @Composable
 fun ExampleBackgroundImage() {
    Box(modifier = Modifier.fillMaxSize()) {
+      // Das Bild liegt unten in der Box. alpha lässt den Hintergrund
+      // durchscheinen und macht das Bild heller.
       Image(
          painter = painterResource(R.drawable.parrot4),
          contentDescription = null,
          modifier = Modifier.fillMaxSize().alpha(0.65f),
          contentScale = ContentScale.Crop,
       )
+      // Der Scaffold ist durchsichtig. Er liefert nur die Abstände zu den
+      // Systemleisten.
       Scaffold(
          modifier = Modifier.fillMaxSize(),
          containerColor = Color.Transparent,
       ) { innerPadding ->
+         // Die Surface hebt den Text vom Bild ab.
          Surface(
             modifier = Modifier.padding(innerPadding).padding(16.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -39,3 +44,13 @@ fun ExampleBackgroundImage() {
       }
    }
 }
+
+/*
+ * Didaktik
+ * Ein Hintergrundbild ist eine Box mit zwei Ebenen. Unten liegt das Bild,
+ * darüber der eigentliche Inhalt. Das Bild ist nur Schmuck. contentDescription
+ * ist deshalb null, und der Screenreader überspringt es.
+ *
+ * Lernziele
+ * - Sie können ein Bild als Hintergrund unter einen Inhalt legen.
+ */

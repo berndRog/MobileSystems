@@ -18,7 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Stateless Composable
+// PersonScreen ist zustandslos. Werte kommen von oben, Ereignisse gehen als
+// Callbacks nach oben.
 
 @Composable
 fun PersonScreen(
@@ -31,9 +32,11 @@ fun PersonScreen(
    modifier: Modifier
 ) {
    val tag = "<-PersonScreen"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
+   // Der Wert entsteht bei jeder Recomposition neu aus den beiden Namen.
    val enableSave = firstName.isNotEmpty() && lastName.isNotEmpty()
 
    Column(
@@ -75,3 +78,17 @@ fun PersonScreen(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Alle drei Varianten zeigen denselben PersonScreen. Er kennt weder ViewModel
+ * noch StateFlow. Er erhält nur Namen und Callbacks. Deshalb lässt er sich
+ * ohne ViewModel testen.
+ *
+ * Ob Speichern aktiv ist, folgt direkt aus den Namen. Dafür braucht es keinen
+ * eigenen State.
+ *
+ * Lernziele
+ * - Sie können einen Screen für mehrere Stateholder wiederverwenden.
+ * - Sie können einen Wert aus dem State ableiten, statt ihn zu speichern.
+ */

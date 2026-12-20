@@ -33,6 +33,8 @@ fun ExampleFlowRow(
          fontWeight = FontWeight.Bold,
       )
 
+      // FlowRow bricht in eine neue Zeile um, wenn der Platz nicht reicht.
+      // maxItemsInEachRow begrenzt die Elemente je Zeile.
       FlowRow(
          modifier = Modifier
             .fillMaxWidth()
@@ -47,6 +49,7 @@ fun ExampleFlowRow(
                .align(Alignment.CenterVertically)
                //.width(50.dp)
                .height(50.dp)
+               // weight verteilt die freie Breite einer Zeile.
                .weight(1f)
                .background(randomBrightColor())
             ) {
@@ -63,6 +66,16 @@ fun ExampleFlowRow(
 
 fun randomBrightColor(): Color {
    val hue = Random.nextFloat() * 360f
-   // HSV: max saturation and value for brightness
+   // Volle Sättigung und Helligkeit ergeben kräftige Farben.
    return Color.hsv(hue, 1f, 1f, 1f, ColorSpaces.Srgb)
 }
+
+/*
+ * Didaktik
+ * FlowRow verhält sich wie eine Row, die umbricht. Passt ein Element nicht
+ * mehr in die Zeile, beginnt eine neue. weight gilt dabei je Zeile. Die
+ * Elemente einer Zeile füllen also gemeinsam die ganze Breite.
+ *
+ * Lernziele
+ * - Sie können Elemente mit FlowRow in mehreren Zeilen anordnen.
+ */

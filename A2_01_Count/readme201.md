@@ -2,28 +2,74 @@
 
 English | [Deutsch](readme201_ger.md)
 
-## Purpose
+## Purpose and prerequisites
 
-This introductory Jetpack Compose project shows how observable state drives a counter UI. Pressing the button increments the displayed number and causes the relevant composables to recompose.
+The first project of the course shows a counter with a button. A click increases the value. It shows how state drives a user interface in Jetpack Compose. Four variants put the state in four different places.
 
-## Compare the implementations
+Shared provides `BaseActivity` and logging with `Alog`.
 
-| Example | State location | Main idea |
+Prerequisites are Kotlin basics, classes and lambdas.
+
+## Learning objectives
+
+- You can show a composable in an activity with `setContent`.
+- You can create state with `remember` and `mutableIntStateOf`.
+- You can explain when Compose runs a composable again.
+- You can distinguish `remember` from `rememberSaveable`.
+- You can write a stateless composable and hoist its state.
+- You can hold state in a `StateFlow` in a ViewModel.
+
+## Four variants
+
+| Variant | Location of the state | After a rotation |
 | --- | --- | --- |
-| `CountScreen1` | Inside the composable, using `remember { mutableIntStateOf(...) }` | Read and change a `MutableState<Int>` through `.value` |
-| `CountScreen2` | Inside the composable, using `remember` | Use Kotlin property delegation (`by`) for the same state pattern |
-| `Stateholder` + `CountScreen3` | In the parent, using `rememberSaveable` | Pass the count down and a button callback up; keep the screen stateless |
-| `CountAdapter` + `CountViewModel` | In a ViewModel's `StateFlow` | Move state ownership outside the composable |
+| `CountScreen1` | In the composable, `remember`, access through `.value` | Counter starts at 0 again |
+| `CountScreen2` | In the composable, `remember`, access through `by` | Counter starts at 0 again |
+| `Stateholder` + `CountScreen3` | In the calling composable, `rememberSaveable` | Counter is kept |
+| `CountAdapter` + `CountViewModel` | In the `StateFlow` of a ViewModel | Counter is kept |
 
-`MainActivity` currently displays `Stateholder`; the alternative calls are commented out. `CountScreen3` receives `count` and `onIncrementCount` and can therefore be previewed or reused without owning the counter. `rememberSaveable` lets the stateholder restore its count across supported activity recreation. The `SideEffect` logging in the examples helps observe recomposition; it is demonstration code, not the counter state itself.
+`CountScreen3` holds no state. The value arrives as a parameter, and the click goes back as a callback. This pattern is called state hoisting. Stateholder and adapter use the same screen.
 
-## Try it
+## Choosing a variant
 
-Open this directory as an Android Studio project, or build and run its unit tests here:
+`MainActivity` shows `Stateholder`. The other three calls are commented out. Comment in exactly one call.
+
+## Watching recomposition
+
+Each composable counts its executions in a `SideEffect`. With `isComp = true` the counters appear in Logcat as `Composition #`. They show which composables Compose runs again after a click.
+
+## Components
+
+| Component | Task |
+| --- | --- |
+| `MainActivity` | Chooses the variant and shows two previews |
+| `CountScreen1`, `CountScreen2` | Hold the counter themselves |
+| `Stateholder` | Holds the counter for `CountScreen3` |
+| `CountScreen3` | Shows the counter without holding it |
+| `CountViewModel` | Holds the counter in a `StateFlow` |
+| `CountAdapter` | Connects ViewModel and `CountScreen3` |
+
+## Tests
+
+| Test | Content |
+| --- | --- |
+| `CountViewModelTest` | Two clicks raise the value in the ViewModel to 2 |
+| `CountScreenTest` (device) | The button reports the click, the screen shows the new value |
 
 ```bash
-./gradlew assembleDebug
 ./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
 ```
 
-Run the app, tap the button, and compare what changes when you enable `CountScreen1`, `CountScreen2`, or `CountAdapter` in `MainActivity`. Ask where the count is stored, which component can update it, and what happens on activity recreation. The included unit and instrumented tests are starter examples rather than focused counter-behavior tests.
+## Learning path
+
+1. Start the app and tap the button several times. Which counters appear in the log?
+2. Rotate the device. Which value does `Stateholder` keep?
+3. Activate `CountScreen1`. What happens on a rotation now? Why?
+4. Compare `CountScreen1` and `CountScreen2`. What does `by` change in the code, and what in the behavior?
+5. Activate `CountAdapter`. Where does the counter live now, and who may change it?
+6. Replace `remember` in `CountScreen1` with a plain variable for a test. What does the screen show after a click?
+
+## Continue with A2_02
+
+[A2_02_Layout](../A2_02_Layout/readme202.md) arranges content with `Column`, `Row`, `Box` and `FlowRow`.

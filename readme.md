@@ -79,7 +79,7 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 
 - `A2_01_Count`: local ViewModel state test and an instrumented counter-button test.
 - `A2_02_Layout`: an instrumented test checks the heading and vertical order of the three boxes; the layout example has no separate local JVM test.
-- `A2_03_TextField`: local MVVM/MVI state tests and an instrumented form test for save-button enablement.
+- `A2_03_TextField`: local MVVM/MVI state tests and instrumented tests for save-button enablement and the MVI adapter.
 - `A2_04_LazyColumn`: a local person-mapping test and an instrumented list-card interaction test.
 - `A3_01_Material`: mapping, validation, editor, list, and repository, form and list on the device.
 - `A3_02_EffectHandling`: effects in the ViewModel, Snackbar on the device, editor, list, and repository.

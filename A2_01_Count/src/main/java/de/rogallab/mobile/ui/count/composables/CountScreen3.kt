@@ -17,7 +17,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Stateless Composable called by Stateholder or CountAdapter
+// CountScreen3 ist zustandslos. Stateholder oder CountAdapter liefern den
+// Wert und reagieren auf den Klick.
 
 @Composable
 fun CountScreen3(
@@ -27,12 +28,13 @@ fun CountScreen3(
 ) {
 
    val tag = "<-CountScreen3"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    Column(modifier = modifier) {
       Text(
-         text = "$count",      // getter
+         text = "$count",      // zeigt den Wert
          textAlign = TextAlign.Center,
          modifier = Modifier
             .border(border = BorderStroke(3.dp, Color.Gray))
@@ -41,7 +43,7 @@ fun CountScreen3(
       )
 
       Button(
-         onClick = { onIncrementCount() },  // setter
+         onClick = { onIncrementCount() },  // meldet den Klick
          modifier = Modifier
             .padding(vertical = 8.dp)
             .fillMaxWidth()
@@ -51,3 +53,19 @@ fun CountScreen3(
    }
 
 }
+
+/*
+ * Didaktik
+ * CountScreen3 hält keinen Zustand. Der Wert kommt als Parameter von oben.
+ * Der Klick geht als Callback nach oben. Dieses Muster heißt State Hoisting.
+ * Der Datenfluss läuft nur in eine Richtung: State nach unten, Events nach
+ * oben.
+ *
+ * Wer den Zustand hält, entscheidet der Aufrufer. Stateholder und CountAdapter
+ * nutzen denselben Screen. Auch der Compose-Test ruft ihn direkt mit einem
+ * eigenen Wert auf.
+ *
+ * Lernziele
+ * - Sie können ein Composable zustandslos schreiben.
+ * - Sie können State Hoisting an diesem Beispiel erklären.
+ */
