@@ -6,7 +6,9 @@ English | [Deutsch](readme302_ger.md)
 
 This project shows how a ViewModel reports one-time events to the UI. "Ada Lovelace was saved" should appear exactly once. Effects exist for this purpose. They complement the UiState from [A3_01_Material](../A3_01_Material/readme301.md).
 
-Shared provides ready-made infrastructure: `EffectDelegate`, `EffectDispatcher`, `EffectHandler`, `SnackbarController`, database with DAO and `resultOf`.
+Shared provides ready-made infrastructure: `EffectDelegate`, `EffectDispatcher`, `EffectHandler`, `SnackbarController` and `resultOf`.
+
+PeopleData provides the Room database with its DAO and the sample data.
 
 Prerequisites are state hoisting, `StateFlow`, intents, and the separation of adapter and screen.
 
@@ -82,7 +84,7 @@ class PersonViewModel(
 | `PersonForm` | Holds the input, even if unfinished |
 | `PersonValidator` | Returns `null` or an error message |
 | `PersonRepository` | Observes the list, loads and writes single people |
-| `SeedDatabase`, `Seed` | Fill an empty database at app start |
+| `SeedDatabase`, `Seed` (PeopleData) | Fill an empty database at app start |
 
 The images are fixed sample images.
 
@@ -104,7 +106,7 @@ A click on a card and the FAB therefore have no effect yet. This changes in A3_0
 | --- | --- | --- | --- |
 | `PersonForm` | Editor | Input while typing | `String`, empty instead of `null` |
 | `Person` | Domain, also in the list | Validated record | `String?`, `null` means: not given |
-| `PersonDto` (Shared) | Room | Row of the table | `String?` |
+| `PersonDto` (PeopleData) | Room | Row of the table | `String?` |
 
 Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the user types, every text stays unchanged. Otherwise it would be impossible to enter `Anna Lena` or `0511 123`. Only Save removes spaces at the edges.
 

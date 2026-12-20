@@ -6,7 +6,9 @@ English | [Deutsch](readme401_ger.md)
 
 This project adds an image to each person. The image comes from the gallery or the camera. It builds on [A3_04_SwipeGestures](../A3_04_SwipeGestures/readme304.md).
 
-Shared provides ready-made infrastructure: database with DAO, image storage, pickers, effect transport, `resultOf` and navigation.
+Shared provides ready-made infrastructure: image storage, pickers, effect transport, `resultOf` and navigation.
+
+PeopleData provides the Room database with its DAO and the sample data.
 
 Prerequisites are A3_04, MVI with UiState and effects, and coroutines and Flow.
 
@@ -32,7 +34,7 @@ Prerequisites are A3_04, MVI with UiState and effects, and coroutines and Flow.
 | `PersonForm` | Holds the input and the current image path |
 | `PeopleViewModel` | Observes the list and deletes after confirmation |
 | `PersonRepository`, `PersonReadModel` | Write single people and observe the list |
-| `SeedDatabase`, `Seed` | Fill an empty database at app start |
+| `SeedDatabase`, `Seed` (PeopleData) | Fill an empty database at app start |
 | `AppNavigation` | Connects navigation, ViewModels and Snackbar |
 
 The ViewModel uses the repository and the image storage directly. There are no use cases here, because saving is a single write.
@@ -81,7 +83,7 @@ If the capture is canceled, the handler deletes the prepared file. Neither way n
 
 **Save:** normalize the form → validate → build the person → repository → DAO. After a success the ViewModel sends `Saved`. After an error the form is kept.
 
-**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. System Back triggers the same intent.
+**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. NavDisplay handles System Back with a preview and `PopReason.CANCEL`. Only during `Saving` does the adapter intercept Back and discard it.
 
 The arrow in the TopAppBar saves. After a load failure it cancels.
 
@@ -114,7 +116,7 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 - **Image files remain.** This applies after Cancel, after replacing or removing an image, and after deleting a person. A real app must remove the photos of deleted people.
 - **A camera result can be lost.** If Android stops the app during a capture, the editor reloads the person afterwards. It drops a result that arrives during `Loading` without a message.
 - **Unsaved input is lost** if Android stops the process.
-- **An update without a match goes unnoticed.** The DAO from Shared does not report how many rows it changed.
+- **An update without a match goes unnoticed.** The DAO from PeopleData does not report how many rows it changed.
 - **Sample data returns.** If you delete all people, the next start fills the database again.
 - **Artificial delays** make loading and saving visible. `AppTiming` defines them, and unit tests set them to zero.
 

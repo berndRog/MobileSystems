@@ -6,7 +6,9 @@
 
 Das Projekt zeigt ein Formular und eine Liste mit Material 3. Zwei Themen stehen im Mittelpunkt: die wiederverwendbare Eingabekomponente `InputValueString` und eine App in zwei Sprachen. Dazu kommen Validierung und ein Editor, der in Room speichert. Das Projekt baut auf [A2_03_TextField](../A2_03_TextField/readme203_ger.md) und [A2_04_LazyColumn](../A2_04_LazyColumn/readme204_ger.md) auf.
 
-Shared stellt fertige Bausteine bereit: `InputValueString`, `ImageRenderer`, Datenbank mit DAO und `resultOf`.
+Shared stellt fertige Bausteine bereit: `InputValueString`, `ImageRenderer` und `resultOf`.
+
+PeopleData liefert die Room-Datenbank mit DAO und die Beispieldaten.
 
 Vorausgesetzt werden einfache Layouts, `LazyColumn`, State Hoisting, `StateFlow` und Intents.
 
@@ -90,7 +92,7 @@ Die Liste arbeitet genauso. Dort ändert Room den Zustand: Nach jedem Schreiben 
 | `PersonForm` | Hält die Eingaben, auch unfertige |
 | `PersonValidator` | Liefert `null` oder eine Fehlermeldung |
 | `PersonRepository` | Beobachtet die Liste, lädt und schreibt einzelne Personen |
-| `SeedDatabase`, `Seed` | Füllen eine leere Datenbank beim Start |
+| `SeedDatabase`, `Seed` (PeopleData) | Füllen eine leere Datenbank beim Start |
 
 Die Bilder sind feste Beispielbilder.
 
@@ -112,7 +114,7 @@ Ein Klick auf eine Karte und der FAB haben deshalb noch keine Wirkung. Das ände
 | --- | --- | --- | --- |
 | `PersonForm` | Editor | Eingaben während des Tippens | `String`, leer statt `null` |
 | `Person` | Domain, auch in der Liste | Geprüfter Datensatz | `String?`, `null` heißt: nicht angegeben |
-| `PersonDto` (Shared) | Room | Zeile der Tabelle | `String?` |
+| `PersonDto` (PeopleData) | Room | Zeile der Tabelle | `String?` |
 
 Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg.
 

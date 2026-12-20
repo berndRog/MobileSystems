@@ -6,7 +6,9 @@
 
 Das Projekt verbindet Personenliste und Editor mit Navigation 3. Ein Klick auf eine Karte öffnet die Person, der FAB ein leeres Formular. Save und Cancel führen zurück zur Liste. Es baut auf [A3_02_EffectHandling](../A3_02_EffectHandling/readme302_ger.md) auf.
 
-Shared stellt fertige Infrastruktur bereit: Backstack, Navigator und Anzeige der Navigation, Datenbank mit DAO, Effect-Versand und `resultOf`.
+Shared stellt fertige Infrastruktur bereit: Backstack, Navigator und Anzeige der Navigation, Effect-Versand und `resultOf`.
+
+PeopleData liefert die Room-Datenbank mit DAO und die Beispieldaten.
 
 Vorausgesetzt werden `LazyColumn`, State Hoisting, MVI mit UiState und Effects sowie Snackbar.
 
@@ -38,7 +40,7 @@ Vorausgesetzt werden `LazyColumn`, State Hoisting, MVI mit UiState und Effects s
 | `PersonForm` | Hält die Eingaben, auch unfertige |
 | `PersonValidator` | Liefert `null` oder eine Fehlermeldung |
 | `PersonRepository` | Beobachtet die Liste, lädt und schreibt einzelne Personen |
-| `SeedDatabase`, `Seed` | Füllen eine leere Datenbank beim Start |
+| `SeedDatabase`, `Seed` (PeopleData) | Füllen eine leere Datenbank beim Start |
 
 Die Bilder sind feste Beispielbilder.
 
@@ -86,7 +88,7 @@ Auch `SnackbarHostState` liegt oberhalb der Entries. Die Meldung „gespeichert�
 | --- | --- | --- | --- |
 | `PersonForm` | Editor | Eingaben während des Tippens | `String`, leer statt `null` |
 | `Person` | Domain, auch in der Liste | Geprüfter Datensatz | `String?`, `null` heißt: nicht angegeben |
-| `PersonDto` (Shared) | Room | Zeile der Tabelle | `String?` |
+| `PersonDto` (PeopleData) | Room | Zeile der Tabelle | `String?` |
 
 Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg. Beim Tippen bleibt jeder Text unverändert. Nur so lassen sich `Anna Lena` und `0511 123` eingeben. Leerzeichen am Rand entfernt erst Save.
 
@@ -103,7 +105,7 @@ Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg. Be
 
 **Save:** Formular aufbereiten → prüfen → in `Person` umwandeln → Repository → DAO. Nach einem Erfolg sendet das ViewModel `Saved`. Bei einem Fehler bleiben die Eingaben erhalten.
 
-**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back löst denselben Intent aus.
+**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back übernimmt NavDisplay mit Vorschau und `PopReason.CANCEL`. Nur während `Saving` fängt der Adapter Back ab und verwirft es.
 
 Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
 
@@ -116,6 +118,8 @@ Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
 | `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
 | `ShowMessage`, `ShowError` | Snackbar |
 
+Die Übergänge laufen absichtlich in Zeitlupe: `Globals.animationDuration` steht auf 5000 ms. So lassen sich die Animationen und die Vorschau der Back-Geste gut verfolgen. Spätere Projekte verwenden kürzere Werte.
+
 Warum der Backstack in Shared liegt, erklären die [Folien zur Navigation](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md).
 
 ## Bewusst akzeptierte Einschränkungen
@@ -123,7 +127,7 @@ Warum der Backstack in Shared liegt, erklären die [Folien zur Navigation](../Te
 - **Ungespeicherte Eingaben gehen verloren,** wenn Android den Prozess beendet. Der Backstack wird wiederhergestellt, das Formular nicht.
 - **Der Löschbutton löscht sofort,** ohne Rückfrage.
 - **Bilddateien bleiben liegen,** wenn Sie eine Person löschen.
-- **Ein Update ohne Treffer fällt nicht auf.** Das DAO aus Shared meldet nicht, wie viele Zeilen es geändert hat.
+- **Ein Update ohne Treffer fällt nicht auf.** Das DAO aus PeopleData meldet nicht, wie viele Zeilen es geändert hat.
 - **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
 - **Künstliche Wartezeiten** machen Laden und Speichern sichtbar. `AppTiming` legt sie fest, Unit-Tests setzen sie auf null.
 
@@ -146,12 +150,13 @@ Warum der Backstack in Shared liegt, erklären die [Folien zur Navigation](../Te
 1. Öffnen Sie eine Person und kehren Sie zurück. Verfolgen Sie den Backstack in Logcat.
 2. Verfolgen Sie einen Klick von `PersonCard` bis `navigateTo`. Wer kennt den Backstack, und wer nicht?
 3. Vergleichen Sie FAB und Kartenklick. Worin unterscheiden sich die beiden Werte von `PersonKey`?
-4. Vergleichen Sie Save, Cancel und System Back. Welcher Effect und welcher `PopReason` gehören dazu?
-5. Öffnen Sie dieselbe Person zweimal nacheinander. Wozu dient die `entryId`?
-6. Verschieben Sie `koinViewModel<PeopleViewModel>()` gedanklich in den Entry. Was ändert sich?
-7. Lassen Sie einen Save scheitern. Warum bleibt der Editor offen?
-8. Geben Sie `Anna Lena` ein. Wann entsteht aus dem `PersonForm` eine `Person`?
-9. Lesen Sie `NavigationCourseTest`. Welche Schritte eines Nutzers bildet der Test nach?
+4. Vergleichen Sie Save, Cancel und System Back. Wer löst jeweils den Rücksprung aus, und welcher `PopReason` gehört dazu?
+5. Ziehen Sie im Editor die Back-Geste langsam und brechen Sie sie ab. Was zeigt die Vorschau, und ändert sich der Backstack?
+6. Öffnen Sie dieselbe Person zweimal nacheinander. Wozu dient die `entryId`?
+7. Verschieben Sie `koinViewModel<PeopleViewModel>()` gedanklich in den Entry. Was ändert sich?
+8. Lassen Sie einen Save scheitern. Warum bleibt der Editor offen?
+9. Geben Sie `Anna Lena` ein. Wann entsteht aus dem `PersonForm` eine `Person`?
+10. Lesen Sie `NavigationCourseTest`. Welche Schritte eines Nutzers bildet der Test nach?
 
 ## Weiter mit A3_04
 

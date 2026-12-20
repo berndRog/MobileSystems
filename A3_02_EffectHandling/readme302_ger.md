@@ -6,7 +6,9 @@
 
 Das Projekt zeigt, wie ein ViewModel einmalige Ereignisse an die UI meldet. „Ada Lovelace wurde gespeichert“ soll genau einmal erscheinen. Dafür gibt es Effects. Sie ergänzen den UiState aus [A3_01_Material](../A3_01_Material/readme301_ger.md).
 
-Shared stellt fertige Infrastruktur bereit: `EffectDelegate`, `EffectDispatcher`, `EffectHandler`, `SnackbarController`, Datenbank mit DAO und `resultOf`.
+Shared stellt fertige Infrastruktur bereit: `EffectDelegate`, `EffectDispatcher`, `EffectHandler`, `SnackbarController` und `resultOf`.
+
+PeopleData liefert die Room-Datenbank mit DAO und die Beispieldaten.
 
 Vorausgesetzt werden State Hoisting, `StateFlow`, Intents sowie die Trennung von Adapter und Screen.
 
@@ -82,7 +84,7 @@ class PersonViewModel(
 | `PersonForm` | Hält die Eingaben, auch unfertige |
 | `PersonValidator` | Liefert `null` oder eine Fehlermeldung |
 | `PersonRepository` | Beobachtet die Liste, lädt und schreibt einzelne Personen |
-| `SeedDatabase`, `Seed` | Füllen eine leere Datenbank beim Start |
+| `SeedDatabase`, `Seed` (PeopleData) | Füllen eine leere Datenbank beim Start |
 
 Die Bilder sind feste Beispielbilder.
 
@@ -104,7 +106,7 @@ Ein Klick auf eine Karte und der FAB haben deshalb noch keine Wirkung. Das ände
 | --- | --- | --- | --- |
 | `PersonForm` | Editor | Eingaben während des Tippens | `String`, leer statt `null` |
 | `Person` | Domain, auch in der Liste | Geprüfter Datensatz | `String?`, `null` heißt: nicht angegeben |
-| `PersonDto` (Shared) | Room | Zeile der Tabelle | `String?` |
+| `PersonDto` (PeopleData) | Room | Zeile der Tabelle | `String?` |
 
 Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg. Beim Tippen bleibt jeder Text unverändert. Nur so lassen sich `Anna Lena` und `0511 123` eingeben. Leerzeichen am Rand entfernt erst Save.
 

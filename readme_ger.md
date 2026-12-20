@@ -2,7 +2,7 @@
 
 [English](readme.md) | Deutsch
 
-Dieses Repository enthält eigenständige Android-App-Projekte (`A2_*`, `A3_*`, `A4_*`, `A5_*` und weitere Abschnitte) sowie die einmal vorhandene Android-Library `Shared`. Öffne in Android Studio **einen App-Ordner direkt**, zum Beispiel `A5_10_PeopleRetrofit`. Sein Gradle-Build bindet nur diese App und `Shared` ein; der Repository-Root ist kein Sammelprojekt.
+Dieses Repository enthält eigenständige Android-App-Projekte (`A2_*`, `A3_*`, `A4_*`, `A5_*` und weitere Abschnitte) sowie zwei Android-Libraries: `Shared` für alle Apps und `PeopleData` für die Personendaten der Kapitel 2 bis 4. Öffne in Android Studio **einen App-Ordner direkt**, zum Beispiel `A5_10_PeopleRetrofit`. Sein Gradle-Build bindet nur diese App, `Shared` und bei A2_04 bis A4_01 `PeopleData` ein; der Repository-Root ist kein Sammelprojekt.
 
 ## Frischen Clone einrichten
 
@@ -49,7 +49,7 @@ Die Persistenzbeispiele bilden folgende Paare:
 
 ## Projektanleitungen
 
-Zu jedem App-Projekt und zur Library `Shared` gibt es eine englische und eine deutsche Anleitung. Die Reihenfolge der Apps führt von Compose-Grundlagen über Effects, Navigation und Bilder zu Room und Web-APIs:
+Zu jedem App-Projekt und zu beiden Libraries gibt es eine englische und eine deutsche Anleitung. Die Reihenfolge der Apps führt von Compose-Grundlagen über Effects, Navigation und Bilder zu Room und Web-APIs:
 
 | Projekt | Schwerpunkt | Anleitungen |
 | --- | --- | --- |
@@ -71,6 +71,7 @@ Zu jedem App-Projekt und zur Library `Shared` gibt es eine englische und eine de
 | `A5_12_NewsApiPagingRetrofit` | News-ReadModel mit Paging, deutschem Sprachfilter und Coil-Cache | [English](A5_12_NewsApiPagingRetrofit/readme512.md) · [Deutsch](A5_12_NewsApiPagingRetrofit/readme512_ger.md) |
 | `A5_13_UsedCarsRetrofit` | Personen, Autos und Probefahrten aus A5_02 über Retrofit | [English](A5_13_UsedCarsRetrofit/readme513.md) · [Deutsch](A5_13_UsedCarsRetrofit/readme513_ger.md) |
 | `Shared` (Library) | Wiederverwendbare UI-, Bild-, Room-, Netzwerk- und DI-Bausteine | [English](Shared/readme.md) · [Deutsch](Shared/readme_ger.md) |
+| `PeopleData` (Library) | Room-Datenbank und Beispieldaten für Personen, Kapitel 2 bis 4 | [English](PeopleData/readme.md) · [Deutsch](PeopleData/readme_ger.md) |
 
 ## Teststruktur
 
@@ -93,7 +94,8 @@ Die Tests verwenden die üblichen Android-Source-Sets: `src/test/java` für loka
 - `A5_11_NewsApiRetrofit`: Suche, gespeicherte Artikel, ReadModel, DAO, Repository, gesendete Requests und Navigation; auf Anforderung ein Test gegen die echte News API.
 - `A5_12_NewsApiPagingRetrofit`: Laden, Nachladen und Wiederholen von Seiten, Bild-Cache, gespeicherte Artikel, gesendete Requests und Navigation; auf Anforderung ein Test gegen die echte News API.
 - `A5_13_UsedCarsRetrofit`: Speichern eines Autos mit mehreren Bildern, Listen mit je einem Request, abgelehnte Buchungen, an die API gesendete Requests, die drei Editoren und Listen sowie Navigation.
-- `Shared`: lokale Tests prüfen Hilfsfunktionen, Speicherung, `SnackbarController`, `EffectDelegate` und visuelles Entfernen. Instrumentierte Tests prüfen Android-Speicherung, Datenbankintegration, Bildauswahl und Compose-Komponenten.
+- `Shared`: lokale Tests prüfen Hilfsfunktionen, Speicherung, `SnackbarController`, `EffectDelegate` und visuelles Entfernen. Instrumentierte Tests prüfen Android-Speicherung, Bildauswahl und Compose-Komponenten.
+- `PeopleData`: ein lokaler Test prüft `PersonDto`. Instrumentierte Tests prüfen das DAO und das Koin-Datenbankmodul.
 
 Die Apps verwenden `targetSdk = 37`. Android-nahe lokale Tests mit Robolectric 4.16.1 wählen über `@Config(sdk = [35])` die unterstützte Test-API 35; das ändert die Produktionskonfiguration nicht. `MainDispatcherRule` schaltet `Alog` auf Nicht-Android-Ausgabe, damit reine JVM-Tests nicht `android.util.Log` aufrufen.
 
@@ -116,7 +118,7 @@ export ANDROID_HOME="$HOME/Library/Android/sdk" # an deinen Rechner anpassen
 
 Jedes Skript stoppt beim ersten Fehler. Durch `&&` beginnt die nächste Phase nur nach erfolgreichem Abschluss der vorherigen. Gelöscht wird nur der Configuration Cache der Apps; der globale Gradle-Cache mit heruntergeladenen Abhängigkeiten bleibt erhalten. Die Skripte verwenden `--quiet --warning-mode=none`: Übliche Gradle-Meldungen werden ausgeblendet, Fehler bleiben sichtbar. Zur Diagnose kannst du die Gradle-Aufgabe einer App ohne diese Optionen starten.
 
-Die Skripte durchlaufen App-Ordner; die Tests der Library werden separat gestartet, wie in der [Shared-Anleitung](Shared/readme_ger.md) beschrieben.
+Die Skripte durchlaufen App-Ordner; die Tests der Library werden separat gestartet, wie in der [Shared-Anleitung](Shared/readme_ger.md) und der [PeopleData-Anleitung](PeopleData/readme_ger.md) beschrieben.
 
 Wenn mehrere Geräte verbunden sind, wähle eines ausdrücklich aus, zum Beispiel:
 
@@ -144,6 +146,8 @@ Das Skript benötigt Bash ab 3.2 und rsync. Standardmäßig entsteht ein gleichn
 
 Der Export enthält `app/`, `shared/`, `build-logic/`, Gradle-Wrapper, Versionskatalog und ProGuard-Regeln. Gemeinsame symbolische Links werden als echte Dateien kopiert. Gradle-Pfade und Modulabhängigkeiten werden angepasst; die ursprüngliche Application-ID bleibt erhalten. Quellprojekte bleiben unverändert. Build-Ausgaben, Caches, IDE-Dateien und `local.properties` werden nicht übernommen.
 
+**Noch offen:** Das Skript kopiert `PeopleData` noch nicht mit. Für A2_04 bis A4_01 funktioniert der Export deshalb noch nicht.
+
 Öffne den **exportierten Projektstamm** in Android Studio und richte dort den SDK-Pfad ein oder verwende `ANDROID_HOME`. Prüfen kannst du den Export mit `./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:testDebugUnitTest`. App-spezifische lokale Einstellungen wie `NEWS_API_KEY` müssen im Export erneut eingerichtet werden.
 
 ## Eine weitere App anlegen und öffnen
@@ -167,7 +171,7 @@ cd A6_01_Sensors
 
 `projects` soll diese App als Root-Projekt und nur `:Shared` als Modul anzeigen. Öffne `MobileSystems/A6_01_Sensors` über **File → Open** in Android Studio und synchronisiere Gradle. Das Öffnen des Repository-Roots lädt nicht alle Apps.
 
-Alle Apps verwenden den gemeinsamen Katalog `gradle/libs.versions.toml` und die Kotlin-Convention-Plugins in `build-logic`: `mobile.android.application` für Apps und `mobile.android.library` für `Shared`. Nach Änderungen daran müssen bereits geöffnete App-Projekte erneut synchronisiert werden. App-spezifische Abhängigkeiten und BuildConfig-Felder gehören in das jeweilige `build.gradle.kts`.
+Alle Apps verwenden den gemeinsamen Katalog `gradle/libs.versions.toml` und die Kotlin-Convention-Plugins in `build-logic`: `mobile.android.application` für Apps und `mobile.android.library` für `Shared` und `PeopleData`. Nach Änderungen daran müssen bereits geöffnete App-Projekte erneut synchronisiert werden. App-spezifische Abhängigkeiten und BuildConfig-Felder gehören in das jeweilige `build.gradle.kts`.
 
 `A5_11_NewsApiRetrofit` liest `NEWS_API_KEY` als Gradle-Property oder aus seiner eigenen `local.properties`; die Datei im Repository-Root ist ein Fallback. Ohne Schlüssel ist `BuildConfig.NEWS_API_KEY` leer. Schlüssel gehören nicht in Git.
 

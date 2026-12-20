@@ -2,7 +2,7 @@
 
 English | [Deutsch](readme_ger.md)
 
-This repository contains independent Android app projects (`A2_*`, `A3_*`, `A4_*`, `A5_*`, and later sections) and one shared Android library, `Shared`. Open an **app directory directly** in Android Studio, for example `A5_10_PeopleRetrofit`. Its Gradle build includes only that app and `Shared`; the repository root is not an aggregate build.
+This repository contains independent Android app projects (`A2_*`, `A3_*`, `A4_*`, `A5_*`, and later sections) and two Android libraries: `Shared` for all apps and `PeopleData` for the person data of chapters 2 to 4. Open an **app directory directly** in Android Studio, for example `A5_10_PeopleRetrofit`. Its Gradle build includes only that app, `Shared` and, for A2_04 to A4_01, `PeopleData`; the repository root is not an aggregate build.
 
 ## Set up a fresh clone
 
@@ -49,7 +49,7 @@ The persistence examples form these pairs:
 
 ## Project guides
 
-Each app project and the `Shared` library have an English and a German guide. Follow the app rows from Compose fundamentals through effects, navigation, images, Room, and web APIs:
+Each app project and both libraries have an English and a German guide. Follow the app rows from Compose fundamentals through effects, navigation, images, Room, and web APIs:
 
 | Project | Focus | Guides |
 | --- | --- | --- |
@@ -71,6 +71,7 @@ Each app project and the `Shared` library have an English and a German guide. Fo
 | `A5_12_NewsApiPagingRetrofit` | News read model with Paging, German language filtering and Coil caching | [English](A5_12_NewsApiPagingRetrofit/readme512.md) · [Deutsch](A5_12_NewsApiPagingRetrofit/readme512_ger.md) |
 | `A5_13_UsedCarsRetrofit` | A5_02's people, cars, and test drives through the UsedCarsApi | [English](A5_13_UsedCarsRetrofit/readme513.md) · [Deutsch](A5_13_UsedCarsRetrofit/readme513_ger.md) |
 | `Shared` (library) | Reusable UI, image, Room, network, and DI components | [English](Shared/readme.md) · [Deutsch](Shared/readme_ger.md) |
+| `PeopleData` (library) | Room database and sample data for people, chapters 2 to 4 | [English](PeopleData/readme.md) · [Deutsch](PeopleData/readme_ger.md) |
 
 ## Test layout
 
@@ -93,7 +94,8 @@ Tests use the normal Android source sets: `src/test/java` for local JVM tests an
 - `A5_11_NewsApiRetrofit`: search, saved articles, read model, DAO, repository, requests sent to the API, and navigation; on request a test against the real News API.
 - `A5_12_NewsApiPagingRetrofit`: loading, appending and retrying pages, image cache, saved articles, requests sent to the API, and navigation; on request a test against the real News API.
 - `A5_13_UsedCarsRetrofit`: saving a car with several images, lists with one request each, rejected bookings, requests sent to the API, the three editors and lists, and navigation.
-- `Shared`: local tests cover utilities, storage, `SnackbarController`, `EffectDelegate`, and visual removal. Instrumented tests cover Android-backed storage, database integration, image picking, and Compose components.
+- `Shared`: local tests cover utilities, storage, `SnackbarController`, `EffectDelegate`, and visual removal. Instrumented tests cover Android-backed storage, image picking, and Compose components.
+- `PeopleData`: a local test covers `PersonDto`. Instrumented tests cover the DAO and the Koin database module.
 
 The apps target Android API 37. Android-related local tests using Robolectric 4.16.1 select supported test API 35 with `@Config(sdk = [35])`; this does not change the production target. `MainDispatcherRule` switches `Alog` to non-Android output so pure JVM tests do not call `android.util.Log`.
 
@@ -116,7 +118,7 @@ export ANDROID_HOME="$HOME/Library/Android/sdk" # adjust to your machine
 
 Each script stops at the first failure. `&&` starts the next phase only after the previous one succeeds. Only the per-app configuration cache is removed; Gradle's global cache of downloaded dependencies remains. The scripts use `--quiet --warning-mode=none` to hide routine Gradle messages while keeping failures visible. For diagnosis, run the affected app's Gradle task without those options.
 
-The scripts iterate over app directories; run library-specific tests separately as described in the [Shared guide](Shared/readme.md).
+The scripts iterate over app directories; run library-specific tests separately as described in the [Shared guide](Shared/readme.md) and the [PeopleData guide](PeopleData/readme.md).
 
 If multiple devices are connected, select one explicitly, for example:
 
@@ -144,6 +146,8 @@ Requires Bash 3.2 or later and rsync. The default destination is a sibling of Mo
 
 The export contains `app/`, `shared/`, `build-logic/`, the Gradle wrapper, version catalog and ProGuard rules. Shared symbolic links become real files. Gradle paths and module dependencies are adjusted, preserving the original application ID. Source projects remain unchanged. Build outputs, caches, IDE files and `local.properties` are excluded.
 
+**Still open:** The script does not copy `PeopleData` yet. Export therefore does not work for A2_04 to A4_01 yet.
+
 Open the **exported project root** in Android Studio and configure its SDK location, or use `ANDROID_HOME`. Verify it with `./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:testDebugUnitTest`. Configure app-specific local settings such as `NEWS_API_KEY` again in the export.
 
 ## Create and open another app
@@ -167,7 +171,7 @@ cd A6_01_Sensors
 
 The `projects` output should show this app as the root project and only `:Shared` as a module. Open `MobileSystems/A6_01_Sensors` through **File → Open** in Android Studio and sync Gradle. Opening the repository root does not load all apps.
 
-All apps use the common `gradle/libs.versions.toml` catalog and Kotlin convention plugins in `build-logic`: `mobile.android.application` for apps and `mobile.android.library` for `Shared`. Sync already open app projects after changing either. Put app-specific dependencies and BuildConfig fields in that app's `build.gradle.kts`.
+All apps use the common `gradle/libs.versions.toml` catalog and Kotlin convention plugins in `build-logic`: `mobile.android.application` for apps and `mobile.android.library` for `Shared` and `PeopleData`. Sync already open app projects after changing either. Put app-specific dependencies and BuildConfig fields in that app's `build.gradle.kts`.
 
 `A5_11_NewsApiRetrofit` accepts `NEWS_API_KEY` as a Gradle property or in its own `local.properties`; a root `local.properties` is a fallback. Without a key, its `BuildConfig.NEWS_API_KEY` is empty. Keep keys out of Git.
 

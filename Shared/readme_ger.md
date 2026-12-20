@@ -6,6 +6,8 @@
 
 `Shared` ist die wiederverwendbare Android-Library, die jedes eigenständige App-Projekt als `:Shared` einbindet. Hier liegen Infrastruktur, Mediendienste und wiederverwendbare Compose-Komponenten; Fachregeln, Repositories, Screens und Webservice-Schnittstellen bleiben in den Apps.
 
+Die Personen-Datenbank der Kapitel 2 bis 4 und ihre Beispieldaten liegen im eigenen Modul [PeopleData](../PeopleData/readme_ger.md).
+
 Zum Arbeiten mit der Library einen **App-Ordner** in Android Studio öffnen. Shared hat keinen Launcher und keine eigenständigen Gradle-Settings. Die Settings jeder App binden `../Shared` und den gemeinsamen `build-logic`-Build ein; der Repository-Stamm ist kein gemeinsamer Build aller Apps.
 
 Apps deklarieren:
@@ -29,7 +31,7 @@ Die folgenden Quellpfade beziehen sich auf `src/main/java/de/rogallab/mobile/sha
 | Bildspeicherung | [data/local/io](src/main/java/de/rogallab/mobile/shared/data/local/io/): `ImageFileStorage` speichert app-interne Bilder; `ImageMediaStore` verwaltet Bilder im gemeinsamen Medienspeicher. Schnittstellen und IO-Typen liegen unter `domain/images`. |
 | Video | `VideoPickerHandlerSingle` wählt eine Video-URI; `VideoPlayer` zeigt das Video mit Media3 an. `IVideoMediaStore`/`VideoMediaStore` verwalten vorläufige, veröffentlichte und zu löschende MediaStore-Videos. |
 | Kamera-Berechtigungsoberfläche | [ui/permissions](src/main/java/de/rogallab/mobile/shared/ui/permissions/): `CameraPermissionHandler`, `ButtonStepPermission` und `PermissionReport` liefern wiederverwendbare Bausteine für Berechtigungsoberflächen. |
-| Persistenz | [data/local](src/main/java/de/rogallab/mobile/shared/data/local/): `AppDatabasePerson`, `IPersonDao`, `PersonDto`, Converter und konfigurierbare Room-3-Datenbankmodule. |
+| Persistenz | [data/local](src/main/java/de/rogallab/mobile/shared/data/local/): Converter für `Instant` (`InstantIsoStringConverters`, `InstantEpochConverters`) und Zeilenprüfungen in `checkDataRows.kt`. Dazu kommt das generische Room-3-Modul `databaseModule`. |
 | Netzwerk | [data/network](src/main/java/de/rogallab/mobile/shared/data/network/): Verbindungsprüfung, Interceptor, Exception-Typen und `NetworkExceptionMapper`; `networkModule` setzt Retrofit, OkHttp und JSON-Konvertierung zusammen. |
 | Hilfsfunktionen und Lifecycle-Logging | [domain/utilities](src/main/java/de/rogallab/mobile/shared/domain/utilities/): String-Provider, Logging, Eingabebereinigung, UUID-Konvertierung sowie Result- und Bildmodell-Hilfen. `BaseActivity` unter `ui` protokolliert Activity-Lifecycle-Callbacks. |
 
@@ -40,12 +42,11 @@ Die Module unter [di](src/main/java/de/rogallab/mobile/shared/di/) werden geziel
 | Factory | Registrierte Dienste |
 | --- | --- |
 | `utilitiesModule()` | `IStringProvider` auf Basis der Android-Stringressourcen. |
-| `databaseModulePerson(databaseName, ioDispatcher)` | Die gemeinsame `AppDatabasePerson` und deren `IPersonDao`. Standard-Dispatcher ist `Dispatchers.IO`. |
 | `databaseModule<TDatabase>(databaseName, queryCoroutineContext)` | Eine von der App gewählte Room-Datenbank mit `BundledSQLiteDriver`. Standard-Abfragekontext ist `Dispatchers.IO`; app-spezifische DAO-Bindings bleiben in der App. |
 | `imageStorageModule(directoryName, ioDispatcher)` | `IImageFileStorage`, `IImageMediaStore` und **`IVideoMediaStore`**. Standard-Dispatcher für Bild-IO ist `Dispatchers.IO`. |
 | `networkModule(baseUrl, isDebug)` | Verbindungsprüfung/-Interceptor, Exception-Mapper, Logging, OkHttp, `Json` und Retrofit. |
 
-Das zum Datenmodell passende Datenbankmodul wählen, statt überlappende Datenbankdefinitionen zu registrieren. API-Schnittstellen und deren Retrofit-Service-Bindings gehören in die App.
+Die Apps der Kapitel 2 bis 4 nutzen `databaseModulePerson` aus [PeopleData](../PeopleData/readme_ger.md). Die Apps ab Kapitel 5 konfigurieren ihre Room-Datenbank selbst. Das generische `databaseModule` nutzt derzeit keine App. API-Schnittstellen und deren Retrofit-Service-Bindings gehören in die App.
 
 Das Netzwerkmodul verwendet Kotlin Serialization, ignoriert unbekannte JSON-Felder und setzt Timeouts von 10 Sekunden für Verbindungsaufbau, jeweils 30 Sekunden für Lesen/Schreiben und 60 Sekunden für den gesamten Aufruf. HTTP-Logging verwendet BODY bei `isDebug=true` und sonst NONE. Der Logger maskiert Werte von Authorization, Cookie, Set-Cookie und X-Api-Key, ohne übertragene Header zu verändern. Diese Redaktion bereinigt keine URLs oder Request-/Response-Bodies.
 
@@ -71,7 +72,7 @@ Für die Videospeicherung erstellt `createPendingVideo` einen unsichtbaren Eintr
 
 ## Tests und Aufrufe
 
-Lokale Tests unter [src/test/java](src/test/java/) prüfen Hilfsfunktionen, DTOs/Converter, Bildspeicherung/-bearbeitung, DI-Module, Lifecycle-Logging, Effects, Snackbars und visuelles Entfernen. Lokale Tests mit Android-Abhängigkeiten verwenden Robolectric. Instrumentierte Tests unter [src/androidTest/java](src/androidTest/java/) prüfen Speicherung, Room-/DAO-Integration, Picker-Handler/-Ergebnisse und Compose-Komponenten.
+Lokale Tests unter [src/test/java](src/test/java/) prüfen Hilfsfunktionen, Converter, Zeilenprüfungen, Bildspeicherung/-bearbeitung, DI-Module, Lifecycle-Logging, Effects, Snackbars und visuelles Entfernen. Lokale Tests mit Android-Abhängigkeiten verwenden Robolectric. Instrumentierte Tests unter [src/androidTest/java](src/androidTest/java/) prüfen Speicherung, Picker-Handler/-Ergebnisse und Compose-Komponenten.
 
 Shared-Tests über die Gradle-Settings einer App starten, zum Beispiel vom Repository-Stamm aus:
 

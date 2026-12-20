@@ -6,7 +6,9 @@ English | [Deutsch](readme304_ger.md)
 
 This project adds two swipe gestures to the list of people. Swiping right opens a person. Swiping left asks whether the person should be deleted. It builds on [A3_03_Navigation](../A3_03_Navigation/readme303.md).
 
-Shared provides ready-made infrastructure: `SwipeCard`, database with DAO, effect transport, `resultOf` and navigation.
+Shared provides ready-made infrastructure: `SwipeCard`, effect transport, `resultOf` and navigation.
+
+PeopleData provides the Room database with its DAO and the sample data.
 
 Prerequisites are `LazyColumn`, state hoisting, MVI with UiState and effects, and Navigation 3 and Snackbar.
 
@@ -34,7 +36,7 @@ Prerequisites are `LazyColumn`, state hoisting, MVI with UiState and effects, an
 | `PersonForm` | Holds the input, even if unfinished |
 | `PersonValidator` | Returns `null` or an error message |
 | `PersonRepository` | Observes the list, loads and writes single people |
-| `SeedDatabase`, `Seed` | Fill an empty database at app start |
+| `SeedDatabase`, `Seed` (PeopleData) | Fill an empty database at app start |
 | `AppNavigation` | Connects navigation, ViewModels and Snackbar |
 
 The images are fixed sample images.
@@ -45,7 +47,7 @@ The images are fixed sample images.
 | --- | --- | --- | --- |
 | `PersonForm` | Editor | Input while typing | `String`, empty instead of `null` |
 | `Person` | Domain, also in the list | Validated record | `String?`, `null` means: not given |
-| `PersonDto` (Shared) | Room | Row of the table | `String?` |
+| `PersonDto` (PeopleData) | Room | Row of the table | `String?` |
 
 Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the user types, every text stays unchanged. Otherwise it would be impossible to enter `Anna Lena` or `0511 123`. Only Save removes spaces at the edges.
 
@@ -92,7 +94,7 @@ If the Snackbar disappears without the action, the person remains. The ViewModel
 
 **Save:** normalize the form → validate → convert to `Person` → repository → DAO. After a success the ViewModel sends `Saved`. After an error the input is kept.
 
-**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. System Back triggers the same intent.
+**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. NavDisplay handles System Back with a preview and `PopReason.CANCEL`. Only during `Saving` does the adapter intercept Back and discard it.
 
 The arrow in the TopAppBar saves. After a load failure it cancels.
 
@@ -112,7 +114,7 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 
 - **Unsaved input is lost** if Android stops the process. The back stack is restored, the form is not.
 - **Image files remain** when you delete a person.
-- **An update without a match goes unnoticed.** The DAO from Shared does not report how many rows it changed.
+- **An update without a match goes unnoticed.** The DAO from PeopleData does not report how many rows it changed.
 - **Sample data returns.** If you delete all people, the next start fills the database again.
 - **Artificial delays** make loading and saving visible. `AppTiming` defines them, and unit tests set them to zero.
 

@@ -6,7 +6,9 @@ English | [Deutsch](readme301_ger.md)
 
 This project shows a form and a list with Material 3. It focuses on two topics: the reusable input component `InputValueString` and an app in two languages. Validation and an editor that stores data in Room complete the example. The project builds on [A2_03_TextField](../A2_03_TextField/readme203.md) and [A2_04_LazyColumn](../A2_04_LazyColumn/readme204.md).
 
-Shared provides ready-made building blocks: `InputValueString`, `ImageRenderer`, database with DAO and `resultOf`.
+Shared provides ready-made building blocks: `InputValueString`, `ImageRenderer` and `resultOf`.
+
+PeopleData provides the Room database with its DAO and the sample data.
 
 Prerequisites are simple layouts, `LazyColumn`, state hoisting, `StateFlow` and intents.
 
@@ -90,7 +92,7 @@ The list works the same way. There, Room changes the state: after every write, t
 | `PersonForm` | Holds the input, even if unfinished |
 | `PersonValidator` | Returns `null` or an error message |
 | `PersonRepository` | Observes the list, loads and writes single people |
-| `SeedDatabase`, `Seed` | Fill an empty database at app start |
+| `SeedDatabase`, `Seed` (PeopleData) | Fill an empty database at app start |
 
 The images are fixed sample images.
 
@@ -112,7 +114,7 @@ A click on a card and the FAB therefore have no effect yet. This changes in A3_0
 | --- | --- | --- | --- |
 | `PersonForm` | Editor | Input while typing | `String`, empty instead of `null` |
 | `Person` | Domain, also in the list | Validated record | `String?`, `null` means: not given |
-| `PersonDto` (Shared) | Room | Row of the table | `String?` |
+| `PersonDto` (PeopleData) | Room | Row of the table | `String?` |
 
 Loading turns a `Person` into a `PersonForm`. Save goes the other way.
 

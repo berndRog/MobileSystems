@@ -6,7 +6,9 @@ English | [Deutsch](readme303_ger.md)
 
 This project connects the list of people and the editor with Navigation 3. A click on a card opens the person, the FAB opens an empty form. Save and Cancel return to the list. It builds on [A3_02_EffectHandling](../A3_02_EffectHandling/readme302.md).
 
-Shared provides ready-made infrastructure: back stack, navigator and display for the navigation, database with DAO, effect transport and `resultOf`.
+Shared provides ready-made infrastructure: back stack, navigator and display for the navigation, effect transport and `resultOf`.
+
+PeopleData provides the Room database with its DAO and the sample data.
 
 Prerequisites are `LazyColumn`, state hoisting, MVI with UiState and effects, and Snackbar.
 
@@ -38,7 +40,7 @@ Prerequisites are `LazyColumn`, state hoisting, MVI with UiState and effects, an
 | `PersonForm` | Holds the input, even if unfinished |
 | `PersonValidator` | Returns `null` or an error message |
 | `PersonRepository` | Observes the list, loads and writes single people |
-| `SeedDatabase`, `Seed` | Fill an empty database at app start |
+| `SeedDatabase`, `Seed` (PeopleData) | Fill an empty database at app start |
 
 The images are fixed sample images.
 
@@ -86,7 +88,7 @@ Every visit gets a new `PersonViewModel`, so old input never reappears.
 | --- | --- | --- | --- |
 | `PersonForm` | Editor | Input while typing | `String`, empty instead of `null` |
 | `Person` | Domain, also in the list | Validated record | `String?`, `null` means: not given |
-| `PersonDto` (Shared) | Room | Row of the table | `String?` |
+| `PersonDto` (PeopleData) | Room | Row of the table | `String?` |
 
 Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the user types, every text stays unchanged. Otherwise it would be impossible to enter `Anna Lena` or `0511 123`. Only Save removes spaces at the edges.
 
@@ -103,7 +105,7 @@ Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the
 
 **Save:** normalize the form → validate → convert to `Person` → repository → DAO. After a success the ViewModel sends `Saved`. After an error the input is kept.
 
-**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. System Back triggers the same intent.
+**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. NavDisplay handles System Back with a preview and `PopReason.CANCEL`. Only during `Saving` does the adapter intercept Back and discard it.
 
 The arrow in the TopAppBar saves. After a load failure it cancels.
 
@@ -116,6 +118,8 @@ The arrow in the TopAppBar saves. After a load failure it cancels.
 | `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
 | `ShowMessage`, `ShowError` | Snackbar |
 
+The transitions run in slow motion on purpose: `Globals.animationDuration` is 5000 ms. This makes the animations and the preview of the Back gesture easy to follow. Later projects use shorter values.
+
 The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md) (in German) explain why the back stack lives in Shared.
 
 ## Deliberately accepted limitations
@@ -123,7 +127,7 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 - **Unsaved input is lost** if Android stops the process. The back stack is restored, the form is not.
 - **The delete button deletes at once,** without asking.
 - **Image files remain** when you delete a person.
-- **An update without a match goes unnoticed.** The DAO from Shared does not report how many rows it changed.
+- **An update without a match goes unnoticed.** The DAO from PeopleData does not report how many rows it changed.
 - **Sample data returns.** If you delete all people, the next start fills the database again.
 - **Artificial delays** make loading and saving visible. `AppTiming` defines them, and unit tests set them to zero.
 
@@ -146,12 +150,13 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 1. Open a person and go back. Follow the back stack in Logcat.
 2. Trace a click from `PersonCard` to `navigateTo`. Who knows the back stack, and who does not?
 3. Compare the FAB and a click on a card. How do the two values of `PersonKey` differ?
-4. Compare Save, Cancel and System Back. Which effect and which `PopReason` belong to each?
-5. Open the same person twice in a row. What is the `entryId` for?
-6. Imagine `koinViewModel<PeopleViewModel>()` inside the entry. What would change?
-7. Make a Save fail. Why does the editor stay open?
-8. Enter `Anna Lena`. When does the `PersonForm` become a `Person`?
-9. Read `NavigationCourseTest`. Which steps of a user does the test reproduce?
+4. Compare Save, Cancel and System Back. What triggers the return in each case, and which `PopReason` belongs to it?
+5. Start the Back gesture in the editor slowly and cancel it. What does the preview show, and does the back stack change?
+6. Open the same person twice in a row. What is the `entryId` for?
+7. Imagine `koinViewModel<PeopleViewModel>()` inside the entry. What would change?
+8. Make a Save fail. Why does the editor stay open?
+9. Enter `Anna Lena`. When does the `PersonForm` become a `Person`?
+10. Read `NavigationCourseTest`. Which steps of a user does the test reproduce?
 
 ## Continue with A3_04
 

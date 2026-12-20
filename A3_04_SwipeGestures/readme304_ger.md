@@ -6,7 +6,9 @@
 
 Das Projekt ergänzt die Personenliste um zwei Wischgesten. Wischen nach rechts öffnet eine Person. Wischen nach links fragt, ob sie gelöscht werden soll. Es baut auf [A3_03_Navigation](../A3_03_Navigation/readme303_ger.md) auf.
 
-Shared stellt fertige Infrastruktur bereit: `SwipeCard`, Datenbank mit DAO, Effect-Versand, `resultOf` und Navigation.
+Shared stellt fertige Infrastruktur bereit: `SwipeCard`, Effect-Versand, `resultOf` und Navigation.
+
+PeopleData liefert die Room-Datenbank mit DAO und die Beispieldaten.
 
 Vorausgesetzt werden `LazyColumn`, State Hoisting, MVI mit UiState und Effects sowie Navigation 3 und Snackbar.
 
@@ -34,7 +36,7 @@ Vorausgesetzt werden `LazyColumn`, State Hoisting, MVI mit UiState und Effects s
 | `PersonForm` | Hält die Eingaben, auch unfertige |
 | `PersonValidator` | Liefert `null` oder eine Fehlermeldung |
 | `PersonRepository` | Beobachtet die Liste, lädt und schreibt einzelne Personen |
-| `SeedDatabase`, `Seed` | Füllen eine leere Datenbank beim Start |
+| `SeedDatabase`, `Seed` (PeopleData) | Füllen eine leere Datenbank beim Start |
 | `AppNavigation` | Verbindet Navigation, ViewModels und Snackbar |
 
 Die Bilder sind feste Beispielbilder.
@@ -45,7 +47,7 @@ Die Bilder sind feste Beispielbilder.
 | --- | --- | --- | --- |
 | `PersonForm` | Editor | Eingaben während des Tippens | `String`, leer statt `null` |
 | `Person` | Domain, auch in der Liste | Geprüfter Datensatz | `String?`, `null` heißt: nicht angegeben |
-| `PersonDto` (Shared) | Room | Zeile der Tabelle | `String?` |
+| `PersonDto` (PeopleData) | Room | Zeile der Tabelle | `String?` |
 
 Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg. Beim Tippen bleibt jeder Text unverändert. Nur so lassen sich `Anna Lena` und `0511 123` eingeben. Leerzeichen am Rand entfernt erst Save.
 
@@ -92,7 +94,7 @@ Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten. Das ViewModel
 
 **Save:** Formular aufbereiten → prüfen → in `Person` umwandeln → Repository → DAO. Nach einem Erfolg sendet das ViewModel `Saved`. Bei einem Fehler bleiben die Eingaben erhalten.
 
-**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back löst denselben Intent aus.
+**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back übernimmt NavDisplay mit Vorschau und `PopReason.CANCEL`. Nur während `Saving` fängt der Adapter Back ab und verwirft es.
 
 Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
 
@@ -112,7 +114,7 @@ Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/
 
 - **Ungespeicherte Eingaben gehen verloren,** wenn Android den Prozess beendet. Der Backstack wird wiederhergestellt, das Formular nicht.
 - **Bilddateien bleiben liegen,** wenn Sie eine Person löschen.
-- **Ein Update ohne Treffer fällt nicht auf.** Das DAO aus Shared meldet nicht, wie viele Zeilen es geändert hat.
+- **Ein Update ohne Treffer fällt nicht auf.** Das DAO aus PeopleData meldet nicht, wie viele Zeilen es geändert hat.
 - **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
 - **Künstliche Wartezeiten** machen Laden und Speichern sichtbar. `AppTiming` legt sie fest, Unit-Tests setzen sie auf null.
 

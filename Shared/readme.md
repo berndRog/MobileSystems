@@ -6,6 +6,8 @@ English | [Deutsch](readme_ger.md)
 
 `Shared` is the reusable Android library included as `:Shared` by each independent app project. Infrastructure, media services, and reusable Compose components live here; app-specific domain rules, repositories, screens, and webservice interfaces remain in the apps.
 
+The person database of chapters 2 to 4 and its sample data live in a separate module, [PeopleData](../PeopleData/readme.md).
+
 Open an **app directory** in Android Studio to work with the library. Shared has no launcher and no standalone Gradle settings. Each app's settings include `../Shared` and the common `build-logic` build; the repository root is not an aggregate app build.
 
 Apps declare:
@@ -29,7 +31,7 @@ Paths below are relative to `src/main/java/de/rogallab/mobile/shared/`.
 | Image storage | [data/local/io](src/main/java/de/rogallab/mobile/shared/data/local/io/): `ImageFileStorage` stores app-private images; `ImageMediaStore` manages images in shared media storage. Interfaces and IO types live in `domain/images`. |
 | Video | `VideoPickerHandlerSingle` selects a video URI; `VideoPlayer` renders it with Media3. `IVideoMediaStore`/`VideoMediaStore` manage pending, published, and deleted MediaStore videos. |
 | Camera permission UI | [ui/permissions](src/main/java/de/rogallab/mobile/shared/ui/permissions/): `CameraPermissionHandler`, `ButtonStepPermission`, and `PermissionReport` provide reusable permission-related UI. |
-| Persistence | [data/local](src/main/java/de/rogallab/mobile/shared/data/local/): `AppDatabasePerson`, `IPersonDao`, `PersonDto`, converters, and configurable Room 3 database modules. |
+| Persistence | [data/local](src/main/java/de/rogallab/mobile/shared/data/local/): converters for `Instant` (`InstantIsoStringConverters`, `InstantEpochConverters`) and row checks in `checkDataRows.kt`, plus the generic Room 3 module `databaseModule`. |
 | Networking | [data/network](src/main/java/de/rogallab/mobile/shared/data/network/): connection checking, an interceptor, exception types, and `NetworkExceptionMapper`; `networkModule` assembles Retrofit, OkHttp, and JSON conversion. |
 | Utilities and lifecycle logging | [domain/utilities](src/main/java/de/rogallab/mobile/shared/domain/utilities/): string providers, logging, input sanitizers, UUID conversion, result and image-model helpers. `BaseActivity` in `ui` logs activity lifecycle callbacks. |
 
@@ -40,12 +42,11 @@ The [di](src/main/java/de/rogallab/mobile/shared/di/) modules are opt-in. Config
 | Factory | What it registers |
 | --- | --- |
 | `utilitiesModule()` | `IStringProvider` backed by Android string resources. |
-| `databaseModulePerson(databaseName, ioDispatcher)` | The shared `AppDatabasePerson` and its `IPersonDao`. The dispatcher defaults to `Dispatchers.IO`. |
 | `databaseModule<TDatabase>(databaseName, queryCoroutineContext)` | An app-selected Room database using `BundledSQLiteDriver`. Query context defaults to `Dispatchers.IO`; app-specific DAO bindings remain in the app. |
 | `imageStorageModule(directoryName, ioDispatcher)` | `IImageFileStorage`, `IImageMediaStore`, and **`IVideoMediaStore`**. The image IO dispatcher defaults to `Dispatchers.IO`. |
 | `networkModule(baseUrl, isDebug)` | Connection checker/interceptor, exception mapper, logging, OkHttp, `Json`, and Retrofit. |
 
-Choose the database module appropriate to the app's model rather than registering overlapping database definitions. API interfaces and their Retrofit service bindings belong in the app.
+Apps of chapters 2 to 4 use `databaseModulePerson` from [PeopleData](../PeopleData/readme.md). Apps from chapter 5 on configure their Room database themselves. No app uses the generic `databaseModule` at the moment. API interfaces and their Retrofit service bindings belong in the app.
 
 The network module uses Kotlin serialization, ignores unknown JSON keys, and configures timeouts of 10 seconds for connection, 30 seconds each for reads/writes, and 60 seconds for a complete call. HTTP logging uses BODY when `isDebug` is true and NONE otherwise. The logger masks Authorization, Cookie, Set-Cookie and X-Api-Key values without modifying transmitted headers. This redaction does not sanitize URLs or request/response bodies.
 
@@ -71,7 +72,7 @@ For video storage, `createPendingVideo` creates a hidden entry in the Movies col
 
 ## Tests and commands
 
-Local tests under [src/test/java](src/test/java/) cover utilities, DTOs/converters, image storage/editing, DI modules, lifecycle logging, effects, snackbars, and visual removal. Android-backed local tests use Robolectric. Instrumented tests under [src/androidTest/java](src/androidTest/java/) cover storage, Room/DAO integration, picker handlers/results, and Compose components.
+Local tests under [src/test/java](src/test/java/) cover utilities, converters, row checks, image storage/editing, DI modules, lifecycle logging, effects, snackbars, and visual removal. Android-backed local tests use Robolectric. Instrumented tests under [src/androidTest/java](src/androidTest/java/) cover storage, picker handlers/results, and Compose components.
 
 Run Shared tests through an app's Gradle settings, for example from the repository root:
 

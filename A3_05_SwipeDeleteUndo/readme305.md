@@ -6,7 +6,9 @@ English | [Deutsch](readme305_ger.md)
 
 This project replaces the question before a deletion with Undo. Swiping left hides a person at once. A Snackbar offers Undo. Only when it ends without Undo does the app delete the person. The project is an optional extension of [A3_04_SwipeGestures](../A3_04_SwipeGestures/readme304.md).
 
-Shared provides ready-made infrastructure: `SwipeCard`, `VisualRemovalDelegate`, `ScrollToItemIfNotVisible`, database with DAO, effect transport, `resultOf` and navigation.
+Shared provides ready-made infrastructure: `SwipeCard`, `VisualRemovalDelegate`, `ScrollToItemIfNotVisible`, effect transport, `resultOf` and navigation.
+
+PeopleData provides the Room database with its DAO and the sample data.
 
 The prerequisite is the flow from A3_04: gesture, intent, ViewModel, effect and Snackbar. The editor is the same as there.
 
@@ -35,7 +37,7 @@ The prerequisite is the flow from A3_04: gesture, intent, ViewModel, effect and 
 | `PersonForm` | Holds the input, even if unfinished |
 | `PersonValidator` | Returns `null` or an error message |
 | `PersonRepository` | Observes the list, loads and writes single people |
-| `SeedDatabase`, `Seed` | Fill an empty database at app start |
+| `SeedDatabase`, `Seed` (PeopleData) | Fill an empty database at app start |
 | `AppNavigation` | Connects navigation, ViewModels and Snackbar |
 
 The images are fixed sample images.
@@ -96,7 +98,7 @@ The editor is the same as in A3_04, which also explains the [three person models
 
 **Save:** normalize the form → validate → convert to `Person` → repository → DAO. After a success the ViewModel sends `Saved`. After an error the input is kept.
 
-**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. System Back triggers the same intent.
+**Cancel:** The ViewModel sends `Cancelled`. Room stays unchanged. NavDisplay handles System Back with a preview and `PopReason.CANCEL`. Only during `Saving` does the adapter intercept Back and discard it.
 
 The arrow in the TopAppBar saves. After a load failure it cancels.
 
@@ -119,7 +121,7 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 - **Closing the app does not delete either.** While the Snackbar is visible, the person is still in Room.
 - **Several Snackbars wait for each other.** If you swipe several people quickly, the messages appear one after the other.
 - **Image files remain** when you delete a person.
-- **An update without a match goes unnoticed.** The DAO from Shared does not report how many rows it changed.
+- **An update without a match goes unnoticed.** The DAO from PeopleData does not report how many rows it changed.
 - **Sample data returns.** If you delete all people, the next start fills the database again.
 - **Artificial delays** make loading and saving visible. `AppTiming` defines them, and unit tests set them to zero.
 

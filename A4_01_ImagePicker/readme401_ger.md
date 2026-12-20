@@ -6,7 +6,9 @@
 
 Das Projekt ergänzt Personen um ein Bild. Das Bild kommt aus der Galerie oder von der Kamera. Es baut auf [A3_04_SwipeGestures](../A3_04_SwipeGestures/readme304_ger.md) auf.
 
-Shared stellt fertige Infrastruktur bereit: Datenbank mit DAO, Bildspeicher, Picker, Effect-Versand, `resultOf` und Navigation.
+Shared stellt fertige Infrastruktur bereit: Bildspeicher, Picker, Effect-Versand, `resultOf` und Navigation.
+
+PeopleData liefert die Room-Datenbank mit DAO und die Beispieldaten.
 
 Vorausgesetzt werden A3_04, MVI mit UiState und Effects sowie Coroutines und Flow.
 
@@ -32,7 +34,7 @@ Vorausgesetzt werden A3_04, MVI mit UiState und Effects sowie Coroutines und Flo
 | `PersonForm` | Hält Eingaben und den aktuellen Bildpfad |
 | `PeopleViewModel` | Beobachtet die Liste und löscht nach einer Bestätigung |
 | `PersonRepository`, `PersonReadModel` | Schreiben einzelne Personen und beobachten die Liste |
-| `SeedDatabase`, `Seed` | Füllen eine leere Datenbank beim Start |
+| `SeedDatabase`, `Seed` (PeopleData) | Füllen eine leere Datenbank beim Start |
 | `AppNavigation` | Verbindet Navigation, ViewModels und Snackbar |
 
 Das ViewModel verwendet Repository und Bildspeicher direkt. Use Cases gibt es hier nicht, denn Speichern besteht aus einem Write.
@@ -81,7 +83,7 @@ Bei einem Abbruch löscht der Handler die vorbereitete Datei. Für beide Wege br
 
 **Save:** Formular aufbereiten → prüfen → Person bilden → Repository → DAO. Nach einem Erfolg sendet das ViewModel `Saved`. Bei einem Fehler bleibt das Formular erhalten.
 
-**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back löst denselben Intent aus.
+**Cancel:** Das ViewModel sendet `Cancelled`. Room bleibt unverändert. System Back übernimmt NavDisplay mit Vorschau und `PopReason.CANCEL`. Nur während `Saving` fängt der Adapter Back ab und verwirft es.
 
 Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
 
@@ -114,7 +116,7 @@ Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/
 - **Bilddateien bleiben liegen.** Das gilt nach Cancel, nach dem Ersetzen oder Entfernen eines Bildes und nach dem Löschen einer Person. In einer echten App müssen Fotos gelöschter Personen entfernt werden.
 - **Ein Kameraergebnis kann verloren gehen.** Beendet Android die App während der Aufnahme, lädt der Editor die Person danach neu. Ein Ergebnis während `Loading` verwirft er ohne Meldung.
 - **Ungespeicherte Eingaben gehen verloren,** wenn Android den Prozess beendet.
-- **Ein Update ohne Treffer fällt nicht auf.** Das DAO aus Shared meldet nicht, wie viele Zeilen es geändert hat.
+- **Ein Update ohne Treffer fällt nicht auf.** Das DAO aus PeopleData meldet nicht, wie viele Zeilen es geändert hat.
 - **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
 - **Künstliche Wartezeiten** machen Laden und Speichern sichtbar. `AppTiming` legt sie fest, Unit-Tests setzen sie auf null.
 

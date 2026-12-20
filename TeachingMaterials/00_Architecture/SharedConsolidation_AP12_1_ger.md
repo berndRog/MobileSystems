@@ -1,5 +1,7 @@
 # AP 12.1 – Bestandsanalyse und Konsolidierungsentwurf für Shared
 
+> **Nachtrag PD01 (20.12.2026):** Dieses Dokument beschreibt den Stand vor dem Umbau. Seit `e2fa7dc7` liegen `AppDatabasePerson`, `IPersonDao`, `PersonDto`, `databaseModulePerson` sowie `Seed`, `SeedDatabase` und die 26 Beispielbilder im Modul [PeopleData](../../PeopleData/readme_ger.md). Shared behält die Converter, `checkDataRows.kt` und das generische `databaseModule`. Die Tabellen unten zeigen weiterhin den alten Stand.
+
 ## Entscheidungsvorlage
 
 - **Bildsession entfernen.** In den 17 Apps gibt es keinen produktiven Session-Aufruf. A4_02 hat einen ungenutzten Import. A5_13 hat Test-Restimporte und instanziiert einen Fake, den der Testaufbau anschließend nicht verwendet. Die Session umfasst sechs Dateien und mit ihrer Koin-Factory rund 193 produktive Shared-Codezeilen.
@@ -215,6 +217,8 @@ Ein spät eintreffendes Save eines alten Visits schließt keinen neu geöffneten
 Die Vorabprüfung läuft im produktiven Shared-Client einmal pro Request. Demo-/Integrationstests können Checker und Policy separat prüfen. Eine Möglichkeit zur Reduktion zusätzlicher Infrastruktur ist das Weglassen des No-op-Interceptors unter NONE. Eine generelle Entfernung der Policy würde Fehlerarten und Verhalten bei unvalidiertem oder fehlendem Netz ändern und erfordert einen fachlichen Entscheid. Timeouts, Endpoint-Konfiguration, TLS-/Cleartext-Entscheide der Apps und die REST-Verträge bleiben für die Konsolidierung fest. `prettyPrint` ist ein ungenutzter öffentlicher Debug-Parameter. Seine Entfernung hat geringe Priorität.
 
 ### Room
+
+> Seit PD01 liegen die folgenden Teile und der Seed in [PeopleData](../../PeopleData/readme_ger.md).
 
 `databaseModulePerson` registriert `AppDatabasePerson` und den generierten `IPersonDao` als Singletons. Die Datenbank verwendet den gebündelten SQLite-Treiber und den angegebenen Query-Kontext. `PersonDto` hat persistierte Felder und eine UUID-Standardeinstellung. `observeAll` liefert einen reaktiven Flow mit sortierten Einträgen. CRUD, Count, Primärschlüssel und ISO-Instant-Konverter sind belegt. `InstantEpochConverters` wird in A5_02 separat für die lokale Zeitpersistenz genutzt. ISO- und Epoch-Formate enthalten eigenständige Datenverträge. Ein gemeinsamer Konverter wäre hier keine sinnvolle Vereinfachung.
 
