@@ -2,7 +2,7 @@
 
 English | [Deutsch](readme_ger.md)
 
-These scripts build/test independent Android apps, create a starter app, or export the repository. The root is not an aggregate Gradle build. Build/test runners process matching `A[0-9]*_*` directories in name order; Shared's tests run once using the first app's settings. Bash and PowerShell now use the same Python report validation and counting implementation.
+These scripts build/test independent Android apps, create a starter app, or export the repository. The root is not an aggregate Gradle build. Build/test runners process matching `A[0-9]*_*` directories in name order; Shared's tests run once through the first app, and PeopleData's tests run once through the first app that includes it. The report lists each library separately. Bash and PowerShell now use the same Python report validation and counting implementation.
 
 ## Requirements and invocation
 
@@ -32,8 +32,8 @@ Scripts resolve paths from `$PSScriptRoot`; another working directory is fine. Q
 | Script | Purpose | Outputs |
 | --- | --- | --- |
 | [assembleDebug.ps1](assembleDebug.ps1) | Clears app-local configuration caches, then builds debug apps. | Build outputs and full Gradle log; global dependency cache stays intact. |
-| [testDebugUnitTest.ps1](testDebugUnitTest.ps1) | Runs `:Shared:testDebugUnitTest` once, then `:testDebugUnitTest` for each app. | Confirmed XML snapshots and logs; the leading colon avoids rerunning Shared. |
-| [connectedDebugAndroidTest.ps1](connectedDebugAndroidTest.ps1) | Runs Shared's device task once, then apps with Android test sources. | Same report protocol; preserves old XML for explicit cache confirmation. |
+| [testDebugUnitTest.ps1](testDebugUnitTest.ps1) | Runs `:Shared:testDebugUnitTest` and `:PeopleData:testDebugUnitTest` once each, plus `:testDebugUnitTest` for each app. | Confirmed XML snapshots and logs; the leading colon avoids rerunning Shared. |
+| [connectedDebugAndroidTest.ps1](connectedDebugAndroidTest.ps1) | Runs Shared's and PeopleData's device tasks once each, plus apps with Android test sources. | Same report protocol; preserves old XML for explicit cache confirmation. |
 | [runDebugChecks.ps1](runDebugChecks.ps1) | Coordinates build → local tests → Android tests, stopping at first failure. | Unique run directory, full log, timing and confirmed-test summary. |
 | [buildOutputHelpers.ps1](buildOutputHelpers.ps1) | Compact progress, complete stdout/stderr logging and console-only failure replay. | No checks started by import. |
 | [testReportHelpers.ps1](testReportHelpers.ps1) | Drives planning, baseline capture, task execution and report events. | Calls the common [debugTestsReport.py](../scripts/debugTestsReport.py); no duplicate XML/counting logic. |
@@ -68,7 +68,7 @@ Full Gradle stdout and stderr are logged continuously. A failed invocation's ful
 
 The coordinator creates `logs/debug-checks-<yyyyMMdd-HHmmss>-<GUID>/` and the adjacent `.log`. The directory contains `tests.jsonl`, `summary.txt`, `<kind>-<module>-before.json`, task/validation logs and XML snapshots in `unit/<module>/` or `android/<module>/`. Both log and report-directory paths are printed at the end. Direct runners create a separate full log under `logs/` unless they inherit an internal log path. Direct test runners use temporary report directories, validate each module, and print no combined timing/test summary.
 
-Gradle's original XML/HTML remains under `<app>/build/test-results/testDebugUnitTest/`, `<app>/build/reports/tests/testDebugUnitTest/`, `<app>/build/outputs/androidTest-results/connected/debug/`, and `<app>/build/reports/androidTests/connected/debug/`; equivalent Shared paths are under `Shared/build/`.
+Gradle's original XML/HTML remains under `<app>/build/test-results/testDebugUnitTest/`, `<app>/build/reports/tests/testDebugUnitTest/`, `<app>/build/outputs/androidTest-results/connected/debug/`, and `<app>/build/reports/androidTests/connected/debug/`; equivalent library paths are under `Shared/build/` and `PeopleData/build/`.
 
 ### Shared test statistics
 

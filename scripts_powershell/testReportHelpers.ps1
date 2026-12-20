@@ -49,10 +49,23 @@ function Assert-ReportCommand {
     }
 }
 
+function Find-PeopleDataProject {
+    param([object[]] $Projects)
+    foreach ($project in $Projects) {
+        $settings = Join-Path $project.FullName 'settings.gradle.kts'
+        if ((Test-Path -LiteralPath $settings -PathType Leaf) -and
+            (Select-String -LiteralPath $settings -CaseSensitive -Pattern '^\s*include\([^)]*":PeopleData"' -Quiet)) {
+            return $project
+        }
+    }
+}
+
 function Plan-TestModules {
     param([string] $Kind, [object[]] $Projects)
     if (-not [string]::IsNullOrEmpty($env:DEBUG_CHECKS_REPORT_DIR)) {
-        $modules = @('Shared') + @($Projects | ForEach-Object { $_.Name })
+        $modules = @('Shared')
+        if ($null -ne (Find-PeopleDataProject $Projects)) { $modules += 'PeopleData' }
+        $modules += @($Projects | ForEach-Object { $_.Name })
         Assert-ReportCommand (@('plan', $env:DEBUG_CHECKS_REPORT_DIR, $Kind) + $modules)
     }
 }

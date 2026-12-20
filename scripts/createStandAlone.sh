@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Export any course app with app/, shared/, build-logic/ and gradle/.
+# Export a course app with its local library modules and Gradle files.
 # macOS / Linux: Bash >= 3.2 and rsync.
 set -euo pipefail
 
@@ -73,6 +73,11 @@ for required in \
     [[ -f $required ]] || fail "Benötigte Datei fehlt: $required"
 done
 [[ -d "$project_dir/src" ]] || fail 'App-Quellcode fehlt.'
+has_peopledata=false
+if grep -Eq '^[[:space:]]*include\([^)]*":PeopleData"' "$project_dir/settings.gradle.kts"; then
+    [[ -f "$mobile_dir/PeopleData/build.gradle.kts" ]] || fail 'PeopleData fehlt.'
+    has_peopledata=true
+fi
 
 # Temporäres, eindeutig benanntes Geschwisterverzeichnis. Bei Fehlern aufräumen.
 stage=$(mktemp -d "$parent/.createStandAlone.XXXXXX")
@@ -118,6 +123,9 @@ rsync "${copy_options[@]}" \
     '--exclude=/*.md' --exclude=/docs \
     "$project_dir/" "$work/app/"
 rsync "${copy_options[@]}" "$mobile_dir/Shared/" "$work/shared/"
+if [[ $has_peopledata == true ]]; then
+    rsync "${copy_options[@]}" "$mobile_dir/PeopleData/" "$work/peopledata/"
+fi
 rsync "${copy_options[@]}" "$mobile_dir/build-logic/" "$work/build-logic/"
 # -L materialisiert Links; das Ergebnis benötigt keine Verknüpfungen zum Verbund.
 rsync "${copy_options[@]}" "$mobile_dir/gradle/" "$work/gradle/"
@@ -154,9 +162,6 @@ replace_once "$work/settings.gradle.kts" \
 replace_once "$work/settings.gradle.kts" \
     'project(":Shared").projectDir = file("../Shared")' \
     'project(":shared").projectDir = file("shared")'
-replace_once "$work/settings.gradle.kts" \
-    '// Only the selected application and the one shared library are imported.' \
-    '// Standalone project: application and local shared library.'
 replace_once "$work/app/build.gradle.kts" \
     '// Open this directory as a separate Gradle project; Shared is included by settings.gradle.kts.' \
     '// Application module of the standalone project.'
@@ -165,6 +170,21 @@ replace_once "$work/app/build.gradle.kts" \
     '// Shared Android library in the sibling shared module.'
 replace_once "$work/app/build.gradle.kts" \
     'project(":Shared")' 'project(":shared")'
+if [[ $has_peopledata == true ]]; then
+    replace_once "$work/settings.gradle.kts" \
+        'include(":PeopleData")' 'include(":peopledata")'
+    replace_once "$work/settings.gradle.kts" \
+        'project(":PeopleData").projectDir = file("../PeopleData")' \
+        'project(":peopledata").projectDir = file("peopledata")'
+    replace_once "$work/app/build.gradle.kts" \
+        'project(":PeopleData")' 'project(":peopledata")'
+    replace_once "$work/peopledata/build.gradle.kts" \
+        'project(":Shared")' 'project(":shared")'
+fi
+if [[ $(<"$work/app/build.gradle.kts") == *':Shared:connectedDebugAndroidTest'* ]]; then
+    replace_once "$work/app/build.gradle.kts" \
+        ':Shared:connectedDebugAndroidTest' ':shared:connectedDebugAndroidTest'
+fi
 # News supports local settings in both the standalone root and its app module.
 if [[ $(<"$work/app/build.gradle.kts") == *'rootProject.file("../local.properties")'* ]]; then
     replace_once "$work/app/build.gradle.kts" \
@@ -185,7 +205,7 @@ printf '%s\n' '' \
     '}' >> "$work/app/build.gradle.kts"
 
 printf '%s\n' \
-    '// Root project. Android plugins are applied by app and shared via build-logic.' \
+    '// Root project. Android plugins are applied by the local modules via build-logic.' \
     > "$work/build.gradle.kts"
 printf '%s\n' \
     '.gradle/' '.kotlin/' '.idea/' '**/build/' 'local.properties' '*.iml' '.DS_Store' \

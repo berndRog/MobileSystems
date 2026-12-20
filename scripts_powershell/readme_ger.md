@@ -2,7 +2,7 @@
 
 [English](readme.md) | Deutsch
 
-Diese Skripte bauen/testen eigenständige Android-Apps, erstellen eine Starter-App oder exportieren das Repository. Der Stamm ist kein gemeinsamer Gradle-Build. Build-/Testskripte verarbeiten passende `A[0-9]*_*`-Verzeichnisse in Namensreihenfolge; Shared-Tests laufen einmal über die Settings der ersten App. Bash und PowerShell verwenden jetzt dieselbe Python-Implementierung für Berichtsvalidierung und Zählung.
+Diese Skripte bauen/testen eigenständige Android-Apps, erstellen eine Starter-App oder exportieren das Repository. Der Stamm ist kein gemeinsamer Gradle-Build. Build-/Testskripte verarbeiten passende `A[0-9]*_*`-Verzeichnisse in Namensreihenfolge; Shared-Tests laufen einmal über die erste App und PeopleData-Tests einmal über die erste App mit PeopleData. Der Bericht führt beide Libraries einzeln auf. Bash und PowerShell verwenden jetzt dieselbe Python-Implementierung für Berichtsvalidierung und Zählung.
 
 ## Voraussetzungen und Aufruf
 
@@ -32,8 +32,8 @@ Die Skripte bestimmen Pfade über `$PSScriptRoot`; andere Arbeitsverzeichnisse s
 | Skript | Zweck | Ausgaben |
 | --- | --- | --- |
 | [assembleDebug.ps1](assembleDebug.ps1) | Entfernt lokale App-Konfigurationscaches und baut danach Debug-Apps. | Buildausgaben und vollständiges Gradle-Log; globaler Abhängigkeitscache bleibt erhalten. |
-| [testDebugUnitTest.ps1](testDebugUnitTest.ps1) | Führt einmal `:Shared:testDebugUnitTest` und danach je App `:testDebugUnitTest` aus. | Bestätigte XML-Snapshots und Logs; der führende Doppelpunkt vermeidet erneute Shared-Tests. |
-| [connectedDebugAndroidTest.ps1](connectedDebugAndroidTest.ps1) | Führt einmal Shared-Gerätetests und danach Apps mit Android-Testquellen aus. | Derselbe Berichtsvertrag; erhält Alt-XML zur ausdrücklichen Cache-Bestätigung. |
+| [testDebugUnitTest.ps1](testDebugUnitTest.ps1) | Führt `:Shared:testDebugUnitTest` und `:PeopleData:testDebugUnitTest` je einmal sowie `:testDebugUnitTest` je App aus. | Bestätigte XML-Snapshots und Logs; der führende Doppelpunkt vermeidet erneute Shared-Tests. |
+| [connectedDebugAndroidTest.ps1](connectedDebugAndroidTest.ps1) | Führt Gerätetests für Shared und PeopleData je einmal sowie für Apps mit Android-Testquellen aus. | Derselbe Berichtsvertrag; erhält Alt-XML zur ausdrücklichen Cache-Bestätigung. |
 | [runDebugChecks.ps1](runDebugChecks.ps1) | Koordiniert Build → lokale Tests → Android-Tests und stoppt beim ersten Fehler. | Eindeutiges Laufverzeichnis, vollständiges Log, Zeit- und bestätigtes Testprotokoll. |
 | [buildOutputHelpers.ps1](buildOutputHelpers.ps1) | Kompakter Fortschritt, vollständiges stdout-/stderr-Logging und reine Konsolenausgabe vorhandener Fehler. | Das Einbinden startet keine Prüfung. |
 | [testReportHelpers.ps1](testReportHelpers.ps1) | Steuert Planung, Ausgangsbestand, Task-Ausführung und Berichtsereignisse. | Ruft die gemeinsame [debugTestsReport.py](../scripts/debugTestsReport.py) auf; keine doppelte XML-/Zähllogik. |
@@ -68,7 +68,7 @@ Gradles vollständiges stdout und stderr werden fortlaufend protokolliert. Die g
 
 Der Koordinator erstellt `logs/debug-checks-<yyyyMMdd-HHmmss>-<GUID>/` und daneben die `.log`-Datei. Das Verzeichnis enthält `tests.jsonl`, `summary.txt`, `<kind>-<module>-before.json`, Task-/Validierungslogs und XML-Snapshots unter `unit/<module>/` beziehungsweise `android/<module>/`. Log- und Berichtsverzeichnispfad erscheinen zum Schluss. Direkte Starter erzeugen ein eigenes vollständiges Log unter `logs/`, sofern kein interner Logpfad geerbt wurde. Direkte Teststarter verwenden temporäre Berichtsverzeichnisse, validieren jedes Modul und drucken kein gemeinsames Zeit-/Testprotokoll.
 
-Gradles ursprüngliche XML-/HTML-Berichte bleiben unter `<App>/build/test-results/testDebugUnitTest/`, `<App>/build/reports/tests/testDebugUnitTest/`, `<App>/build/outputs/androidTest-results/connected/debug/` und `<App>/build/reports/androidTests/connected/debug/`; entsprechende Shared-Pfade liegen unter `Shared/build/`.
+Gradles ursprüngliche XML-/HTML-Berichte bleiben unter `<App>/build/test-results/testDebugUnitTest/`, `<App>/build/reports/tests/testDebugUnitTest/`, `<App>/build/outputs/androidTest-results/connected/debug/` und `<App>/build/reports/androidTests/connected/debug/`; entsprechende Library-Pfade liegen unter `Shared/build/` und `PeopleData/build/`.
 
 ### Gemeinsame Teststatistik
 

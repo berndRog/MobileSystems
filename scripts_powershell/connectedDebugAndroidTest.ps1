@@ -43,12 +43,17 @@ try {
         return (Invoke-TestTask 'android' $SourceDirectory $ProjectDirectory $Task)
     }
 
+    $peopleDataProject = Find-PeopleDataProject $projects
     $sharedTested = $false
     foreach ($project in $projects) {
         if (-not $sharedTested) {
             $scriptExitCode = Invoke-AndroidTests (Join-Path $repoRoot 'Shared') $project.FullName ':Shared:connectedDebugAndroidTest'
             if ($scriptExitCode -ne 0) { break }
             $sharedTested = $true
+        }
+        if ($null -ne $peopleDataProject -and $project.FullName -ceq $peopleDataProject.FullName) {
+            $scriptExitCode = Invoke-AndroidTests (Join-Path $repoRoot 'PeopleData') $project.FullName ':PeopleData:connectedDebugAndroidTest'
+            if ($scriptExitCode -ne 0) { break }
         }
         $scriptExitCode = Invoke-AndroidTests $project.FullName $project.FullName ':connectedDebugAndroidTest'
         if ($scriptExitCode -ne 0) { break }

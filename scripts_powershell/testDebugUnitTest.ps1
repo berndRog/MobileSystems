@@ -22,12 +22,17 @@ try {
     }
     Plan-TestModules 'unit' $projects
 
+    $peopleDataProject = Find-PeopleDataProject $projects
     $sharedTested = $false
     foreach ($project in $projects) {
         if (-not $sharedTested) {
             $scriptExitCode = Invoke-TestTask 'unit' (Join-Path $repoRoot 'Shared') $project.FullName ':Shared:testDebugUnitTest'
             if ($scriptExitCode -ne 0) { break }
             $sharedTested = $true
+        }
+        if ($null -ne $peopleDataProject -and $project.FullName -ceq $peopleDataProject.FullName) {
+            $scriptExitCode = Invoke-TestTask 'unit' (Join-Path $repoRoot 'PeopleData') $project.FullName ':PeopleData:testDebugUnitTest'
+            if ($scriptExitCode -ne 0) { break }
         }
         $scriptExitCode = Invoke-TestTask 'unit' $project.FullName $project.FullName ':testDebugUnitTest'
         if ($scriptExitCode -ne 0) { break }

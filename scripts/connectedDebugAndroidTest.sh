@@ -7,6 +7,16 @@ init_check_log
 check_heading Android-Tests
 plan_tests android
 
+peopledata_project=
+for dir in "$repo_root"/A[0-9]*_*/; do
+   if [[ -f "${dir}settings.gradle.kts" ]] &&
+      grep -Eq '^[[:space:]]*include\([^)]*":PeopleData"' "${dir}settings.gradle.kts"; then
+      peopledata_project=$dir
+      test_event android PeopleData planned
+      break
+   fi
+done
+
 run_android_tests() {
    local source_dir=$1 project_dir=$2 task=$3
    local name=${source_dir##*/}
@@ -26,6 +36,9 @@ for dir in "$repo_root"/A[0-9]*_*/; do
    if [[ $shared_tested == false ]]; then
       run_android_tests "$repo_root/Shared" "$dir" :Shared:connectedDebugAndroidTest
       shared_tested=true
+   fi
+   if [[ $dir == "$peopledata_project" ]]; then
+      run_android_tests "$repo_root/PeopleData" "$dir" :PeopleData:connectedDebugAndroidTest
    fi
    run_android_tests "${dir%/}" "$dir" :connectedDebugAndroidTest
 done

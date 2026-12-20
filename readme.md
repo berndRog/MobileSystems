@@ -118,7 +118,7 @@ export ANDROID_HOME="$HOME/Library/Android/sdk" # adjust to your machine
 
 Each script stops at the first failure. `&&` starts the next phase only after the previous one succeeds. Only the per-app configuration cache is removed; Gradle's global cache of downloaded dependencies remains. The scripts use `--quiet --warning-mode=none` to hide routine Gradle messages while keeping failures visible. For diagnosis, run the affected app's Gradle task without those options.
 
-The scripts iterate over app directories; run library-specific tests separately as described in the [Shared guide](Shared/readme.md) and the [PeopleData guide](PeopleData/readme.md).
+The test runners run `Shared` once through the first app and `PeopleData` once through the first app that includes it. Both libraries have separate rows in the test report.
 
 If multiple devices are connected, select one explicitly, for example:
 
@@ -144,11 +144,9 @@ bash scripts/createStandAlone.sh A5_01_PeopleRoom3 --destination /path/to/People
 
 Requires Bash 3.2 or later and rsync. The default destination is a sibling of MobileSystems named after the app. Its parent must exist outside the repository; existing destinations are never overwritten.
 
-The export contains `app/`, `shared/`, `build-logic/`, the Gradle wrapper, version catalog and ProGuard rules. Shared symbolic links become real files. Gradle paths and module dependencies are adjusted, preserving the original application ID. Source projects remain unchanged. Build outputs, caches, IDE files and `local.properties` are excluded.
+The export contains `app/`, `shared/`, `build-logic/`, the Gradle wrapper, version catalog and ProGuard rules. If the app includes `PeopleData`, the export also contains `peopledata/`. Shared symbolic links become real files. Gradle paths and module dependencies are adjusted, preserving the original application ID. Source projects remain unchanged. Build outputs, caches, IDE files and `local.properties` are excluded.
 
-**Still open:** The script does not copy `PeopleData` yet. Export therefore does not work for A2_04 to A4_01 yet.
-
-Open the **exported project root** in Android Studio and configure its SDK location, or use `ANDROID_HOME`. Verify it with `./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:testDebugUnitTest`. Configure app-specific local settings such as `NEWS_API_KEY` again in the export.
+Open the **exported project root** in Android Studio and configure its SDK location, or use `ANDROID_HOME`. Verify it with `./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:testDebugUnitTest`. If the export includes `peopledata/`, also run `./gradlew :peopledata:testDebugUnitTest`. Configure app-specific local settings such as `NEWS_API_KEY` again in the export.
 
 ## Create and open another app
 

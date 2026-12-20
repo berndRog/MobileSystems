@@ -42,8 +42,8 @@ PowerShell counterparts are in `scripts_powershell/`; helper files are not stand
 | Bash file | PowerShell counterpart | Purpose and outputs |
 | --- | --- | --- |
 | [assembleDebug.sh](assembleDebug.sh) | [assembleDebug.ps1](../scripts_powershell/assembleDebug.ps1) | Clears each app's local configuration cache, then builds every debug app; writes a full Gradle log. |
-| [testDebugUnitTest.sh](testDebugUnitTest.sh) | [testDebugUnitTest.ps1](../scripts_powershell/testDebugUnitTest.ps1) | Runs Shared's local JVM tests once, then each app's tests; generates Gradle reports and logs. |
-| [connectedDebugAndroidTest.sh](connectedDebugAndroidTest.sh) | [connectedDebugAndroidTest.ps1](../scripts_powershell/connectedDebugAndroidTest.ps1) | Runs Shared's device tests once, then apps with Android test sources; report handling differs by platform. |
+| [testDebugUnitTest.sh](testDebugUnitTest.sh) | [testDebugUnitTest.ps1](../scripts_powershell/testDebugUnitTest.ps1) | Runs JVM tests for Shared and PeopleData once each, and for every app; generates Gradle reports and logs. |
+| [connectedDebugAndroidTest.sh](connectedDebugAndroidTest.sh) | [connectedDebugAndroidTest.ps1](../scripts_powershell/connectedDebugAndroidTest.ps1) | Runs device tests for Shared and PeopleData once each, and for apps with Android test sources; report handling differs by platform. |
 | [runDebugChecks.sh](runDebugChecks.sh) | [runDebugChecks.ps1](../scripts_powershell/runDebugChecks.ps1) | Coordinates build → local tests → Android tests, with timing and test summaries. |
 | [buildOutputHelpers.sh](buildOutputHelpers.sh) | [buildOutputHelpers.ps1](../scripts_powershell/buildOutputHelpers.ps1) | Defines compact progress/status output, full Gradle logging, and console replay on failure. Importing it starts no checks. |
 | [testReportHelpers.sh](testReportHelpers.sh) | [testReportHelpers.ps1](../scripts_powershell/testReportHelpers.ps1) | Drives planning, task execution, journal events and snapshot retention through the shared Python report protocol. |
@@ -58,9 +58,9 @@ PowerShell counterparts are in `scripts_powershell/`; helper files are not stand
 
 `assembleDebug` removes `.gradle/configuration-cache` from every matching app before building. It calls the root wrapper with `-p <app> assembleDebug`; it does not delete the global Gradle dependency cache.
 
-`testDebugUnitTest` uses the first app's settings to run `:Shared:testDebugUnitTest` once, then runs `:testDebugUnitTest` for every app. The leading colon selects the app task without also selecting Shared's tests. Unit tasks are still invoked when Gradle may report `NO-SOURCE`.
+`testDebugUnitTest` runs `:Shared:testDebugUnitTest` once through the first app and `:PeopleData:testDebugUnitTest` once through the first app that includes PeopleData. Each app has its own `:testDebugUnitTest` task. Gradle may report `NO-SOURCE` for unit tasks.
 
-`connectedDebugAndroidTest` follows the same Shared-once pattern with `:Shared:connectedDebugAndroidTest` and `:connectedDebugAndroidTest`. Modules without Kotlin/Java files in `src/androidTest` get a `NO-SOURCE` row and no Gradle invocation. Both platforms preserve existing XML for explicit cache confirmation and delegate recursive XML validation to the same Python evaluator.
+`connectedDebugAndroidTest` selects the same app builds for `:Shared:connectedDebugAndroidTest` and `:PeopleData:connectedDebugAndroidTest` and runs each app's own task. Modules without Kotlin/Java files in `src/androidTest` get a `NO-SOURCE` row and no Gradle invocation. Both platforms preserve existing XML for explicit cache confirmation and delegate recursive XML validation to the same Python evaluator.
 
 All runners stop at the first failing invocation. The coordinator starts the three phases in separate shell processes and does not retry them. Alternatively, chain the individual Bash scripts with `&&`; this creates separate logs and no combined timing/test summary.
 
@@ -110,7 +110,7 @@ Gradle's original reports remain at:
 
 - `<app>/build/test-results/testDebugUnitTest/TEST-*.xml` and `<app>/build/reports/tests/testDebugUnitTest/index.html`.
 - `<app>/build/outputs/androidTest-results/connected/debug/` and `<app>/build/reports/androidTests/connected/debug/index.html` (device-specific subdirectories may occur).
-- The equivalent paths under `Shared/build/`.
+- The equivalent paths under `Shared/build/` and `PeopleData/build/`.
 
 Read the full log first when diagnosing a failure. A targeted manual rerun is also possible, for example `./gradlew -p A3_05_SwipeDeleteUndo :testDebugUnitTest` on Unix or `.\gradlew.bat -p A3_05_SwipeDeleteUndo :testDebugUnitTest` on Windows.
 
@@ -126,7 +126,7 @@ PowerShell preserves native Gradle/child exit codes; a stopped pipeline is final
 
 ### Shared test statistics and snapshots
 
-Both coordinators plan Shared and the selected app directories for both test kinds in `tests.jsonl`. Before each task it records signatures of existing XML (metadata and content hash). After a successful Gradle exit it requires the exact test task's outcome in the task log:
+Both coordinators plan Shared, PeopleData if included, and the selected app directories for both test kinds in `tests.jsonl`. Before each task it records signatures of existing XML (metadata and content hash). After a successful Gradle exit it requires the exact test task's outcome in the task log:
 
 | Outcome or report state | Shared Python handling |
 | --- | --- |
@@ -175,7 +175,7 @@ bash ./scripts/createStandAlone.sh A5_01_PeopleRoom3 --destination "/path outsid
 bash ./scripts/createStandAlone.sh --help
 ~~~
 
-This Bash/rsync utility copies an existing app, Shared, build-logic, Gradle infrastructure, wrapper, ProGuard configuration, and module documentation into a new project with `app/` and `shared/`. It materializes links and adjusts the copied settings/build files and application ID; original files stay untouched. Unexpected source configuration aborts the exact replacements. It excludes build/cache/IDE output, local SDK settings and other listed transient files. It does not create a ZIP or run Gradle.
+This Bash/rsync utility copies an existing app, Shared, build-logic, Gradle infrastructure, wrapper, ProGuard configuration, and module documentation into a new project with `app/`, `shared/`, and `peopledata/` if the app includes `PeopleData`. It materializes links and adjusts the copied settings/build files and application ID; original files stay untouched. Unexpected source configuration aborts the exact replacements. It excludes build/cache/IDE output, local SDK settings and other listed transient files. It does not create a ZIP or run Gradle.
 
 The default destination is a same-named sibling of MobileSystems. A custom destination is relative to the caller's working directory; its parent must exist outside MobileSystems. Existing destinations are never overwritten. Open the copied root in Android Studio and set up SDK paths/ignored credentials locally. Missing project arguments return 2; normal validation/copy errors return 1. There is no PowerShell counterpart.
 

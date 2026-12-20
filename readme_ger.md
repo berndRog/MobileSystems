@@ -118,7 +118,7 @@ export ANDROID_HOME="$HOME/Library/Android/sdk" # an deinen Rechner anpassen
 
 Jedes Skript stoppt beim ersten Fehler. Durch `&&` beginnt die nächste Phase nur nach erfolgreichem Abschluss der vorherigen. Gelöscht wird nur der Configuration Cache der Apps; der globale Gradle-Cache mit heruntergeladenen Abhängigkeiten bleibt erhalten. Die Skripte verwenden `--quiet --warning-mode=none`: Übliche Gradle-Meldungen werden ausgeblendet, Fehler bleiben sichtbar. Zur Diagnose kannst du die Gradle-Aufgabe einer App ohne diese Optionen starten.
 
-Die Skripte durchlaufen App-Ordner; die Tests der Library werden separat gestartet, wie in der [Shared-Anleitung](Shared/readme_ger.md) und der [PeopleData-Anleitung](PeopleData/readme_ger.md) beschrieben.
+Die Testskripte prüfen `Shared` einmal über die erste App und `PeopleData` einmal über die erste App, die es einbindet. Beide Libraries erhalten eigene Zeilen im Testbericht.
 
 Wenn mehrere Geräte verbunden sind, wähle eines ausdrücklich aus, zum Beispiel:
 
@@ -144,11 +144,9 @@ bash scripts/createStandAlone.sh A5_01_PeopleRoom3 --destination /Pfad/zu/People
 
 Das Skript benötigt Bash ab 3.2 und rsync. Standardmäßig entsteht ein gleichnamiger Ordner neben MobileSystems. Der Ziel-Elternordner muss existieren und außerhalb des Repositorys liegen; bestehende Ziele werden nicht überschrieben.
 
-Der Export enthält `app/`, `shared/`, `build-logic/`, Gradle-Wrapper, Versionskatalog und ProGuard-Regeln. Gemeinsame symbolische Links werden als echte Dateien kopiert. Gradle-Pfade und Modulabhängigkeiten werden angepasst; die ursprüngliche Application-ID bleibt erhalten. Quellprojekte bleiben unverändert. Build-Ausgaben, Caches, IDE-Dateien und `local.properties` werden nicht übernommen.
+Der Export enthält `app/`, `shared/`, `build-logic/`, Gradle-Wrapper, Versionskatalog und ProGuard-Regeln. Wenn die App `PeopleData` einbindet, enthält der Export auch `peopledata/`. Gemeinsame symbolische Links werden als echte Dateien kopiert. Gradle-Pfade und Modulabhängigkeiten werden angepasst; die ursprüngliche Application-ID bleibt erhalten. Quellprojekte bleiben unverändert. Build-Ausgaben, Caches, IDE-Dateien und `local.properties` werden nicht übernommen.
 
-**Noch offen:** Das Skript kopiert `PeopleData` noch nicht mit. Für A2_04 bis A4_01 funktioniert der Export deshalb noch nicht.
-
-Öffne den **exportierten Projektstamm** in Android Studio und richte dort den SDK-Pfad ein oder verwende `ANDROID_HOME`. Prüfen kannst du den Export mit `./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:testDebugUnitTest`. App-spezifische lokale Einstellungen wie `NEWS_API_KEY` müssen im Export erneut eingerichtet werden.
+Öffne den **exportierten Projektstamm** in Android Studio und richte dort den SDK-Pfad ein oder verwende `ANDROID_HOME`. Prüfen kannst du den Export mit `./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:testDebugUnitTest`. Enthält der Export `peopledata/`, prüfe das Modul mit `./gradlew :peopledata:testDebugUnitTest`. Richte App-spezifische lokale Einstellungen wie `NEWS_API_KEY` im Export erneut ein.
 
 ## Eine weitere App anlegen und öffnen
 
