@@ -14,8 +14,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.create_detail.PersonScreen
-import de.rogallab.mobile.ui.people.create_detail.mvi.PersonIntent
-import de.rogallab.mobile.ui.people.create_detail.mvi.PersonViewModel
+import de.rogallab.mobile.ui.people.create_detail.PersonIntent
+import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 
 @Composable
 fun PersonAdapter(
@@ -34,8 +34,6 @@ fun PersonAdapter(
    Scaffold(
       modifier = Modifier.fillMaxSize()
    ) { innerPadding ->
-
-      val modifier =
 
       PersonScreen(
          firstName = personUiState.form.firstName,           // State ↓

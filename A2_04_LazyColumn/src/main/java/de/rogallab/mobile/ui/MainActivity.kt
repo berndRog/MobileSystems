@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,12 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.ui.BaseActivity
 import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
-import de.rogallab.mobile.ui.people.create_detail.mvi.PersonViewModel
+import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
+import de.rogallab.mobile.ui.people.list.comp.TestLazyColumn
 import de.rogallab.mobile.ui.theme.AppTheme
 import org.koin.androidx.compose.koinViewModel
-import de.rogallab.mobile.ui.people.list.comp.TestLazyColumn
 
 class MainActivity : BaseActivity(TAG) {
 
@@ -40,10 +41,13 @@ class MainActivity : BaseActivity(TAG) {
                   .padding(horizontal = 16.dp)
                   .fillMaxSize()
 
-               PersonAdapter(viewModel = personViewModel, modifier = modifier)
+               if(VERSION == 1)
+                  TestLazyColumn(modifier = modifier)
+               else if(VERSION == 2)
+                  PersonAdapter(viewModel = personViewModel, modifier = modifier)
+               else if(VERSION == 3)
+                  PeopleAdapter(viewModel = peopleViewModel, modifier = modifier)
 
-//             PeopleAdapter(viewModel = peopleViewModel, modifier = modifier)
-//             TestLazyColumn(modifier = modifier)
             }
          }
       }
@@ -51,5 +55,7 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
+
+      private const val VERSION = 3
    }
 }

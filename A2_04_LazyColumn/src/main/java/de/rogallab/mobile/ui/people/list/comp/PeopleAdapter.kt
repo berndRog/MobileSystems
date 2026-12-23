@@ -43,25 +43,27 @@ fun PeopleAdapter(
          .padding(horizontal = 16.dp)
          .fillMaxSize()
 
-   // Während des Ladens zeigt der Adapter noch nichts an.
-   if (state.isLoading) {
-      SideEffect {Alog.d(tag, "Loading ...") }
-   }
-   else {
-      val people = state.people
-      Alog.d(tag, "observed: ${state.people.size} people")
+      // Während des Ladens zeigt der Adapter noch nichts an.
+      if (state.isLoading) {
+         SideEffect { Alog.d(tag, "Loading ...") }
+      }
 
-      PeopleScreen(
-         people = people,
-         onDetail = { person ->
-            Alog.d(tag, "Details clicked: ${person.fullName}")
-            viewModel.onIntent(PeopleIntent.OpenDetail(person))
-         },
-         onRemove = { person ->
-            Alog.d(tag, "Delete clicked: ${person.fullName}")
-            viewModel.onIntent(PeopleIntent.Remove(person))
-         },
-         modifier = modifier
-      )
+      else {
+         val people = state.people
+         Alog.d(tag, "observed: ${state.people.size} people")
+
+         PeopleScreen(
+            people = people,
+            onDetail = { person ->
+               Alog.d(tag, "Details clicked: ${person.fullName}")
+               viewModel.onIntent(PeopleIntent.OpenDetail(person))
+            },
+            onRemove = { person ->
+               Alog.d(tag, "Delete clicked: ${person.fullName}")
+               viewModel.onIntent(PeopleIntent.Remove(person))
+            },
+            modifier = modifier
+         )
+      }
    }
 }

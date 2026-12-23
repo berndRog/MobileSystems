@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.people.create_detail.mvi
+package de.rogallab.mobile.ui.people.create_detail
 
 import androidx.lifecycle.ViewModel
 import de.rogallab.mobile.domain.IPersonRepository
@@ -59,7 +59,7 @@ class PersonViewModel(
    }
 
    companion object {
-      const val TAG: String = "<-PersonViewModelMvi"
+      const val TAG: String = "<-PersonViewModel"
    }
 
 }

@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.people.create_detail.mvi
+package de.rogallab.mobile.ui.people.create_detail
 
 // Jede Benutzeraktion wird zu einem Intent. Das ViewModel erhält nur diese
 // Objekte.
