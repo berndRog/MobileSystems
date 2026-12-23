@@ -9,7 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.BaseActivity
+import de.rogallab.mobile.ui.layout.ExampleBackgroundImage
+import de.rogallab.mobile.ui.layout.ExampleBox
 import de.rogallab.mobile.ui.layout.ExampleColumn
+import de.rogallab.mobile.ui.layout.ExampleImage
 import de.rogallab.mobile.ui.layout.ExampleRow
 import de.rogallab.mobile.ui.theme.AppTheme
 
@@ -29,7 +32,7 @@ class MainActivity : BaseActivity(TAG) {
          AppTheme {
 
             // Scaffold bietet Plätze für Leisten und Buttons.
-            Scaffold{ innerPadding ->
+            Scaffold { innerPadding ->
 
 //               Text(
 //                  text = "Hallo",
@@ -43,23 +46,20 @@ class MainActivity : BaseActivity(TAG) {
 //                     .border(border = BorderStroke(1.dp, Color.Gray))
 //               )
 
-
                val modifier = Modifier
-                  .padding(innerPadding)    // Platz für Systemleiste oben und unten
+                  .padding(innerPadding)                    // Platz für Systemleiste oben und unten
                   .padding(horizontal = 16.dp)             // Außenabstand links und rechts
 
-               if(example == 1) {
+               if (EXAMPLE == 1)
                   ExampleColumn(modifier = modifier)
-               }
-               else if(example == 2) {
+               else if (EXAMPLE == 2)
                   ExampleRow(modifier = modifier)
-               }
-               else if(example == 3) {
-               }
-//            ExampleBox(modifier = modifier)
-//            ExampleFlowRow(modifier = modifier)
-//            ExampleImage(modifier = modifier)
-//            ExampleBackgroundImage()
+               else if (EXAMPLE == 3)
+                  ExampleBox(modifier = modifier)
+               else if (EXAMPLE == 4)
+                  ExampleImage(modifier = modifier)
+               else if (EXAMPLE == 5)
+                  ExampleBackgroundImage()
             }
          }
       }
@@ -67,7 +67,6 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
-
-      private const val example = 1
+      private const val EXAMPLE = 5
    }
 }

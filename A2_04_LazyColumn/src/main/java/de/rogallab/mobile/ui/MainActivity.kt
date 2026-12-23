@@ -1,17 +1,11 @@
 package de.rogallab.mobile.ui
 
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.ui.BaseActivity
-import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
 import de.rogallab.mobile.ui.people.list.comp.TestLazyColumn
@@ -32,23 +26,17 @@ class MainActivity : BaseActivity(TAG) {
          val peopleViewModel = koinViewModel<PeopleViewModel>()
 
          AppTheme {
-            Scaffold(
-               modifier = Modifier.fillMaxSize()
-            ) { innerPadding ->
+//            verschoben in die Adapter
+//            Scaffold(
+//               modifier = Modifier.fillMaxSize()
+//            ) { innerPadding ->
 
-               val modifier = Modifier
-                  .padding(innerPadding)
-                  .padding(horizontal = 16.dp)
-                  .fillMaxSize()
-
-               if(VERSION == 1)
-                  TestLazyColumn(modifier = modifier)
-               else if(VERSION == 2)
-                  PersonAdapter(viewModel = personViewModel, modifier = modifier)
-               else if(VERSION == 3)
-                  PeopleAdapter(viewModel = peopleViewModel, modifier = modifier)
-
-            }
+            if (VERSION == 1)
+               TestLazyColumn()
+            else if (VERSION == 2)
+               PersonAdapter(viewModel = personViewModel)
+            else if (VERSION == 3)
+               PeopleAdapter(viewModel = peopleViewModel)
          }
       }
    }

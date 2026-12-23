@@ -19,8 +19,7 @@ import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 
 @Composable
 fun PersonAdapter(
-   viewModel: PersonViewModel,
-   modifier: Modifier
+   viewModel: PersonViewModel
 ) {
    val tag = "<-PersonAdapter"
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
@@ -31,9 +30,7 @@ fun PersonAdapter(
    // StateFlow nur, solange die App sichtbar ist.
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   Scaffold(
-      modifier = Modifier.fillMaxSize()
-   ) { innerPadding ->
+   Scaffold { innerPadding ->
 
       PersonScreen(
          firstName = personUiState.form.firstName,           // State ↓

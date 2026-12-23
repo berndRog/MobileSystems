@@ -20,8 +20,7 @@ import org.koin.compose.viewmodel.koinActivityViewModel
 // Der Adapter verbindet PeopleViewModel und PeopleScreen.
 @Composable
 fun PeopleAdapter(
-   viewModel: PeopleViewModel = koinActivityViewModel<PeopleViewModel>(),
-   modifier: Modifier = Modifier
+   viewModel: PeopleViewModel = koinActivityViewModel<PeopleViewModel>()
 ) {
    val tag = "<-PeopleAdapter"
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
@@ -34,14 +33,7 @@ fun PeopleAdapter(
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
 
-   Scaffold(
-      modifier = Modifier.fillMaxSize()
-   ) { innerPadding ->
-
-      val modifier = Modifier
-         .padding(innerPadding)
-         .padding(horizontal = 16.dp)
-         .fillMaxSize()
+   Scaffold { innerPadding ->
 
       // Während des Ladens zeigt der Adapter noch nichts an.
       if (state.isLoading) {
@@ -62,7 +54,10 @@ fun PeopleAdapter(
                Alog.d(tag, "Delete clicked: ${person.fullName}")
                viewModel.onIntent(PeopleIntent.Remove(person))
             },
-            modifier = modifier
+            modifier = Modifier
+            .padding(innerPadding)
+            .padding(horizontal = 16.dp)
+            .fillMaxSize()
          )
       }
    }

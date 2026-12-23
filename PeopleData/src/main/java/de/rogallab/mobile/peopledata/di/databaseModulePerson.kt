@@ -3,7 +3,10 @@ package de.rogallab.mobile.peopledata.di
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import de.rogallab.mobile.peopledata.data.local.IPersonDao
+import de.rogallab.mobile.peopledata.data.local.Seed
+import de.rogallab.mobile.peopledata.data.local.SeedDatabase
 import de.rogallab.mobile.peopledata.data.local.database.AppDatabasePerson
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -12,8 +15,8 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * Registriert die Person-Datenbank und ihren DAO jeweils als Singleton.
- * Beide Bindings beziehen sich auf dieselbe Room-Instanz.
+ * Registriert Datenbank, DAO und Beispieldaten als Singletons.
+ * Der DAO und das Seeding nutzen dieselbe Room-Instanz.
  */
 fun databaseModulePerson(
    databaseName: String,
@@ -36,6 +39,21 @@ fun databaseModulePerson(
    Alog.i(tag,"single    -> generated: IPersonDao")
    single<IPersonDao> {
       get<AppDatabasePerson>().createPersonDao()
+   }
+
+   Alog.i(tag, "single    -> Seed")
+   single<Seed> {
+      // Ohne imageStorageModule (A2_04) bleibt der Bildspeicher null.
+      Seed(imageFileStorage = getOrNull<IImageFileStorage>())
+   }
+
+   Alog.i(tag, "single    -> SeedDatabase")
+   single<SeedDatabase> {
+      SeedDatabase(
+         personDao = get<IPersonDao>(),
+         database = get<AppDatabasePerson>(),
+         seed = get<Seed>(),
+      )
    }
 
 }

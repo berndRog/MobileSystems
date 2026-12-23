@@ -1,12 +1,8 @@
 package de.rogallab.mobile.di
 
-import de.rogallab.mobile.peopledata.data.local.Seed
-import de.rogallab.mobile.peopledata.data.local.SeedDatabase
 import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.peopledata.data.local.IPersonDao
-import de.rogallab.mobile.peopledata.data.local.database.AppDatabasePerson
-import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
@@ -18,21 +14,6 @@ import org.koin.dsl.module
 
 fun appModule(): Module = module {
    val tag = "<-appModule"
-
-   Alog.i(tag, "single    -> Seed")
-   single<Seed> {
-      Seed(
-         imageFileStorage = get<IImageFileStorage>(),
-      )
-   }
-   Alog.i(tag, "single    -> SeedDatabase")
-   single<SeedDatabase> {
-      SeedDatabase(
-         personDao = get<IPersonDao>(),
-         database = get<AppDatabasePerson>(),
-         seed = get<Seed>(),
-      )
-   }
 
    Alog.i(tag, "single    -> PersonRepository: IPersonRepository")
    single<IPersonRepository> {
@@ -67,8 +48,8 @@ fun appModule(): Module = module {
 
 /*
  * Didaktik
- * Dieses Modul verbindet die Klassen der App. Datenbank, DAO und Bildspeicher
- * fehlen hier. PeopleData liefert Datenbank und DAO. Shared liefert den
+ * Dieses Modul verbindet die Klassen der App.
+ * PeopleData liefert Datenbank, DAO und Beispieldaten. Shared liefert den
  * Bildspeicher. Mit get fragt Koin nach dem passenden Typ.
  *
  * single erzeugt ein Objekt für die ganze App. viewModel bindet ein ViewModel

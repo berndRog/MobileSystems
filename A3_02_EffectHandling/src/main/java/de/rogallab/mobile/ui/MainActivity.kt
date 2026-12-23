@@ -28,9 +28,6 @@ class MainActivity : BaseActivity(TAG) {
          // Der Zustand enthält die sichtbare und die wartenden Meldungen.
          val snackbarHostState = remember { SnackbarHostState() }
          val snackbarController = rememberSnackbarController(snackbarHostState)
-         // true zeigt die Liste, false den Editor. Navigation gibt es hier noch
-         // nicht.
-         val showPeople = false
 
          AppTheme {
             if (showPeople) {
@@ -41,16 +38,7 @@ class MainActivity : BaseActivity(TAG) {
                   onError = snackbarController::showError,
                )
             } else {
-               val personViewModel = koinViewModel<PersonViewModel> {
-                  // Mit null statt einer ID legt der Editor eine Person an.
-                  parametersOf("01000000-0000-0000-0000-000000000000")
-               }
-               PersonAdapter(
-                  viewModel = personViewModel,
-                  snackbarHostState = snackbarHostState,
-                  onMessage = snackbarController::showMessage,
-                  onError = snackbarController::showError,
-               )
+
             }
          }
       }
@@ -58,6 +46,7 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
+      private const val VERSION = 1 // PersonScreen
    }
 }
 

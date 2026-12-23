@@ -40,7 +40,7 @@ class MainActivity : BaseActivity(TAG) {
 
                // Drei Varianten desselben Formulars
                // 1 = lokaler Zustand mit StateHolder
-               if(version == 1) {
+               if(VERSION == 1) {
                   PersonAdapterSth(
                      modifier = Modifier
                         .padding(innerPadding)
@@ -50,7 +50,7 @@ class MainActivity : BaseActivity(TAG) {
                }
 
                // 2 = MVVM Muster
-               else if (version == 2) {
+               else if (VERSION == 2) {
                   PersonAdapterMvvm(
                      modifier = Modifier
                         .padding(innerPadding)
@@ -60,7 +60,7 @@ class MainActivity : BaseActivity(TAG) {
                }
 
                // 3 = MVI Muster
-               else if( version == 3) {
+               else if( VERSION == 3) {
                   PersonAdapterMvi(
                      modifier = Modifier
                         .padding(innerPadding)
@@ -75,8 +75,8 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
-      const val version = 1   // Stateholder
-//    const val version = 2   // MVVM Muster
-//    const val version = 3   // MVI Muster
+//    private const val VERSION = 1   // Stateholder
+//    private const val VERSION = 2   // MVVM Muster
+      private const val VERSION = 3   // MVI Muster
    }
 }

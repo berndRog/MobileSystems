@@ -25,9 +25,10 @@ fun ExampleBackgroundImage() {
       Image(
          painter = painterResource(R.drawable.parrot4),
          contentDescription = null,
-         modifier = Modifier.fillMaxSize().alpha(0.65f),
+         modifier = Modifier.fillMaxSize().alpha(1.0f),
          contentScale = ContentScale.Crop,
       )
+
       // Der Scaffold ist durchsichtig. Er liefert nur die Abstände zu den
       // Systemleisten.
       Scaffold(

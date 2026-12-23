@@ -103,14 +103,10 @@ class MainActivity : BaseActivity(TAG) {
       private const val TAG = "<-MainActivity"
 
       // val state: MutableState<Int> = remember { mutableIntStateOf(initCount)
-      const val version = 1  // val count: MutableState<Int>()
-      // const val version = 2
-
-      // mit StateHolder
-      // const val version = 3
-
-      // mit ViewModel
-      // const val version = 4
+      private const val VERSION = 1  // val count: MutableState<Int>()
+      // private const val VERSION = 2  // Delegation mit by
+      // private const val VERSION = 3  // mit StateHolder
+      // private const val VERSION = 4  // mit ViewModel
    }
 }
 
