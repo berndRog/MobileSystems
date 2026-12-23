@@ -28,17 +28,17 @@ fun PersonAdapterSth(
 
    PersonScreen(
       firstName = form.firstName,              // State ↓
-      onFirstNameChange = { it: String ->        // Event ↑
+      onFirstNameChange = { it: String ->      // Event ↑
          Alog.d(tag, "onFirstNameChange: $it")
-      // firstName = it
-         form = form.copy(firstName = it)   // copy erzeugt ein neues Formular
+         // firstName = it
+         form = form.copy(firstName = it)      // copy erzeugt ein neues Formular
       },
 
       lastName = form.lastName,
       onLastNameChange = { it: String ->
          Alog.d(tag, "onLastNameChange: $it")
       // lastName = it
-         form = form.copy(lastName = it)  // copy erzeugt ein neues Formular
+         form = form.copy(lastName = it)      // copy erzeugt ein neues Formular
       },
       onSave = { Alog.d(tag, "onSave clicked ${form.toPerson()}") },
       onCancel = { Alog.d(tag, "onCancel clicked") },

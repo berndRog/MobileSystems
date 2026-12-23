@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.BaseActivity
 import de.rogallab.mobile.ui.people.create_detail.PersonAdapterSth
+import de.rogallab.mobile.ui.people.create_detail.mvi.comp.PersonAdapterMvi
 import de.rogallab.mobile.ui.people.create_detail.mvvm.comp.PersonAdapterMvvm
 import de.rogallab.mobile.ui.theme.AppTheme
 
@@ -21,43 +22,52 @@ class MainActivity : BaseActivity(TAG) {
       super.onCreate(savedInstanceState)
 
       // isComp = false blendet die Zähler der Recomposition aus.
-      Alog.set(
-         useAndroidLog = true,
-         isVerbose = true,
-         isDebug = true,
-         isInfo = true,
-         isComp = false
-      )
+      Alog.set(useAndroidLog = true,
+         isVerbose = true, isDebug = true, isInfo = true, isComp = false)
 
-      // Inhalte dürfen hinter den Systemleisten liegen. Der Scaffold hält
-      // über innerPadding den nötigen Abstand.
+      // Inhalte dürfen hinter den Systemleisten liegen.
+      // Der Scaffold hält über innerPadding den nötigen Abstand.
       enableEdgeToEdge()
 
       setContent {
          Alog.d("<-ComposeView", "Composition")
 
          AppTheme {
+
             Scaffold(
                modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
 
-               // Drei Varianten desselben Formulars. Kommentieren Sie genau
-               // eine ein: lokaler Zustand, MVVM oder MVI.
-               PersonAdapterSth(
-                  modifier = Modifier
-                     .padding(innerPadding)
-                     .fillMaxWidth().padding(horizontal = 8.dp)
-               )
+               // Drei Varianten desselben Formulars
+               // 1 = lokaler Zustand mit StateHolder
+               if(version == 1) {
+                  PersonAdapterSth(
+                     modifier = Modifier
+                        .padding(innerPadding)
+                        .padding(horizontal = 16.dp)
+                        .fillMaxWidth()
+                  )
+               }
 
-//               PersonAdapterMvvm(
-//                  modifier = Modifier
-//                     .padding(innerPadding).fillMaxWidth()
-//               )
+               // 2 = MVVM Muster
+               else if (version == 2) {
+                  PersonAdapterMvvm(
+                     modifier = Modifier
+                        .padding(innerPadding)
+                        .padding(horizontal = 16.dp)
+                        .fillMaxWidth()
+                  )
+               }
 
-//               PersonAdapterMvi(
-//                  modifier = Modifier
-//                     .padding(innerPadding).fillMaxWidth()
-//               )
+               // 3 = MVI Muster
+               else if( version == 3) {
+                  PersonAdapterMvi(
+                     modifier = Modifier
+                        .padding(innerPadding)
+                        .padding(horizontal = 16.dp)
+                        .fillMaxWidth()
+                  )
+               }
             }
          }
       }
@@ -65,5 +75,8 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
+      const val version = 1   // Stateholder
+//    const val version = 2   // MVVM Muster
+//    const val version = 3   // MVI Muster
    }
 }

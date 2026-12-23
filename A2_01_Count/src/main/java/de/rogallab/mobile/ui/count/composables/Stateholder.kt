@@ -10,23 +10,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Stateholder hält den Zustand und gibt ihn an CountScreen3 weiter.
-
+// Stateholder hält den Zustand count und gibt ihn an CountScreen3 weiter.
 @Composable
 fun Stateholder(
    initCount: Int,
    modifier: Modifier
 ) {
    val tag = "<-Stateholder"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
+   // nComp zählt, wann Compose diesen Inhalt erneut ausführt (re-composition).
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // rememberSaveable sichert den Wert, wenn die Activity neu entsteht. Der
-   // Zähler übersteht dadurch eine Drehung des Geräts.
+   // rememberSaveable sichert den Zustand count, wenn die Activity neu entsteht.
+   // count übersteht dadurch eine Drehung des Geräts.
    var count: Int by rememberSaveable { mutableIntStateOf(initCount) }
 
-   // Nur der Stateholder ändert den Zustand.
+   // Nur der Stateholder ändert den Zustand count.
    fun incrementCount() {
       count += 1
       Alog.d(tag, "onIncrementCount() $count")

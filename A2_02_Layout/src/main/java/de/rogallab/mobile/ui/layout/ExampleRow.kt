@@ -33,32 +33,15 @@ fun ExampleRow(
       )
 
       Row {
-         // fillMaxWidth(0.9f) nimmt 90 Prozent der verfügbaren Breite.
+         // 80 Prozent der verfügbaren Breite.
          Box(modifier = Modifier
-            .fillMaxWidth(fraction = 0.9f)
+            .fillMaxWidth(fraction = 0.8f)
             .height(120.dp)
             .background(Color.Red)
          )
       }
 
-      Row(modifier = Modifier.padding(top = 16.dp)) {
-         Box(modifier = Modifier
-            .size(80.dp, 120.dp)
-            .background(Color.Red)
-         )
-         Box(modifier = Modifier
-            .size(width = 80.dp, height = 160.dp)
-            .background(Color.Green)
-         )
-         Box(modifier = Modifier
-            .width(120.dp)
-            // fillMaxHeight bezieht sich auf die Höhe, die die Row höchstens
-            // zulässt. Das ist der Rest des Bildschirms, nicht die Höhe der
-            // Nachbarn.
-            .fillMaxHeight(0.20f)
-            .background(Color.Blue)
-         )
-      }
+
 
       Row(modifier = Modifier.padding(top = 16.dp)) {
          Box(modifier = Modifier

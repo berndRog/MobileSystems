@@ -9,8 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-// Das ViewModel der MVVM-Variante. Der Adapter ruft seine Funktionen direkt
-// auf.
+// MVVM-Variante. Adapter ruft Funktionen direkt auf.
 
 class PersonViewModelMvvm(
    // repository: IPersonRepository
@@ -36,8 +35,8 @@ class PersonViewModelMvvm(
       }
    }
 
-   // Ein Repository gibt es hier noch nicht. Save übernimmt nur die
-   // getrimmten Namen in das Formular.
+   // Save übernimmt nur die getrimmten Namen in das Formular.
+   // Ein Repository gibt es hier noch nicht.
    fun save() {
       val person = _stateFlow.value.form.toPerson()
       Alog.d(TAG, "save: $person")

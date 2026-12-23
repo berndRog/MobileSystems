@@ -9,11 +9,9 @@ import kotlinx.coroutines.flow.update
 
 class CountViewModel: ViewModel() {
 
-   // Nur das ViewModel ändert den Zähler. Deshalb bleibt der MutableStateFlow
-   // privat.
+   // Nur das ViewModel ändert count. Deshalb bleibt der MutableStateFlow private.
    private val _stateFlow: MutableStateFlow<Int> = MutableStateFlow(0)
-
-   // Die UI erhält eine Sicht, die sie nur lesen kann.
+   // UI erhält eine Sicht auf MutableStateFlow, die sie nur lesen kann.
    val stateFlow: StateFlow<Int> = _stateFlow.asStateFlow()
 
    // update liest den alten Wert und setzt den neuen in einem Schritt.

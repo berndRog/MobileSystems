@@ -1,11 +1,15 @@
 package de.rogallab.mobile.ui.people.list.comp
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.list.PeopleIntent
@@ -28,6 +32,16 @@ fun PeopleAdapter(
    // ViewModel beobachtet Room unabhängig davon.
    val state: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
+
+
+   Scaffold(
+      modifier = Modifier.fillMaxSize()
+   ) { innerPadding ->
+
+      val modifier = Modifier
+         .padding(innerPadding)
+         .padding(horizontal = 16.dp)
+         .fillMaxSize()
 
    // Während des Ladens zeigt der Adapter noch nichts an.
    if (state.isLoading) {

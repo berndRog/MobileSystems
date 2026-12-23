@@ -23,6 +23,7 @@ fun PersonAdapterMvvm(
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // Das ViewModel ist hier der Stateholder. Der Adapter sammelt den
+
    // StateFlow nur, solange die App sichtbar ist.
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 

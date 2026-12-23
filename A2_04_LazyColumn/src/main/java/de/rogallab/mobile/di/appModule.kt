@@ -7,6 +7,7 @@ import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.peopledata.data.local.IPersonDao
 import de.rogallab.mobile.peopledata.data.local.database.AppDatabasePerson
 import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.ui.people.create_detail.mvi.PersonViewModel
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -36,6 +37,13 @@ fun appModule(): Module = module {
    single<IPersonRepository> {
       PersonRepository(
          _personDao = get<IPersonDao>()
+      )
+   }
+
+   Alog.i(tag, "viewModel -> PersonViewModel")
+   viewModel {
+      PersonViewModel(
+         _repository = get<IPersonRepository>(),
       )
    }
 

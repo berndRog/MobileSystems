@@ -13,8 +13,8 @@ open class BaseActivity(
    private val _tag: String
 ) : ComponentActivity() {
 
-   // Android erstellt die Activity. Das Bundle kann gesicherten
-   // Zustand enthalten.
+   // Android erstellt die Activity.
+   // Bundle kann gesicherten Zustand enthalten.
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
       if (savedInstanceState == null)
@@ -29,26 +29,25 @@ open class BaseActivity(
       Alog.i(_tag, "onRestart()")
    }
 
-   // Die Activity wird sichtbar.
+   // Activity wird sichtbar.
    override fun onStart() {
       super.onStart()
       Alog.i(_tag, "onStart()")
    }
 
-   // onResume meldet den Eintritt in den interaktiven
-   // Lifecycle-Zustand der Activity.
+   // Activity ist sichtbar und bedienbar
    override fun onResume() {
       super.onResume()
       Alog.i(_tag, "onResume()")
    }
 
-   // Die Activity verliert den Vordergrund und kann noch sichtbar sein.
+   // Activity ist nicht bedienbar, kann aber noch sichtbar sein.
    override fun onPause() {
       Alog.i(_tag, "onPause()")
       super.onPause()
    }
 
-   // Die Activity ist nicht mehr sichtbar.
+   // Activity ist nicht mehr sichtbar.
    override fun onStop() {
       Alog.i(_tag, "onStop()")
       super.onStop()
@@ -60,13 +59,14 @@ open class BaseActivity(
       super.onDestroy()
    }
 
-   // Android gibt der Activity Gelegenheit, Zustand für eine spätere
-   // Wiederherstellung zu sichern.
+   // Android gibt der Activity Gelegenheit, den Zustand für
+   // eine spätere Wiederherstellung zu sichern.
    override fun onSaveInstanceState(outState: Bundle) {
       super.onSaveInstanceState(outState)
       Alog.i(_tag, "onSaveInstanceState()")
    }
 
+   // Android lädt beim Starten den gespeicherten Zustand.
    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
       super.onRestoreInstanceState(savedInstanceState)
       Alog.i(_tag, "onRestoreInstanceState()")

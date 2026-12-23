@@ -40,21 +40,17 @@ fun PersonScreen(
    val enableSave = firstName.isNotBlank() && lastName.isNotBlank()
 
    Column(
-      modifier = modifier.padding(top = 8.dp).fillMaxSize(),
+      modifier = modifier.fillMaxSize(),
       verticalArrangement = Arrangement.spacedBy(16.dp)
    ){
       InputName(
          name = firstName,
-         onNameChange = { it ->
-            onFirstNameChange(it)
-          },
+         onNameChange = { it -> onFirstNameChange(it) },
          label = "Vorname"
       )
       InputName(
          name = lastName,
-         onNameChange = { it ->
-            onLastNameChange(it)
-         },
+         onNameChange = { it -> onLastNameChange(it) },
          label = "Nachname"
       )
 

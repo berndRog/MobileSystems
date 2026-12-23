@@ -9,6 +9,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.ui.BaseActivity
+import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
+import de.rogallab.mobile.ui.people.create_detail.mvi.PersonViewModel
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
 import de.rogallab.mobile.ui.theme.AppTheme
@@ -25,6 +27,7 @@ class MainActivity : BaseActivity(TAG) {
       setContent {
          // koinViewModel bindet das ViewModel an die Activity. Nach einer
          // Drehung erhält die neue Activity dasselbe ViewModel.
+         val personViewModel = koinViewModel<PersonViewModel>()
          val peopleViewModel = koinViewModel<PeopleViewModel>()
 
          AppTheme {
@@ -36,10 +39,11 @@ class MainActivity : BaseActivity(TAG) {
                   .padding(innerPadding)
                   .padding(horizontal = 16.dp)
                   .fillMaxSize()
-               // TestLazyColumn zeigt drei Arten, Elemente anzulegen.
-               // Kommentieren Sie dafür PeopleAdapter aus.
-               PeopleAdapter(viewModel = peopleViewModel, modifier = modifier)
-//               TestLazyColumn(modifier = modifier)
+
+               PersonAdapter(viewModel = personViewModel, modifier = modifier)
+
+//             PeopleAdapter(viewModel = peopleViewModel, modifier = modifier)
+//             TestLazyColumn(modifier = modifier)
             }
          }
       }

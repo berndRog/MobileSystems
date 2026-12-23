@@ -24,19 +24,16 @@ fun InputName(
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    TextField(
-      modifier = Modifier
-         .fillMaxWidth(),
-      // Das Feld zeigt immer value. Eine Eingabe erscheint erst, wenn der
-      // Aufrufer den neuen Namen zurückgibt.
-      value = name,                                        // State ↓
+      modifier = Modifier.fillMaxWidth(),
+      value = name,                      // State ↓
       onValueChange = { it: String ->
          Alog.d("<-InputName", "onValueChange: $it")
-         onNameChange(it)                    // Event ↑
-
+         onNameChange(it)                // Event ↑
       },
       label = { Text(text = label) },
       singleLine = true,
-      // Die Längenprüfung zeigt, wie ein Feld einen Fehler anzeigt.
+
+      // Längenprüfung: bei true zeigt das Eingabefeld einen Fehler an.
       isError =  name.length > 20,
       supportingText = {
          if (name.length > 20) {
