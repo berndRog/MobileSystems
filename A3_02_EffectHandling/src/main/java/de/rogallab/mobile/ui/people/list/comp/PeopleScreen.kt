@@ -31,6 +31,11 @@ fun PeopleScreen(
    onDelete: (String) -> Unit,
    modifier: Modifier = Modifier,
 ) {
+   val tag = "<-PeopleScreen"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
+   val nComp = remember { mutableIntStateOf(1) }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
+
    val loadFailure = state.loadFailure
    if (state.isLoading) {
       Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
@@ -47,47 +52,35 @@ fun PeopleScreen(
             Text(text = stringResource(R.string.action_retry))
          }
       }
-   } else {
-      PeopleList(
-         people = state.people,
-         onDetail = onDetail,
-         onDelete = onDelete,
-         modifier = modifier.padding(horizontal = 16.dp),
-      )
    }
-}
+   else {
+//      PeopleList(
+//         people = state.people,
+//         onDetail = onDetail,
+//         onDelete = onDelete,
+//         modifier = modifier.padding(horizontal = 16.dp),
+//      )
 
-@Composable
-private fun PeopleList(
-   people: List<Person>,
-   onDetail: (String) -> Unit,
-   onDelete: (String) -> Unit,
-   modifier: Modifier = Modifier,
-) {
-   val tag = "<-PeopleScreen"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
-   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
+      LazyColumn(
+         modifier = modifier.padding(horizontal = 16.dp),
+         verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+         items(
+            items = state.people,
+            // Mit der ID erkennt Compose eine Zeile auch nach neuer Sortierung.
+            key = { person: Person -> person.id },
+         ) { person ->
 
-   LazyColumn(
-      modifier = modifier,
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-   ) {
-      items(
-         items = people,
-         // Mit der ID erkennt Compose eine Zeile auch nach neuer Sortierung.
-         key = { person: Person -> person.id },
-      ) { person ->
-
-         PersonCard(
-            firstName = person.firstName,
-            lastName = person.lastName,
-            email = person.email,
-            phone = person.phone,
-            imagePath = person.imagePath,
-            onDetail = { onDetail(person.id) },
-            onDelete = { onDelete(person.id) },
-         )
+            PersonCard(
+               firstName = person.firstName,
+               lastName = person.lastName,
+               email = person.email,
+               phone = person.phone,
+               imagePath = person.imagePath,
+               onDetail = { onDetail(person.id) },
+               onDelete = { onDelete(person.id) },
+            )
+         }
       }
    }
 }
