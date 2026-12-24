@@ -1,14 +1,14 @@
 package de.rogallab.mobile.ui.people.create_detail
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.shared.domain.utilities.Alog
-import de.rogallab.mobile.ui.people.create_detail.PersonForm
-import de.rogallab.mobile.ui.people.create_detail.PersonUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 class PersonViewModel(
    private val _repository: IPersonRepository
@@ -50,6 +50,11 @@ class PersonViewModel(
       Alog.d(TAG, "save: $person")
       _stateFlow.update { state ->
          state.copy(form = PersonForm(firstName = person.firstName, lastName = person.lastName))
+      }
+      viewModelScope.launch {
+         _repository.create(person)  // return Result<Unit>
+            .onSuccess { Alog.d(TAG, "success (save: $person)")       }
+            .onFailure { failure -> Alog.d(TAG, "failure ${failure.message}") }
       }
    }
 

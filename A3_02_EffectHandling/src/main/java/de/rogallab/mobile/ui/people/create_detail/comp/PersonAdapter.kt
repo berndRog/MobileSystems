@@ -81,7 +81,10 @@ fun PersonAdapter(
       PersonScreen(
          state = state,
          onIntent = viewModel::onIntent,
-         modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+         modifier = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding),
       )
    }
 }

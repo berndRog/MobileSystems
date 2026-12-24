@@ -26,9 +26,12 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun AppNavigation() {
+
    val timing = koinInject<AppTiming>()
    val strings = koinInject<IStringProvider>()
+
    val navigationState = rememberSingleNavigationState(startKey = PeopleKey)
+
    val navigator = remember(navigationState) {
       SingleNavigator(navigationState)
    }

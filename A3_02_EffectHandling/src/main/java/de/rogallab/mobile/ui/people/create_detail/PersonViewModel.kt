@@ -80,10 +80,11 @@ class PersonViewModel(
       current: PersonUiState,
    ): Boolean = when (intent) {
       PersonIntent.Cancel ->
-         current.mode == EditorMode.Ready ||
-            current.mode == EditorMode.LoadFailed
-      PersonIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
-         current.loadFailure != null
+         current.mode == EditorMode.Ready || current.mode == EditorMode.LoadFailed
+
+      PersonIntent.RetryLoad ->
+         current.mode == EditorMode.LoadFailed && current.loadFailure != null
+
       else -> current.mode == EditorMode.Ready
    }
 
@@ -126,19 +127,21 @@ class PersonViewModel(
 
       viewModelScope.launch {
          val result = if (current.isNew) repository.create(person)
-            else repository.update(person)
-         result.onSuccess {
-            effectsOut.showMessage(R.string.message_person_saved, person.fullName)
-            if (current.isNew) {
-               // Ein leeres Formular mit neuer ID für die nächste Person.
-               state.value = PersonUiState()
-            } else {
+         else repository.update(person)
+         result
+            .onSuccess {
+               effectsOut.showMessage(R.string.message_person_saved, person.fullName)
+               if (current.isNew) {
+                  // Ein leeres Formular mit neuer ID für die nächste Person.
+                  state.value = PersonUiState()
+               } else {
+                  setMode(EditorMode.Ready)
+               }
+            }
+            .onFailure {
+               effectsOut.showError(R.string.error_person_save, it)
                setMode(EditorMode.Ready)
             }
-         }.onFailure {
-            effectsOut.showError(R.string.error_person_save, it)
-            setMode(EditorMode.Ready)
-         }
       }
    }
 

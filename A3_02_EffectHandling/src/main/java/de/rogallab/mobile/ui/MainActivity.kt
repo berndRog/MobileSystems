@@ -30,15 +30,21 @@ class MainActivity : BaseActivity(TAG) {
          val snackbarController = rememberSnackbarController(snackbarHostState)
 
          AppTheme {
-            if (showPeople) {
+            if (DETAIL) {
+               PersonAdapter(
+                  viewModel = koinViewModel<PersonViewModel>(),
+                  snackbarHostState = snackbarHostState,
+                  onMessage = snackbarController::showMessage,
+                  onError = snackbarController::showError,
+               )
+            }
+            else {
                PeopleAdapter(
                   viewModel = koinViewModel<PeopleViewModel>(),
                   snackbarHostState = snackbarHostState,
                   onMessage = snackbarController::showMessage,
                   onError = snackbarController::showError,
                )
-            } else {
-
             }
          }
       }
@@ -46,7 +52,7 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
-      private const val VERSION = 1 // PersonScreen
+      private const val DETAIL = true // PersonScreen
    }
 }
 

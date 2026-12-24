@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.PermissionInfo
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 
 data class PermissionEntry(
@@ -17,6 +18,7 @@ data class PermissionEntry(
  * Der Bericht enthält für jede Berechtigung die Schutzkategorie
  * und den derzeitigen Erteilungsstatus.
  */
+@RequiresApi(Build.VERSION_CODES.P)
 fun Context.createPermissionsReport(): List<PermissionEntry> {
    val info = if (Build.VERSION.SDK_INT >= 33)
       packageManager.getPackageInfo(

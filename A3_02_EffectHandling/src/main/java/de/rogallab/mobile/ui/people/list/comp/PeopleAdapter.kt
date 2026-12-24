@@ -64,8 +64,6 @@ fun PeopleAdapter(
    val activity = LocalActivity.current
 
    Scaffold(
-      modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
-      containerColor = colorScheme.surface,
       topBar = {
          TopAppBar(
             navigationIcon = {
@@ -96,7 +94,8 @@ fun PeopleAdapter(
       // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
       // Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
-         .padding(innerPadding).consumeWindowInsets(innerPadding)
+         .padding(innerPadding)
+         .consumeWindowInsets(innerPadding)
       PeopleScreen(
          state = peopleUiState,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },

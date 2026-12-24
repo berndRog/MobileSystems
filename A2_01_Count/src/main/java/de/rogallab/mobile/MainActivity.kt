@@ -51,7 +51,7 @@ class MainActivity : BaseActivity(TAG) {
 
                // Stateful composable mit
                // val state: MutableState<Int> = remember { mutableIntStateOf(initCount
-               if (version == 1) {
+               if (VERSION == 1) {
                   CountScreen1(
                      initCount = 0,
                      modifier = Modifier
@@ -63,7 +63,7 @@ class MainActivity : BaseActivity(TAG) {
 
                // Stateful composable mit Delegation
                // var count: Int by remember { mutableIntStateOf(initCount) }
-               else if(version == 2) {
+               else if(VERSION == 2) {
                   CountScreen2(
                      initCount = 0,
                      modifier = Modifier
@@ -75,7 +75,7 @@ class MainActivity : BaseActivity(TAG) {
 
                // Stateless composable
                // StateHolder speichert den Zustand
-               else if(version == 3) {
+               else if(VERSION == 3) {
                   Stateholder(
                      initCount = 0,
                      modifier = Modifier
@@ -87,7 +87,7 @@ class MainActivity : BaseActivity(TAG) {
 
                // Stateless composable
                // ViewModel speichert den Zustand
-               else if( version == 4) {
+               else if( VERSION == 4) {
                   CountAdapter(
                      modifier = Modifier
                         .padding(innerPadding)  // StateFlow

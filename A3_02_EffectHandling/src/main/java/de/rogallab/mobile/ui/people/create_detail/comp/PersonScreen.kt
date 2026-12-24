@@ -51,12 +51,15 @@ fun PersonScreen(
    state: PersonUiState,
    onIntent: (PersonIntent) -> Unit,
    modifier: Modifier = Modifier,
+   validator: PersonValidator = koinInject()
 ) {
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c("<-PersonScreen", "Composition #${nComp.intValue++}") }
 
+   val form = state.form
    val failure = state.loadFailure
+
    Box(modifier = modifier) {
       when (state.mode) {
          EditorMode.Loading -> CircularProgressIndicator(
@@ -82,14 +85,70 @@ fun PersonScreen(
             }
          }
          else -> {
-            PersonFields(
-               form = state.form,
-               actionsEnabled = state.mode == EditorMode.Ready,
-               canCancel = state.mode != EditorMode.Saving,
-               onIntent = onIntent,
-               modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
-                  .verticalScroll(rememberScrollState()),
-            )
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+               .verticalScroll(rememberScrollState())
+            ) {
+               InputValueString(
+                  value = form.firstName,
+                  onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
+                  label = stringResource(R.string.firstname),
+                  leadingIcon = Icons.Default.AccountCircle,
+                  validate = validator::validateFirstName,
+                  keyboardType = KeyboardType.Text,
+                  imeAction = ImeAction.Next,
+               )
+               InputValueString(
+                  value = form.lastName,
+                  onValueChange = { onIntent(PersonIntent.LastNameChange(it)) },
+                  label = stringResource(R.string.lastname),
+                  leadingIcon = Icons.Default.Person,
+                  validate = validator::validateLastName,
+                  keyboardType = KeyboardType.Text,
+                  imeAction = ImeAction.Next,
+               )
+               InputValueString(
+                  value = form.email,
+                  onValueChange = { onIntent(PersonIntent.EmailChange(it)) },
+                  label = stringResource(R.string.email),
+                  leadingIcon = Icons.Default.Email,
+                  validate = validator::validateEmail,
+                  keyboardType = KeyboardType.Email,
+                  imeAction = ImeAction.Next,
+               )
+               InputValueString(
+                  value = form.phone,
+                  onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
+                  label = stringResource(R.string.phone),
+                  leadingIcon = Icons.Default.Phone,
+                  validate = validator::validatePhone,
+                  keyboardType = KeyboardType.Phone,
+                  imeAction = ImeAction.Done,
+               )
+               ImageRenderer(
+                  modifier = Modifier.padding(vertical = 16.dp).height(220.dp).fillMaxWidth(),
+                  imageVector = Icons.Default.AccountCircle,
+                  imagePath = form.imagePath,
+                  contentDescription = "${form.firstName} ${form.lastName}".trim(),
+               )
+               Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
+               ) {
+                  OutlinedButton(
+                     onClick = { onIntent(PersonIntent.Cancel) },
+                     enabled = state.mode != EditorMode.Saving,
+                  ) {
+                     Text(stringResource(R.string.action_cancel))
+                  }
+                  Button(
+                     onClick = { onIntent(PersonIntent.Save) },
+                     enabled = state.mode == EditorMode.Ready &&
+                        form.firstName.isNotEmpty() && form.lastName.isNotEmpty(),
+                  ) {
+                     Text(stringResource(R.string.action_save))
+                  }
+               }
+            }
             if (state.mode == EditorMode.Saving) {
                Box(
                   // Das leere clickable fängt Berührungen während des
@@ -106,78 +165,6 @@ fun PersonScreen(
                   CircularProgressIndicator(modifier = Modifier.padding(top = 24.dp).size(64.dp))
                }
             }
-         }
-      }
-   }
-}
-
-@Composable
-private fun PersonFields(
-   form: PersonForm,
-   actionsEnabled: Boolean,
-   canCancel: Boolean,
-   onIntent: (PersonIntent) -> Unit,
-   modifier: Modifier,
-   validator: PersonValidator = koinInject(),
-) {
-   Column(modifier = modifier) {
-      InputValueString(
-         value = form.firstName,
-         onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
-         label = stringResource(R.string.firstname),
-         leadingIcon = Icons.Default.AccountCircle,
-         validate = validator::validateFirstName,
-         keyboardType = KeyboardType.Text,
-         imeAction = ImeAction.Next,
-      )
-      InputValueString(
-         value = form.lastName,
-         onValueChange = { onIntent(PersonIntent.LastNameChange(it)) },
-         label = stringResource(R.string.lastname),
-         leadingIcon = Icons.Default.Person,
-         validate = validator::validateLastName,
-         keyboardType = KeyboardType.Text,
-         imeAction = ImeAction.Next,
-      )
-      InputValueString(
-         value = form.email,
-         onValueChange = { onIntent(PersonIntent.EmailChange(it)) },
-         label = stringResource(R.string.email),
-         leadingIcon = Icons.Default.Email,
-         validate = validator::validateEmail,
-         keyboardType = KeyboardType.Email,
-         imeAction = ImeAction.Next,
-      )
-      InputValueString(
-         value = form.phone,
-         onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
-         label = stringResource(R.string.phone),
-         leadingIcon = Icons.Default.Phone,
-         validate = validator::validatePhone,
-         keyboardType = KeyboardType.Phone,
-         imeAction = ImeAction.Done,
-      )
-      ImageRenderer(
-         modifier = Modifier.padding(vertical = 16.dp).height(220.dp).fillMaxWidth(),
-         imageVector = Icons.Default.AccountCircle,
-         imagePath = form.imagePath,
-         contentDescription = "${form.firstName} ${form.lastName}".trim(),
-      )
-      Row(
-         modifier = Modifier.fillMaxWidth(),
-         horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
-      ) {
-         OutlinedButton(
-            onClick = { onIntent(PersonIntent.Cancel) },
-            enabled = canCancel,
-         ) {
-            Text(stringResource(R.string.action_cancel))
-         }
-         Button(
-            onClick = { onIntent(PersonIntent.Save) },
-            enabled = actionsEnabled && form.firstName.isNotEmpty() && form.lastName.isNotEmpty(),
-         ) {
-            Text(stringResource(R.string.action_save))
          }
       }
    }
