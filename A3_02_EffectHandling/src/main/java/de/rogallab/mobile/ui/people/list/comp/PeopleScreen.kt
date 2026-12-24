@@ -54,13 +54,6 @@ fun PeopleScreen(
       }
    }
    else {
-//      PeopleList(
-//         people = state.people,
-//         onDetail = onDetail,
-//         onDelete = onDelete,
-//         modifier = modifier.padding(horizontal = 16.dp),
-//      )
-
       LazyColumn(
          modifier = modifier.padding(horizontal = 16.dp),
          verticalArrangement = Arrangement.spacedBy(8.dp),
