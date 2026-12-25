@@ -4,7 +4,7 @@ English | [Deutsch](readme204_ger.md)
 
 ## Purpose and prerequisites
 
-This project shows a list of people in a `LazyColumn`. The people come from a Room database. A ViewModel observes them through a repository. When you delete a person, Room reports the new list and the screen follows by itself. Koin connects the classes.
+This project shows a list of people in a `LazyColumn`. The people come from a Room database. A ViewModel observes them through a repository. When you delete a person, Room reports the new list and the screen follows by itself. A simple editor creates new people. Koin connects the classes.
 
 PeopleData provides the Room database with its DAO and the sample data.
 
@@ -39,7 +39,17 @@ A `LazyColumn` creates only the visible elements. `PeopleScreen` uses `items` to
 | `items(count = …)` | By position |
 | `items(items = …, key = …)` | By ID |
 
-For `TestLazyColumn`, comment out `PeopleAdapter` in `MainActivity` and comment in `TestLazyColumn`.
+## Three views
+
+`MainActivity` chooses the view with the constant `VERSION` in the `companion object`. The default is `VERSION = 3`.
+
+| `VERSION` | View | Content |
+| --- | --- | --- |
+| 1 | `TestLazyColumn` | Playground with fixed data |
+| 2 | `PersonAdapter` + `PersonScreen` | Editor for first and last name. Save creates the person through the repository |
+| 3 | `PeopleAdapter` + `PeopleScreen` | List from Room with delete |
+
+Each view creates its own `Scaffold`. The activity only chooses. The editor works like the MVI variant from A2_03, here with `PersonViewModel`, `PersonIntent` and `PersonUiState` in `create_detail`.
 
 ## Starting the app
 
@@ -59,10 +69,12 @@ For `TestLazyColumn`, comment out `PeopleAdapter` in `MainActivity` and comment 
 | Component | Task |
 | --- | --- |
 | `MainApplication` | Starts Koin and the sample data |
-| `appModule` | Connects seed, repository and ViewModel |
-| `MainActivity` | Gets the ViewModel and shows the list |
+| `appModule` | Connects the repository and both ViewModels |
+| `MainActivity` | Gets the ViewModels and chooses the view with `VERSION` |
 | `PeopleAdapter`, `PeopleScreen`, `PersonCard` | Show the list |
 | `PeopleViewModel` | Observes the list and deletes |
+| `PersonAdapter`, `PersonScreen`, `InputName` | Show the editor |
+| `PersonViewModel` | Holds the form and creates a person |
 | `PersonRepository` | Boundary between domain and Room. Returns errors as `Result` |
 | `SeedDatabase`, `Seed` (PeopleData) | Fill an empty database at startup |
 | `TestLazyColumn` | Playground with fixed data |
@@ -84,15 +96,17 @@ For `TestLazyColumn`, comment out `PeopleAdapter` in `MainActivity` and comment 
 - **A click on the card has no effect.** `OpenDetail` only appears in the log. Navigation follows in A3_03.
 - **Deleting happens at once,** without a question.
 - **Errors appear only in the log.**
+- **Every save in the editor creates a new person.** The form keeps the names afterwards. A second click creates the same names again.
 - **Sample data comes back.** If you delete all people, the next start fills the database again.
 
 ## Learning path
 
 1. Start the app and delete a person. Follow the click to the new list.
 2. Find the place where the UiState changes after the delete. Why is it not in `remove`?
-3. Activate `TestLazyColumn`. What do the three sections show?
+3. Choose `VERSION = 1`. What do the three sections of `TestLazyColumn` show?
 4. Remove the `key` in `PeopleScreen` for a test. What changes in the recomposition log when deleting?
 5. Open `appModule`. Where does the DAO that `PersonRepository` receives come from?
+6. Choose `VERSION = 2` and create a person. Switch to `VERSION = 3`. Where is the new person in the list?
 
 ## Continue with A3_01
 

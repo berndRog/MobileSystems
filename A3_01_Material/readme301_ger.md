@@ -100,11 +100,13 @@ Die Bilder sind feste Beispielbilder.
 
 Die App hat noch keine Navigation. Den Screen wählen Sie in `MainActivity`:
 
-| Änderung | Ergebnis |
+| Einstellung | Ergebnis |
 | --- | --- |
-| Keine, `parametersOf(null)` | Neue Person anlegen |
-| `parametersOf("01000000-…")` einkommentieren, `parametersOf(null)` auskommentieren | Vorhandene Person ändern |
-| `PeopleAdapter` einkommentieren, `PersonAdapter` auskommentieren | Liste |
+| `DETAIL = false` (voreingestellt) | Liste |
+| `DETAIL = true`, `parametersOf("01000000-…")` | Vorhandene Person ändern |
+| `DETAIL = true`, `parametersOf(null)` statt der ID | Neue Person anlegen |
+
+`DETAIL` steht im `companion object` von `MainActivity`.
 
 Ein Klick auf eine Karte und der FAB haben deshalb noch keine Wirkung. Das ändert sich in A3_03.
 
@@ -148,6 +150,8 @@ Der Editor bleibt nach Save geöffnet:
 | Vorhandene Person gespeichert | Die gespeicherten Werte |
 | Eingabe ungültig oder Schreiben gescheitert | Die aufbereiteten Eingaben |
 
+Ein neues Formular hat eine neue ID. Daran hängt `PersonScreen` zwei Dinge. `key(form.id)` erzeugt die Eingabefelder neu. Ihr lokaler Zustand (Fokus gehabt, Meldung sichtbar) beginnt dann von vorn. `LaunchedEffect(form.id)` nimmt den Fokus weg und schließt die Tastatur. Ohne beides stünde nach Save der Cursor noch im letzten Feld, und beim leeren Vornamen erschiene „Vorname ist zu kurz.“ Das ViewModel kann das nicht verhindern, denn Fokus und Sichtbarkeit der Meldung sind UI-Zustand.
+
 **Cancel** verwirft die Eingaben, ohne in Room zu schreiben. Bei einer neuen Person erscheint ein leeres Formular mit neuer ID. Bei einer vorhandenen Person lädt der Editor die gespeicherten Daten erneut.
 
 Der Pfeil in der TopAppBar speichert ebenfalls.
@@ -167,7 +171,7 @@ Der Pfeil in der TopAppBar speichert ebenfalls.
 | Bereich | Inhalt |
 | --- | --- |
 | Kurstests | Formular und Person umwandeln, Validierung, Eingabe von Doppelnamen, Save, Laden |
-| Gerätetest | Anlegen, ungültige E-Mail, Cancel, Löschen in der Liste |
+| Gerätetest | Anlegen, ungültige E-Mail, Cancel, Löschen in der Liste, kein Fokus und keine Meldung nach Save einer neuen Person |
 | `validation`-Pakete | Aufbereiten der Eingaben, zwei neue Personen nacheinander, Fehler beim Laden und Speichern, Retry, gesperrte Aktionen, Liste, Repository |
 
 `PersonViewModelTest` prüft das ViewModel ohne UI. `MaterialCourseTest` bedient die Oberfläche auf dem Gerät.
@@ -188,6 +192,7 @@ Der Pfeil in der TopAppBar speichert ebenfalls.
 7. Geben Sie die E-Mail `abc` ein und speichern Sie. Warum reicht ein aktiver Button für Save als Prüfung nicht aus?
 8. Öffnen Sie eine vorhandene Person, ändern Sie den Namen und drücken Sie Cancel. Woher kommt der alte Name?
 9. Zeigen Sie die Liste und löschen Sie eine Person. Verfolgen Sie den Klick von `PersonCard` bis zur neuen Liste.
+10. Entfernen Sie in `PersonScreen` testweise `key(form.id)`. Legen Sie eine Person an und speichern Sie, während der Cursor im Nachnamen steht. Was zeigt das Vornamenfeld?
 
 ## Weiter mit A3_02
 

@@ -4,7 +4,7 @@
 
 ## Ziel und Voraussetzungen
 
-Das Projekt zeigt eine Liste von Personen in einer `LazyColumn`. Die Personen kommen aus einer Room-Datenbank. Ein ViewModel beobachtet sie über ein Repository. Löschen Sie eine Person, meldet Room die neue Liste, und der Screen folgt von selbst. Koin verbindet die Klassen.
+Das Projekt zeigt eine Liste von Personen in einer `LazyColumn`. Die Personen kommen aus einer Room-Datenbank. Ein ViewModel beobachtet sie über ein Repository. Löschen Sie eine Person, meldet Room die neue Liste, und der Screen folgt von selbst. Ein einfacher Editor legt neue Personen an. Koin verbindet die Klassen.
 
 PeopleData liefert die Room-Datenbank mit DAO und die Beispieldaten.
 
@@ -39,7 +39,17 @@ Eine `LazyColumn` erzeugt nur die sichtbaren Elemente. `PeopleScreen` legt mit `
 | `items(count = …)` | Nach Position |
 | `items(items = …, key = …)` | Nach ID |
 
-Für `TestLazyColumn` kommentieren Sie in `MainActivity` den `PeopleAdapter` aus und `TestLazyColumn` ein.
+## Drei Ansichten
+
+`MainActivity` wählt die Ansicht über die Konstante `VERSION` im `companion object`. Voreingestellt ist `VERSION = 3`.
+
+| `VERSION` | Ansicht | Inhalt |
+| --- | --- | --- |
+| 1 | `TestLazyColumn` | Spielplatz mit festen Daten |
+| 2 | `PersonAdapter` + `PersonScreen` | Editor für Vor- und Nachname. Speichern legt die Person über das Repository an |
+| 3 | `PeopleAdapter` + `PeopleScreen` | Liste aus Room mit Löschen |
+
+Jede Ansicht legt ihren eigenen `Scaffold` an. Die Activity wählt nur aus. Der Editor arbeitet wie die MVI-Variante aus A2_03, hier mit `PersonViewModel`, `PersonIntent` und `PersonUiState` in `create_detail`.
 
 ## Start der App
 
@@ -59,10 +69,12 @@ Für `TestLazyColumn` kommentieren Sie in `MainActivity` den `PeopleAdapter` aus
 | Komponente | Aufgabe |
 | --- | --- |
 | `MainApplication` | Startet Koin und die Beispieldaten |
-| `appModule` | Verbindet Seed, Repository und ViewModel |
-| `MainActivity` | Holt das ViewModel und zeigt die Liste |
+| `appModule` | Verbindet Repository und die beiden ViewModels |
+| `MainActivity` | Holt die ViewModels und wählt über `VERSION` die Ansicht |
 | `PeopleAdapter`, `PeopleScreen`, `PersonCard` | Zeigen die Liste |
 | `PeopleViewModel` | Beobachtet die Liste und löscht |
+| `PersonAdapter`, `PersonScreen`, `InputName` | Zeigen den Editor |
+| `PersonViewModel` | Hält das Formular und legt eine Person an |
 | `PersonRepository` | Grenze zwischen Domain und Room. Liefert Fehler als `Result` |
 | `SeedDatabase`, `Seed` (PeopleData) | Füllen eine leere Datenbank beim Start |
 | `TestLazyColumn` | Spielplatz mit festen Daten |
@@ -84,15 +96,17 @@ Für `TestLazyColumn` kommentieren Sie in `MainActivity` den `PeopleAdapter` aus
 - **Ein Klick auf die Karte hat keine Wirkung.** `OpenDetail` steht nur im Log. Navigation folgt in A3_03.
 - **Löschen geschieht sofort,** ohne Rückfrage.
 - **Fehler stehen nur im Log.**
+- **Jedes Speichern im Editor legt eine neue Person an.** Das Formular behält danach die Namen. Ein zweiter Klick legt dieselben Namen noch einmal an.
 - **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
 
 ## Lernpfad
 
 1. Starten Sie die App und löschen Sie eine Person. Verfolgen Sie den Klick bis zur neuen Liste.
 2. Suchen Sie die Stelle, an der der UiState nach dem Löschen neu entsteht. Warum steht sie nicht in `remove`?
-3. Aktivieren Sie `TestLazyColumn`. Was zeigen die drei Abschnitte?
+3. Wählen Sie `VERSION = 1`. Was zeigen die drei Abschnitte von `TestLazyColumn`?
 4. Entfernen Sie in `PeopleScreen` testweise den `key`. Was ändert sich im Log der Recomposition beim Löschen?
 5. Öffnen Sie `appModule`. Woher kommt das DAO, das `PersonRepository` erhält?
+6. Wählen Sie `VERSION = 2` und legen Sie eine Person an. Wechseln Sie zu `VERSION = 3`. Wo steht die neue Person in der Liste?
 
 ## Weiter mit A3_01
 

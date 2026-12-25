@@ -55,7 +55,9 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
-      private const val DETAIL = true // PersonScreen
+      // true = Editor (PersonAdapter), false = Liste (PeopleAdapter).
+      // Im Editor bestimmt parametersOf die Person, null legt eine neue an.
+      private const val DETAIL = true
    }
 }
 

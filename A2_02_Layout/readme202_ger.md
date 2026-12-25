@@ -4,7 +4,7 @@
 
 ## Ziel und Voraussetzungen
 
-Das Projekt zeigt, wie Compose Inhalte anordnet. Sechs kleine Beispiele behandeln `Column`, `Row`, `Box`, `FlowRow` und Bilder. Jedes Beispiel steht in einer eigenen Datei. Sie zeigen immer genau eines davon an.
+Das Projekt zeigt, wie Compose Inhalte anordnet. Fünf kleine Beispiele behandeln `Column`, `Row`, `Box` und Bilder. Jedes Beispiel steht in einer eigenen Datei. Sie zeigen immer genau eines davon an.
 
 Vorausgesetzt werden Composables und State aus [A2_01_Count](../A2_01_Count/readme201_ger.md).
 
@@ -13,27 +13,26 @@ Vorausgesetzt werden Composables und State aus [A2_01_Count](../A2_01_Count/read
 - Sie können Elemente mit `Column`, `Row` und `Box` anordnen.
 - Sie können feste Größen, Anteile mit `fraction` und `weight` vergleichen.
 - Sie können erklären, warum die Reihenfolge der Modifier zählt.
-- Sie können Elemente mit `FlowRow` in mehreren Zeilen anordnen.
+- Sie können ein Bild als Hintergrund hinter den Inhalt legen.
 - Sie können `ContentScale.Crop` und `ContentScale.Fit` unterscheiden.
 
 ## Beispiele
 
-| Composable | Schwerpunkt |
-| --- | --- |
-| `ExampleColumn` | Drei Boxen untereinander. Die mittlere füllt mit `weight` die restliche Höhe |
-| `ExampleRow` | Vier Rows mit festen Breiten, `fraction` und `weight` |
-| `ExampleBox` | Ein Bild mit einem Button darauf. `align` setzt den Button in die Ecke |
-| `ExampleFlowRow` | 20 farbige Boxen, die in neue Zeilen umbrechen |
-| `ExampleImage` | Zwei quadratische Bilder mit `Crop` und `Fit` nebeneinander |
-| `ExampleBackgroundImage` | Ein Bild als Hintergrund, darüber ein durchsichtiger `Scaffold` |
+| `EXAMPLE` | Composable | Schwerpunkt |
+| --- | --- | --- |
+| 1 | `ExampleColumn` | Drei Boxen untereinander. Die mittlere füllt mit `weight` die restliche Höhe |
+| 2 | `ExampleRow` | Drei Rows mit festen Breiten, `fraction` und `weight` |
+| 3 | `ExampleBox` | Ein Bild mit einem Button darauf. `align` setzt den Button in die Ecke |
+| 4 | `ExampleImage` | Zwei quadratische Bilder mit `Crop` und `Fit` nebeneinander |
+| 5 | `ExampleBackgroundImage` | Ein Bild als Hintergrund, darüber ein durchsichtiger `Scaffold` |
 
 Die Bilder liegen in `res/drawable`.
 
 ## Ein Beispiel auswählen
 
-`MainActivity` zeigt `ExampleColumn`. Kommentieren Sie genau einen anderen Aufruf ein.
+`MainActivity` wählt das Beispiel über die Konstante `EXAMPLE` im `companion object` (Tabelle oben). Voreingestellt ist `EXAMPLE = 5`.
 
-Die Activity verwendet keinen `Scaffold`. `safeDrawingPadding` hält den Inhalt frei von Statusleiste und Navigationsleiste. `ExampleColumn` erhält zusätzlich `fillMaxHeight`. Erst mit einer begrenzten Höhe kann `weight` den Rest verteilen. `ExampleBackgroundImage` setzt seine Abstände selbst und erhält keinen Modifier.
+Die Activity legt einen `Scaffold` an. Sein `innerPadding` hält den Inhalt frei von Statusleiste und Navigationsleiste. Dazu kommt ein Rand von 16 dp links und rechts. `ExampleColumn` setzt selbst `fillMaxHeight`. Erst mit einer begrenzten Höhe kann `weight` den Rest verteilen. `ExampleBackgroundImage` bringt einen eigenen, durchsichtigen `Scaffold` mit und erhält keinen Modifier.
 
 ## Größen in Column und Row
 
@@ -58,11 +57,11 @@ Lokale JVM-Tests gibt es in diesem Projekt nicht.
 
 ## Lernpfad
 
-1. Entfernen Sie in `MainActivity` `fillMaxHeight` bei `ExampleColumn`. Was passiert mit der grünen Box?
-2. Aktivieren Sie `ExampleRow`. Warum ist die blaue Box in der zweiten Row so hoch?
+1. Wählen Sie `EXAMPLE = 1`. Entfernen Sie in `ExampleColumn` `fillMaxHeight`. Was passiert mit der grünen Box?
+2. Wählen Sie `EXAMPLE = 2`. Warum ist die blaue Box in der zweiten Row so hoch?
 3. Ergänzen Sie bei einer Box `.padding(8.dp)` einmal vor und einmal nach `background`. Was ändert sich?
-4. Aktivieren Sie `ExampleFlowRow` und drehen Sie das Gerät. Wie verteilen sich die Boxen?
-5. Aktivieren Sie `ExampleImage`. Ersetzen Sie `Fit` durch `FillBounds`. Was passiert mit der Kuh?
+4. Wählen Sie `EXAMPLE = 4`. Ersetzen Sie `Fit` durch `FillBounds`. Was passiert mit der Kuh?
+5. Wählen Sie `EXAMPLE = 5`. Setzen Sie `alpha` auf `0.5f`. Was ändert sich am Bild und am Text?
 
 ## Weiter mit A2_03
 

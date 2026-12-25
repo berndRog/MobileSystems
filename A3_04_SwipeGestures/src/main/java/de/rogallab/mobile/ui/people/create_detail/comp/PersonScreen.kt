@@ -66,7 +66,8 @@ fun PersonScreen(
    val failure = state.loadFailure
    val focusManager = LocalFocusManager.current
 
-   // Bei einem neuen Formular schließt der Fokuswechsel die Tastatur.
+   // Neues Formular (neue ID): Kein Feld behält den Fokus, die Tastatur
+   // schließt.
    LaunchedEffect(form.id) { focusManager.clearFocus() }
 
    Box(modifier = modifier) {
@@ -197,7 +198,13 @@ fun PersonScreen(
  * Deaktivierte Buttons helfen dem Nutzer. Sie ersetzen aber keine Prüfung. Über
  * einen Intent entscheidet immer das ViewModel.
  *
+ * Hier führt Save zurück zur Liste. key(form.id) und LaunchedEffect(form.id)
+ * stehen trotzdem da, wie in A3_01 und A3_02. Erhält der Screen ein Formular
+ * mit neuer ID, beginnen Fokus und sichtbare Meldungen der Felder von vorn.
+ * Beides ist UI-Zustand, den das ViewModel nicht kennt.
+ *
  * Lernziele
+ * - Sie können lokalen UI-Zustand mit key an die Identität der Daten binden.
  * - Sie können die Darstellung aus einem Modus ableiten.
  * - Sie können einen Screen ohne eigenen fachlichen Zustand aufbauen.
  */

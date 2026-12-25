@@ -25,7 +25,7 @@ Vorausgesetzt werden State, State Hoisting und `StateFlow` aus [A2_01_Count](../
 | `PersonAdapterMvvm` | `PersonViewModelMvvm`, `StateFlow` | Eine Funktion je Ereignis | Eingaben bleiben erhalten |
 | `PersonAdapterMvi` | `PersonViewModelMvi`, `StateFlow` | `onIntent` mit einem `PersonIntent` | Eingaben bleiben erhalten |
 
-`MainActivity` zeigt `PersonAdapterSth`. Kommentieren Sie genau einen der anderen Aufrufe ein.
+`MainActivity` wählt die Variante über die Konstante `VERSION` im `companion object`: 1 = `PersonAdapterSth`, 2 = `PersonAdapterMvvm`, 3 = `PersonAdapterMvi`. Voreingestellt ist `VERSION = 3`. Aktivieren Sie genau eine der drei Zeilen.
 
 ## Das kontrollierte TextField
 
@@ -73,8 +73,8 @@ Ein `TextField` speichert seinen Text nicht selbst. Es zeigt `value` und meldet 
 ## Lernpfad
 
 1. Geben Sie beide Namen ein und leeren Sie ein Feld wieder. Wann ist Speichern aktiv?
-2. Drehen Sie das Gerät mit `PersonAdapterSth`. Was bleibt von den Eingaben?
-3. Aktivieren Sie `PersonAdapterMvvm` und wiederholen Sie die Drehung. Warum ist das Ergebnis anders?
+2. Wählen Sie `VERSION = 1` und drehen Sie das Gerät. Was bleibt von den Eingaben?
+3. Wählen Sie `VERSION = 2` und wiederholen Sie die Drehung. Warum ist das Ergebnis anders?
 4. Verfolgen Sie einen Buchstaben von `onValueChange` bis zurück ins Feld. Welche Funktionen durchläuft er bei MVVM und bei MVI?
 5. Geben Sie ` Anna Lena ` mit Leerzeichen am Rand ein und speichern Sie. Wo verschwinden die Leerzeichen?
 6. Ergänzen Sie testweise einen neuen Intent. Was meldet der Compiler im `when` von `onIntent`?

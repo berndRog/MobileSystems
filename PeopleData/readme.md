@@ -10,7 +10,7 @@ English | [Deutsch](readme_ger.md)
 | --- | --- |
 | Table `Person` (`PersonDto`), `IPersonDao`, `AppDatabasePerson` | Domain: `Person`, `IPersonRepository` |
 | Koin module `databaseModulePerson` | `PersonRepository` and the mapping between `Person` and `PersonDto` |
-| Sample data: `Seed`, `SeedDatabase` and 26 sample images | UI, ViewModels, Koin module of the app |
+| Sample data: `Seed`, `SeedDatabase` (registered in the Koin module) and 26 sample images | UI, ViewModels, Koin module of the app, call of `seedPeople` |
 
 The repository stays in the app on purpose. There you can produce errors deliberately and watch how the UI reacts.
 
@@ -41,7 +41,7 @@ Paths refer to `src/main/java/de/rogallab/mobile/peopledata/`.
 | `PersonDto` | `data/local/dtos` | Row of the table `Person`. Primary key is a UUID string. |
 | `IPersonDao` | `data/local` | `observeAll()` as `Flow`, sorted by first name. `findById`, `count`, `insert` (aborts on conflict), `update`, `delete`. |
 | `AppDatabasePerson` | `data/local/database` | Room database, version 1, with `InstantIsoStringConverters` from Shared. |
-| `databaseModulePerson(databaseName, ioDispatcher)` | `di` | Registers the database and the DAO as singletons. Uses `BundledSQLiteDriver`. The dispatcher defaults to `Dispatchers.IO`. |
+| `databaseModulePerson(databaseName, ioDispatcher)` | `di` | Registers the database, the DAO, `Seed` and `SeedDatabase` as singletons. Uses `BundledSQLiteDriver`. The dispatcher defaults to `Dispatchers.IO`. |
 | `Seed` | `data/local` | Creates the 26 sample people as `PersonDto`. |
 | `SeedDatabase` | `data/local` | Fills an empty table at app start. |
 | Sample images | `src/main/res/drawable` | `man_01` … `man_13`, `woman_01` … `woman_13` |
@@ -57,11 +57,14 @@ seedDatabase.seedPeople(withDetails = true)   // from A3_01: e-mail, phone, imag
 
 With `withDetails = true`, `Seed` copies the images into the private image directory of the app. For this it needs `IImageFileStorage` from Shared, so the app also loads `imageStorageModule`. `Random(0)` produces the same phone numbers on every start.
 
-Wiring in A3_01:
+`databaseModulePerson` registers `Seed` and `SeedDatabase` itself. The apps write no bindings of their own for them:
 
 ~~~kotlin
-// appModule()
-single<Seed> { Seed(imageFileStorage = get<IImageFileStorage>()) }
+// databaseModulePerson() in PeopleData
+single<Seed> {
+   // Without imageStorageModule (A2_04) the image storage stays null.
+   Seed(imageFileStorage = getOrNull<IImageFileStorage>())
+}
 single<SeedDatabase> {
    SeedDatabase(
       personDao = get<IPersonDao>(),
@@ -69,15 +72,20 @@ single<SeedDatabase> {
       seed = get<Seed>(),
    )
 }
+~~~
 
+The app only decides which modules it loads and which level it fills. Example A3_01:
+
+~~~kotlin
 // MainApplication.onCreate()
 modules(databaseModulePerson(Globals.databaseName))
 modules(imageStorageModule(directoryName = Globals.imageDirectoryName))
 // …
+val seedDatabase: SeedDatabase = get()
 appScope.launch { seedDatabase.seedPeople(withDetails = true) }
 ~~~
 
-A2_04 creates `Seed()` without image storage.
+A2_04 loads no `imageStorageModule`. `getOrNull` then returns `null`, and `Seed` works without image storage. The order of the modules does not matter, because Koin creates `Seed` only on the first request. If an app calls `seedPeople(withDetails = true)` without `imageStorageModule`, `Seed` stops with an `IllegalStateException` from `checkNotNull`.
 
 Behaviour of `SeedDatabase`:
 
@@ -97,7 +105,7 @@ Behaviour of `SeedDatabase`:
 | --- | --- | --- |
 | `PersonDtoTest` | local | Defaults, a new UUID per instance, constructor values (3 tests) |
 | `PersonDaoInstrumentedTest` | instrumented | Insert, find, update, delete, conflict on duplicate key, sort order (6 tests) |
-| `DatabaseModuleInstrumentedTest` | instrumented | Koin delivers database and DAO as singletons (1 test) |
+| `DatabaseModuleInstrumentedTest` | instrumented | Koin delivers database, DAO, `Seed` and `SeedDatabase` as singletons. Seeding without image storage (26 people) and with a fake image storage in both module orders (4 tests) |
 
 Start the tests through an app that includes PeopleData, for example from the repository root:
 

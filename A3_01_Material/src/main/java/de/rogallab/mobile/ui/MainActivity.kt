@@ -23,8 +23,8 @@ class MainActivity : BaseActivity(TAG) {
 
       setContent {
 
-         // Navigation gibt es hier noch nicht. Für die Liste kommentieren Sie
-         // PersonAdapter aus und PeopleAdapter ein.
+         // Navigation gibt es hier noch nicht. DETAIL wählt den Screen. Im
+         // Editor bestimmt parametersOf die Person, null legt eine neue an.
          AppTheme {
 
             if(DETAIL) {
@@ -44,6 +44,7 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
+      // true = Editor (PersonAdapter), false = Liste (PeopleAdapter)
       private const val DETAIL = false
    }
 }

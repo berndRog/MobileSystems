@@ -20,8 +20,8 @@ import de.rogallab.mobile.R
 @Composable
 fun ExampleBackgroundImage() {
    Box(modifier = Modifier.fillMaxSize()) {
-      // Das Bild liegt unten in der Box. alpha lässt den Hintergrund
-      // durchscheinen und macht das Bild heller.
+      // Das Bild liegt unten in der Box. alpha regelt die Deckkraft:
+      // 1.0f zeigt das Bild voll, kleinere Werte machen es heller.
       Image(
          painter = painterResource(R.drawable.parrot4),
          contentDescription = null,

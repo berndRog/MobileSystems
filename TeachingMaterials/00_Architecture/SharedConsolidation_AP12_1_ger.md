@@ -1,6 +1,8 @@
 # AP 12.1 – Bestandsanalyse und Konsolidierungsentwurf für Shared
 
 > **Nachtrag PD01 (20.12.2026):** Dieses Dokument beschreibt den Stand vor dem Umbau. Seit `e2fa7dc7` liegen `AppDatabasePerson`, `IPersonDao`, `PersonDto`, `databaseModulePerson` sowie `Seed`, `SeedDatabase` und die 26 Beispielbilder im Modul [PeopleData](../../PeopleData/readme_ger.md). Shared behält die Converter, `checkDataRows.kt` und das generische `databaseModule`. Die Tabellen unten zeigen weiterhin den alten Stand.
+>
+> **Nachtrag PD03 (23.12.2026):** Seit `fbdfd65f` registriert `databaseModulePerson` auch `Seed` und `SeedDatabase`. Die People-Apps A2_04, A3_01–A3_05 und A4_01 binden beide nicht mehr selbst. `Seed` erhält den Bildspeicher über `getOrNull`, A2_04 kommt ohne ihn aus.
 
 ## Entscheidungsvorlage
 
@@ -218,7 +220,7 @@ Die Vorabprüfung läuft im produktiven Shared-Client einmal pro Request. Demo-/
 
 ### Room
 
-> Seit PD01 liegen die folgenden Teile und der Seed in [PeopleData](../../PeopleData/readme_ger.md).
+> Seit PD01 liegen die folgenden Teile und der Seed in [PeopleData](../../PeopleData/readme_ger.md). Seit PD03 registriert `databaseModulePerson` auch `Seed` und `SeedDatabase`.
 
 `databaseModulePerson` registriert `AppDatabasePerson` und den generierten `IPersonDao` als Singletons. Die Datenbank verwendet den gebündelten SQLite-Treiber und den angegebenen Query-Kontext. `PersonDto` hat persistierte Felder und eine UUID-Standardeinstellung. `observeAll` liefert einen reaktiven Flow mit sortierten Einträgen. CRUD, Count, Primärschlüssel und ISO-Instant-Konverter sind belegt. `InstantEpochConverters` wird in A5_02 separat für die lokale Zeitpersistenz genutzt. ISO- und Epoch-Formate enthalten eigenständige Datenverträge. Ein gemeinsamer Konverter wäre hier keine sinnvolle Vereinfachung.
 

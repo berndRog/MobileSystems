@@ -100,11 +100,13 @@ The images are fixed sample images.
 
 The app has no navigation yet. You choose the screen in `MainActivity`:
 
-| Change | Result |
+| Setting | Result |
 | --- | --- |
-| None, `parametersOf(null)` | Create a new person |
-| Uncomment `parametersOf("01000000-…")`, comment out `parametersOf(null)` | Change an existing person |
-| Uncomment `PeopleAdapter`, comment out `PersonAdapter` | List |
+| `DETAIL = false` (default) | List |
+| `DETAIL = true`, `parametersOf("01000000-…")` | Change an existing person |
+| `DETAIL = true`, `parametersOf(null)` instead of the ID | Create a new person |
+
+`DETAIL` is in the `companion object` of `MainActivity`.
 
 A click on a card and the FAB therefore have no effect yet. This changes in A3_03.
 
@@ -148,6 +150,8 @@ The editor stays open after Save:
 | Existing person stored | The stored values |
 | Invalid input or failed write | The normalized input |
 
+A new form has a new ID. `PersonScreen` ties two things to it. `key(form.id)` creates the input fields again, so their local state (had focus, message visible) starts from scratch. `LaunchedEffect(form.id)` removes the focus and closes the keyboard. Without both, the cursor would stay in the last field after Save, and the empty first name would show "First name is too short." The ViewModel cannot prevent this, because focus and the visibility of the message are UI state.
+
 **Cancel** discards the input without writing to Room. For a new person, it opens an empty form with a new id. For an existing person, it reloads the stored data.
 
 The arrow in the TopAppBar also saves.
@@ -167,7 +171,7 @@ The arrow in the TopAppBar also saves.
 | Area | Content |
 | --- | --- |
 | Course tests | Converting form and person, validation, typing double names, Save, loading |
-| Device test | Creating, invalid email, Cancel, deleting in the list |
+| Device test | Creating, invalid email, Cancel, deleting in the list, no focus and no message after saving a new person |
 | `validation` packages | Normalizing the input, two new people in a row, failures while loading and saving, Retry, blocked actions, list, repository |
 
 `PersonViewModelTest` checks the ViewModel without a UI. `MaterialCourseTest` operates the user interface on the device.
@@ -188,6 +192,7 @@ The arrow in the TopAppBar also saves.
 7. Enter the email `abc` and save. Why is an enabled Save button not enough as a check?
 8. Open an existing person, change the name and press Cancel. Where does the old name come from?
 9. Show the list and delete a person. Trace the click from `PersonCard` to the new list.
+10. Remove `key(form.id)` in `PersonScreen` for a test. Create a person and save while the cursor is in the last name. What does the first name field show?
 
 ## Continue with A3_02
 

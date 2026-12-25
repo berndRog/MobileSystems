@@ -21,7 +21,7 @@ Use the actual SDK path on another computer. The builds need the SDK platform an
 The projects build on one another. Each step adds one main concept to the previous examples:
 
 - `A2_01_Count`: introduce observable Compose state, state hoisting, and recomposition.
-- `A2_02_Layout`: arrange content with `Column`, `Row`, `Box`, and `FlowRow`, then compare image scaling.
+- `A2_02_Layout`: arrange content with `Column`, `Row`, and `Box`, compare image scaling and use an image as background.
 - `A2_03_TextField`: connect text input to stateholders, MVVM, and MVI.
 - `A2_04_LazyColumn`: display keyed lists and connect list events to observed Room data.
 - `A3_01_Material`: build a form with Material 3, validate input, and provide texts in two languages.
@@ -54,7 +54,7 @@ Each app project and both libraries have an English and a German guide. Follow t
 | Project | Focus | Guides |
 | --- | --- | --- |
 | `A2_01_Count` | Counter state, state hoisting, and recomposition | [English](A2_01_Count/readme201.md) · [Deutsch](A2_01_Count/readme201_ger.md) |
-| `A2_02_Layout` | `Column`, `Row`, `Box`, `FlowRow`, and images | [English](A2_02_Layout/readme202.md) · [Deutsch](A2_02_Layout/readme202_ger.md) |
+| `A2_02_Layout` | `Column`, `Row`, `Box`, and images | [English](A2_02_Layout/readme202.md) · [Deutsch](A2_02_Layout/readme202_ger.md) |
 | `A2_03_TextField` | Text input with stateholder, MVVM, and MVI variants | [English](A2_03_TextField/readme203.md) · [Deutsch](A2_03_TextField/readme203_ger.md) |
 | `A2_04_LazyColumn` | Keyed person list, Room observation, and list events | [English](A2_04_LazyColumn/readme204.md) · [Deutsch](A2_04_LazyColumn/readme204_ger.md) |
 | `A3_01_Material` | Form with Material 3, validation, and two languages | [English](A3_01_Material/readme301.md) · [Deutsch](A3_01_Material/readme301_ger.md) |

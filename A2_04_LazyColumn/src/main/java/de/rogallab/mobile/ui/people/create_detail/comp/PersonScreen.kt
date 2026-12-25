@@ -78,9 +78,9 @@ fun PersonScreen(
 
 /*
  * Didaktik
- * Alle drei Varianten zeigen denselben PersonScreen. Er kennt weder ViewModel
- * noch StateFlow. Er erhält nur Namen und Callbacks. Deshalb lässt er sich
- * ohne ViewModel testen.
+ * Der PersonScreen kennt weder ViewModel noch StateFlow. Er erhält nur Namen
+ * und Callbacks. Deshalb lässt er sich ohne ViewModel testen. In A2_03 nutzen
+ * ihn drei Stateholder, hier nur das ViewModel.
  *
  * Ob Speichern aktiv ist, folgt direkt aus den Namen. Dafür braucht es keinen
  * eigenen State.

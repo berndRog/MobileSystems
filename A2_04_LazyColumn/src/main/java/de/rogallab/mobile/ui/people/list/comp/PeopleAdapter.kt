@@ -33,6 +33,7 @@ fun PeopleAdapter(
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
 
+   // Der Scaffold liefert über innerPadding den Abstand zu den Systemleisten.
    Scaffold { innerPadding ->
 
       // Während des Ladens zeigt der Adapter noch nichts an.

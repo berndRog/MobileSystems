@@ -60,6 +60,9 @@ fun PersonAdapter(
  * Der Datenfluss läuft in eine Richtung. Der State kommt vom ViewModel zum
  * Screen. Benutzeraktionen gehen als Intents zurück zum ViewModel.
  *
+ * Der Adapter legt auch den Scaffold an. Sein innerPadding hält den Screen
+ * frei von den Systemleisten.
+ *
  * Lernziele
  * - Sie können einen Adapter zwischen ViewModel und Screen schreiben.
  * - Sie können den unidirektionalen Datenfluss an MVI erklären.

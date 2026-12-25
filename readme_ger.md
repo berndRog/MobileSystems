@@ -21,7 +21,7 @@ Verwende auf einem anderen Rechner dessen tatsächlichen SDK-Pfad. Die Builds be
 Die Projekte bauen aufeinander auf. Jeder Schritt ergänzt einen fachlichen Schwerpunkt:
 
 - `A2_01_Count`: beobachtbaren Compose-Zustand, State Hoisting und Rekomposition kennenlernen.
-- `A2_02_Layout`: Inhalte mit `Column`, `Row`, `Box` und `FlowRow` anordnen und Bildskalierung vergleichen.
+- `A2_02_Layout`: Inhalte mit `Column`, `Row` und `Box` anordnen, Bildskalierung vergleichen und ein Bild als Hintergrund nutzen.
 - `A2_03_TextField`: Texteingaben an Stateholder, MVVM und MVI anbinden.
 - `A2_04_LazyColumn`: Listen mit stabilen Schlüsseln darstellen und Listenereignisse mit beobachteten Room-Daten verbinden.
 - `A3_01_Material`: ein Formular mit Material 3 bauen, Eingaben prüfen, Texte in zwei Sprachen anbieten.
@@ -54,7 +54,7 @@ Zu jedem App-Projekt und zu beiden Libraries gibt es eine englische und eine deu
 | Projekt | Schwerpunkt | Anleitungen |
 | --- | --- | --- |
 | `A2_01_Count` | Zählerzustand, State Hoisting und Rekomposition | [English](A2_01_Count/readme201.md) · [Deutsch](A2_01_Count/readme201_ger.md) |
-| `A2_02_Layout` | `Column`, `Row`, `Box`, `FlowRow` und Bilder | [English](A2_02_Layout/readme202.md) · [Deutsch](A2_02_Layout/readme202_ger.md) |
+| `A2_02_Layout` | `Column`, `Row`, `Box` und Bilder | [English](A2_02_Layout/readme202.md) · [Deutsch](A2_02_Layout/readme202_ger.md) |
 | `A2_03_TextField` | Texteingaben mit Stateholder-, MVVM- und MVI-Variante | [English](A2_03_TextField/readme203.md) · [Deutsch](A2_03_TextField/readme203_ger.md) |
 | `A2_04_LazyColumn` | Personenliste mit stabilen Schlüsseln, Room-Beobachtung und Listenereignisse | [English](A2_04_LazyColumn/readme204.md) · [Deutsch](A2_04_LazyColumn/readme204_ger.md) |
 | `A3_01_Material` | Formular mit Material 3, Validierung und zwei Sprachen | [English](A3_01_Material/readme301.md) · [Deutsch](A3_01_Material/readme301_ger.md) |

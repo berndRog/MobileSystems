@@ -31,6 +31,7 @@ fun TestLazyColumn() {
       )
    }
 
+   // Der Scaffold liefert über innerPadding den Abstand zu den Systemleisten.
    Scaffold { innerPadding ->
 
       LazyColumn(

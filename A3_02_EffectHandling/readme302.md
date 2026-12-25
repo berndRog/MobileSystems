@@ -94,9 +94,11 @@ The app has no navigation yet. You choose the screen in `MainActivity`:
 
 | Setting | Result |
 | --- | --- |
-| `showPeople = true` | List |
-| `showPeople = false`, `parametersOf("01000000-…")` | Change an existing person |
-| `showPeople = false`, `parametersOf(null)` | Create a new person |
+| `DETAIL = false` | List |
+| `DETAIL = true` (default), `parametersOf("01000000-…")` | Change an existing person |
+| `DETAIL = true`, `parametersOf(null)` instead of the ID | Create a new person |
+
+`DETAIL` is in the `companion object` of `MainActivity`.
 
 A click on a card and the FAB therefore have no effect yet. This changes in A3_03.
 
@@ -129,6 +131,8 @@ Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the
 | Existing person stored | Unchanged |
 | Failure | Unchanged |
 
+A new form has a new ID. `PersonScreen` ties two things to it. `key(form.id)` creates the input fields again, so their local state (had focus, message visible) starts from scratch. `LaunchedEffect(form.id)` removes the focus and closes the keyboard. Without both, the cursor would stay in the last field after Save, and the empty first name would show "First name is too short." The ViewModel cannot prevent this, because focus and the visibility of the message are UI state.
+
 **Cancel** discards the input without writing to Room. For a new person, it opens an empty form with a new id. For an existing person, it reloads the stored data. Cancel is blocked during Loading and Saving.
 
 The arrow in the TopAppBar also saves.
@@ -145,7 +149,7 @@ The arrow in the TopAppBar also saves.
 
 | Area | Content |
 | --- | --- |
-| Course tests | Success message, two new people in a row, list, converting form and person, Snackbar on the device |
+| Course tests | Success message, two new people in a row, list, converting form and person, Snackbar on the device, no focus and no message after saving a new person |
 | `validation` packages | Normalizing the input, failures while loading, saving and deleting, Retry, blocked actions, cancellation |
 
 `PersonEffectCourseTest` checks the effects of the ViewModel without a UI. `PersonSnackbarTest` checks the whole way to the visible Snackbar.
@@ -166,6 +170,7 @@ The arrow in the TopAppBar also saves.
 7. Add an effect of your own. Where does the compiler report a missing case?
 8. Enter `Anna Lena`. When does the `PersonForm` become a `Person`?
 9. Read `PersonEffectCourseTest`. How does the test receive an effect?
+10. Why are `key` and `LaunchedEffect` in `PersonScreen` tied to `form.id` and not to `form.firstName`?
 
 ## Continue with A3_03
 

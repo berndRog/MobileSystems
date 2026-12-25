@@ -75,6 +75,7 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
+      // VERSION wählt die Variante. Genau eine Zeile ist aktiv.
 //    private const val VERSION = 1   // Stateholder
 //    private const val VERSION = 2   // MVVM Muster
       private const val VERSION = 3   // MVI Muster

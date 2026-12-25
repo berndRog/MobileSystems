@@ -10,7 +10,7 @@
 | --- | --- |
 | Tabelle `Person` (`PersonDto`), `IPersonDao`, `AppDatabasePerson` | Domain: `Person`, `IPersonRepository` |
 | Koin-Modul `databaseModulePerson` | `PersonRepository` und das Mapping zwischen `Person` und `PersonDto` |
-| Beispieldaten: `Seed`, `SeedDatabase` und 26 Beispielbilder | UI, ViewModels, Koin-Modul der App |
+| Beispieldaten: `Seed`, `SeedDatabase` (im Koin-Modul registriert) und 26 Beispielbilder | UI, ViewModels, Koin-Modul der App, Aufruf von `seedPeople` |
 
 Das Repository bleibt bewusst in der App. Dort lassen sich gezielt Fehler erzeugen, und Sie sehen, wie die Oberfläche reagiert.
 
@@ -41,7 +41,7 @@ Die Pfade beziehen sich auf `src/main/java/de/rogallab/mobile/peopledata/`.
 | `PersonDto` | `data/local/dtos` | Zeile der Tabelle `Person`. Primärschlüssel ist ein UUID-String. |
 | `IPersonDao` | `data/local` | `observeAll()` als `Flow`, nach Vornamen sortiert. `findById`, `count`, `insert` (bricht bei Konflikt ab), `update`, `delete`. |
 | `AppDatabasePerson` | `data/local/database` | Room-Datenbank, Version 1, mit `InstantIsoStringConverters` aus Shared. |
-| `databaseModulePerson(databaseName, ioDispatcher)` | `di` | Registriert Datenbank und DAO als Singletons. Nutzt `BundledSQLiteDriver`. Standard-Dispatcher ist `Dispatchers.IO`. |
+| `databaseModulePerson(databaseName, ioDispatcher)` | `di` | Registriert Datenbank, DAO, `Seed` und `SeedDatabase` als Singletons. Nutzt `BundledSQLiteDriver`. Standard-Dispatcher ist `Dispatchers.IO`. |
 | `Seed` | `data/local` | Erzeugt die 26 Beispielpersonen als `PersonDto`. |
 | `SeedDatabase` | `data/local` | Füllt beim Start eine leere Tabelle. |
 | Beispielbilder | `src/main/res/drawable` | `man_01` … `man_13`, `woman_01` … `woman_13` |
@@ -57,11 +57,14 @@ seedDatabase.seedPeople(withDetails = true)   // ab A3_01: E-Mail, Telefon, Bild
 
 Mit `withDetails = true` kopiert `Seed` die Bilder in das private Bildverzeichnis der App. Dafür braucht es `IImageFileStorage` aus Shared. Die App lädt deshalb auch `imageStorageModule`. `Random(0)` erzeugt bei jedem Start dieselben Telefonnummern.
 
-Verdrahtung in A3_01:
+`databaseModulePerson` registriert `Seed` und `SeedDatabase` selbst. Die Apps schreiben dafür keine eigenen Bindings:
 
 ~~~kotlin
-// appModule()
-single<Seed> { Seed(imageFileStorage = get<IImageFileStorage>()) }
+// databaseModulePerson() in PeopleData
+single<Seed> {
+   // Ohne imageStorageModule (A2_04) bleibt der Bildspeicher null.
+   Seed(imageFileStorage = getOrNull<IImageFileStorage>())
+}
 single<SeedDatabase> {
    SeedDatabase(
       personDao = get<IPersonDao>(),
@@ -69,15 +72,20 @@ single<SeedDatabase> {
       seed = get<Seed>(),
    )
 }
+~~~
 
+Die App entscheidet nur, welche Module sie lädt und welche Stufe sie füllt. Beispiel A3_01:
+
+~~~kotlin
 // MainApplication.onCreate()
 modules(databaseModulePerson(Globals.databaseName))
 modules(imageStorageModule(directoryName = Globals.imageDirectoryName))
 // …
+val seedDatabase: SeedDatabase = get()
 appScope.launch { seedDatabase.seedPeople(withDetails = true) }
 ~~~
 
-A2_04 erzeugt `Seed()` ohne Bildspeicher.
+A2_04 lädt kein `imageStorageModule`. `getOrNull` liefert dann `null`, und `Seed` arbeitet ohne Bildspeicher. Die Reihenfolge der Module spielt keine Rolle, weil Koin `Seed` erst bei der ersten Anfrage erzeugt. Ruft eine App `seedPeople(withDetails = true)` ohne `imageStorageModule` auf, bricht `Seed` über `checkNotNull` mit einer `IllegalStateException` ab.
 
 Verhalten von `SeedDatabase`:
 
@@ -97,7 +105,7 @@ Verhalten von `SeedDatabase`:
 | --- | --- | --- |
 | `PersonDtoTest` | lokal | Standardwerte, neue UUID je Instanz, Werte aus dem Konstruktor (3 Tests) |
 | `PersonDaoInstrumentedTest` | instrumentiert | Einfügen, Finden, Ändern, Löschen, Konflikt bei doppeltem Schlüssel, Sortierung (6 Tests) |
-| `DatabaseModuleInstrumentedTest` | instrumentiert | Koin liefert Datenbank und DAO als Singletons (1 Test) |
+| `DatabaseModuleInstrumentedTest` | instrumentiert | Koin liefert Datenbank, DAO, `Seed` und `SeedDatabase` als Singletons. Seeding ohne Bildspeicher (26 Personen) und mit Fake-Bildspeicher in beiden Modulreihenfolgen (4 Tests) |
 
 Starten Sie die Tests über eine App, die PeopleData einbindet, zum Beispiel vom Repository-Stamm aus:
 

@@ -25,7 +25,7 @@ Prerequisites are state, state hoisting and `StateFlow` from [A2_01_Count](../A2
 | `PersonAdapterMvvm` | `PersonViewModelMvvm`, `StateFlow` | One function per event | Input is kept |
 | `PersonAdapterMvi` | `PersonViewModelMvi`, `StateFlow` | `onIntent` with a `PersonIntent` | Input is kept |
 
-`MainActivity` shows `PersonAdapterSth`. Comment in exactly one of the other calls.
+`MainActivity` chooses the variant with the constant `VERSION` in the `companion object`: 1 = `PersonAdapterSth`, 2 = `PersonAdapterMvvm`, 3 = `PersonAdapterMvi`. The default is `VERSION = 3`. Activate exactly one of the three lines.
 
 ## The controlled TextField
 
@@ -73,8 +73,8 @@ A `TextField` does not store its text itself. It shows `value` and reports every
 ## Learning path
 
 1. Enter both names and clear one field again. When is Save enabled?
-2. Rotate the device with `PersonAdapterSth`. What is left of the input?
-3. Activate `PersonAdapterMvvm` and rotate again. Why is the result different?
+2. Choose `VERSION = 1` and rotate the device. What is left of the input?
+3. Choose `VERSION = 2` and rotate again. Why is the result different?
 4. Follow one letter from `onValueChange` back into the field. Which functions does it pass with MVVM and with MVI?
 5. Enter ` Anna Lena ` with spaces at the edges and save. Where do the spaces disappear?
 6. Add a new intent for a test. What does the compiler report in the `when` of `onIntent`?

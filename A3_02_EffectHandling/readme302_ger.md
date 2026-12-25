@@ -94,9 +94,11 @@ Die App hat noch keine Navigation. Den Screen wählen Sie in `MainActivity`:
 
 | Einstellung | Ergebnis |
 | --- | --- |
-| `showPeople = true` | Liste |
-| `showPeople = false`, `parametersOf("01000000-…")` | Vorhandene Person ändern |
-| `showPeople = false`, `parametersOf(null)` | Neue Person anlegen |
+| `DETAIL = false` | Liste |
+| `DETAIL = true` (voreingestellt), `parametersOf("01000000-…")` | Vorhandene Person ändern |
+| `DETAIL = true`, `parametersOf(null)` statt der ID | Neue Person anlegen |
+
+`DETAIL` steht im `companion object` von `MainActivity`.
 
 Ein Klick auf eine Karte und der FAB haben deshalb noch keine Wirkung. Das ändert sich in A3_03.
 
@@ -129,6 +131,8 @@ Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg. Be
 | Vorhandene Person gespeichert | Unverändert |
 | Fehler | Unverändert |
 
+Ein neues Formular hat eine neue ID. Daran hängt `PersonScreen` zwei Dinge. `key(form.id)` erzeugt die Eingabefelder neu. Ihr lokaler Zustand (Fokus gehabt, Meldung sichtbar) beginnt dann von vorn. `LaunchedEffect(form.id)` nimmt den Fokus weg und schließt die Tastatur. Ohne beides stünde nach Save der Cursor noch im letzten Feld, und beim leeren Vornamen erschiene „Vorname ist zu kurz.“ Das ViewModel kann das nicht verhindern, denn Fokus und Sichtbarkeit der Meldung sind UI-Zustand.
+
 **Cancel** verwirft die Eingaben, ohne in Room zu schreiben. Bei einer neuen Person erscheint ein leeres Formular mit neuer ID. Bei einer vorhandenen Person lädt der Editor die gespeicherten Daten erneut. Während Loading und Saving ist Cancel gesperrt.
 
 Der Pfeil in der TopAppBar speichert ebenfalls.
@@ -145,7 +149,7 @@ Der Pfeil in der TopAppBar speichert ebenfalls.
 
 | Bereich | Inhalt |
 | --- | --- |
-| Kurstests | Erfolgsmeldung, zwei neue Personen nacheinander, Liste, Formular und Person umwandeln, Snackbar auf dem Gerät |
+| Kurstests | Erfolgsmeldung, zwei neue Personen nacheinander, Liste, Formular und Person umwandeln, Snackbar auf dem Gerät, kein Fokus und keine Meldung nach Save einer neuen Person |
 | `validation`-Pakete | Aufbereiten der Eingaben, Fehler beim Laden, Speichern und Löschen, Retry, gesperrte Aktionen, Cancellation |
 
 `PersonEffectCourseTest` prüft die Effects des ViewModels ohne UI. `PersonSnackbarTest` prüft den ganzen Weg bis zur sichtbaren Snackbar.
@@ -166,6 +170,7 @@ Der Pfeil in der TopAppBar speichert ebenfalls.
 7. Ergänzen Sie einen eigenen Effect. Wo meldet der Compiler einen fehlenden Fall?
 8. Geben Sie `Anna Lena` ein. Wann entsteht aus dem `PersonForm` eine `Person`?
 9. Lesen Sie `PersonEffectCourseTest`. Wie empfängt der Test einen Effect?
+10. Warum hängen `key` und `LaunchedEffect` in `PersonScreen` an `form.id` und nicht an `form.firstName`?
 
 ## Weiter mit A3_03
 

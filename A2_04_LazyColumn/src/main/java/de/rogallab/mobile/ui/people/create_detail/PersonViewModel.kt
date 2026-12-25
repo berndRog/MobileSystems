@@ -43,8 +43,8 @@ class PersonViewModel(
       }
    }
 
-   // Ein Repository gibt es hier noch nicht. Save übernimmt nur die
-   // getrimmten Namen in das Formular.
+   // Save übernimmt die getrimmten Namen ins Formular und legt die Person
+   // über das Repository an. Das Ergebnis steht nur im Log.
    private fun save() {
       val person = _stateFlow.value.form.toPerson()
       Alog.d(TAG, "save: $person")

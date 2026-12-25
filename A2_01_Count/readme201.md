@@ -32,7 +32,14 @@ Prerequisites are Kotlin basics, classes and lambdas.
 
 ## Choosing a variant
 
-`MainActivity` shows `Stateholder`. The other three calls are commented out. Comment in exactly one call.
+`MainActivity` chooses the variant with the constant `VERSION` in the `companion object`. The default is `VERSION = 1`. Activate exactly one of the four lines.
+
+| `VERSION` | Variant |
+| --- | --- |
+| 1 | `CountScreen1` |
+| 2 | `CountScreen2` |
+| 3 | `Stateholder` + `CountScreen3` |
+| 4 | `CountAdapter` + `CountViewModel` |
 
 ## Watching recomposition
 
@@ -63,13 +70,13 @@ Each composable counts its executions in a `SideEffect`. With `isComp = true` th
 
 ## Learning path
 
-1. Start the app and tap the button several times. Which counters appear in the log?
-2. Rotate the device. Which value does `Stateholder` keep?
-3. Activate `CountScreen1`. What happens on a rotation now? Why?
-4. Compare `CountScreen1` and `CountScreen2`. What does `by` change in the code, and what in the behavior?
-5. Activate `CountAdapter`. Where does the counter live now, and who may change it?
+1. Start the app with `VERSION = 1` and tap the button several times. Which counters appear in the log?
+2. Rotate the device. What happens to the counter? Why?
+3. Choose `VERSION = 2`. What does `by` change in the code, and what in the behavior?
+4. Choose `VERSION = 3` and rotate the device. Why is the value kept now?
+5. Choose `VERSION = 4`. Where does the counter live now, and who may change it?
 6. Replace `remember` in `CountScreen1` with a plain variable for a test. What does the screen show after a click?
 
 ## Continue with A2_02
 
-[A2_02_Layout](../A2_02_Layout/readme202.md) arranges content with `Column`, `Row`, `Box` and `FlowRow`.
+[A2_02_Layout](../A2_02_Layout/readme202.md) arranges content with `Column`, `Row` and `Box` and shows images.

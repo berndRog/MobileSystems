@@ -4,7 +4,7 @@ English | [Deutsch](readme202_ger.md)
 
 ## Purpose and prerequisites
 
-This project shows how Compose arranges content. Six small examples cover `Column`, `Row`, `Box`, `FlowRow` and images. Each example lives in its own file. You always show exactly one of them.
+This project shows how Compose arranges content. Five small examples cover `Column`, `Row`, `Box` and images. Each example lives in its own file. You always show exactly one of them.
 
 Prerequisites are composables and state from [A2_01_Count](../A2_01_Count/readme201.md).
 
@@ -13,27 +13,26 @@ Prerequisites are composables and state from [A2_01_Count](../A2_01_Count/readme
 - You can arrange elements with `Column`, `Row` and `Box`.
 - You can compare fixed sizes, fractions and `weight`.
 - You can explain why the order of modifiers matters.
-- You can arrange elements in several lines with `FlowRow`.
+- You can place an image as a background behind the content.
 - You can distinguish `ContentScale.Crop` from `ContentScale.Fit`.
 
 ## Examples
 
-| Composable | Focus |
-| --- | --- |
-| `ExampleColumn` | Three boxes below each other. The middle one fills the remaining height with `weight` |
-| `ExampleRow` | Four rows with fixed widths, `fraction` and `weight` |
-| `ExampleBox` | An image with a button on top. `align` puts the button in the corner |
-| `ExampleFlowRow` | 20 colored boxes that wrap into new lines |
-| `ExampleImage` | Two square images side by side with `Crop` and `Fit` |
-| `ExampleBackgroundImage` | An image as background with a transparent `Scaffold` on top |
+| `EXAMPLE` | Composable | Focus |
+| --- | --- | --- |
+| 1 | `ExampleColumn` | Three boxes below each other. The middle one fills the remaining height with `weight` |
+| 2 | `ExampleRow` | Three rows with fixed widths, `fraction` and `weight` |
+| 3 | `ExampleBox` | An image with a button on top. `align` puts the button in the corner |
+| 4 | `ExampleImage` | Two square images side by side with `Crop` and `Fit` |
+| 5 | `ExampleBackgroundImage` | An image as background with a transparent `Scaffold` on top |
 
 The images are in `res/drawable`.
 
 ## Choosing an example
 
-`MainActivity` shows `ExampleColumn`. Comment in exactly one other call.
+`MainActivity` chooses the example with the constant `EXAMPLE` in the `companion object` (table above). The default is `EXAMPLE = 5`.
 
-The activity uses no `Scaffold`. `safeDrawingPadding` keeps the content clear of the status bar and the navigation bar. `ExampleColumn` also gets `fillMaxHeight`. Only with a bounded height can `weight` distribute the rest. `ExampleBackgroundImage` sets its own insets and gets no modifier.
+The activity creates a `Scaffold`. Its `innerPadding` keeps the content clear of the status bar and the navigation bar. A margin of 16 dp is added left and right. `ExampleColumn` sets `fillMaxHeight` itself. Only with a bounded height can `weight` distribute the rest. `ExampleBackgroundImage` brings its own transparent `Scaffold` and gets no modifier.
 
 ## Sizes in Column and Row
 
@@ -58,11 +57,11 @@ This project has no local JVM tests.
 
 ## Learning path
 
-1. Remove `fillMaxHeight` from `ExampleColumn` in `MainActivity`. What happens to the green box?
-2. Activate `ExampleRow`. Why is the blue box in the second row so tall?
+1. Choose `EXAMPLE = 1`. Remove `fillMaxHeight` in `ExampleColumn`. What happens to the green box?
+2. Choose `EXAMPLE = 2`. Why is the blue box in the second row so tall?
 3. Add `.padding(8.dp)` to a box once before and once after `background`. What changes?
-4. Activate `ExampleFlowRow` and rotate the device. How are the boxes distributed?
-5. Activate `ExampleImage`. Replace `Fit` with `FillBounds`. What happens to the cow?
+4. Choose `EXAMPLE = 4`. Replace `Fit` with `FillBounds`. What happens to the cow?
+5. Choose `EXAMPLE = 5`. Set `alpha` to `0.5f`. What changes in the image and the text?
 
 ## Continue with A2_03
 

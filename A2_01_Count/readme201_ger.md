@@ -32,7 +32,14 @@ Vorausgesetzt werden Kotlin-Grundlagen, Klassen und Lambdas.
 
 ## Eine Variante auswählen
 
-`MainActivity` zeigt `Stateholder`. Die anderen drei Aufrufe sind auskommentiert. Kommentieren Sie genau einen Aufruf ein.
+`MainActivity` wählt die Variante über die Konstante `VERSION` im `companion object`. Voreingestellt ist `VERSION = 1`. Aktivieren Sie genau eine der vier Zeilen.
+
+| `VERSION` | Variante |
+| --- | --- |
+| 1 | `CountScreen1` |
+| 2 | `CountScreen2` |
+| 3 | `Stateholder` + `CountScreen3` |
+| 4 | `CountAdapter` + `CountViewModel` |
 
 ## Recomposition beobachten
 
@@ -63,13 +70,13 @@ Jedes Composable zählt seine Ausführungen in einem `SideEffect`. Mit `isComp =
 
 ## Lernpfad
 
-1. Starten Sie die App und tippen Sie mehrmals auf den Button. Welche Zähler erscheinen im Log?
-2. Drehen Sie das Gerät. Welcher Wert bleibt bei `Stateholder` erhalten?
-3. Aktivieren Sie `CountScreen1`. Was passiert jetzt bei einer Drehung? Warum?
-4. Vergleichen Sie `CountScreen1` und `CountScreen2`. Was ändert `by` am Code, was am Verhalten?
-5. Aktivieren Sie `CountAdapter`. Wo liegt der Zähler jetzt, und wer darf ihn ändern?
+1. Starten Sie die App mit `VERSION = 1` und tippen Sie mehrmals auf den Button. Welche Zähler erscheinen im Log?
+2. Drehen Sie das Gerät. Was passiert mit dem Zähler? Warum?
+3. Wählen Sie `VERSION = 2`. Was ändert `by` am Code, was am Verhalten?
+4. Wählen Sie `VERSION = 3` und drehen Sie das Gerät. Warum bleibt der Wert jetzt erhalten?
+5. Wählen Sie `VERSION = 4`. Wo liegt der Zähler jetzt, und wer darf ihn ändern?
 6. Ersetzen Sie in `CountScreen1` `remember` testweise durch eine einfache Variable. Was zeigt der Screen nach einem Klick?
 
 ## Weiter mit A2_02
 
-[A2_02_Layout](../A2_02_Layout/readme202_ger.md) ordnet Inhalte mit `Column`, `Row`, `Box` und `FlowRow` an.
+[A2_02_Layout](../A2_02_Layout/readme202_ger.md) ordnet Inhalte mit `Column`, `Row` und `Box` an und zeigt Bilder.

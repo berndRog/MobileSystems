@@ -26,10 +26,8 @@ class MainActivity : BaseActivity(TAG) {
          val peopleViewModel = koinViewModel<PeopleViewModel>()
 
          AppTheme {
-//            verschoben in die Adapter
-//            Scaffold(
-//               modifier = Modifier.fillMaxSize()
-//            ) { innerPadding ->
+            // Jede Ansicht bringt ihren eigenen Scaffold mit. Die Activity
+            // wählt nur aus.
 
             if (VERSION == 1)
                TestLazyColumn()
@@ -44,6 +42,8 @@ class MainActivity : BaseActivity(TAG) {
    companion object {
       private const val TAG = "<-MainActivity"
 
+      // VERSION wählt die Ansicht: 1 TestLazyColumn, 2 Editor (PersonAdapter),
+      // 3 Liste (PeopleAdapter).
       private const val VERSION = 3
    }
 }

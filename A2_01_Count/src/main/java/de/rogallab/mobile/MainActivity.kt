@@ -49,8 +49,8 @@ class MainActivity : BaseActivity(TAG) {
                modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
 
-               // Stateful composable mit
-               // val state: MutableState<Int> = remember { mutableIntStateOf(initCount
+               // 1: Stateful Composable, Zugriff über .value
+               // val state: MutableState<Int> = remember { mutableIntStateOf(initCount) }
                if (VERSION == 1) {
                   CountScreen1(
                      initCount = 0,
@@ -61,7 +61,7 @@ class MainActivity : BaseActivity(TAG) {
                   )
                }
 
-               // Stateful composable mit Delegation
+               // 2: Stateful Composable mit Delegation über by
                // var count: Int by remember { mutableIntStateOf(initCount) }
                else if(VERSION == 2) {
                   CountScreen2(
@@ -73,8 +73,7 @@ class MainActivity : BaseActivity(TAG) {
                   )
                }
 
-               // Stateless composable
-               // StateHolder speichert den Zustand
+               // 3: Stateless Composable, der Stateholder hält den Zustand
                else if(VERSION == 3) {
                   Stateholder(
                      initCount = 0,
@@ -85,12 +84,11 @@ class MainActivity : BaseActivity(TAG) {
                   )
                }
 
-               // Stateless composable
-               // ViewModel speichert den Zustand
+               // 4: Stateless Composable, das ViewModel hält den Zustand
                else if( VERSION == 4) {
                   CountAdapter(
                      modifier = Modifier
-                        .padding(innerPadding)  // StateFlow
+                        .padding(innerPadding)
                         .fillMaxWidth()
                   )
                }
@@ -102,11 +100,11 @@ class MainActivity : BaseActivity(TAG) {
    companion object {
       private const val TAG = "<-MainActivity"
 
-      // val state: MutableState<Int> = remember { mutableIntStateOf(initCount)
-      private const val VERSION = 1  // val count: MutableState<Int>()
-      // private const val VERSION = 2  // Delegation mit by
-      // private const val VERSION = 3  // mit StateHolder
-      // private const val VERSION = 4  // mit ViewModel
+      // VERSION wählt die Variante. Genau eine Zeile ist aktiv.
+      private const val VERSION = 1     // CountScreen1, MutableState mit .value
+      // private const val VERSION = 2  // CountScreen2, Delegation mit by
+      // private const val VERSION = 3  // Stateholder + CountScreen3
+      // private const val VERSION = 4  // CountAdapter + CountViewModel
    }
 }
 
@@ -166,6 +164,6 @@ fun CountScreen1DarkPreview() {
  *
  * Lernziele
  * - Sie können ein Composable mit setContent in einer Activity anzeigen.
- * - Sie können eine Variante gezielt ein- und auskommentieren und ihr
- *   Verhalten im Log verfolgen.
+ * - Sie können eine Variante über VERSION auswählen und ihr Verhalten im
+ *   Log verfolgen.
  */

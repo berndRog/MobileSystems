@@ -66,8 +66,9 @@ class MainApplication : Application() {
  * Modulen der App und der Bibliotheken. Klassen können ihre Abhängigkeiten
  * danach über den Konstruktor erhalten.
  *
- * PeopleData liefert die Datenbank. Shared liefert den Bildspeicher. Die App
- * legt den Namen der Datenbank und das Bildverzeichnis fest.
+ * PeopleData liefert Datenbank, DAO und Beispieldaten. Shared liefert den
+ * Bildspeicher. Die App legt den Namen der Datenbank und das Bildverzeichnis
+ * fest und wählt, wie ausführlich die Beispieldaten sind.
  *
  * Die Beispieldaten entstehen beim Start im Hintergrund. Beim ersten Start
  * ist die Liste zuerst leer. Sie füllt sich, sobald Room die neuen Personen
