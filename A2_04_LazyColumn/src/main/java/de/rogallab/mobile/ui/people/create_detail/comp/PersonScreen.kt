@@ -1,4 +1,4 @@
-package de.rogallab.mobile.ui.people.create_detail
+package de.rogallab.mobile.ui.people.create_detail.comp
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
-import de.rogallab.mobile.ui.people.create_detail.comp.InputName
 
 // PersonScreen ist zustandslos.
 // Werte kommen von oben,

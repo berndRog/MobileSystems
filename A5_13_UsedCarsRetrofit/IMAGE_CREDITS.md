@@ -1,4 +1,4 @@
-# A5_12 vehicle image credits
+# A5_13 vehicle image credits
 
 The vehicle seed uses Wikimedia Commons images at a requested width of 1280 px.
 The images are loaded from Wikimedia Commons at runtime and are not copied into

@@ -3,6 +3,7 @@ package de.rogallab.mobile.shared.domain.images
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import java.io.Closeable
+import java.io.IOException
 
 /**
  * Hält den geöffneten Dateideskriptor für einen vorbereiteten
@@ -21,7 +22,11 @@ class PendingVideo(
 
    override fun close() {
       // Die Aufnahme kann den Deskriptor bereits geschlossen haben.
-      runCatching { fileDescriptor.close() }
+      try {
+         fileDescriptor.close()
+      }
+      catch (exception: IOException) {
+      }
    }
 }
 

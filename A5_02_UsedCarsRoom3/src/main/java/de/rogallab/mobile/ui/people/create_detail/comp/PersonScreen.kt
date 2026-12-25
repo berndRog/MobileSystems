@@ -35,11 +35,14 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -52,7 +55,6 @@ import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.shared.ui.images.ImageRenderer
 import de.rogallab.mobile.shared.ui.images.ImageSelection
 import de.rogallab.mobile.ui.common.EditorMode
-import de.rogallab.mobile.ui.people.create_detail.PersonForm
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
 import de.rogallab.mobile.ui.people.create_detail.PersonLoadFailure
 import de.rogallab.mobile.ui.people.create_detail.PersonUiState
@@ -72,12 +74,20 @@ fun PersonScreen(
    onDismissCars: () -> Unit,
    onCarClick: (String) -> Unit,
    modifier: Modifier = Modifier,
+   validator: PersonValidator = koinInject(),
 ) {
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c("<-PersonScreen", "Composition #${nComp.intValue++}") }
 
+   val form = state.form
    val failure = state.loadFailure
+   val focusManager = LocalFocusManager.current
+
+   // Neues Formular (neue ID): Kein Feld behält den Fokus, die Tastatur
+   // schließt.
+   LaunchedEffect(form.id) { focusManager.clearFocus() }
+
    Box(modifier = modifier) {
       when (state.mode) {
          EditorMode.Loading -> CircularProgressIndicator(
@@ -105,19 +115,98 @@ fun PersonScreen(
             }
          }
          else -> {
-            PersonFields(
-               form = state.form,
-               isNew = state.isNew,
-               isCarsLoading = state.isCarsLoading,
-               actionsEnabled = actionsEnabled,
-               canCancel = isActiveDestination && state.mode != EditorMode.Saving,
-               importing = state.mode == EditorMode.ImportingImage || cameraBusy,
-               onIntent = onIntent,
-               onSelectPhoto = onSelectPhoto,
-               onTakePhoto = onTakePhoto,
-               modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
-                  .verticalScroll(rememberScrollState()),
-            )
+            // Die neue ID setzt den lokalen Zustand der Felder zurück.
+            key(form.id) {
+               Column(
+                  modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+                     .verticalScroll(rememberScrollState()),
+               ) {
+                  if (state.mode == EditorMode.ImportingImage || cameraBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                  InputValueString(
+                     value = form.firstName,
+                     onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
+                     label = stringResource(R.string.firstname),
+                     leadingIcon = Icons.Default.AccountCircle,
+                     validate = validator::validateFirstName,
+                     keyboardType = KeyboardType.Text,
+                     imeAction = ImeAction.Next,
+                  )
+                  InputValueString(
+                     value = form.lastName,
+                     onValueChange = { onIntent(PersonIntent.LastNameChange(it)) },
+                     label = stringResource(R.string.lastname),
+                     leadingIcon = Icons.Default.Person,
+                     validate = validator::validateLastName,
+                     keyboardType = KeyboardType.Text,
+                     imeAction = ImeAction.Next,
+                  )
+                  InputValueString(
+                     value = form.email.orEmpty(),
+                     onValueChange = { onIntent(PersonIntent.EmailChange(it)) },
+                     label = stringResource(R.string.email),
+                     leadingIcon = Icons.Default.Email,
+                     validate = validator::validateEmail,
+                     keyboardType = KeyboardType.Email,
+                     imeAction = ImeAction.Next,
+                  )
+                  InputValueString(
+                     value = form.phone.orEmpty(),
+                     onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
+                     label = stringResource(R.string.phone),
+                     leadingIcon = Icons.Default.Phone,
+                     validate = validator::validatePhone,
+                     keyboardType = KeyboardType.Phone,
+                     imeAction = ImeAction.Done,
+                  )
+                  ImageSelection(
+                     fullName = "${form.firstName} ${form.lastName}".trim(),
+                     imagePath = form.imagePath,
+                     imageActionsEnabled = actionsEnabled,
+                     height = 200.dp,
+                     onSelectPhoto = onSelectPhoto,
+                     onTakePhoto = onTakePhoto,
+                     onRemovePhoto = { onIntent(PersonIntent.RemoveImage) },
+                  )
+                  Row(
+                     modifier = Modifier.fillMaxWidth(),
+                     horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
+                  ) {
+                     OutlinedButton(
+                        onClick = { onIntent(PersonIntent.Cancel) },
+                        enabled = isActiveDestination && state.mode != EditorMode.Saving,
+                     ) {
+                        Text(stringResource(R.string.action_cancel))
+                     }
+                     Button(
+                        onClick = { onIntent(PersonIntent.Save) },
+                        enabled = actionsEnabled && form.firstName.isNotEmpty() && form.lastName.isNotEmpty(),
+                     ) {
+                        Text(stringResource(R.string.action_save))
+                     }
+                  }
+                  if (!state.isNew) {
+                     OutlinedButton(
+                        onClick = { onIntent(PersonIntent.CarsRequested) },
+                        enabled = actionsEnabled && !state.isCarsLoading,
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                     ) {
+                        if (state.isCarsLoading) {
+                           CircularProgressIndicator(
+                              modifier = Modifier.size(20.dp),
+                              strokeWidth = 2.dp,
+                           )
+                        } else {
+                           Icon(
+                              imageVector = Icons.Default.DirectionsCar,
+                              contentDescription = null,
+                           )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.person_offered_cars))
+                     }
+                  }
+               }
+            }
             if (state.mode == EditorMode.Saving) {
                Box(
                   // Das leere clickable fängt Berührungen während des
@@ -146,107 +235,6 @@ fun PersonScreen(
    }
 }
 
-@Composable
-private fun PersonFields(
-   form: PersonForm,
-   isNew: Boolean,
-   isCarsLoading: Boolean,
-   actionsEnabled: Boolean,
-   canCancel: Boolean,
-   importing: Boolean,
-   onIntent: (PersonIntent) -> Unit,
-   onSelectPhoto: () -> Unit,
-   onTakePhoto: () -> Unit,
-   modifier: Modifier,
-   validator: PersonValidator = koinInject(),
-) {
-   Column(modifier = modifier) {
-      if (importing) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-      InputValueString(
-         value = form.firstName,
-         onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
-         label = stringResource(R.string.firstname),
-         leadingIcon = Icons.Default.AccountCircle,
-         validate = validator::validateFirstName,
-         keyboardType = KeyboardType.Text,
-         imeAction = ImeAction.Next,
-      )
-      InputValueString(
-         value = form.lastName,
-         onValueChange = { onIntent(PersonIntent.LastNameChange(it)) },
-         label = stringResource(R.string.lastname),
-         leadingIcon = Icons.Default.Person,
-         validate = validator::validateLastName,
-         keyboardType = KeyboardType.Text,
-         imeAction = ImeAction.Next,
-      )
-      InputValueString(
-         value = form.email.orEmpty(),
-         onValueChange = { onIntent(PersonIntent.EmailChange(it)) },
-         label = stringResource(R.string.email),
-         leadingIcon = Icons.Default.Email,
-         validate = validator::validateEmail,
-         keyboardType = KeyboardType.Email,
-         imeAction = ImeAction.Next,
-      )
-      InputValueString(
-         value = form.phone.orEmpty(),
-         onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
-         label = stringResource(R.string.phone),
-         leadingIcon = Icons.Default.Phone,
-         validate = validator::validatePhone,
-         keyboardType = KeyboardType.Phone,
-         imeAction = ImeAction.Done,
-      )
-      ImageSelection(
-         fullName = "${form.firstName} ${form.lastName}".trim(),
-         imagePath = form.imagePath,
-         imageActionsEnabled = actionsEnabled,
-         height = 200.dp,
-         onSelectPhoto = onSelectPhoto,
-         onTakePhoto = onTakePhoto,
-         onRemovePhoto = { onIntent(PersonIntent.RemoveImage) },
-      )
-      Row(
-         modifier = Modifier.fillMaxWidth(),
-         horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
-      ) {
-         OutlinedButton(
-            onClick = { onIntent(PersonIntent.Cancel) },
-            enabled = canCancel,
-         ) {
-            Text(stringResource(R.string.action_cancel))
-         }
-         Button(
-            onClick = { onIntent(PersonIntent.Save) },
-            enabled = actionsEnabled && form.firstName.isNotEmpty() && form.lastName.isNotEmpty(),
-         ) {
-            Text(stringResource(R.string.action_save))
-         }
-      }
-      if (!isNew) {
-         OutlinedButton(
-            onClick = { onIntent(PersonIntent.CarsRequested) },
-            enabled = actionsEnabled && !isCarsLoading,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-         ) {
-            if (isCarsLoading) {
-               CircularProgressIndicator(
-                  modifier = Modifier.size(20.dp),
-                  strokeWidth = 2.dp,
-               )
-            } else {
-               Icon(
-                  imageVector = Icons.Default.DirectionsCar,
-                  contentDescription = null,
-               )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.person_offered_cars))
-         }
-      }
-   }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -306,6 +294,11 @@ private fun CarsBottomSheet(
  *
  * Deaktivierte Buttons helfen dem Nutzer. Sie ersetzen aber keine Prüfung.
  * Über einen Intent entscheidet immer das ViewModel.
+ *
+ * Hier führt Save zurück zur Liste. key(form.id) und LaunchedEffect(form.id)
+ * stehen trotzdem da, wie in A3_01 und A3_02. Erhält der Screen ein Formular
+ * mit neuer ID, beginnen Fokus und sichtbare Meldungen der Felder von vorn.
+ * Beides ist UI-Zustand, den das ViewModel nicht kennt.
  *
  * Lernziele
  * - Sie können die Darstellung aus einem Modus ableiten.

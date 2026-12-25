@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
-import de.rogallab.mobile.ui.people.create_detail.PersonScreen
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 
 @Composable

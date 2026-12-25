@@ -15,9 +15,8 @@ dependencies {
    implementation(libs.androidx.navigation3.ui)
    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
 
-   // Room 3 and bundled SQLite: https://developer.android.com/jetpack/androidx/releases/room3
+   // Room 3: https://developer.android.com/jetpack/androidx/releases/room3
    implementation(libs.androidx.room3.runtime)
-   implementation(libs.androidx.sqlite.bundled)
    ksp(libs.androidx.room3.compiler)
 
    // Koin dependency injection: https://insert-koin.io/docs/reference/koin-android/start/

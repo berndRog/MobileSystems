@@ -3,6 +3,8 @@
 > **Nachtrag PD01 (20.12.2026):** Dieses Dokument beschreibt den Stand vor dem Umbau. Seit `e2fa7dc7` liegen `AppDatabasePerson`, `IPersonDao`, `PersonDto`, `databaseModulePerson` sowie `Seed`, `SeedDatabase` und die 26 Beispielbilder im Modul [PeopleData](../../PeopleData/readme_ger.md). Shared behält die Converter, `checkDataRows.kt` und das generische `databaseModule`. Die Tabellen unten zeigen weiterhin den alten Stand.
 >
 > **Nachtrag PD03 (23.12.2026):** Seit `fbdfd65f` registriert `databaseModulePerson` auch `Seed` und `SeedDatabase`. Die People-Apps A2_04, A3_01–A3_05 und A4_01 binden beide nicht mehr selbst. `Seed` erhält den Bildspeicher über `getOrNull`, A2_04 kommt ohne ihn aus.
+>
+> **Nachtrag CL01 (25.12.2026):** Das generische `databaseModule<TDatabase>` (C3) ist aus Shared entfernt, ebenso die Abhängigkeit `sqlite-bundled` in Shared. Die Verweise unten beschreiben den alten Stand.
 
 ## Entscheidungsvorlage
 

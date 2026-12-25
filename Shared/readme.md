@@ -26,12 +26,13 @@ Paths below are relative to `src/main/java/de/rogallab/mobile/shared/`.
 | --- | --- |
 | UI effects | [ui/effects](src/main/java/de/rogallab/mobile/shared/ui/effects/): `EffectDelegate`, `IEffectSource`, `EffectHandler`, and `SnackbarController` support one-time events and snackbar handling. |
 | Compose components | [ui/components](src/main/java/de/rogallab/mobile/shared/ui/components/): `SwipeCard` handles gestures while callers provide card content; `InputValueString` supplies reusable text input. |
+| Navigation 3 | [ui/navigation](src/main/java/de/rogallab/mobile/shared/ui/navigation/): single and multi navigation with back stack, top-level keys and animation. Concrete keys and entry providers stay in the apps. Details in [Navigation 3 in Shared](#navigation-3-in-shared). |
 | Undo | [ui/undo](src/main/java/de/rogallab/mobile/shared/ui/undo/): `VisualRemovalDelegate` (with `IVisualRemoval` in `domain`) tracks hidden and pending items for Undo without accessing a repository. `ScrollToItemIfNotVisible` reveals a restored list item. |
 | Images and external camera | [ui/images](src/main/java/de/rogallab/mobile/shared/ui/images/): single/multiple gallery pickers, `CameraPickerHandler`, `ImageSelection`, and `ImageRenderer`. |
 | Image storage | [data/local/io](src/main/java/de/rogallab/mobile/shared/data/local/io/): `ImageFileStorage` stores app-private images; `ImageMediaStore` manages images in shared media storage. Interfaces and IO types live in `domain/images`. |
 | Video | `VideoPickerHandlerSingle` selects a video URI; `VideoPlayer` renders it with Media3. `IVideoMediaStore`/`VideoMediaStore` manage pending, published, and deleted MediaStore videos. |
 | Camera permission UI | [ui/permissions](src/main/java/de/rogallab/mobile/shared/ui/permissions/): `CameraPermissionHandler`, `ButtonStepPermission`, and `PermissionReport` provide reusable permission-related UI. |
-| Persistence | [data/local](src/main/java/de/rogallab/mobile/shared/data/local/): converters for `Instant` (`InstantIsoStringConverters`, `InstantEpochConverters`) and row checks in `checkDataRows.kt`, plus the generic Room 3 module `databaseModule`. |
+| Persistence | [data/local](src/main/java/de/rogallab/mobile/shared/data/local/): converters for `Instant` (`InstantIsoStringConverters`, `InstantEpochConverters`) and row checks in `checkDataRows.kt`. |
 | Networking | [data/network](src/main/java/de/rogallab/mobile/shared/data/network/): connection checking, an interceptor, exception types, and `NetworkExceptionMapper`; `networkModule` assembles Retrofit, OkHttp, and JSON conversion. |
 | Utilities and lifecycle logging | [domain/utilities](src/main/java/de/rogallab/mobile/shared/domain/utilities/): string providers, logging, input sanitizers, UUID conversion, result and image-model helpers. `BaseActivity` in `ui` logs activity lifecycle callbacks. |
 
@@ -42,11 +43,10 @@ The [di](src/main/java/de/rogallab/mobile/shared/di/) modules are opt-in. Config
 | Factory | What it registers |
 | --- | --- |
 | `utilitiesModule()` | `IStringProvider` backed by Android string resources. |
-| `databaseModule<TDatabase>(databaseName, queryCoroutineContext)` | An app-selected Room database using `BundledSQLiteDriver`. Query context defaults to `Dispatchers.IO`; app-specific DAO bindings remain in the app. |
 | `imageStorageModule(directoryName, ioDispatcher)` | `IImageFileStorage`, `IImageMediaStore`, and **`IVideoMediaStore`**. The image IO dispatcher defaults to `Dispatchers.IO`. |
 | `networkModule(baseUrl, isDebug)` | Connection checker/interceptor, exception mapper, logging, OkHttp, `Json`, and Retrofit. |
 
-Apps of chapters 2 to 4 use `databaseModulePerson` from [PeopleData](../PeopleData/readme.md). Apps from chapter 5 on configure their Room database themselves. No app uses the generic `databaseModule` at the moment. API interfaces and their Retrofit service bindings belong in the app.
+Apps of chapters 2 to 4 use `databaseModulePerson` from [PeopleData](../PeopleData/readme.md). Apps from chapter 5 on configure their Room database themselves. API interfaces and their Retrofit service bindings belong in the app.
 
 The network module uses Kotlin serialization, ignores unknown JSON keys, and configures timeouts of 10 seconds for connection, 30 seconds each for reads/writes, and 60 seconds for a complete call. HTTP logging uses BODY when `isDebug` is true and NONE otherwise. The logger masks Authorization, Cookie, Set-Cookie and X-Api-Key values without modifying transmitted headers. This redaction does not sanitize URLs or request/response bodies.
 
