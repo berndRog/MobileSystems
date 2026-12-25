@@ -2,6 +2,11 @@ package de.rogallab.mobile.ui.people
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelStore
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -44,6 +50,30 @@ class MaterialCourseTest {
 
    @After fun clearViewModels() {
       compose.runOnIdle { store.clear() }
+   }
+
+   @Test fun saveNewPerson_clearsFocusAndShowsNoValidationError() {
+      showEditor()
+      val firstName = compose.onNodeWithText(context.getString(R.string.firstname))
+      val lastName = compose.onNodeWithText(context.getString(R.string.lastname))
+      firstName.performClick().performTextInput("Ada")
+      firstName.performImeAction()
+      lastName.assertIsFocused().performTextInput("Lovelace")
+
+      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+         .performScrollTo()
+         .performClick()
+      compose.waitUntil(5_000) { repository.created.size == 1 }
+
+      val emptyField = SemanticsMatcher.expectValue(
+         SemanticsProperties.EditableText, AnnotatedString(""),
+      )
+      firstName.assert(emptyField).assertIsNotFocused()
+      lastName.assert(emptyField).assertIsNotFocused()
+      compose.onNodeWithText(context.getString(R.string.error_firstname_too_short))
+         .assertDoesNotExist()
+      compose.onNodeWithText(context.getString(R.string.error_lastname_too_short))
+         .assertDoesNotExist()
    }
 
    @Test fun createNormalizesTheInputAndShowsANewEmptyForm() {

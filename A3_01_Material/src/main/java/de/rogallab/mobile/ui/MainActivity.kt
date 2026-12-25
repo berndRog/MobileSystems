@@ -23,34 +23,28 @@ class MainActivity : BaseActivity(TAG) {
 
       setContent {
 
-         // Das ViewModel für den Editor. null legt eine neue Person an. Mit der
-         // auskommentierten ID öffnet der Editor eine vorhandene Person.
-         val personViewModel = koinViewModel<PersonViewModel> {
-            parametersOf(null)
-         // parametersOf("01000000-0000-0000-0000-000000000000")
-         }
-
-         // Das ViewModel für die Liste
-         val peopleViewModel = koinViewModel<PeopleViewModel>()
-
          // Navigation gibt es hier noch nicht. Für die Liste kommentieren Sie
          // PersonAdapter aus und PeopleAdapter ein.
          AppTheme {
 
-            PersonAdapter(
-               viewModel = personViewModel
-            )
-
-//            PeopleAdapter(
-//               viewModel = peopleViewModel
-//            )
-
+            if(DETAIL) {
+               PersonAdapter(viewModel = koinViewModel<PersonViewModel> {
+               // parametersOf(null)
+                  parametersOf("01000000-0000-0000-0000-000000000000")
+               })
+            }
+            else {
+               PeopleAdapter(
+                  viewModel = koinViewModel<PeopleViewModel>()
+               )
+            }
          }
       }
    }
 
    companion object {
       private const val TAG = "<-MainActivity"
+      private const val DETAIL = false
    }
 }
 

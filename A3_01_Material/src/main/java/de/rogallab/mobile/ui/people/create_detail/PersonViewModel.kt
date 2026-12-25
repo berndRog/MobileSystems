@@ -51,6 +51,8 @@ class PersonViewModel(
          PersonIntent.Save -> save(current)
          // Cancel verwirft die Eingaben. Eine neue Person beginnt wieder leer.
          // Eine vorhandene Person liest der Editor noch einmal aus Room.
+         // Die neue ID setzt in PersonScreen über key auch die Eingabefelder
+         // zurück.
          PersonIntent.Cancel -> {
             if (id == null) state.value = PersonUiState()
             else load(id)
@@ -115,6 +117,8 @@ class PersonViewModel(
             Alog.i("<-PersonViewModel", strings.getString(R.string.message_person_saved, person.fullName))
             if (current.isNew) {
                // Ein leeres Formular mit neuer ID für die nächste Person.
+               // Die neue ID setzt in PersonScreen über key auch die Eingabefelder
+               // zurück.
                state.value = PersonUiState()
             } else {
                setMode(EditorMode.Ready)

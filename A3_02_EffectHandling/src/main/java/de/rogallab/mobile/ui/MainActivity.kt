@@ -32,7 +32,10 @@ class MainActivity : BaseActivity(TAG) {
          AppTheme {
             if (DETAIL) {
                PersonAdapter(
-                  viewModel = koinViewModel<PersonViewModel>(),
+                  viewModel = koinViewModel<PersonViewModel>{
+                     // parametersOf(null)
+                     parametersOf("01000000-0000-0000-0000-000000000000")
+                  },
                   snackbarHostState = snackbarHostState,
                   onMessage = snackbarController::showMessage,
                   onError = snackbarController::showError,

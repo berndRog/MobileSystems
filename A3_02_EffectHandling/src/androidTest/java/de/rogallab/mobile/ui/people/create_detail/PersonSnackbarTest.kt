@@ -2,6 +2,11 @@ package de.rogallab.mobile.ui.people.create_detail
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -9,9 +14,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -37,6 +44,30 @@ class PersonSnackbarTest {
 
    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
    private val repository = RecordingRepository()
+
+   @Test fun saveNewPerson_clearsFocusAndShowsNoValidationError() {
+      showCreateScreen()
+      val firstName = compose.onNodeWithText(context.getString(R.string.firstname))
+      val lastName = compose.onNodeWithText(context.getString(R.string.lastname))
+      firstName.performClick().performTextInput("Ada")
+      firstName.performImeAction()
+      lastName.assertIsFocused().performTextInput("Lovelace")
+
+      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+         .performScrollTo()
+         .performClick()
+      compose.waitUntil(5_000) { repository.created.size == 1 }
+
+      val emptyField = SemanticsMatcher.expectValue(
+         SemanticsProperties.EditableText, AnnotatedString(""),
+      )
+      firstName.assert(emptyField).assertIsNotFocused()
+      lastName.assert(emptyField).assertIsNotFocused()
+      compose.onNodeWithText(context.getString(R.string.error_firstname_too_short))
+         .assertDoesNotExist()
+      compose.onNodeWithText(context.getString(R.string.error_lastname_too_short))
+         .assertDoesNotExist()
+   }
 
    @Test fun successfulSaveShowsSnackbar() {
       showCreateScreen()
