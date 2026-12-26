@@ -54,12 +54,14 @@ fun PeopleAdapter(
       topBar = {
          TopAppBar(
             navigationIcon = {
-               IconButton(onClick = {
-                  Alog.d(tag, "Exit Application")
-                  activity?.finish()
-               }) {
-                  Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                     contentDescription = "Exit")
+               IconButton(
+                  onClick = {
+                     Alog.d(tag, "Exit Application")
+                     activity?.finish()
+                  }
+               ) {
+                     Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = "Exit")
                }
             },
             title = { Text(text = stringResource(R.string.people_list)) }
@@ -70,8 +72,7 @@ fun PeopleAdapter(
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
             icon = {
-               Icon(imageVector = Icons.Default.Add,
-                  contentDescription = null)
+               Icon(imageVector = Icons.Default.Add, contentDescription = null)
             },
             text = { Text(text = stringResource(R.string.action_create)) },
          )
