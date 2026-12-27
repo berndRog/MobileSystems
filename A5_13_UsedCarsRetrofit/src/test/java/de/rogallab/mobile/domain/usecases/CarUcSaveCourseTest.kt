@@ -16,7 +16,12 @@ class CarUcSaveCourseTest {
    private val a = "/images/a.jpg"
    private val b = "/images/b.jpg"
    private val existing = "https://example.test/old.jpg"
-   private val car = Car(id = "c1", imagePaths = listOf(a, existing, b))
+   private val car = Car(
+      manufacturer = "Ford",
+      model = "Focus",
+      imagePaths = listOf(a, existing, b),
+      id = "c1",
+   )
    private var failUpload = false
 
    private val save = CarUcSave(

@@ -93,7 +93,12 @@ class CarRepositoryNetworkContractTest {
       for (failure in failures) {
          for (operation in listOf("create", "update", "remove")) {
             val repository = repository(writeFailure = failure)
-            val entity = Car(id = "c1", personId = "p1")
+            val entity = Car(
+               manufacturer = "Ford",
+               model = "Focus",
+               personId = "p1",
+               id = "c1",
+            )
             try {
                val result = when (operation) {
                   "create" -> repository.create(entity.copy(id = "new"))
