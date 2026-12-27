@@ -25,6 +25,11 @@ data class Person(
  * Die Liste braucht kein eigenes Modell. Sie zeigt fast alle Werte einer
  * Person.
  *
+ * Vor- und Nachname haben keinen Default. Eine Person ohne Namen ist
+ * ungültig, deshalb verlangt der Compiler beide Werte. E-Mail und Telefon
+ * sind optional. null bedeutet „nicht angegeben“. Das Formular zeigt dafür
+ * einen leeren Text, siehe PersonInputMapping.
+ *
  * Lernziele
  * - Sie können die drei Personenmodelle ihren Schichten zuordnen.
  */

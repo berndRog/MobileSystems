@@ -30,8 +30,8 @@ Fast jede Änderung unten folgt aus einer Zeile dieser Tabelle.
 
 ```kotlin
 data class Person(
-   val firstName: String = "",
-   val lastName: String = "",
+   val firstName: String,
+   val lastName: String,
    val id: String = newUuid(),
 )
 ```
@@ -40,16 +40,18 @@ data class Person(
 
 ```kotlin
 data class Person(
-   val firstName: String = "",
-   val lastName: String = "",
-   val email: String? = "",
-   val phone: String? = "",
+   val firstName: String,
+   val lastName: String,
+   val email: String? = null,
+   val phone: String? = null,
    val imagePath: String? = null,
    val id: String = newUuid(),
 )
 ```
 
-**Warum?** Eine Person hat jetzt Kontaktdaten und ein Bild. E-Mail und Telefon sind **optional**. In der Domain bedeutet „nicht angegeben“: `null`.
+**Warum?** Eine Person hat jetzt Kontaktdaten und ein Bild. E-Mail und Telefon sind **optional**. In der Domain bedeutet „nicht angegeben“: `null`. Das ist auch der Default.
+
+**Gleich geblieben:** Vor- und Nachname haben schon in A2_04 keinen Default. Eine Person ohne Namen ist ungültig, deshalb verlangt der Compiler beide Werte. `id` steht hinten, damit `Person("Arne", "Arndt")` auch ohne Parameternamen funktioniert.
 
 ---
 
@@ -61,12 +63,8 @@ data class Person(
 data class PersonForm(
    val firstName: String = "",
    val lastName: String = "",
-) {
-   fun toPerson(): Person = Person(
-      firstName = firstName.trim(),
-      lastName = lastName.trim(),
-   )
-}
+   val id: String = newUuid(),
+)
 ```
 
 **A3_01**
@@ -87,13 +85,13 @@ data class PersonForm(
 
 | Änderung | Warum? |
 |---|---|
-| `id` | Beim Update muss das Formular wissen, **welche** Person es bearbeitet. Beim Create bekommt jedes neue Formular eine neue ID. Die neue ID setzt im Screen auch Fokus und Fehleranzeige zurück. |
 | `email`, `phone` | Neue Eingabefelder. Sie sind `String`, **nicht** `String?`. Ein `TextField` braucht immer einen Text, auch wenn er leer ist. |
 | `imagePath` | Das Bild der Person. Es wird nicht eingetippt, deshalb bleibt es `String?`. |
 | `@Immutable` | Compose darf sich darauf verlassen, dass sich ein `PersonForm`-Objekt nie ändert. Änderungen erzeugen mit `copy()` ein neues Objekt. |
-| `toPerson()` ist weg | Die Umwandlung ist größer geworden. Sie steht jetzt in einer eigenen Datei, siehe Abschnitt 6. |
 
-**Merksatz:** `PersonForm` hält die Eingabe so, wie sie getippt wurde. Sie darf unfertig oder fehlerhaft sein. `Person` muss gültig sein.
+**Gleich geblieben:** Die `id` gibt es schon in A2_04. Jedes neue Formular bekommt eine neue ID, und `toPerson()` übernimmt sie. In A3_01 wird sie wichtiger: Beim Update sagt sie, **welche** Person das Formular bearbeitet. Die neue ID nach dem Speichern setzt im Screen außerdem Fokus und Fehleranzeige zurück.
+
+**Merksatz:** `PersonForm` hält die Eingabe so, wie sie getippt wurde. Sie darf unfertig oder fehlerhaft sein und hat deshalb Defaults (`""`). `Person` muss gültig sein und hat für die Namen keine Defaults.
 
 ---
 
@@ -190,9 +188,9 @@ Ein `sealed interface` legt fest, dass es genau diese beiden Fälle gibt. Ein `w
 
 ---
 
-## 6. PersonInputMapping: neu in A3_01
+## 6. PersonInputMapping: Formular ↔ Domain
 
-Diese Datei übersetzt zwischen Formular und Domain.
+Diese Datei übersetzt zwischen Formular und Domain. A2_04 hat sie schon, dort heißt sie `PersonFormMapping.kt` und kennt nur die beiden Namen. In A3_01 kommen E-Mail, Telefon und Bild dazu, und damit die Übersetzung zwischen `""` und `null`.
 
 ```
             toPersonForm()              normalized()           toPerson()
@@ -226,7 +224,7 @@ fun PersonForm.toPerson(): Person = Person(
 fun String.toNullableInput(): String? = trim().takeUnless(String::isEmpty)
 ```
 
-**Warum erst beim Save trimmen?** Würde man bei jedem Tastendruck trimmen, könnte man „Anna Lena“ nicht eintippen. Das Leerzeichen nach „Anna“ wäre sofort weg. In A2_04 war das schon so gelöst. In A3_01 kommen nur E-Mail und Telefon dazu.
+**Warum erst beim Save trimmen?** Würde man bei jedem Tastendruck trimmen, könnte man „Anna Lena“ nicht eintippen. Das Leerzeichen nach „Anna“ wäre sofort weg. In A2_04 ist das schon so gelöst. In A3_01 werden zusätzlich E-Mail und Telefon bereinigt.
 
 **Ablauf beim Speichern in A3_01:**
 
@@ -235,7 +233,7 @@ fun String.toNullableInput(): String? = trim().takeUnless(String::isEmpty)
 3. Erst danach macht `toPerson()` daraus eine Person.
 4. `create()` oder `update()` speichert sie, je nach `isNew`.
 
-In A2_04 gab es nur Schritt 3 und 4. Es gab keine Prüfung und kein Update.
+In A2_04 gibt es Schritt 1, 3 und 4, aber keine Prüfung und kein Update.
 
 ---
 
@@ -310,7 +308,8 @@ Die Liste kommt hier mit einem `String?` aus. Es gibt nur **eine** Art von Fehle
 
 ```kotlin
 sealed interface PeopleIntent {
-   data class OpenDetail(val person: Person) : PeopleIntent
+   data object Create : PeopleIntent
+   data class Detail(val person: Person) : PeopleIntent
    data class Remove(val person: Person) : PeopleIntent
 }
 ```
@@ -329,11 +328,9 @@ sealed interface PeopleIntent {
 | Änderung | Warum? |
 |---|---|
 | `person: Person` → `personId: String` | Der Intent trägt nur noch die ID. Das ViewModel sucht die aktuelle Person selbst. So arbeitet es nie mit einer veralteten Kopie, die die Liste vor dem Klick hatte. |
-| `OpenDetail` → `Detail` | Neuer Name, gleiche Idee: Person zum Bearbeiten öffnen. |
-| `Create` neu | Der FloatingActionButton „Neu“ öffnet einen leeren Editor. |
 | `RetryLoad` neu | Der Button „Erneut versuchen“ nach einem Ladefehler. |
 
-`Create` und `Detail` haben in A3_01 noch keine Wirkung, weil es noch keine Navigation gibt. Sie kommt in A3_03.
+`Create` (FAB „Neu“) und `Detail` gibt es schon in A2_04. Beide haben auch in A3_01 noch keine Wirkung, weil es noch keine Navigation gibt. Sie kommt in A3_03.
 
 ---
 
@@ -341,15 +338,15 @@ sealed interface PeopleIntent {
 
 | Typ | A2_04 → A3_01 | Grund in einem Satz |
 |---|---|---|
-| `Person` | + `email`, `phone`, `imagePath` | Mehr Daten pro Person, optional als `null` |
-| `PersonForm` | + `id`, `email`, `phone`, `imagePath`; `toPerson()` ausgelagert | Formular für Create **und** Update |
+| `Person` | + `email`, `phone`, `imagePath` (Default `null`) | Mehr Daten pro Person, optional als `null` |
+| `PersonForm` | + `email`, `phone`, `imagePath`, `@Immutable` | Mehr Eingabefelder; die `id` dient jetzt auch dem Update |
 | `PersonUiState` | + `isNew`, `mode`, `loadFailure` | Editor kann laden, speichern und Fehler zeigen |
 | `EditorMode` | neu | Genau ein Zustand statt mehrerer Booleans |
 | `PersonLoadFailure` | neu | Zwei Fehlerfälle beim Laden: nicht gefunden oder Lesefehler |
-| `PersonInputMapping` | neu | Übersetzt zwischen Formular (`""`) und Domain (`null`) |
+| `PersonInputMapping` | erweitert (in A2_04: `PersonFormMapping`) | Übersetzt zusätzlich zwischen Formular (`""`) und Domain (`null`) |
 | `PersonIntent` | + `EmailChange`, `PhoneChange`, `RetryLoad` | Neue Felder und Retry |
 | `PeopleUiState` | + `loadFailure` | Ladefehler im Screen sichtbar |
-| `PeopleIntent` | IDs statt Personen; + `Create`, `RetryLoad` | Aktuelle Daten, Button „Neu“, Retry |
+| `PeopleIntent` | IDs statt Personen; + `RetryLoad` | Aktuelle Daten, Retry |
 
 ## Wie geht es in Kapitel 3 weiter?
 
@@ -365,6 +362,6 @@ Die Typen des Editors bleiben von A3_01 bis A3_05 gleich. Nur die Liste wächst:
 
 1. Warum ist `email` in `PersonForm` ein `String`, in `Person` aber ein `String?`?
 2. Welche sinnlose Kombination verhindert `EditorMode`, die mit `isLoading` und `isSaving` möglich wäre?
-3. Warum trägt `PeopleIntent.Remove` nur die ID und nicht die ganze Person?
+3. Warum trägt `PeopleIntent.Remove` in A3_01 nur die ID und nicht mehr die ganze Person?
 4. Was passiert bei `Cancel`, wenn eine vorhandene Person bearbeitet wird?
 5. Warum ruft Save `toPerson()` erst **nach** der Validierung auf?

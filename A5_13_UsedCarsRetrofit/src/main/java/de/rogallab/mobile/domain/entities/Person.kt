@@ -24,6 +24,11 @@ data class Person(
  * PersonListItem enthält die Werte der Liste. PersonSelectItem enthält den
  * Namen für die Auswahl von Verkäufer und Fahrer.
  *
+ * Vor- und Nachname haben keinen Default. Eine Person ohne Namen ist
+ * ungültig, deshalb verlangt der Compiler beide Werte. E-Mail und Telefon
+ * sind optional. null bedeutet „nicht angegeben“. Das Formular zeigt dafür
+ * einen leeren Text, siehe PersonInputMapping.
+ *
  * Lernziele
  * - Sie können die fünf Personenmodelle ihren Schichten zuordnen.
  */
