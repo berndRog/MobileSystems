@@ -9,7 +9,7 @@ fun PersonForm.normalized(): PersonForm = copy(
    lastName = lastName.trim(),
 )
 
-// Ein Textfeld braucht einen String. Aus null wird deshalb ein leerer Text.
+// Ein Textfeld braucht einen String.
 fun Person.toPersonForm(): PersonForm = PersonForm(
    firstName = firstName,
    lastName = lastName,
