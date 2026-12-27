@@ -13,3 +13,5 @@ Intents, UiStates, ViewModel, Adapter und EffectDispatcher stehen im Projekt [A5
 Tests: PeopleReadValidationTest prüft konkurrierende Abrufe und das Neuladen nach dem Löschen. PeopleViewModelSwipeTest prüft Rückfrage und Löschen. Weitere Quellen: [SourceIndex](../SourceIndex.md).
 
 A5_10 enthält keine künstlichen Wartezeiten. AppTiming legt dort nur die Dauer der Animationen fest. Tests halten laufende Requests mit CompletableDeferred an.
+
+Übergang von Kapitel 2 nach 3: [Von A2_04 nach A3_01](Uebergang_A2_04_A3_01_ger.md) erklärt für Studierende, wie sich UiState, Intents und Formular ändern und warum.

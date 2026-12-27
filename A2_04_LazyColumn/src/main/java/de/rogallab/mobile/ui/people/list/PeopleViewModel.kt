@@ -70,9 +70,11 @@ class PeopleViewModel(
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "onIntent: $intent")
       when (intent) {
-         // Ohne Navigation hat OpenDetail noch keine Wirkung.
-         is PeopleIntent.OpenDetail ->
-            Alog.d(TAG, "OpenDetail: Navigate to DetailScreen")
+         // Ohne Navigation hat Create/Detail noch keine Wirkung.
+         is PeopleIntent.Create ->
+            Alog.d(TAG, "Create: Navigate to PersonScreen(Create)")
+         is PeopleIntent.Detail ->
+            Alog.d(TAG, "Detail: Navigate to PersonScreen(Detail)")
          is PeopleIntent.Remove ->
             remove(intent.person)
       }

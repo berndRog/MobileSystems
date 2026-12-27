@@ -49,7 +49,7 @@ fun PeopleAdapter(
             people = people,
             onDetail = { person ->
                Alog.d(tag, "Details clicked: ${person.fullName}")
-               viewModel.onIntent(PeopleIntent.OpenDetail(person))
+               viewModel.onIntent(PeopleIntent.Detail(person))
             },
             onRemove = { person ->
                Alog.d(tag, "Delete clicked: ${person.fullName}")

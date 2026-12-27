@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
@@ -43,7 +42,7 @@ fun PeopleAdapter(
 
    // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
    // ViewModel beobachtet Room unabhängig davon.
-   val peopleUiState: PeopleUiState
+   val state: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    val activity = LocalActivity.current
@@ -82,13 +81,21 @@ fun PeopleAdapter(
       // Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
-      PeopleScreen(
-         state = peopleUiState,
-         onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
-         onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
-         onDelete = { viewModel.onIntent(PeopleIntent.Remove(it)) },
-         modifier = contentModifier,
-      )
+
+      // Während des Ladens zeigt der Adapter noch nichts an.
+      if (state.isLoading) {
+         SideEffect { Alog.d(tag, "Loading ...") }
+      }
+      else {
+
+         PeopleScreen(
+            state = state,
+            onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
+            onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
+            onDelete = { viewModel.onIntent(PeopleIntent.Remove(it)) },
+            modifier = contentModifier,
+         )
+      }
    }
 }
 

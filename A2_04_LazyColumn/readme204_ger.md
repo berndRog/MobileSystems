@@ -93,7 +93,7 @@ Jede Ansicht legt ihren eigenen `Scaffold` an. Die Activity wählt nur aus. Der 
 
 ## Bewusst akzeptierte Einschränkungen
 
-- **Ein Klick auf die Karte hat keine Wirkung.** `OpenDetail` steht nur im Log. Navigation folgt in A3_03.
+- **Ein Klick auf die Karte hat keine Wirkung.** `Detail` steht nur im Log. Navigation folgt in A3_03.
 - **Löschen geschieht sofort,** ohne Rückfrage.
 - **Fehler stehen nur im Log.**
 - **Jedes Speichern im Editor legt eine neue Person an.** Das Formular behält danach die Namen. Ein zweiter Klick legt dieselben Namen noch einmal an.

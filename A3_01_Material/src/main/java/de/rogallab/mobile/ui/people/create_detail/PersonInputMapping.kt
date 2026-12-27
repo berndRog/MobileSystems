@@ -8,8 +8,8 @@ import de.rogallab.mobile.shared.domain.utilities.sanitizePhoneInput
 fun String.toNullableInput(): String? =
    trim().takeUnless(String::isEmpty)
 
-// Erst Save entfernt Leerzeichen an den Rändern. Während der Eingabe würde
-// das Doppelnamen stören.
+// Erst Save entfernt Leerzeichen an den Rändern.
+// Während der Eingabe würde das bei Doppelnamen stören.
 fun PersonForm.normalized(): PersonForm = copy(
       firstName = firstName.trim(),
       lastName = lastName.trim(),
