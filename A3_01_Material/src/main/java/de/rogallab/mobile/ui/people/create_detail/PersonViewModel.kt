@@ -105,8 +105,8 @@ class PersonViewModel(
             Alog.i("<-PersonViewModel", strings.getString(R.string.message_person_saved, person.fullName))
             if (current.isNew) {
                // Ein leeres Formular mit neuer ID für die nächste Person.
-               // Die neue ID setzt in PersonScreen über key auch die Eingabefelder
-               // zurück.
+               // Die neue ID setzt in PersonScreen über key auch die
+               // Eingabefelder zurück.
                state.value = PersonUiState()
             } else {
                setMode(EditorMode.Ready)

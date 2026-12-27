@@ -5,9 +5,9 @@ import androidx.compose.runtime.Immutable
 @Immutable
 data class PersonUiState(
    val form: PersonForm = PersonForm(),
-   // true wenn id == null -> Create), false -> Update
+   // Ohne ID: neue Person (Create). Mit ID: vorhandene Person (Update).
    val isNew: Boolean = true,
-   // Was tut der Editor gerade: laden, bearbeiten, speichern oder Ladefehler zeigen.
+   // Was der Editor gerade tut. LoadFailed trägt den Ladefehler.
    val mode: EditorMode = EditorMode.Ready,
 )
 
@@ -24,8 +24,9 @@ data class PersonUiState(
  * oder einen Ladefehler zeigen. Der Screen und die erlaubten Intents richten
  * sich danach.
  *
- * Der Modus LoadFailed trägt den Ladefehler. Der Screen zeigt die Meldung
- * an, bis der Nutzer Retry oder Cancel wählt.
+ * Ein eigenes Feld für den Ladefehler gibt es nicht. Der Modus LoadFailed
+ * trägt ihn. Der Fehler ist State und kein Effect: Er ersetzt das Formular
+ * und bleibt sichtbar, bis der Nutzer Retry oder Cancel wählt.
  *
  * Lernziele
  * - Sie können erklären, welche Felder der UiState für Create und Update

@@ -21,15 +21,24 @@ sealed interface EditorMode {
  * sinnlose Kombinationen. Der Editor könnte dann gleichzeitig laden und
  * speichern.
  *
- * Der Editor hat genau einen Modus. LoadFailed trägt den Ladefehler.
- * Der Screen verwendet den Modus für die Darstellung. Das ViewModel fragt
- * den Modus, welche Intents er erlaubt.
+ * EditorMode ist ein sealed interface. Loading, Ready und Saving sind data
+ * objects ohne Daten. LoadFailed ist eine data class und trägt den
+ * Ladefehler. Einen Zustand LoadFailed ohne Meldung gibt es deshalb nicht.
+ * Eine einfache Enum könnte den Fehler nicht tragen.
  *
- * Einen Modus für das Schließen gibt es nicht. Der Screen zeigt bis zum Ende
- * der Animation den letzten Modus. Weitere Intents sperrt das ViewModel mit
- * isFinished.
+ * Der Screen wählt mit when die Darstellung. allows legt fest, welche
+ * Intents in einem Zustand gelten. Die Regel steht damit beim Zustand. Ein
+ * Unit-Test prüft sie ohne ViewModel.
+ *
+ * RetryLoad gilt nur bei Failed. Bei NotFound hilft ein neuer Versuch
+ * nicht.
+ *
+ * Einen Modus für das Schließen gibt es nicht. Der Screen zeigt bis zum
+ * Ende der Animation den letzten Modus. Weitere Intents sperrt das
+ * ViewModel mit isFinished.
  *
  * Lernziele
  * - Sie können den Ablauf eines Editors als Zustandsautomat beschreiben.
- * - Sie können erklären, warum LoadFailed einen Ladefehler trägt.
+ * - Sie können begründen, warum hier ein sealed interface besser passt als
+ *   eine Enum.
  */
