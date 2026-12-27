@@ -114,32 +114,39 @@ data class PersonUiState(
    val form: PersonForm = PersonForm(),
    val isNew: Boolean = true,
    val mode: EditorMode = EditorMode.Ready,
-   val loadFailure: PersonLoadFailure? = null,
 )
 ```
 
 | Neues Feld | Warum? |
 |---|---|
 | `isNew` | Derselbe Editor dient für Create und Update. Beim Speichern entscheidet `isNew`, ob `repository.create()` oder `repository.update()` aufgerufen wird. |
-| `mode` | Der Editor kann jetzt laden, speichern oder einen Fehler zeigen. `mode` sagt, in welchem Zustand er gerade ist. Siehe Abschnitt 4. |
-| `loadFailure` | Wenn das Laden scheitert, steht hier die Meldung für den Screen. Sonst ist der Wert `null`. |
+| `mode` | Der Editor kann jetzt laden, speichern oder einen Fehler zeigen. `mode` sagt, in welchem Zustand er gerade ist. Scheitert das Laden, trägt der Modus auch den Fehler. Siehe Abschnitt 4. |
 
 ---
 
 ## 4. EditorMode: neu in A3_01
 
 ```kotlin
-enum class EditorMode {
-   Loading,     // Person wird aus Room geladen
-   LoadFailed,  // Laden ist gescheitert
-   Ready,       // Formular kann bearbeitet werden
-   Saving,      // Person wird gespeichert
+sealed interface EditorMode {
+   data object Loading : EditorMode                                  // Person wird aus Room geladen
+   data class LoadFailed(val failure: PersonLoadFailure) : EditorMode // Laden ist gescheitert
+   data object Ready : EditorMode                                    // Formular kann bearbeitet werden
+   data object Saving : EditorMode                                   // Person wird gespeichert
+
+   // Welche Intents in diesem Zustand gelten.
+   fun allows(intent: PersonIntent): Boolean = when (intent) {
+      PersonIntent.Cancel -> this == Ready || this is LoadFailed
+      PersonIntent.RetryLoad -> this is LoadFailed
+      else -> this == Ready
+   }
 }
 ```
 
 **Warum gibt es das?** In A2_04 gab es nichts zu laden, und das Speichern lief unbemerkt im Hintergrund. In A3_01 muss der Screen zeigen, was gerade passiert.
 
-**Warum eine Enum und nicht mehrere Booleans?** Man könnte auch `isLoading`, `isSaving` und `hasLoadError` verwenden. Dann wäre aber auch `isLoading = true` **und** `isSaving = true` möglich. Das ergibt keinen Sinn. Eine Enum hat immer **genau einen** Wert. Unmögliche Kombinationen gibt es dadurch nicht.
+**Warum ein `sealed interface` und nicht mehrere Booleans?** Man könnte auch `isLoading`, `isSaving` und `hasLoadError` verwenden. Dann wäre aber auch `isLoading = true` **und** `isSaving = true` möglich. Das ergibt keinen Sinn. `mode` hat immer **genau einen** Wert. Unmögliche Kombinationen gibt es dadurch nicht.
+
+**Warum keine einfache Enum?** Der Zustand `LoadFailed` braucht eine Meldung. Als `data class` trägt er sie selbst: `LoadFailed(failure)`. Einen Zustand `LoadFailed` ohne Meldung kann man gar nicht bauen. Mit einer Enum bräuchte der UiState ein zweites Feld daneben, und nur ein Kommentar würde beide verbinden.
 
 So wechselt der Modus:
 
@@ -163,7 +170,7 @@ Der Modus steuert zwei Dinge:
 | `Ready` | Formular, Buttons aktiv | Eingaben, `Save`, `Cancel` |
 | `Saving` | Formular mit Overlay, Buttons gesperrt | nichts |
 
-Das ViewModel prüft jeden Intent zuerst mit `allows()`. Ein doppelter Klick auf „Speichern“ wird deshalb ignoriert, auch wenn der Button noch sichtbar war.
+Das ViewModel prüft jeden Intent zuerst mit `mode.allows(intent)`. Die Regel steht also beim Zustand selbst und lässt sich ohne ViewModel testen (`EditorModeTest`). Ein doppelter Klick auf „Speichern“ wird deshalb ignoriert, auch wenn der Button noch sichtbar war.
 
 ---
 
@@ -184,13 +191,13 @@ sealed interface PersonLoadFailure {
 | `NotFound` | Room kennt die ID nicht. Die Person wurde z. B. inzwischen gelöscht. |
 | `Failed` | Das Lesen selbst ist gescheitert, z. B. wegen eines Datenbankfehlers. |
 
-Ein `sealed interface` legt fest, dass es genau diese beiden Fälle gibt. Ein `when` über `PersonLoadFailure` muss beide Fälle behandeln. Der Compiler prüft das. Beide Fälle tragen eine `message`, die der Screen direkt anzeigt.
+Ein `sealed interface` legt fest, dass es genau diese beiden Fälle gibt. Ein `when` über `PersonLoadFailure` muss beide Fälle behandeln. Der Compiler prüft das. Beide Fälle tragen eine `message`, die der Screen direkt anzeigt. Der Fehler steckt im Zustand `EditorMode.LoadFailed(failure)`.
 
 ---
 
-## 6. PersonInputMapping: Formular ↔ Domain
+## 6. PersonFormMapping: Formular ↔ Domain
 
-Diese Datei übersetzt zwischen Formular und Domain. A2_04 hat sie schon, dort heißt sie `PersonFormMapping.kt` und kennt nur die beiden Namen. In A3_01 kommen E-Mail, Telefon und Bild dazu, und damit die Übersetzung zwischen `""` und `null`.
+Die Datei `PersonFormMapping.kt` übersetzt zwischen Formular und Domain. A2_04 hat sie schon, dort kennt sie nur die beiden Namen. In A3_01 kommen E-Mail, Telefon und Bild dazu, und damit die Übersetzung zwischen `""` und `null`.
 
 ```
             toPersonForm()              normalized()           toPerson()
@@ -340,10 +347,10 @@ sealed interface PeopleIntent {
 |---|---|---|
 | `Person` | + `email`, `phone`, `imagePath` (Default `null`) | Mehr Daten pro Person, optional als `null` |
 | `PersonForm` | + `email`, `phone`, `imagePath`, `@Immutable` | Mehr Eingabefelder; die `id` dient jetzt auch dem Update |
-| `PersonUiState` | + `isNew`, `mode`, `loadFailure` | Editor kann laden, speichern und Fehler zeigen |
-| `EditorMode` | neu | Genau ein Zustand statt mehrerer Booleans |
+| `PersonUiState` | + `isNew`, `mode` | Editor kann laden, speichern und Fehler zeigen |
+| `EditorMode` | neu (`sealed interface`) | Genau ein Zustand statt mehrerer Booleans; `LoadFailed` trägt den Fehler |
 | `PersonLoadFailure` | neu | Zwei Fehlerfälle beim Laden: nicht gefunden oder Lesefehler |
-| `PersonInputMapping` | erweitert (in A2_04: `PersonFormMapping`) | Übersetzt zusätzlich zwischen Formular (`""`) und Domain (`null`) |
+| `PersonFormMapping` | erweitert | Übersetzt zusätzlich zwischen Formular (`""`) und Domain (`null`) |
 | `PersonIntent` | + `EmailChange`, `PhoneChange`, `RetryLoad` | Neue Felder und Retry |
 | `PeopleUiState` | + `loadFailure` | Ladefehler im Screen sichtbar |
 | `PeopleIntent` | IDs statt Personen; + `RetryLoad` | Aktuelle Daten, Retry |

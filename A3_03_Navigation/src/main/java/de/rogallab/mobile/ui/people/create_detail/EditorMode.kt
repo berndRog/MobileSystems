@@ -1,10 +1,17 @@
 package de.rogallab.mobile.ui.people.create_detail
 
-enum class EditorMode {
-   Loading,
-   LoadFailed,
-   Ready,
-   Saving,
+sealed interface EditorMode {
+   data object Loading : EditorMode
+   data class LoadFailed(val failure: PersonLoadFailure) : EditorMode
+   data object Ready : EditorMode
+   data object Saving : EditorMode
+
+   // Welche Intents in diesem Zustand gelten.
+   fun allows(intent: PersonIntent): Boolean = when (intent) {
+      PersonIntent.Cancel -> this != Saving
+      PersonIntent.RetryLoad -> this is LoadFailed && failure is PersonLoadFailure.Failed
+      else -> this == Ready
+   }
 }
 
 /*
@@ -14,9 +21,9 @@ enum class EditorMode {
  * sinnlose Kombinationen. Der Editor könnte dann gleichzeitig laden und
  * speichern.
  *
- * Eine Enum hat immer genau einen Wert. Unzulässige Kombinationen gibt es
- * dadurch nicht. Der Modus bestimmt die Darstellung im Screen und die erlaubten
- * Intents im ViewModel.
+ * Der Editor hat genau einen Modus. LoadFailed trägt den Ladefehler.
+ * Der Screen verwendet den Modus für die Darstellung. Das ViewModel fragt
+ * den Modus, welche Intents er erlaubt.
  *
  * Einen Modus für das Schließen gibt es nicht. Der Screen zeigt bis zum Ende
  * der Animation den letzten Modus. Weitere Intents sperrt das ViewModel mit
@@ -24,5 +31,5 @@ enum class EditorMode {
  *
  * Lernziele
  * - Sie können den Ablauf eines Editors als Zustandsautomat beschreiben.
- * - Sie können begründen, warum eine Enum besser passt als mehrere Flags.
+ * - Sie können erklären, warum LoadFailed einen Ladefehler trägt.
  */

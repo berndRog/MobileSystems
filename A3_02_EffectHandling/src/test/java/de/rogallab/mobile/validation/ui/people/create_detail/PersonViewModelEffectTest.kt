@@ -31,7 +31,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -102,8 +101,7 @@ class PersonViewModelEffectTest {
       viewModel.effects.test {
          advanceUntilIdle()
          assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
-         assertNull(viewModel.stateFlow.value.loadFailure)
-         assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
+         assertEquals(EditorMode.Ready, viewModel.stateFlow.value.mode)
          expectNoEvents()
          cancelAndIgnoreRemainingEvents()
       }
@@ -118,7 +116,7 @@ class PersonViewModelEffectTest {
       viewModel.effects.test {
          advanceUntilIdle()
          assertEquals(PersonLoadFailure.NotFound(stringProvider.getString(R.string.error_person_not_found)),
-            viewModel.stateFlow.value.loadFailure)
+            (viewModel.stateFlow.value.mode as EditorMode.LoadFailed).failure)
          viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
          viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
          viewModel.onIntent(PersonIntent.Save)
@@ -129,7 +127,7 @@ class PersonViewModelEffectTest {
          viewModel.onIntent(PersonIntent.RetryLoad)
          advanceUntilIdle()
          assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
-         assertNull(viewModel.stateFlow.value.loadFailure)
+         assertEquals(EditorMode.Ready, viewModel.stateFlow.value.mode)
          expectNoEvents()
          cancelAndIgnoreRemainingEvents()
       }
@@ -142,20 +140,18 @@ class PersonViewModelEffectTest {
       advanceUntilIdle()
 
       assertEquals(PersonLoadFailure.Failed(stringProvider.getString(R.string.error_person_load)),
-         viewModel.stateFlow.value.loadFailure)
+         (viewModel.stateFlow.value.mode as EditorMode.LoadFailed).failure)
       assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
 
       val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
       repository.findResult = Result.success(person)
       viewModel.onIntent(PersonIntent.RetryLoad)
       assertTrue(viewModel.stateFlow.value.mode == EditorMode.Loading)
-      assertNull(viewModel.stateFlow.value.loadFailure)
       viewModel.onIntent(PersonIntent.RetryLoad)
       advanceUntilIdle()
 
       assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
-      assertNull(viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
+      assertEquals(EditorMode.Ready, viewModel.stateFlow.value.mode)
    }
 
    @Test
@@ -168,7 +164,7 @@ class PersonViewModelEffectTest {
       advanceUntilIdle()
 
       assertEquals(PersonLoadFailure.Failed(stringProvider.getString(R.string.error_person_load)),
-         viewModel.stateFlow.value.loadFailure)
+         (viewModel.stateFlow.value.mode as EditorMode.LoadFailed).failure)
       assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
    }
 
@@ -271,7 +267,7 @@ class PersonViewModelEffectTest {
             viewModel.effects.test {
                advanceUntilIdle()
                assertTrue(loading.isCancelled)
-               assertNull(viewModel.stateFlow.value.loadFailure)
+               assertEquals(EditorMode.Loading, viewModel.stateFlow.value.mode)
                expectNoEvents()
             }
          } finally {

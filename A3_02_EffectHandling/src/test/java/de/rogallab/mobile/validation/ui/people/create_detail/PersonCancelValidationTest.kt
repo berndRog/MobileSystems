@@ -154,7 +154,7 @@ class PersonCancelValidationTest {
          }
          val vm = PersonViewModel(original.id, repository, strings, validator, EffectDelegate())
          advanceUntilIdle()
-         assertEquals(EditorMode.LoadFailed, vm.stateFlow.value.mode)
+         assertTrue(vm.stateFlow.value.mode is EditorMode.LoadFailed)
          repository.findResult = Result.success(original)
 
          vm.effects.test {
@@ -164,7 +164,6 @@ class PersonCancelValidationTest {
 
             assertEquals(original.toPersonForm(), vm.stateFlow.value.form)
             assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
-            assertEquals(null, vm.stateFlow.value.loadFailure)
             assertTrue(repository.created.isEmpty())
             assertTrue(repository.updated.isEmpty())
             assertTrue(repository.removed.isEmpty())

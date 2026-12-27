@@ -9,8 +9,6 @@ data class PersonUiState(
    val isNew: Boolean = true,
    // Was tut der Editor gerade: laden, bearbeiten, speichern oder Ladefehler zeigen.
    val mode: EditorMode = EditorMode.Ready,
-   // Nur LoadFailed setzt diesen Wert.
-   val loadFailure: PersonLoadFailure? = null,
 )
 
 /*
@@ -26,10 +24,8 @@ data class PersonUiState(
  * oder einen Ladefehler zeigen. Der Screen und die erlaubten Intents richten
  * sich danach.
  *
- * loadFailure trägt die Meldung des Ladefehlers. Den Wert gibt es nur im
- * Modus LoadFailed. Das ViewModel setzt beide in einem update, damit der
- * Screen keinen Zwischenstand sieht. Der Fehler ist State und kein Effect:
- * Er bleibt sichtbar, bis der Nutzer Retry oder Cancel wählt.
+ * Der Modus LoadFailed trägt den Ladefehler. Der Screen zeigt die Meldung
+ * an, bis der Nutzer Retry oder Cancel wählt.
  *
  * Lernziele
  * - Sie können erklären, welche Felder der UiState für Create und Update

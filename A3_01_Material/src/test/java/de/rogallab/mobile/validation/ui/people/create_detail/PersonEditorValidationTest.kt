@@ -160,21 +160,19 @@ class PersonEditorValidationTest {
          assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
       }
 
-   @Test fun loadFailureStaysVisibleUntilRetrySucceeds() =
+   @Test fun failedLoadStaysVisibleUntilRetrySucceeds() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakePersonRepository().apply {
             findResult = Result.failure(IllegalStateException("load failed"))
          }
          val vm = editor(original.id, repository)
          advanceUntilIdle()
-         assertEquals(EditorMode.LoadFailed, vm.stateFlow.value.mode)
-         assertTrue(vm.stateFlow.value.loadFailure is PersonLoadFailure.Failed)
+         assertTrue((vm.stateFlow.value.mode as EditorMode.LoadFailed).failure is PersonLoadFailure.Failed)
          vm.onIntent(PersonIntent.Save)
          assertTrue(repository.updated.isEmpty())
          repository.findResult = Result.success(original)
          vm.onIntent(PersonIntent.RetryLoad)
          assertEquals(EditorMode.Loading, vm.stateFlow.value.mode)
-         assertNull(vm.stateFlow.value.loadFailure)
          advanceUntilIdle()
          assertEquals(original.toPersonForm(), vm.stateFlow.value.form)
          assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
@@ -185,8 +183,7 @@ class PersonEditorValidationTest {
          val repository = FakePersonRepository()
          val vm = editor("missing", repository)
          advanceUntilIdle()
-         assertEquals(EditorMode.LoadFailed, vm.stateFlow.value.mode)
-         assertTrue(vm.stateFlow.value.loadFailure is PersonLoadFailure.NotFound)
+         assertTrue((vm.stateFlow.value.mode as EditorMode.LoadFailed).failure is PersonLoadFailure.NotFound)
          enterNames(vm)
          vm.onIntent(PersonIntent.Save)
          advanceUntilIdle()

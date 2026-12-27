@@ -57,7 +57,7 @@ class PersonViewModel(
    // Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
       val current = state.value
-      if (!allows(intent, current)) return
+      if (!current.mode.allows(intent)) return
       when (intent) {
          is PersonIntent.FirstNameChange -> updateForm { it.copy(firstName = intent.firstName) }
          is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
@@ -76,25 +76,11 @@ class PersonViewModel(
       }
    }
 
-   // Der EditorMode bestimmt, welche Intents erlaubt sind.
-   private fun allows(
-      intent: PersonIntent,
-      current: PersonUiState,
-   ): Boolean = when (intent) {
-      PersonIntent.Cancel ->
-         current.mode == EditorMode.Ready || current.mode == EditorMode.LoadFailed
-
-      PersonIntent.RetryLoad ->
-         current.mode == EditorMode.LoadFailed && current.loadFailure != null
-
-      else -> current.mode == EditorMode.Ready
-   }
-
    // load überträgt die gespeicherte Person in das Formular. Auch Retry
    // verwendet diese Funktion.
    private fun load(id: String) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
+      state.update { it.copy(mode = EditorMode.Loading) }
       viewModelScope.launch {
          // Die Wartezeit macht das Laden sichtbar.
          delay(1000)
@@ -158,9 +144,7 @@ class PersonViewModel(
    }
 
    private fun failLoad(failure: PersonLoadFailure) {
-      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
-      // Zwischenstand.
-      state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
+      state.update { it.copy(mode = EditorMode.LoadFailed(failure)) }
    }
 }
 
