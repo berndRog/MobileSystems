@@ -20,13 +20,27 @@ data class Car(
       }
 }
 
-
 /*
  * Didaktik
+ * Car ist das fachliche Modell eines Autos. Es kennt weder Room noch
+ * Compose. Die Domain bleibt dadurch unabhängig von der Technik.
+ *
+ * Ein Auto erscheint in fünf Formen. CarForm hält die Eingaben. Car
+ * beschreibt den geprüften Datensatz. CarDto ist eine Zeile der Tabelle.
+ * CarListItem enthält die Werte der Liste. CarSelectItem enthält den Namen
+ * für die Auswahl bei der Probefahrt.
+ *
  * Hersteller und Modell haben keinen Default. Ein Auto ohne diese Angaben
- * ist ungültig. Deshalb verlangt der Compiler beide Werte.
- * Preis, Bilder und Verkäufer sind optional.
+ * ist ungültig, deshalb verlangt der Compiler beide Werte. Preis, Bilder und
+ * Verkäufer sind optional. personId verweist auf die Person, die das Auto
+ * verkauft.
+ *
+ * displayName und primaryImagePath sind abgeleitete Werte. Sie stehen nicht
+ * im Konstruktor und werden nicht gespeichert. equals vergleicht sie
+ * deshalb nicht.
  *
  * Lernziele
- * - Sie können Pflichtwerte und optionale Werte im Domain-Modell unterscheiden.
+ * - Sie können die fünf Automodelle ihren Schichten zuordnen.
+ * - Sie können Pflichtwerte und optionale Werte im Domain-Modell
+ *   unterscheiden.
  */
