@@ -6,9 +6,9 @@ data class Person(
    val firstName: String,
    val lastName: String,
    val email: String? = null,
-   val phone:String? = null,
+   val phone: String? = null,
    val imagePath: String? = null,
-   val id: String = newUuid()
+   val id: String = newUuid(),
 ) {
    val fullName: String
       get() = "$firstName $lastName".trim()

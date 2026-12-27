@@ -43,7 +43,8 @@ class PersonInputMappingTest {
    @Test
    fun normalized_mapsNullEmptyAndBlankOptionalInputsToNull() {
       for (input in listOf(null, "", " \t\n ")) {
-         val normalized = Person(email = input, phone = input).toPersonForm().normalized().toPerson()
+         val normalized = Person("Arne", "Arndt", email = input, phone = input)
+            .toPersonForm().normalized().toPerson()
 
          assertNull(normalized.email)
          assertNull(normalized.phone)

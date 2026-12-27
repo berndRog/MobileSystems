@@ -49,7 +49,7 @@ class PersonRepositoryTest {
          deleteFailure = cancellation
       }
       val repository = PersonRepository(dao)
-      val person = Person(id = "p1")
+      val person = Person("Arne", "Arndt", id = "p1")
       val operations: List<suspend () -> Result<Unit>> = listOf(
          { repository.create(person) },
          { repository.update(person) },
