@@ -1,29 +1,51 @@
 package de.rogallab.mobile.ui.people.create_detail
 
-enum class EditorMode {
-   Loading,
-   LoadFailed,
-   Ready,
-   ImportingImage,
-   Saving,
+sealed interface EditorMode {
+   data object Loading : EditorMode
+   data class LoadFailed(val failure: PersonLoadFailure) : EditorMode
+   data object Ready : EditorMode
+   data object Saving : EditorMode
+   data object ImportingImage : EditorMode
+
+   // Welche Intents in diesem Zustand gelten.
+   fun allows(intent: PersonIntent): Boolean = when (intent) {
+      PersonIntent.Cancel -> this != Saving
+      PersonIntent.RetryLoad -> this is LoadFailed && failure is PersonLoadFailure.Failed
+      is PersonIntent.FirstNameChange,
+      is PersonIntent.LastNameChange,
+      is PersonIntent.EmailChange,
+      is PersonIntent.PhoneChange -> this == Ready || this == ImportingImage
+      else -> this == Ready
+   }
 }
 
 /*
  * Didaktik
- * Ein Editor durchläuft wenige, klar getrennte Zustände. Früher beschrieben
- * mehrere Flags wie isLoading und isSaving diesen Ablauf. Flags erlauben aber
- * auch sinnlose Kombinationen. Der Editor könnte dann gleichzeitig laden und
+ * Ein Editor durchläuft wenige, klar getrennte Zustände. Mehrere Flags wie
+ * isLoading und isSaving könnten das auch beschreiben. Sie erlauben aber auch
+ * sinnlose Kombinationen. Der Editor könnte dann gleichzeitig laden und
  * speichern.
  *
- * Eine Enum hat immer genau einen Wert. Unzulässige Kombinationen gibt es
- * dadurch nicht mehr. Der Modus bestimmt die Darstellung im Screen und die
- * erlaubten Intents im ViewModel.
+ * EditorMode ist ein sealed interface. Loading, Ready, Saving und
+ * ImportingImage sind data objects. LoadFailed ist eine data class und
+ * trägt den Ladefehler. LoadFailed gibt es deshalb nur mit einer Meldung.
+ * Eine einfache Enum könnte den Fehler nicht tragen.
  *
- * Einen Modus für das Schließen gibt es nicht. Der Screen zeigt bis zum Ende
- * der Animation den letzten Modus. Weitere Intents sperrt das ViewModel mit
- * isFinished.
+ * Der Screen wählt mit when die Darstellung. allows legt fest, welche
+ * Intents in einem Zustand gelten. Die Regel steht damit beim Zustand. Ein
+ * Unit-Test prüft sie ohne ViewModel.
+ *
+ * RetryLoad gilt nur bei Failed. Bei NotFound hilft ein neuer Versuch
+ * nicht.
+ *
+ * Beim Bildimport darf der Nutzer weiter tippen, aber nicht speichern.
+ *
+ * Einen Modus für das Schließen gibt es nicht. Der Screen zeigt bis zum
+ * Ende der Animation den letzten Modus. Weitere Intents sperrt das
+ * ViewModel mit isFinished.
  *
  * Lernziele
  * - Sie können den Ablauf eines Editors als Zustandsautomat beschreiben.
- * - Sie können begründen, warum eine Enum besser passt als mehrere Flags.
+ * - Sie können begründen, warum hier ein sealed interface besser passt als
+ *   eine Enum.
  */

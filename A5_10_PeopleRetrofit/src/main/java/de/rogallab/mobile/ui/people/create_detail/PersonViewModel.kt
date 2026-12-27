@@ -64,7 +64,7 @@ class PersonViewModel(
    // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
       val current = state.value
-      if (isFinished || !allows(intent, current)) return
+      if (isFinished || !current.mode.allows(intent)) return
       when (intent) {
          is PersonIntent.FirstNameChange -> updateForm { it.copy(firstName = intent.firstName) }
          is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
@@ -85,27 +85,11 @@ class PersonViewModel(
       }
    }
 
-   // Der EditorMode bestimmt, welche Intents erlaubt sind.
-   private fun allows(
-      intent: PersonIntent,
-      current: PersonUiState,
-   ): Boolean = when (intent) {
-      PersonIntent.Cancel -> current.mode != EditorMode.Saving
-      PersonIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
-         current.loadFailure is PersonLoadFailure.Failed
-      is PersonIntent.FirstNameChange,
-      is PersonIntent.LastNameChange,
-      is PersonIntent.EmailChange,
-      is PersonIntent.PhoneChange -> current.mode == EditorMode.Ready ||
-         current.mode == EditorMode.ImportingImage
-      else -> current.mode == EditorMode.Ready
-   }
-
    // load überträgt die gespeicherte Person in das Formular.
    // Auch Retry verwendet diese Funktion.
    private fun load(id: String) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
+      state.update { it.copy(mode = EditorMode.Loading) }
       viewModelScope.launch {
          repository.findById(id).onSuccess { person ->
             if (person == null) {
@@ -178,16 +162,14 @@ class PersonViewModel(
    }
 
    private fun failLoad(failure: PersonLoadFailure) {
-      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
-      // Zwischenstand.
-      state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
+      state.update { it.copy(mode = EditorMode.LoadFailed(failure)) }
    }
 }
 
 /*
  * Didaktik
  * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen
- * Intent. allows prüft an einer Stelle, ob der EditorMode ihn erlaubt. Danach
+ * Intent. Der EditorMode prüft mit allows, ob der Intent erlaubt ist. Danach
  * ändert das ViewModel den UiState, und Compose zeichnet den Screen neu.
  *
  * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,

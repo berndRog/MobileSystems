@@ -66,7 +66,6 @@ fun PersonScreen(
    SideEffect { Alog.c("<-PersonScreen", "Composition #${nComp.intValue++}") }
 
    val form = state.form
-   val failure = state.loadFailure
    val focusManager = LocalFocusManager.current
 
    // Neues Formular (neue ID): Kein Feld behält den Fokus, die Tastatur
@@ -74,23 +73,22 @@ fun PersonScreen(
    LaunchedEffect(form.id) { focusManager.clearFocus() }
 
    Box(modifier = modifier) {
-      when (state.mode) {
+      when (val mode = state.mode) {
          EditorMode.Loading -> CircularProgressIndicator(
             modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
          )
-         EditorMode.LoadFailed -> {
-            checkNotNull(failure)
+         is EditorMode.LoadFailed -> {
             Column(
                modifier = Modifier.align(Alignment.Center).padding(24.dp),
                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                Text(
-                  text = failure.message,
+                  text = mode.failure.message,
                   style = MaterialTheme.typography.bodyLarge,
                   fontWeight = FontWeight.Bold,
                   modifier = Modifier.padding(bottom = 16.dp),
                )
-               val retry = failure is PersonLoadFailure.Failed
+               val retry = mode.failure is PersonLoadFailure.Failed
                Button(
                   enabled = isActiveDestination,
                   onClick = { onIntent(if (retry) PersonIntent.RetryLoad else PersonIntent.Cancel) },

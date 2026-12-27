@@ -21,7 +21,6 @@ import de.rogallab.mobile.ui.people.create_detail.PersonValidator
 import de.rogallab.mobile.ui.people.create_detail.toPersonForm
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,10 +44,9 @@ class PersonLoadFailureTest {
       advanceUntilIdle()
 
       assertEquals(
-         strings.getString(R.string.error_person_not_found),
-         (viewModel.stateFlow.value.loadFailure as PersonLoadFailure.NotFound).message,
+         EditorMode.LoadFailed(PersonLoadFailure.NotFound(strings.getString(R.string.error_person_not_found))),
+         viewModel.stateFlow.value.mode,
       )
-      assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
 
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
@@ -56,7 +54,8 @@ class PersonLoadFailureTest {
       viewModel.onIntent(PersonIntent.RetryLoad)
       advanceUntilIdle()
       assertTrue(repository.updated.isEmpty())
-      assertTrue(viewModel.stateFlow.value.loadFailure is PersonLoadFailure.NotFound)
+      val mode = viewModel.stateFlow.value.mode as EditorMode.LoadFailed
+      assertTrue(mode.failure is PersonLoadFailure.NotFound)
    }
 
    @Test
@@ -68,10 +67,9 @@ class PersonLoadFailureTest {
       advanceUntilIdle()
 
       assertEquals(
-         strings.getString(R.string.error_person_load),
-         (viewModel.stateFlow.value.loadFailure as PersonLoadFailure.Failed).message,
+         EditorMode.LoadFailed(PersonLoadFailure.Failed(strings.getString(R.string.error_person_load))),
+         viewModel.stateFlow.value.mode,
       )
-      assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
 
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
@@ -94,18 +92,17 @@ class PersonLoadFailureTest {
       }
       val viewModel = PersonViewModel("person-1", repository, strings, validator, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
-      assertTrue(viewModel.stateFlow.value.loadFailure is PersonLoadFailure.Failed)
+      val mode = viewModel.stateFlow.value.mode as EditorMode.LoadFailed
+      assertTrue(mode.failure is PersonLoadFailure.Failed)
 
       viewModel.onIntent(PersonIntent.RetryLoad)
-      assertTrue(viewModel.stateFlow.value.mode == EditorMode.Loading)
-      assertNull(viewModel.stateFlow.value.loadFailure)
+      assertEquals(EditorMode.Loading, viewModel.stateFlow.value.mode)
       viewModel.onIntent(PersonIntent.RetryLoad)
       advanceUntilIdle()
 
       assertEquals(2, findCalls)
       assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
-      assertNull(viewModel.stateFlow.value.loadFailure)
-      assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
+      assertEquals(EditorMode.Ready, viewModel.stateFlow.value.mode)
    }
 
    @Test

@@ -25,8 +25,7 @@ class PersonScreenCourseTest {
          AppTheme {
             PersonScreen(
                state = PersonUiState(
-                  mode = EditorMode.LoadFailed,
-                  loadFailure = PersonLoadFailure.Failed("Could not load person"),
+                  mode = EditorMode.LoadFailed(PersonLoadFailure.Failed("Could not load person")),
                ),
                isActiveDestination = true,
                cameraBusy = false,

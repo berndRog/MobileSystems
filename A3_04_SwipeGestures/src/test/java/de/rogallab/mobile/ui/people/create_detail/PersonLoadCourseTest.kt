@@ -13,7 +13,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +40,6 @@ class PersonLoadCourseTest {
          advanceUntilIdle()
 
          assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
-         assertNull(viewModel.stateFlow.value.loadFailure)
          assertEquals(EditorMode.Ready, viewModel.stateFlow.value.mode)
          expectNoEvents()
          cancelAndIgnoreRemainingEvents()

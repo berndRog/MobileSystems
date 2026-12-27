@@ -87,7 +87,7 @@ fun PersonAdapter(
       ) { camera ->
          val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready &&
             !camera.isBusy
-         val failure = state.loadFailure
+         val hasLoadFailed = state.mode is EditorMode.LoadFailed
 
          Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
@@ -100,13 +100,13 @@ fun PersonAdapter(
                   },
                   navigationIcon = {
                      IconButton(
-                        enabled = actionsEnabled || isActiveDestination && failure != null,
+                        enabled = actionsEnabled || isActiveDestination && hasLoadFailed,
                         onClick = {
-                           val intent = if (failure == null) PersonIntent.Save else PersonIntent.Cancel
+                           val intent = if (hasLoadFailed) PersonIntent.Cancel else PersonIntent.Save
                            viewModel.onIntent(intent)
                         },
                      ) {
-                        val action = if (failure == null) R.string.action_save else R.string.action_back
+                        val action = if (hasLoadFailed) R.string.action_back else R.string.action_save
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(action))
                      }
                   },

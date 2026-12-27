@@ -114,13 +114,14 @@ class NetworkErrorPresentationTest {
             val vm = openEditor(repository, "p1")
             vm.effects.test {
                advanceUntilIdle()
-               val loadFailure = vm.stateFlow.value.loadFailure as PersonLoadFailure.Failed
-               assertEquals(expected(failure, resource), loadFailure.message)
-               assertEquals(EditorMode.LoadFailed, vm.stateFlow.value.mode)
+               assertEquals(
+                  EditorMode.LoadFailed(PersonLoadFailure.Failed(expected(failure, resource))),
+                  vm.stateFlow.value.mode,
+               )
                repository.findResult = Result.success(person)
                vm.onIntent(PersonIntent.RetryLoad)
                advanceUntilIdle()
-               assertNull(vm.stateFlow.value.loadFailure)
+               assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
                expectNoEvents()
             }
             assertLoggedOnce("<-PersonViewModel", failure)
@@ -193,8 +194,12 @@ class NetworkErrorPresentationTest {
          val vm = openEditor(FakePersonRepository(), "missing")
          vm.effects.test {
             advanceUntilIdle()
-            val failure = vm.stateFlow.value.loadFailure as PersonLoadFailure.NotFound
-            assertEquals(strings.getString(R.string.error_person_not_found), failure.message)
+            assertEquals(
+               EditorMode.LoadFailed(
+                  PersonLoadFailure.NotFound(strings.getString(R.string.error_person_not_found)),
+               ),
+               vm.stateFlow.value.mode,
+            )
             expectNoEvents()
          }
          assertTrue(ShadowLog.getLogsForTag("<-PersonViewModel").none { it.type == Log.ERROR })
