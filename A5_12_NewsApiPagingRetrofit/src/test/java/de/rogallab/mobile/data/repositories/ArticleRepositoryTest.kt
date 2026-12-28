@@ -10,7 +10,7 @@ import org.junit.Test
 
 class ArticleRepositoryTest {
 
-   private val article = Article(
+   private val _article = Article(
       url = "https://example.test/article",
       sourceName = "Example News",
       author = "Ada",
@@ -23,13 +23,13 @@ class ArticleRepositoryTest {
       val dao = FakeArticleDao(
          listOf(
             ArticleRoomDto(
-               url = article.url,
-               sourceName = article.sourceName,
-               author = article.author,
-               title = article.title,
+               url = _article.url,
+               sourceName = _article.sourceName,
+               author = _article.author,
+               title = _article.title,
                description = null,
                content = null,
-               publishedAt = article.publishedAt,
+               publishedAt = _article.publishedAt,
                imageUrl = null,
             )
          )
@@ -37,18 +37,18 @@ class ArticleRepositoryTest {
 
       val result = ArticleRepository(dao).observeAll().first()
 
-      assertEquals(listOf(article), result.getOrThrow())
+      assertEquals(listOf(_article), result.getOrThrow())
    }
 
    @Test
    fun save_mapsArticleAndDelegatesToDao() = runTest {
       val dao = FakeArticleDao()
 
-      val result = ArticleRepository(dao).save(article)
+      val result = ArticleRepository(dao).save(_article)
 
       assertEquals(Unit, result.getOrThrow())
-      assertEquals(article.url, dao.saved.single().url)
-      assertEquals(article.title, dao.saved.single().title)
+      assertEquals(_article.url, dao.saved.single().url)
+      assertEquals(_article.title, dao.saved.single().title)
    }
 
    @Test
@@ -56,10 +56,10 @@ class ArticleRepositoryTest {
       val dao = FakeArticleDao()
 
       val repository = ArticleRepository(dao)
-      repository.save(article).getOrThrow()
-      val result = repository.remove(article.url)
+      repository.save(_article).getOrThrow()
+      val result = repository.remove(_article.url)
 
       assertEquals(Unit, result.getOrThrow())
-      assertEquals(listOf(article.url), dao.removedUrls)
+      assertEquals(listOf(_article.url), dao.removedUrls)
    }
 }

@@ -31,10 +31,10 @@ class PeopleUndoCourseTest {
       )
       val repository = FakePersonRepository(listOf(ada))
       val viewModel = PeopleViewModel(
-         repository = repository,
-         strings = FakeStringProvider(),
+         _repository = repository,
+         _strings = FakeStringProvider(),
          effectDelegate = EffectDelegate(),
-         timing = AppTiming(delayRead = 0, delayWrite = 0),
+         _timing = AppTiming(delayRead = 0, delayWrite = 0),
       )
       advanceUntilIdle()
 

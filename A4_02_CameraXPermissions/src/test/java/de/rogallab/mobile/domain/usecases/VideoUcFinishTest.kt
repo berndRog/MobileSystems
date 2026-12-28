@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 class VideoUcFinishTest {
    @get:Rule val folder = TemporaryFolder()
 
-   private val uri = Uri.parse("content://media/external/video/media/1")
+   private val _uri = Uri.parse("content://media/external/video/media/1")
 
    @Test
    fun usableRecording_closesDescriptorBeforePublishing() = runTest {
@@ -30,7 +30,7 @@ class VideoUcFinishTest {
          val media = RecordingMediaStore(pending)
          val result = VideoUcFinish(media)(pending, recordedSuccessfully = true)
 
-         assertEquals(uri, result.getOrThrow())
+         assertEquals(_uri, result.getOrThrow())
          assertEquals(listOf("publish"), media.operations)
          assertFalse(pending.fileDescriptor.fileDescriptor.valid())
       }
@@ -52,7 +52,7 @@ class VideoUcFinishTest {
    fun publishFailure_closesDescriptorAndDiscardsEntryReturningOriginalFailure() = runTest {
       openPendingVideo().use { pending ->
          val failure = IOException("publish failed")
-         val media = RecordingMediaStore(pending, publishResult = Result.failure(failure))
+         val media = RecordingMediaStore(pending, _publishResult = Result.failure(failure))
          val result = VideoUcFinish(media)(pending, recordedSuccessfully = true)
 
          assertSame(failure, result.exceptionOrNull())
@@ -78,12 +78,12 @@ class VideoUcFinishTest {
       if (withData) file.writeBytes(byteArrayOf(1))
       val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE)
       assertTrue(descriptor.fileDescriptor.valid())
-      return PendingVideo(uri = uri, fileDescriptor = descriptor)
+      return PendingVideo(uri = _uri, fileDescriptor = descriptor)
    }
 
    private class RecordingMediaStore(
-      private val pending: PendingVideo,
-      private val publishResult: Result<Uri> = Result.success(pending.uri),
+      private val _pending: PendingVideo,
+      private val _publishResult: Result<Uri> = Result.success(_pending.uri),
    ) : IVideoMediaStore {
       val operations = mutableListOf<String>()
 
@@ -93,15 +93,15 @@ class VideoUcFinishTest {
       ): Result<PendingVideo> = error("The recording already exists")
 
       override suspend fun publishVideo(videoUri: Uri): Result<Uri> {
-         assertEquals(pending.uri, videoUri)
-         assertFalse(pending.fileDescriptor.fileDescriptor.valid())
+         assertEquals(_pending.uri, videoUri)
+         assertFalse(_pending.fileDescriptor.fileDescriptor.valid())
          operations += "publish"
-         return publishResult
+         return _publishResult
       }
 
       override suspend fun deleteVideoFromMediaStore(videoUri: Uri): Result<Unit> {
-         assertEquals(pending.uri, videoUri)
-         assertFalse(pending.fileDescriptor.fileDescriptor.valid())
+         assertEquals(_pending.uri, videoUri)
+         assertFalse(_pending.fileDescriptor.fileDescriptor.valid())
          operations += "delete"
          return Result.success(Unit)
       }

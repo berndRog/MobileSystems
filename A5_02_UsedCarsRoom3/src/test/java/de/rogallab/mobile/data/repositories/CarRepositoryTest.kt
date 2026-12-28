@@ -18,39 +18,39 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class CarRepositoryTest {
-   private val database: AppDatabase = inMemoryDatabase()
-   private val repository = CarRepository(database.carDao())
-   private val golf = Car(manufacturer = "VW", model = "Golf", price = 12000,
+   private val _database: AppDatabase = inMemoryDatabase()
+   private val _repository = CarRepository(_database.carDao())
+   private val _golf = Car(manufacturer = "VW", model = "Golf", price = 12000,
       imagePaths = listOf("/images/1.jpg", "/images/2.jpg"), id = "c1", personId = "p1")
 
    @Before fun insertSeller() = runTest {
-      database.personDao().insert(personDto("p1", "Ada", "Lovelace"))
+      _database.personDao().insert(personDto("p1", "Ada", "Lovelace"))
    }
 
-   @After fun close() = database.close()
+   @After fun close() = _database.close()
 
    @Test fun createStoresTheCarWithSellerAndImageOrder() = runTest {
-      assertEquals(Unit, repository.create(golf).getOrThrow())
+      assertEquals(Unit, _repository.create(_golf).getOrThrow())
 
-      assertEquals(golf, repository.findById(golf.id).getOrThrow())
+      assertEquals(_golf, _repository.findById(_golf.id).getOrThrow())
    }
 
    @Test fun updateChangesTheStoredCar() = runTest {
-      repository.create(golf).getOrThrow()
-      val changed = golf.copy(price = 9900, imagePaths = listOf("/images/2.jpg"))
+      _repository.create(_golf).getOrThrow()
+      val changed = _golf.copy(price = 9900, imagePaths = listOf("/images/2.jpg"))
 
-      assertEquals(Unit, repository.update(changed).getOrThrow())
+      assertEquals(Unit, _repository.update(changed).getOrThrow())
 
-      assertEquals(changed, repository.findById(golf.id).getOrThrow())
+      assertEquals(changed, _repository.findById(_golf.id).getOrThrow())
    }
 
    @Test fun removeDeletesTheCar() = runTest {
-      repository.create(golf).getOrThrow()
+      _repository.create(_golf).getOrThrow()
 
-      assertEquals(Unit, repository.remove(golf.id).getOrThrow())
+      assertEquals(Unit, _repository.remove(_golf.id).getOrThrow())
 
-      assertNull(repository.findById(golf.id).getOrThrow())
+      assertNull(_repository.findById(_golf.id).getOrThrow())
       // A second remove finds no row and reports a failure.
-      assertEquals(true, repository.remove(golf.id).isFailure)
+      assertEquals(true, _repository.remove(_golf.id).isFailure)
    }
 }

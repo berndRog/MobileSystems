@@ -29,17 +29,17 @@ class PeopleViewModelSwipeTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val ada = Person(
+   private val _ada = Person(
       firstName = "Ada",
       lastName = "Lovelace",
       imagePath = "/images/ada.jpg",
       id = "p1",
    )
-   private val grace = Person(firstName = "Grace", lastName = "Hopper", id = "p2")
-   private val stringProvider = FakeStringProvider()
+   private val _grace = Person(firstName = "Grace", lastName = "Hopper", id = "p2")
+   private val _stringProvider = FakeStringProvider()
 
-   private val adaItem = PersonListItem(ada.id, "Ada Lovelace", null, null, ada.imagePath)
-   private val graceItem = PersonListItem(grace.id, "Grace Hopper", null, null, grace.imagePath)
+   private val _adaItem = PersonListItem(_ada.id, "Ada Lovelace", null, null, _ada.imagePath)
+   private val _graceItem = PersonListItem(_grace.id, "Grace Hopper", null, null, _grace.imagePath)
 
    private class FakePersonReadModel(items: List<PersonListItem> = emptyList()) : IPersonReadModel {
       val itemsFlow = MutableStateFlow(Result.success(items))
@@ -59,62 +59,62 @@ class PeopleViewModelSwipeTest {
       repository: IPersonRepository,
       readModel: FakePersonReadModel,
    ) = PeopleViewModel(
-      readModel = readModel,
-      repository = repository,
-      strings = stringProvider,
+      _readModel = readModel,
+      _repository = repository,
+      _strings = _stringProvider,
       effectDelegate = EffectDelegate(),
-      timing = de.rogallab.mobile.AppTiming(delayRead = 0, delayWrite = 0),
+      _timing = de.rogallab.mobile.AppTiming(delayRead = 0, delayWrite = 0),
    )
 
    @Test
    fun requestRemove_dismissedConfirmationKeepsPerson() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakePersonRepository().apply {
-            findResult = Result.success(ada)
+            findResult = Result.success(_ada)
          }
-         val readModel = FakePersonReadModel(listOf(adaItem, graceItem))
+         val readModel = FakePersonReadModel(listOf(_adaItem, _graceItem))
          val viewModel = createViewModel(repository, readModel)
          advanceUntilIdle()
 
          viewModel.effects.test {
-            viewModel.onIntent(PeopleIntent.RequestRemove(ada.id))
+            viewModel.onIntent(PeopleIntent.RequestRemove(_ada.id))
             advanceUntilIdle()
 
             val effect = awaitItem() as PeopleEffect.ConfirmRemove
-            assertEquals(ada.id, effect.personId)
+            assertEquals(_ada.id, effect.personId)
             assertEquals(
-               stringProvider.getString(
+               _stringProvider.getString(
                   R.string.message_person_remove_confirm,
-                  adaItem.fullName,
+                  _adaItem.fullName,
                ),
                effect.message,
             )
             assertEquals(
-               stringProvider.getString(R.string.action_confirm),
+               _stringProvider.getString(R.string.action_confirm),
                effect.actionLabel,
             )
             assertEquals(emptyList<String>(), repository.removed)
-            assertEquals(listOf(adaItem, graceItem), viewModel.stateFlow.value.listItems)
+            assertEquals(listOf(_adaItem, _graceItem), viewModel.stateFlow.value.listItems)
 
             cancelAndIgnoreRemainingEvents()
          }
          advanceUntilIdle()
          assertEquals(emptyList<String>(), repository.removed)
-         assertEquals(listOf(adaItem, graceItem), viewModel.stateFlow.value.listItems)
+         assertEquals(listOf(_adaItem, _graceItem), viewModel.stateFlow.value.listItems)
       }
 
    @Test
    fun confirmRemove_deletesPersonAndUpdatesState() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakePersonRepository().apply {
-            findResult = Result.success(ada)
+            findResult = Result.success(_ada)
          }
-         val readModel = FakePersonReadModel(listOf(adaItem, graceItem))
+         val readModel = FakePersonReadModel(listOf(_adaItem, _graceItem))
          val viewModel = createViewModel(repository, readModel)
          advanceUntilIdle()
 
          viewModel.effects.test {
-            viewModel.onIntent(PeopleIntent.RequestRemove(ada.id))
+            viewModel.onIntent(PeopleIntent.RequestRemove(_ada.id))
             advanceUntilIdle()
             val confirmation = awaitItem() as PeopleEffect.ConfirmRemove
             assertEquals(emptyList<String>(), repository.removed)
@@ -125,36 +125,36 @@ class PeopleViewModelSwipeTest {
             cancelAndIgnoreRemainingEvents()
          }
 
-         assertEquals(listOf(ada.id), repository.removed)
+         assertEquals(listOf(_ada.id), repository.removed)
          // The list changes when the read model emits a new projection.
-         assertEquals(listOf(adaItem, graceItem), viewModel.stateFlow.value.listItems)
-         readModel.itemsFlow.value = Result.success(listOf(graceItem))
+         assertEquals(listOf(_adaItem, _graceItem), viewModel.stateFlow.value.listItems)
+         readModel.itemsFlow.value = Result.success(listOf(_graceItem))
          advanceUntilIdle()
-         assertEquals(listOf(graceItem), viewModel.stateFlow.value.listItems)
+         assertEquals(listOf(_graceItem), viewModel.stateFlow.value.listItems)
       }
 
    @Test
    fun rejectedConfirmRemove_namesCarsAndTestDrivesAndKeepsPerson() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakePersonRepository().apply {
-            findResult = Result.success(ada)
+            findResult = Result.success(_ada)
             removeResult = Result.failure(IllegalStateException("delete failed"))
          }
-         val readModel = FakePersonReadModel(listOf(adaItem, graceItem))
+         val readModel = FakePersonReadModel(listOf(_adaItem, _graceItem))
          val viewModel = createViewModel(repository, readModel)
          advanceUntilIdle()
 
          viewModel.effects.test {
-            viewModel.onIntent(PeopleIntent.ConfirmRemove(ada.id))
+            viewModel.onIntent(PeopleIntent.ConfirmRemove(_ada.id))
             advanceUntilIdle()
 
             val error = awaitItem() as PeopleEffect.ShowError
             assertEquals(
-               stringProvider.getString(R.string.error_person_delete),
+               _stringProvider.getString(R.string.error_person_delete),
                error.message,
             )
             assertEquals(emptyList<String>(), repository.removed)
-            assertEquals(listOf(adaItem, graceItem), viewModel.stateFlow.value.listItems)
+            assertEquals(listOf(_adaItem, _graceItem), viewModel.stateFlow.value.listItems)
 
             cancelAndIgnoreRemainingEvents()
          }

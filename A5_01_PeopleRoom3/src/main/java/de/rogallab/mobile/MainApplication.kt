@@ -22,7 +22,7 @@ import org.koin.core.logger.Level
 class MainApplication : Application() {
    // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
    // Jobs, wenn ein Job scheitert.
-   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+   private val _appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
       super.onCreate()
@@ -36,7 +36,7 @@ class MainApplication : Application() {
          modules(utilitiesModule())
          modules(imageStorageModule(Globals.imageDirectoryName))
       }
-      appScope.launch {
+      _appScope.launch {
          // Das frühe Öffnen legt bei einer neuen Datenbank die Beispieldaten
          // an. Der Main Thread bleibt dabei frei.
          resultOf(

@@ -17,22 +17,22 @@ class TDriveEditorFixture {
    val people = FakePersonReadModel(listOf(PersonSelectItem("p1", "Lovelace, Ada")))
    val cars = FakeCarReadModel(cars = listOf(CarSelectItem("c1", "VW Golf")))
    val strings = FakeStringProvider()
-   private val store = ViewModelStore()
+   private val _store = ViewModelStore()
 
    fun open(
       id: String? = null,
       repository: ITDriveRepository = this.repository,
    ): TDriveViewModel = TDriveViewModel(
       tDriveId = id,
-      repository = repository,
-      tDriveUcSave = TDriveUcSave(_repository = repository),
-      personReadModel = people,
-      carReadModel = cars,
-      strings = strings,
-      validator = TDriveValidator(ApplicationProvider.getApplicationContext<Context>()),
+      _repository = repository,
+      _tDriveUcSave = TDriveUcSave(_repository = repository),
+      _personReadModel = people,
+      _carReadModel = cars,
+      _strings = strings,
+      _validator = TDriveValidator(ApplicationProvider.getApplicationContext<Context>()),
       effectDelegate = EffectDelegate(),
-      timing = AppTiming(delayRead = 0, delayWrite = 0),
-   ).also { store.put("tDrive", it) }
+      _timing = AppTiming(delayRead = 0, delayWrite = 0),
+   ).also { _store.put("tDrive", it) }
 
-   fun close() = store.clear()
+   fun close() = _store.clear()
 }

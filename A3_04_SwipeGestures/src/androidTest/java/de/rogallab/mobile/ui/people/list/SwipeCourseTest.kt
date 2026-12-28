@@ -20,26 +20,26 @@ import org.junit.runner.RunWith
 class SwipeCourseTest {
    @get:Rule val compose = createComposeRule()
 
-   private val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
-   private val intents = mutableListOf<PeopleIntent>()
+   private val _person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
+   private val _intents = mutableListOf<PeopleIntent>()
 
    @Test
    fun swipeRightRequestsUpdateForTheSelectedPerson() {
       showPeople()
-      compose.onNodeWithText(person.fullName).performTouchInput { swipeRight() }
+      compose.onNodeWithText(_person.fullName).performTouchInput { swipeRight() }
 
       compose.runOnIdle {
-         assertEquals(listOf(PeopleIntent.Update(person.id)), intents)
+         assertEquals(listOf(PeopleIntent.Update(_person.id)), _intents)
       }
    }
 
    @Test
    fun swipeLeftRequestsConfirmationForTheSelectedPerson() {
       showPeople()
-      compose.onNodeWithText(person.fullName).performTouchInput { swipeLeft() }
+      compose.onNodeWithText(_person.fullName).performTouchInput { swipeLeft() }
 
       compose.runOnIdle {
-         assertEquals(listOf(PeopleIntent.RequestRemove(person.id)), intents)
+         assertEquals(listOf(PeopleIntent.RequestRemove(_person.id)), _intents)
       }
    }
 
@@ -47,10 +47,10 @@ class SwipeCourseTest {
       compose.setContent {
          AppTheme {
             PeopleScreen(
-               state = PeopleUiState(people = listOf(person)),
+               state = PeopleUiState(people = listOf(_person)),
                onRetry = {},
-               onUpdate = { intents += PeopleIntent.Update(it) },
-               onRemove = { intents += PeopleIntent.RequestRemove(it) },
+               onUpdate = { _intents += PeopleIntent.Update(it) },
+               onRemove = { _intents += PeopleIntent.RequestRemove(it) },
                modifier = Modifier.fillMaxSize(),
             )
          }

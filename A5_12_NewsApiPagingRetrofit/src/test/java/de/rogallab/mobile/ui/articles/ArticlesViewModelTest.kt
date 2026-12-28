@@ -22,40 +22,40 @@ class ArticlesViewModelTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val stringProvider = FakeStringProvider()
-   private val article = Article(
+   private val _stringProvider = FakeStringProvider()
+   private val _article = Article(
       url = "https://example.test/article",
       title = "Kotlin News",
    )
 
    private fun createViewModel(repository: FakeArticleRepository) =
       ArticlesViewModel(
-         repository = repository,
-         strings = stringProvider,
+         _repository = repository,
+         _strings = _stringProvider,
          effectDelegate = EffectDelegate(),
       )
 
    @Test
    fun observeArticles_updatesStateFromRepositoryFlow() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = createViewModel(FakeArticleRepository(listOf(article)))
+         val viewModel = createViewModel(FakeArticleRepository(listOf(_article)))
 
          advanceUntilIdle()
 
-         assertEquals(listOf(article), viewModel.stateFlow.value.articles)
+         assertEquals(listOf(_article), viewModel.stateFlow.value.articles)
          assertFalse(viewModel.stateFlow.value.isLoading)
       }
 
    @Test
    fun loadFailure_thenRetry_showsTheArticles() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeArticleRepository(listOf(article)).apply {
+         val repository = FakeArticleRepository(listOf(_article)).apply {
             observeFailure = IllegalStateException("load failed")
          }
          val viewModel = createViewModel(repository)
          advanceUntilIdle()
          assertEquals(
-            stringProvider.getString(R.string.error_articles_load),
+            _stringProvider.getString(R.string.error_articles_load),
             viewModel.stateFlow.value.loadFailure,
          )
          assertFalse(viewModel.stateFlow.value.isLoading)
@@ -65,24 +65,24 @@ class ArticlesViewModelTest {
          advanceUntilIdle()
 
          assertNull(viewModel.stateFlow.value.loadFailure)
-         assertEquals(listOf(article), viewModel.stateFlow.value.articles)
+         assertEquals(listOf(_article), viewModel.stateFlow.value.articles)
       }
 
    @Test
    fun requestRemove_asksWithTheTitle_withoutDeleting() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeArticleRepository(listOf(article))
+         val repository = FakeArticleRepository(listOf(_article))
          val viewModel = createViewModel(repository)
          advanceUntilIdle()
 
          viewModel.effects.test {
-            viewModel.onIntent(ArticlesIntent.RequestRemove(article.url))
+            viewModel.onIntent(ArticlesIntent.RequestRemove(_article.url))
             advanceUntilIdle()
 
             val effect = awaitItem() as ArticlesEffect.ConfirmRemove
-            assertEquals(article.url, effect.url)
+            assertEquals(_article.url, effect.url)
             assertEquals(
-               stringProvider.getString(R.string.confirm_article_delete, article.title),
+               _stringProvider.getString(R.string.confirm_article_delete, _article.title),
                effect.message,
             )
             assertEquals(emptyList<String>(), repository.removedUrls)
@@ -93,20 +93,20 @@ class ArticlesViewModelTest {
    @Test
    fun confirmRemove_successDeletesArticleAndEmitsMessage() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeArticleRepository(listOf(article))
+         val repository = FakeArticleRepository(listOf(_article))
          val viewModel = createViewModel(repository)
          advanceUntilIdle()
 
          viewModel.effects.test {
-            viewModel.onIntent(ArticlesIntent.ConfirmRemove(article.url))
+            viewModel.onIntent(ArticlesIntent.ConfirmRemove(_article.url))
             advanceUntilIdle()
 
             val effect = awaitItem() as ArticlesEffect.ShowMessage
             assertEquals(
-               stringProvider.getString(R.string.message_article_deleted),
+               _stringProvider.getString(R.string.message_article_deleted),
                effect.message,
             )
-            assertEquals(listOf(article.url), repository.removedUrls)
+            assertEquals(listOf(_article.url), repository.removedUrls)
             assertEquals(emptyList<Article>(), viewModel.stateFlow.value.articles)
             cancelAndIgnoreRemainingEvents()
          }

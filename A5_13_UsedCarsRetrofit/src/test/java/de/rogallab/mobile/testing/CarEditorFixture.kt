@@ -16,7 +16,7 @@ class CarEditorFixture {
    val storage = FakeImageFileStorage()
    val images = FakeImageRepository()
    val strings = FakeStringProvider()
-   private val store = ViewModelStore()
+   private val _store = ViewModelStore()
 
    fun open(
       id: String? = null,
@@ -24,14 +24,14 @@ class CarEditorFixture {
       storage: IImageFileStorage = this.storage,
    ): CarViewModel = CarViewModel(
       carId = id,
-      repository = repository,
-      personReadModel = people,
-      storage = storage,
-      strings = strings,
-      validator = CarValidator(ApplicationProvider.getApplicationContext<Context>()),
+      _repository = repository,
+      _personReadModel = people,
+      _storage = storage,
+      _strings = strings,
+      _validator = CarValidator(ApplicationProvider.getApplicationContext<Context>()),
       effectDelegate = EffectDelegate(),
-      saveCar = de.rogallab.mobile.domain.usecases.CarUcSave(repository, images, storage),
-   ).also { store.put("car", it) }
+      _saveCar = de.rogallab.mobile.domain.usecases.CarUcSave(repository, images, storage),
+   ).also { _store.put("car", it) }
 
-   fun close() = store.clear()
+   fun close() = _store.clear()
 }

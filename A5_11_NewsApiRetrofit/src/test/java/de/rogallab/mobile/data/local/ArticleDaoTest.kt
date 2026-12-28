@@ -21,61 +21,61 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class ArticleDaoTest {
-   private lateinit var database: AppDatabase
-   private lateinit var dao: IArticleDao
-   private val article = ArticleRoomDto(
+   private lateinit var _database: AppDatabase
+   private lateinit var _dao: IArticleDao
+   private val _article = ArticleRoomDto(
       "https://example.test/article", "News", null, "Original", null, null,
       "2026-01-01T12:00:00Z", null,
    )
 
    @Before
    fun setUp() {
-      database = Room.inMemoryDatabaseBuilder(
+      _database = Room.inMemoryDatabaseBuilder(
          ApplicationProvider.getApplicationContext<android.content.Context>(),
          AppDatabase::class.java,
       ).setDriver(AndroidSQLiteDriver()).build()
-      dao = database.createArticleDao()
+      _dao = _database.createArticleDao()
    }
 
    @After
    fun tearDown() {
-      database.close()
+      _database.close()
    }
 
    @Test
    fun save_returnsSQLiteRowIdAndPreservesUrl() = runTest {
-      val rowId: Long = dao.save(article)
+      val rowId: Long = _dao.save(_article)
 
       assertTrue(rowId > 0L)
-      database.useReaderConnection { connection ->
+      _database.useReaderConnection { connection ->
          connection.usePrepared("SELECT rowid FROM Article WHERE url = ?") { statement ->
-            statement.bindText(1, article.url)
+            statement.bindText(1, _article.url)
             assertTrue(statement.step())
             assertEquals(rowId, statement.getLong(0))
          }
       }
-      assertEquals(listOf(article), dao.observeAll().first())
+      assertEquals(listOf(_article), _dao.observeAll().first())
    }
 
    @Test
    fun save_existingUrl_replacesArticleAndReturnsValidRowId() = runTest {
-      dao.save(article)
-      val changed = article.copy(title = "Changed")
+      _dao.save(_article)
+      val changed = _article.copy(title = "Changed")
 
-      assertTrue(dao.save(changed) > 0L)
-      assertEquals(listOf(changed), dao.observeAll().first())
+      assertTrue(_dao.save(changed) > 0L)
+      assertEquals(listOf(changed), _dao.observeAll().first())
    }
 
    @Test
    fun remove_existingUrl_returnsOneAndRemovesArticle() = runTest {
-      dao.save(article)
+      _dao.save(_article)
 
-      assertEquals(1, dao.remove(article.url))
-      assertTrue(dao.observeAll().first().isEmpty())
+      assertEquals(1, _dao.remove(_article.url))
+      assertTrue(_dao.observeAll().first().isEmpty())
    }
 
    @Test
    fun remove_missingUrl_returnsZero() = runTest {
-      assertEquals(0, dao.remove(article.url))
+      assertEquals(0, _dao.remove(_article.url))
    }
 }

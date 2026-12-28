@@ -47,10 +47,10 @@ fun appModule(): Module = module {
    viewModel {
       CameraViewModel(
          application = androidApplication(),
-         imageFileStorage = get<IImageFileStorage>(),
-         videoMediaStore = get<IVideoMediaStore>(),
-         photoUcSave = get<PhotoUcSave>(),
-         videoUcFinish = get<VideoUcFinish>(),
+         _imageFileStorage = get<IImageFileStorage>(),
+         _videoMediaStore = get<IVideoMediaStore>(),
+         _photoUcSave = get<PhotoUcSave>(),
+         _videoUcFinish = get<VideoUcFinish>(),
          strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<CameraEffect>>(cameraEffectQualifier),
       )

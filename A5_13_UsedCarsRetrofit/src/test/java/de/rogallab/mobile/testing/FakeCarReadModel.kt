@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeCarReadModel(
    items: List<CarListItem> = emptyList(),
-   private val cars: List<CarSelectItem> = emptyList(),
+   private val _cars: List<CarSelectItem> = emptyList(),
 ) : ICarReadModel {
    val itemsFlow = MutableStateFlow(Result.success(items))
 
@@ -20,7 +20,7 @@ class FakeCarReadModel(
    override suspend fun selectSelectItems(): Result<List<CarSelectItem>> {
       observations++
       return if (observations <= failingObservations) Result.failure(IllegalStateException("offline"))
-      else Result.success(cars)
+      else Result.success(_cars)
    }
 
    override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> =

@@ -29,9 +29,9 @@ class NewsReadModel(
          // der Pager eine Funktion, die sie erzeugt.
          pagingSourceFactory = {
             NewsPagingSource(
-               webservice = _newsWebservice,
-               searchText = searchText.trim(),
-               exceptionMapper = _networkExceptionMapper,
+               _webservice = _newsWebservice,
+               _searchText = searchText.trim(),
+               _exceptionMapper = _networkExceptionMapper,
             )
          },
       ).flow

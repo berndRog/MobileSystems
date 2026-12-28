@@ -16,7 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 
 @RunWith(AndroidJUnit4::class)
 class NavigationPathsTest {
-   private val destinations: List<Pair<TopLevelKey, (String?) -> NavKey>> = listOf(
+   private val _destinations: List<Pair<TopLevelKey, (String?) -> NavKey>> = listOf(
       PeopleKey to { id -> PersonKey(personId = id) },
       CarsKey to { id -> CarKey(carId = id) },
       TDrivesKey to { id -> TDriveKey(tDriveId = id) },
@@ -34,7 +34,7 @@ class NavigationPathsTest {
    @Test fun allThreeAreasSupportCreateEditSaveCancelAndProtectedRoots() {
       val state = newState()
       val navigator = MultiNavigator(state)
-      destinations.forEach { (owner, createKey) ->
+      _destinations.forEach { (owner, createKey) ->
          navigator.selectTab(owner)
          val create = createKey(null)
          assertTrue(navigator.navigateTo(owner = owner, from = owner, destination = create))
@@ -104,7 +104,7 @@ class NavigationPathsTest {
       val serializer = NavKeySerializer<NavKey>()
       val state = newState()
       val navigator = MultiNavigator(state)
-      destinations.forEach { (owner, createKey) ->
+      _destinations.forEach { (owner, createKey) ->
          navigator.selectTab(owner)
          val old = createKey("same-entity")
          assertTrue(navigator.navigateTo(owner = owner, from = owner, destination = old))

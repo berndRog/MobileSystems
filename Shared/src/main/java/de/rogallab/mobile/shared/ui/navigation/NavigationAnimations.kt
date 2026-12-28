@@ -17,7 +17,7 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
  * Liefert die Übergänge für Navigation 3 mit einer gemeinsamen Dauer in
  * Millisekunden. Die Auswahl zwischen Save und Cancel erfolgt über [PopReason].
  */
-class NavigationAnimations(private val animationDuration: Int) {
+class NavigationAnimations(private val _animationDuration: Int) {
 
    // Vorwärtsnavigation:
    // - Der neue Screen schiebt sich von rechts ins Bild.
@@ -26,10 +26,10 @@ class NavigationAnimations(private val animationDuration: Int) {
       Alog.d("<-enterTransitionSpec", "slideHorizontally")
       slideInHorizontally(
          initialOffsetX = { fullWidth -> fullWidth },
-         animationSpec = tween(animationDuration),
+         animationSpec = tween(_animationDuration),
       ) togetherWith slideOutHorizontally(
          targetOffsetX = { fullWidth -> -fullWidth },
-         animationSpec = tween(animationDuration),
+         animationSpec = tween(_animationDuration),
       )
    }
 
@@ -45,23 +45,23 @@ class NavigationAnimations(private val animationDuration: Int) {
             Alog.d("<-popTransitionSpec", "slideHorizontally popReason=$popReason")
             slideInHorizontally(
                initialOffsetX = { fullWidth -> -fullWidth },
-               animationSpec = tween(animationDuration),
+               animationSpec = tween(_animationDuration),
             ) togetherWith slideOutHorizontally(
                targetOffsetX = { fullWidth -> fullWidth },
-               animationSpec = tween(animationDuration),
+               animationSpec = tween(_animationDuration),
             )
          }
 
          PopReason.CANCEL -> {
             Alog.d("<-popTransitionSpec", "fadeIn+slideOutVertically popReason=$popReason")
             fadeIn(
-               animationSpec = tween(animationDuration),
+               animationSpec = tween(_animationDuration),
             ) togetherWith (
                slideOutVertically(
                   targetOffsetY = { fullHeight -> fullHeight },
-                  animationSpec = tween(animationDuration),
+                  animationSpec = tween(_animationDuration),
                ) + fadeOut(
-                  animationSpec = tween(animationDuration),
+                  animationSpec = tween(_animationDuration),
                )
             )
          }
@@ -74,16 +74,16 @@ class NavigationAnimations(private val animationDuration: Int) {
       (
          scaleIn(
             initialScale = 0.5f,
-            animationSpec = tween(animationDuration),
+            animationSpec = tween(_animationDuration),
          ) + fadeIn(
-            animationSpec = tween(animationDuration),
+            animationSpec = tween(_animationDuration),
          )
       ) togetherWith (
          scaleOut(
             targetScale = 0.5f,
-            animationSpec = tween(animationDuration),
+            animationSpec = tween(_animationDuration),
          ) + fadeOut(
-            animationSpec = tween(animationDuration),
+            animationSpec = tween(_animationDuration),
          )
       )
    }

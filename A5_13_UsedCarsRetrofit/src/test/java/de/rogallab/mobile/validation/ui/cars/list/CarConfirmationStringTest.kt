@@ -48,7 +48,7 @@ class CarConfirmationStringTest {
             val context = application.createConfigurationContext(configuration)
             val repository = FakeCarRepository()
             val viewModel = CarsViewModel(
-               readModel = object : ICarReadModel {
+               _readModel = object : ICarReadModel {
                   override suspend fun selectListItems() = Result.success(listOf(
                      CarListItem(car.id, car.displayName, null, null, null)
                   ))
@@ -57,8 +57,8 @@ class CarConfirmationStringTest {
                   override suspend fun findBySellerId(sellerId: String) =
                      Result.success(emptyList<de.rogallab.mobile.domain.readmodels.SellerCarItem>())
                },
-               repository = repository,
-               strings = StringProvider(context),
+               _repository = repository,
+               _strings = StringProvider(context),
                effectDelegate = EffectDelegate(),
             ).also { it.onIntent(CarsIntent.Read) }
             val store = ViewModelStore().also { it.put("people", viewModel) }

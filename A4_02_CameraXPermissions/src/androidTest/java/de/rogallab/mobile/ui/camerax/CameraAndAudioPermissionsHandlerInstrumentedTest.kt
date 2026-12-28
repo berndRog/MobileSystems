@@ -29,27 +29,27 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CameraAndAudioPermissionsHandlerInstrumentedTest {
    @get:Rule val compose = createComposeRule()
-   private val permissions = ControlledPermissions()
+   private val _permissions = ControlledPermissions()
 
    @Test
    fun cameraAlreadyGranted_showsCameraWithoutAnotherRequest() {
-      permissions.granted += Manifest.permission.CAMERA
+      _permissions.granted += Manifest.permission.CAMERA
 
       showHandler()
 
       compose.onNodeWithText("camera: audio=false").assertExists()
-      assertEquals(0, permissions.requests.size)
+      assertEquals(0, _permissions.requests.size)
    }
 
    @Test
    fun cameraAndAudioAlreadyGranted_enablesAudioWithoutAnotherRequest() {
-      permissions.granted += Manifest.permission.CAMERA
-      permissions.granted += Manifest.permission.RECORD_AUDIO
+      _permissions.granted += Manifest.permission.CAMERA
+      _permissions.granted += Manifest.permission.RECORD_AUDIO
 
       showHandler()
 
       compose.onNodeWithText("camera: audio=true").assertExists()
-      assertEquals(0, permissions.requests.size)
+      assertEquals(0, _permissions.requests.size)
    }
 
    @Test
@@ -59,11 +59,11 @@ class CameraAndAudioPermissionsHandlerInstrumentedTest {
       compose.onNodeWithText("camera: audio=false").assertDoesNotExist()
 
       compose.runOnIdle {
-         permissions.complete(cameraGranted = true, audioGranted = false)
+         _permissions.complete(cameraGranted = true, audioGranted = false)
       }
 
       compose.onNodeWithText("camera: audio=false").assertExists()
-      assertEquals(1, permissions.requests.size)
+      assertEquals(1, _permissions.requests.size)
    }
 
    @Test
@@ -72,11 +72,11 @@ class CameraAndAudioPermissionsHandlerInstrumentedTest {
       assertRequestedPermissions()
 
       compose.runOnIdle {
-         permissions.complete(cameraGranted = true, audioGranted = true)
+         _permissions.complete(cameraGranted = true, audioGranted = true)
       }
 
       compose.onNodeWithText("camera: audio=true").assertExists()
-      assertEquals(1, permissions.requests.size)
+      assertEquals(1, _permissions.requests.size)
    }
 
    @Test
@@ -85,7 +85,7 @@ class CameraAndAudioPermissionsHandlerInstrumentedTest {
       assertRequestedPermissions()
 
       compose.runOnIdle {
-         permissions.complete(cameraGranted = false, audioGranted = true)
+         _permissions.complete(cameraGranted = false, audioGranted = true)
       }
 
       val context = ApplicationProvider.getApplicationContext<Context>()
@@ -93,7 +93,7 @@ class CameraAndAudioPermissionsHandlerInstrumentedTest {
          .assertExists()
       compose.onNodeWithText("camera: audio=true").assertDoesNotExist()
       compose.onNodeWithText("camera: audio=false").assertDoesNotExist()
-      assertEquals(1, permissions.requests.size)
+      assertEquals(1, _permissions.requests.size)
    }
 
    @Test
@@ -103,7 +103,7 @@ class CameraAndAudioPermissionsHandlerInstrumentedTest {
       assertRequestedPermissions()
 
       compose.runOnIdle {
-         permissions.complete(cameraGranted = false, audioGranted = true)
+         _permissions.complete(cameraGranted = false, audioGranted = true)
       }
       restoration.emulateSavedInstanceStateRestore()
       compose.waitForIdle()
@@ -125,13 +125,13 @@ class CameraAndAudioPermissionsHandlerInstrumentedTest {
                if (permission == Manifest.permission.CAMERA ||
                   permission == Manifest.permission.RECORD_AUDIO
                ) {
-                  if (permission in permissions.granted) PackageManager.PERMISSION_GRANTED
+                  if (permission in _permissions.granted) PackageManager.PERMISSION_GRANTED
                   else PackageManager.PERMISSION_DENIED
                } else super.checkPermission(permission, pid, uid)
          }
          CompositionLocalProvider(
             LocalContext provides permissionContext,
-            LocalActivityResultRegistryOwner provides permissions,
+            LocalActivityResultRegistryOwner provides _permissions,
          ) {
             CameraAndAudioPermissionsHandler { audioGranted ->
                Text("camera: audio=$audioGranted")
@@ -144,14 +144,14 @@ class CameraAndAudioPermissionsHandlerInstrumentedTest {
    private fun assertRequestedPermissions() {
       assertEquals(
          listOf(setOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)),
-         permissions.requests,
+         _permissions.requests,
       )
    }
 
    private class ControlledPermissions : ActivityResultRegistryOwner {
       val granted = mutableSetOf<String>()
       val requests = mutableListOf<Set<String>>()
-      private var requestCode: Int? = null
+      private var _requestCode: Int? = null
 
       override val activityResultRegistry = object : ActivityResultRegistry() {
          override fun <I, O> onLaunch(
@@ -160,7 +160,7 @@ class CameraAndAudioPermissionsHandlerInstrumentedTest {
             input: I,
             options: ActivityOptionsCompat?,
          ) {
-            this@ControlledPermissions.requestCode = requestCode
+            this@ControlledPermissions._requestCode = requestCode
             @Suppress("UNCHECKED_CAST")
             requests += (input as Array<String>).toSet()
          }
@@ -174,8 +174,8 @@ class CameraAndAudioPermissionsHandlerInstrumentedTest {
          result.forEach { (permission, allowed) ->
             if (allowed) granted += permission else granted -= permission
          }
-         activityResultRegistry.dispatchResult(requireNotNull(requestCode), result)
-         requestCode = null
+         activityResultRegistry.dispatchResult(requireNotNull(_requestCode), result)
+         _requestCode = null
       }
    }
 }

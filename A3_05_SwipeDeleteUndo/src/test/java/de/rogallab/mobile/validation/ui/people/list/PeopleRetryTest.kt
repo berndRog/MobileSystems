@@ -25,7 +25,7 @@ import org.junit.Test
 class PeopleRetryTest {
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
-   private val strings = FakeStringProvider()
+   private val _strings = FakeStringProvider()
 
    @Test
    fun failedResult_staysVisibleUntilRetrySucceeds() = runTest(mainDispatcherRule.testDispatcher) {
@@ -40,17 +40,17 @@ class PeopleRetryTest {
             return source.observeAll()
          }
       }
-      val viewModel = PeopleViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PeopleViewModel(repository, _strings, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
 
-      assertEquals(strings.getString(R.string.error_people_observe), viewModel.stateFlow.value.loadFailure)
+      assertEquals(_strings.getString(R.string.error_people_observe), viewModel.stateFlow.value.loadFailure)
       assertFalse(viewModel.stateFlow.value.isLoading)
       assertEquals(1, observations)
 
       // A new repository value must not silently clear a failed attempt.
       source.peopleFlow.value = Result.success(listOf(ada))
       advanceUntilIdle()
-      assertEquals(strings.getString(R.string.error_people_observe), viewModel.stateFlow.value.loadFailure)
+      assertEquals(_strings.getString(R.string.error_people_observe), viewModel.stateFlow.value.loadFailure)
       assertTrue(viewModel.stateFlow.value.people.isEmpty())
 
       viewModel.onIntent(PeopleIntent.RetryLoad)
@@ -75,7 +75,7 @@ class PeopleRetryTest {
             return source.peopleFlow
          }
       }
-      val viewModel = PeopleViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PeopleViewModel(repository, _strings, EffectDelegate(), AppTiming(0, 0))
 
       viewModel.onIntent(PeopleIntent.RetryLoad)
       viewModel.onIntent(PeopleIntent.RetryLoad)

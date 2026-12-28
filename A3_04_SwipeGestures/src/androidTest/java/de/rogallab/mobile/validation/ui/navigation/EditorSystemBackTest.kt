@@ -42,10 +42,10 @@ import org.koin.core.parameter.parametersOf
 class EditorSystemBackTest {
    @get:Rule val compose = createComposeRule()
 
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private lateinit var state: SingleNavigationState
-   private lateinit var navigator: SingleNavigator
-   private var cancelledCount = 0
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private lateinit var _state: SingleNavigationState
+   private lateinit var _navigator: SingleNavigator
+   private var _cancelledCount = 0
 
    // Other tests unload definitions. Load the production modules again.
    @Before fun setUp() = loadKoinModules(listOf(appModule(), effectModule()))
@@ -55,12 +55,12 @@ class EditorSystemBackTest {
       setContent()
       compose.runOnIdle {
          val saved = PersonKey()
-         assertTrue(navigator.navigateTo(from = PeopleKey, destination = saved))
-         assertTrue(navigator.navigateBack(from = saved, reason = PopReason.SAVE))
-         assertTrue(navigator.navigateTo(from = PeopleKey, destination = PersonKey()))
-         assertEquals(PopReason.SAVE, state.popReason)
+         assertTrue(_navigator.navigateTo(from = PeopleKey, destination = saved))
+         assertTrue(_navigator.navigateBack(from = saved, reason = PopReason.SAVE))
+         assertTrue(_navigator.navigateTo(from = PeopleKey, destination = PersonKey()))
+         assertEquals(PopReason.SAVE, _state.popReason)
       }
-      val title = context.getString(R.string.person_create)
+      val title = _context.getString(R.string.person_create)
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
       }
@@ -72,20 +72,20 @@ class EditorSystemBackTest {
       // Then: NavDisplay pops the visit without the Cancel intent.
       compose.onNodeWithText("List").assertIsDisplayed()
       compose.runOnIdle {
-         assertEquals(listOf(PeopleKey), state.backStack)
-         assertEquals(PopReason.CANCEL, state.popReason)
-         assertEquals(0, cancelledCount)
+         assertEquals(listOf(PeopleKey), _state.backStack)
+         assertEquals(PopReason.CANCEL, _state.popReason)
+         assertEquals(0, _cancelledCount)
       }
    }
 
    private fun setContent() = compose.setContent {
-      state = rememberSingleNavigationState(startKey = PeopleKey)
-      navigator = remember(state) { SingleNavigator(state) }
+      _state = rememberSingleNavigationState(startKey = PeopleKey)
+      _navigator = remember(_state) { SingleNavigator(_state) }
       val snackbarHostState = remember { SnackbarHostState() }
       AppTheme {
          SingleNavDisplay(
-            navState = state,
-            onSystemBack = navigator::onSystemBack,
+            navState = _state,
+            onSystemBack = _navigator::onSystemBack,
             animationDuration = 10,
             entryProvider = entryProvider {
                entry<PeopleKey> { Text("List") }
@@ -93,9 +93,9 @@ class EditorSystemBackTest {
                   PersonAdapter(
                      viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) },
                      snackbarHostState = snackbarHostState,
-                     isActiveDestination = state.isActive(key),
+                     isActiveDestination = _state.isActive(key),
                      onSaved = {},
-                     onCancelled = { cancelledCount++ },
+                     onCancelled = { _cancelledCount++ },
                      onError = {},
                   )
                }

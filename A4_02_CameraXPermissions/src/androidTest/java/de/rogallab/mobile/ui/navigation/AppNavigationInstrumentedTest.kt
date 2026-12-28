@@ -25,12 +25,12 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AppNavigationInstrumentedTest {
    @get:Rule val compose = createComposeRule()
-   private val context = ApplicationProvider.getApplicationContext<Context>()
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
 
    @Before
    fun grantCameraPermission() {
       InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
-         context.packageName,
+         _context.packageName,
          Manifest.permission.CAMERA,
       )
    }
@@ -44,9 +44,9 @@ class AppNavigationInstrumentedTest {
          }
       }
 
-      compose.onNodeWithContentDescription(context.getString(R.string.action_open_videos))
+      compose.onNodeWithContentDescription(_context.getString(R.string.action_open_videos))
          .performClick()
-      val viewerBack = compose.onNodeWithText(context.getString(R.string.action_back_to_camera))
+      val viewerBack = compose.onNodeWithText(_context.getString(R.string.action_back_to_camera))
       val onBack = requireNotNull(viewerBack.fetchSemanticsNode().config[SemanticsActions.OnClick].action)
 
       // An exiting entry can still dispatch a second click.
@@ -55,7 +55,7 @@ class AppNavigationInstrumentedTest {
          assertTrue(onBack())
       }
 
-      compose.onNodeWithContentDescription(context.getString(R.string.action_take_photo))
+      compose.onNodeWithContentDescription(_context.getString(R.string.action_take_photo))
          .assertExists()
       viewerBack.assertDoesNotExist()
    }

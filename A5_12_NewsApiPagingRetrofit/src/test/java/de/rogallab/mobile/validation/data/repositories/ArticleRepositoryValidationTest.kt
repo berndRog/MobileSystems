@@ -17,7 +17,7 @@ import org.junit.Test
 
 class ArticleRepositoryValidationTest {
 
-   private val article = Article(
+   private val _article = Article(
       url = "https://example.test/article",
       sourceName = "Example News",
       author = "Ada",
@@ -41,7 +41,7 @@ class ArticleRepositoryValidationTest {
       val failure = IllegalStateException("save failed")
       val dao = FakeArticleDao().apply { saveFailure = failure }
 
-      val result = ArticleRepository(dao).save(article)
+      val result = ArticleRepository(dao).save(_article)
 
       assertTrue(result.isFailure)
       assertEquals(failure, result.exceptionOrNull())
@@ -52,7 +52,7 @@ class ArticleRepositoryValidationTest {
       val failure = IllegalStateException("remove failed")
       val dao = FakeArticleDao().apply { removeFailure = failure }
 
-      val result = ArticleRepository(dao).remove(article.url)
+      val result = ArticleRepository(dao).remove(_article.url)
 
       assertTrue(result.isFailure)
       assertEquals(failure, result.exceptionOrNull())
@@ -67,8 +67,8 @@ class ArticleRepositoryValidationTest {
       }
       val repository = ArticleRepository(dao)
       val operations: List<suspend () -> Result<Unit>> = listOf(
-         { repository.save(article) },
-         { repository.remove(article.url) },
+         { repository.save(_article) },
+         { repository.remove(_article.url) },
       )
       for (operation in operations) {
          try {
@@ -85,9 +85,9 @@ class ArticleRepositoryValidationTest {
    fun save_replacesExistingArticleSuccessfully() = runTest {
       val dao = FakeArticleDao()
       val repository = ArticleRepository(dao)
-      repository.save(article).getOrThrow()
-      repository.save(article.copy(title = "Updated")).getOrThrow()
-      assertEquals(listOf(article.copy(title = "Updated")), repository.observeAll().first().getOrThrow())
+      repository.save(_article).getOrThrow()
+      repository.save(_article.copy(title = "Updated")).getOrThrow()
+      assertEquals(listOf(_article.copy(title = "Updated")), repository.observeAll().first().getOrThrow())
    }
 
    @Test

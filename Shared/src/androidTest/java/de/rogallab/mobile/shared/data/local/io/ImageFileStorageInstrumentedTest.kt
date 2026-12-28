@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ImageFileStorageInstrumentedTest {
 
-   private val context =
+   private val _context =
       ApplicationProvider.getApplicationContext<Context>()
 
    private fun newDirectoryName(): String =
@@ -25,19 +25,19 @@ class ImageFileStorageInstrumentedTest {
 
    private fun newStorage(directoryName: String): ImageFileStorage =
       ImageFileStorage(
-         context = context,
-         directoryName = directoryName,
-         ioDispatcher = Dispatchers.IO,
+         context = _context,
+         _directoryName = directoryName,
+         _ioDispatcher = Dispatchers.IO,
       )
 
    @Test
    fun createPrivateImageFile_createsEmptyPrivateJpegWithoutFileProvider() = runTest {
       val directoryName = newDirectoryName()
-      val directory = File(context.filesDir, directoryName)
+      val directory = File(_context.filesDir, directoryName)
       val storage = ImageFileStorage(
-         context = context,
-         directoryName = directoryName,
-         fileProviderAuthority = "unregistered.test.fileprovider",
+         context = _context,
+         _directoryName = directoryName,
+         _fileProviderAuthority = "unregistered.test.fileprovider",
       )
 
       try {
@@ -70,7 +70,7 @@ class ImageFileStorageInstrumentedTest {
       assertEquals(0L, imageFile.length())
       assertTrue(
          imageFile.canonicalPath.startsWith(
-            File(context.filesDir, directoryName).canonicalPath
+            File(_context.filesDir, directoryName).canonicalPath
          )
       )
       assertEquals("content", cameraImage.contentUri.scheme)

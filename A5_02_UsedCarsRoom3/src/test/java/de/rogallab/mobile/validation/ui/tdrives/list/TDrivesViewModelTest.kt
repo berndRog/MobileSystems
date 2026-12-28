@@ -29,10 +29,10 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class TDrivesViewModelTest {
    @get:Rule val main = MainDispatcherRule()
-   private val store = ViewModelStore()
-   private val strings = FakeStringProvider()
-   private val repository = FakeTDriveRepository()
-   private val drive = TDriveListItem(
+   private val _store = ViewModelStore()
+   private val _strings = FakeStringProvider()
+   private val _repository = FakeTDriveRepository()
+   private val _drive = TDriveListItem(
       id = "d1",
       driverFullName = "Ada Lovelace",
       carDisplayName = "VW Golf",
@@ -40,20 +40,20 @@ class TDrivesViewModelTest {
       isCompleted = false,
    )
 
-   @After fun close() = store.clear()
+   @After fun close() = _store.clear()
 
    private fun open(
-      readModel: ITDriveReadModel = FakeTDriveReadModel(listOf(drive)),
+      readModel: ITDriveReadModel = FakeTDriveReadModel(listOf(_drive)),
    ) = TDrivesViewModel(
-      readModel = readModel,
-      repository = repository,
-      strings = strings,
+      _readModel = readModel,
+      _repository = _repository,
+      _strings = _strings,
       effectDelegate = EffectDelegate(),
-      timing = AppTiming(delayRead = 0, delayWrite = 0),
-   ).also { store.put("tDrives", it) }
+      _timing = AppTiming(delayRead = 0, delayWrite = 0),
+   ).also { _store.put("tDrives", it) }
 
    @Test fun failedObservationOffersRetry() = runTest(main.testDispatcher) {
-      val drives = FakeTDriveReadModel(listOf(drive))
+      val drives = FakeTDriveReadModel(listOf(_drive))
       var observations = 0
       val readModel = object : ITDriveReadModel {
          override fun observeListItems(): Flow<Result<List<TDriveListItem>>> = flow {
@@ -68,7 +68,7 @@ class TDrivesViewModelTest {
       list.onIntent(TDrivesIntent.RetryLoad)
       runCurrent()
       assertNull(list.stateFlow.value.loadFailure)
-      assertEquals(listOf(drive), list.stateFlow.value.listItems)
+      assertEquals(listOf(_drive), list.stateFlow.value.listItems)
       assertEquals(2, observations)
    }
 
@@ -76,11 +76,11 @@ class TDrivesViewModelTest {
       val list = open()
       runCurrent()
       list.effects.test {
-         list.onIntent(TDrivesIntent.RequestRemove(drive.id))
+         list.onIntent(TDrivesIntent.RequestRemove(_drive.id))
          val effect = awaitItem() as TDrivesEffect.ConfirmRemove
-         assertEquals(drive.id, effect.tDriveId)
-         assertEquals(strings.getString(R.string.message_test_drive_remove_confirm), effect.message)
-         assertTrue(repository.removed.isEmpty())
+         assertEquals(_drive.id, effect.tDriveId)
+         assertEquals(_strings.getString(R.string.message_test_drive_remove_confirm), effect.message)
+         assertTrue(_repository.removed.isEmpty())
       }
    }
 
@@ -88,23 +88,23 @@ class TDrivesViewModelTest {
       val list = open()
       runCurrent()
       list.effects.test {
-         list.onIntent(TDrivesIntent.ConfirmRemove(drive.id))
+         list.onIntent(TDrivesIntent.ConfirmRemove(_drive.id))
          val message = awaitItem() as TDrivesEffect.ShowMessage
-         assertEquals(strings.getString(R.string.message_test_drive_removed), message.message)
-         assertEquals(listOf(drive.id), repository.removed)
+         assertEquals(_strings.getString(R.string.message_test_drive_removed), message.message)
+         assertEquals(listOf(_drive.id), _repository.removed)
       }
    }
 
    @Test fun rejectedRemoveShowsAnErrorAndKeepsTheTestDrive() = runTest(main.testDispatcher) {
-      repository.removeResult = Result.failure(IllegalStateException("delete failed"))
+      _repository.removeResult = Result.failure(IllegalStateException("delete failed"))
       val list = open()
       runCurrent()
       list.effects.test {
-         list.onIntent(TDrivesIntent.ConfirmRemove(drive.id))
+         list.onIntent(TDrivesIntent.ConfirmRemove(_drive.id))
          val error = awaitItem() as TDrivesEffect.ShowError
-         assertEquals(strings.getString(R.string.error_test_drive_delete), error.message)
-         assertTrue(repository.removed.isEmpty())
-         assertEquals(listOf(drive), list.stateFlow.value.listItems)
+         assertEquals(_strings.getString(R.string.error_test_drive_delete), error.message)
+         assertTrue(_repository.removed.isEmpty())
+         assertEquals(listOf(_drive), list.stateFlow.value.listItems)
       }
    }
 }

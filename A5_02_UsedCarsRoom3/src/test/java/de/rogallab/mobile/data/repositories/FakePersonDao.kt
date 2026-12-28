@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakePersonDao : IPersonDao {
    private val _people = MutableStateFlow<List<PersonDto>>(emptyList())
-   private var nextRowId = 1L
+   private var _nextRowId = 1L
    var insertFailure: Throwable? = null
    var updateFailure: Throwable? = null
    var deleteFailure: Throwable? = null
@@ -25,7 +25,7 @@ class FakePersonDao : IPersonDao {
       insertFailure?.let { throw it }
       check(_people.value.none { it.id == personDto.id })
       _people.value = _people.value + personDto
-      return nextRowId++
+      return _nextRowId++
    }
    override suspend fun insert(personDtos: List<PersonDto>) { personDtos.forEach { insert(it) } }
    override suspend fun update(personDto: PersonDto): Int {

@@ -26,7 +26,7 @@ class PeopleScreenRestoreTest {
    @get:Rule
    val composeRule = createComposeRule()
 
-   private val allPeople = (0..9).map { index ->
+   private val _allPeople = (0..9).map { index ->
       Person(
          firstName = "Person",
          lastName = index.toString(),
@@ -36,7 +36,7 @@ class PeopleScreenRestoreTest {
 
    @Test
    fun restoredFirstPerson_afterRealRemoval_isVisibleAndAcknowledged() {
-      val people = mutableStateOf(allPeople)
+      val people = mutableStateOf(_allPeople)
       val restoredPersonId = mutableStateOf<String?>(null)
       var handledCount = 0
 
@@ -60,7 +60,7 @@ class PeopleScreenRestoreTest {
 
       // Simulates visual removal of the first item. Person 1 now occupies index 0.
       composeRule.runOnIdle {
-         people.value = allPeople.drop(1)
+         people.value = _allPeople.drop(1)
       }
       composeRule.waitForIdle()
       assertEquals(
@@ -71,7 +71,7 @@ class PeopleScreenRestoreTest {
 
       // Simulates Undo: the same stable key is inserted again at index 0.
       composeRule.runOnIdle {
-         people.value = allPeople
+         people.value = _allPeople
          restoredPersonId.value = "p0"
       }
 
@@ -85,7 +85,7 @@ class PeopleScreenRestoreTest {
 
    @Test
    fun restoredLastPerson_afterRealRemoval_isVisibleAndAcknowledged() {
-      val people = mutableStateOf(allPeople)
+      val people = mutableStateOf(_allPeople)
       val restoredPersonId = mutableStateOf<String?>(null)
       var handledCount = 0
 
@@ -113,7 +113,7 @@ class PeopleScreenRestoreTest {
       composeRule.waitForIdle()
 
       composeRule.runOnIdle {
-         people.value = allPeople.dropLast(1)
+         people.value = _allPeople.dropLast(1)
       }
       composeRule.waitForIdle()
       assertEquals(
@@ -124,7 +124,7 @@ class PeopleScreenRestoreTest {
 
       // Undo reinserts the item below the current lower edge.
       composeRule.runOnIdle {
-         people.value = allPeople
+         people.value = _allPeople
          restoredPersonId.value = "p9"
       }
 

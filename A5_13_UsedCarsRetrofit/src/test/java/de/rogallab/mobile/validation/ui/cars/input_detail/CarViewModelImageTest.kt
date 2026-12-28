@@ -27,27 +27,27 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class CarViewModelImageTest {
    @get:Rule val main = MainDispatcherRule()
-   private val fixture = CarEditorFixture()
+   private val _fixture = CarEditorFixture()
 
-   @After fun close() = fixture.close()
+   @After fun close() = _fixture.close()
 
    @Test fun removingAnImageChangesTheFormUntilSaveAndKeepsTheOtherUrls() = runTest(main.testDispatcher) {
       val a = "https://example.test/a.jpg"
       val b = "https://example.test/b.jpg"
       val car = Car(id = "c1", manufacturer = "VW", model = "Golf", personId = "p1", imagePaths = listOf(a, b))
-      fixture.repository.find = { Result.success(car) }
-      val vm = fixture.open(id = car.id)
+      _fixture.repository.find = { Result.success(car) }
+      val vm = _fixture.open(id = car.id)
       runCurrent()
       vm.onIntent(CarIntent.ImageRemoved(a))
       assertEquals(listOf(b), vm.stateFlow.value.form.imagePaths)
-      assertTrue(fixture.repository.updated.isEmpty())
+      assertTrue(_fixture.repository.updated.isEmpty())
 
       vm.effects.test {
          vm.onIntent(CarIntent.Save)
          assertEquals(CarEffect.Saved("VW Golf"), awaitItem())
-         assertEquals(listOf(b), fixture.repository.updated.single().imagePaths)
-         assertTrue(fixture.images.uploaded.isEmpty())
-         assertTrue(fixture.storage.deletedPaths.isEmpty())
+         assertEquals(listOf(b), _fixture.repository.updated.single().imagePaths)
+         assertTrue(_fixture.images.uploaded.isEmpty())
+         assertTrue(_fixture.storage.deletedPaths.isEmpty())
       }
    }
 }

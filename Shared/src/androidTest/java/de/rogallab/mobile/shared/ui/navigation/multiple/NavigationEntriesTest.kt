@@ -38,12 +38,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class NavigationEntriesTest {
    @get:Rule val compose = createComposeRule()
 
-   private lateinit var state: MultiNavigationState
-   private lateinit var navigator: MultiNavigator
-   private var entries: List<NavEntry<NavKey>> = emptyList()
-   private val provided = mutableSetOf<Pair<TopLevelKey, NavKey>>()
-   private val probes = mutableMapOf<Pair<TopLevelKey, NavKey>, Probe>()
-   private val composed = mutableSetOf<Pair<TopLevelKey, NavKey>>()
+   private lateinit var _state: MultiNavigationState
+   private lateinit var _navigator: MultiNavigator
+   private var _entries: List<NavEntry<NavKey>> = emptyList()
+   private val _provided = mutableSetOf<Pair<TopLevelKey, NavKey>>()
+   private val _probes = mutableMapOf<Pair<TopLevelKey, NavKey>, Probe>()
+   private val _composed = mutableSetOf<Pair<TopLevelKey, NavKey>>()
 
    private class EntryModel : ViewModel() {
       var cleared = false
@@ -62,18 +62,18 @@ class NavigationEntriesTest {
 
    private fun show(render: Boolean = true) {
       compose.setContent {
-         state = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
-         navigator = remember(state) { MultiNavigator(state) }
-         val decorated = state.toDecoratedEntries { owner ->
+         _state = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
+         _navigator = remember(_state) { MultiNavigator(_state) }
+         val decorated = _state.toDecoratedEntries { owner ->
             { key ->
-               provided += owner to key
+               _provided += owner to key
                NavEntry(key, metadata = mapOf("owner" to owner, "key" to key)) {
                   ProbeContent(owner = owner, key = it)
                }
             }
          }
-         SideEffect { entries = decorated }
-         if (render) NavDisplay(entries = decorated, onBack = { navigator.onSystemBack() })
+         SideEffect { _entries = decorated }
+         if (render) NavDisplay(entries = decorated, onBack = { _navigator.onSystemBack() })
       }
       compose.waitForIdle()
    }
@@ -90,7 +90,7 @@ class NavigationEntriesTest {
       val token = remember { Any() }
       val slot = owner to key
       SideEffect {
-         probes[slot] = Probe(
+         _probes[slot] = Probe(
             model = model,
             store = store,
             counter = counter,
@@ -99,8 +99,8 @@ class NavigationEntriesTest {
          )
       }
       DisposableEffect(slot) {
-         composed += slot
-         onDispose { composed -= slot }
+         _composed += slot
+         onDispose { _composed -= slot }
       }
       Column(Modifier.fillMaxSize()) {
          Text("Count: ${counter.intValue}")
@@ -125,7 +125,7 @@ class NavigationEntriesTest {
 
    private fun assertEntries(vararg expected: Pair<TopLevelKey, NavKey>) {
       compose.runOnIdle {
-         assertEquals(expected.toList(), entries.map {
+         assertEquals(expected.toList(), _entries.map {
             it.metadata.getValue("owner") to it.metadata.getValue("key")
          })
       }
@@ -137,26 +137,26 @@ class NavigationEntriesTest {
       compose.runOnIdle {
          // The owner-specific provider was already called before the
          // second tab was selected.
-         assertTrue(provided.contains(SecondKey to SecondKey))
-         assertEquals(listOf(FirstKey), state.stackFor(FirstKey))
-         assertEquals(listOf(SecondKey), state.stackFor(SecondKey))
+         assertTrue(_provided.contains(SecondKey to SecondKey))
+         assertEquals(listOf(FirstKey), _state.stackFor(FirstKey))
+         assertEquals(listOf(SecondKey), _state.stackFor(SecondKey))
       }
       val news = visit("news")
-      change { assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = news)) }
+      change { assertTrue(_navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = news)) }
       assertEntries(FirstKey to FirstKey, FirstKey to news)
-      change { navigator.selectTab(SecondKey) }
+      change { _navigator.selectTab(SecondKey) }
       assertEntries(FirstKey to FirstKey, FirstKey to news, SecondKey to SecondKey)
       val saved = visit("saved")
-      change { assertTrue(navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = saved)) }
+      change { assertTrue(_navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = saved)) }
       assertEntries(FirstKey to FirstKey, FirstKey to news, SecondKey to SecondKey, SecondKey to saved)
-      change { assertTrue(navigator.navigateBack(owner = SecondKey, from = saved)) }
+      change { assertTrue(_navigator.navigateBack(owner = SecondKey, from = saved)) }
       assertEntries(FirstKey to FirstKey, FirstKey to news, SecondKey to SecondKey)
-      change { navigator.selectTab(FirstKey) }
+      change { _navigator.selectTab(FirstKey) }
       assertEntries(FirstKey to FirstKey, FirstKey to news)
       compose.runOnIdle {
-         assertEquals(listOf(FirstKey, news), state.stackFor(FirstKey))
-         assertEquals(listOf(SecondKey), state.stackFor(SecondKey))
-         assertEquals(PopReason.CANCEL, state.popReason)
+         assertEquals(listOf(FirstKey, news), _state.stackFor(FirstKey))
+         assertEquals(listOf(SecondKey), _state.stackFor(SecondKey))
+         assertEquals(PopReason.CANCEL, _state.popReason)
       }
    }
 
@@ -165,53 +165,53 @@ class NavigationEntriesTest {
       show(render = false)
       val shared = visit("same")
       change {
-         assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = shared))
-         navigator.selectTab(SecondKey)
-         assertTrue(navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = shared.copy()))
+         assertTrue(_navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = shared))
+         _navigator.selectTab(SecondKey)
+         assertTrue(_navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = shared.copy()))
       }
       assertEntries(FirstKey to FirstKey, FirstKey to shared, SecondKey to SecondKey, SecondKey to shared)
-      change { navigator.selectTab(FirstKey) }
+      change { _navigator.selectTab(FirstKey) }
       assertEntries(FirstKey to FirstKey, FirstKey to shared)
       compose.runOnIdle {
-         assertFalse(navigator.navigateBack(owner = SecondKey, from = shared))
-         assertEquals(listOf(SecondKey, shared), state.stackFor(SecondKey))
+         assertFalse(_navigator.navigateBack(owner = SecondKey, from = shared))
+         assertEquals(listOf(SecondKey, shared), _state.stackFor(SecondKey))
       }
    }
 
    @Test fun hiddenStackRetainsItsViewModelStoreSaveableStateAndScroll_afterRepeatedTabSwitches() {
       show()
       lateinit var home: Probe
-      compose.runOnIdle { home = probes.getValue(FirstKey to FirstKey) }
+      compose.runOnIdle { home = _probes.getValue(FirstKey to FirstKey) }
       val saved = visit("saved")
       change {
-         navigator.selectTab(SecondKey)
-         assertTrue(navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = saved))
+         _navigator.selectTab(SecondKey)
+         assertTrue(_navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = saved))
       }
-      change { probes.getValue(SecondKey to saved).counter.intValue = 37 }
+      change { _probes.getValue(SecondKey to saved).counter.intValue = 37 }
       compose.onNodeWithTag(listTag(owner = SecondKey, key = saved)).performScrollToIndex(20)
       lateinit var original: Probe
       compose.runOnIdle {
-         original = probes.getValue(SecondKey to saved)
+         original = _probes.getValue(SecondKey to saved)
          assertEquals(20, original.scroll.firstVisibleItemIndex)
          assertNotSame(home.model, original.model)
          assertNotSame(home.store, original.store)
       }
       repeat(3) {
-         change { navigator.selectTab(FirstKey) }
+         change { _navigator.selectTab(FirstKey) }
          compose.runOnIdle {
-            assertFalse(composed.contains(SecondKey to saved))
+            assertFalse(_composed.contains(SecondKey to saved))
             assertFalse(original.model.cleared)
-            assertSame(home.model, probes.getValue(FirstKey to FirstKey).model)
+            assertSame(home.model, _probes.getValue(FirstKey to FirstKey).model)
          }
-         change { navigator.selectTab(SecondKey) }
+         change { _navigator.selectTab(SecondKey) }
          compose.runOnIdle {
-            val restored = probes.getValue(SecondKey to saved)
+            val restored = _probes.getValue(SecondKey to saved)
             assertNotSame(original.compositionToken, restored.compositionToken)
             assertSame(original.model, restored.model)
             assertSame(original.store, restored.store)
             assertEquals(37, restored.counter.intValue)
             assertEquals(20, restored.scroll.firstVisibleItemIndex)
-            assertEquals(listOf(SecondKey, saved), state.stackFor(SecondKey))
+            assertEquals(listOf(SecondKey, saved), _state.stackFor(SecondKey))
          }
       }
    }
@@ -220,35 +220,35 @@ class NavigationEntriesTest {
       show()
       val first = visit("first")
       val second = visit("second")
-      change { assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = first)) }
-      change { probes.getValue(FirstKey to first).counter.intValue = 13 }
+      change { assertTrue(_navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = first)) }
+      change { _probes.getValue(FirstKey to first).counter.intValue = 13 }
       compose.onNodeWithTag(listTag(owner = FirstKey, key = first)).performScrollToIndex(12)
       lateinit var previous: Probe
-      compose.runOnIdle { previous = probes.getValue(FirstKey to first) }
-      change { assertTrue(navigator.navigateTo(owner = FirstKey, from = first, destination = second)) }
+      compose.runOnIdle { previous = _probes.getValue(FirstKey to first) }
+      change { assertTrue(_navigator.navigateTo(owner = FirstKey, from = first, destination = second)) }
       lateinit var popped: Probe
       compose.runOnIdle {
-         popped = probes.getValue(FirstKey to second)
+         popped = _probes.getValue(FirstKey to second)
          assertNotSame(previous.model, popped.model)
          assertNotSame(previous.store, popped.store)
          assertFalse(previous.model.cleared)
       }
-      change { assertTrue(navigator.navigateBack(owner = FirstKey, from = second, reason = PopReason.SAVE)) }
+      change { assertTrue(_navigator.navigateBack(owner = FirstKey, from = second, reason = PopReason.SAVE)) }
       compose.runOnIdle {
-         val restored = probes.getValue(FirstKey to first)
+         val restored = _probes.getValue(FirstKey to first)
          assertSame(previous.model, restored.model)
          assertEquals(13, restored.counter.intValue)
          assertEquals(12, restored.scroll.firstVisibleItemIndex)
          assertFalse(previous.model.cleared)
          assertTrue(popped.model.cleared)
-         assertEquals(PopReason.SAVE, state.popReason)
+         assertEquals(PopReason.SAVE, _state.popReason)
       }
       val nextVisit = first.copy(entryId = "new-visit")
-      change { assertTrue(navigator.navigateBack(owner = FirstKey, from = first)) }
+      change { assertTrue(_navigator.navigateBack(owner = FirstKey, from = first)) }
       compose.runOnIdle { assertTrue(previous.model.cleared) }
-      change { assertTrue(navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = nextVisit)) }
+      change { assertTrue(_navigator.navigateTo(owner = FirstKey, from = FirstKey, destination = nextVisit)) }
       compose.runOnIdle {
-         val fresh = probes.getValue(FirstKey to nextVisit)
+         val fresh = _probes.getValue(FirstKey to nextVisit)
          assertNotSame(previous.model, fresh.model)
          assertEquals(0, fresh.counter.intValue)
          assertEquals(0, fresh.scroll.firstVisibleItemIndex)
@@ -257,50 +257,50 @@ class NavigationEntriesTest {
    @Test fun thirdHistoryKeepsItsDecoratorsWhileOnlyPeopleAndCarsAreDisplayed() {
       show()
       compose.runOnIdle {
-         topLevelKeys.forEach { assertTrue(provided.contains(it to it)) }
+         topLevelKeys.forEach { assertTrue(_provided.contains(it to it)) }
       }
       val car = DetailKey(id = "car")
       val drive = DetailKey(id = "drive")
       change {
-         navigator.selectTab(SecondKey)
-         assertTrue(navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = car))
+         _navigator.selectTab(SecondKey)
+         assertTrue(_navigator.navigateTo(owner = SecondKey, from = SecondKey, destination = car))
       }
-      change { probes.getValue(SecondKey to car).counter.intValue = 41 }
+      change { _probes.getValue(SecondKey to car).counter.intValue = 41 }
       compose.onNodeWithTag(listTag(owner = SecondKey, key = car)).performScrollToIndex(20)
       lateinit var carProbe: Probe
-      compose.runOnIdle { carProbe = probes.getValue(SecondKey to car) }
+      compose.runOnIdle { carProbe = _probes.getValue(SecondKey to car) }
       change {
-         navigator.selectTab(ThirdKey)
-         assertTrue(navigator.navigateTo(owner = ThirdKey, from = ThirdKey, destination = drive))
+         _navigator.selectTab(ThirdKey)
+         assertTrue(_navigator.navigateTo(owner = ThirdKey, from = ThirdKey, destination = drive))
       }
-      change { probes.getValue(ThirdKey to drive).counter.intValue = 73 }
+      change { _probes.getValue(ThirdKey to drive).counter.intValue = 73 }
       compose.onNodeWithTag(listTag(owner = ThirdKey, key = drive)).performScrollToIndex(30)
       lateinit var driveProbe: Probe
       compose.runOnIdle {
-         driveProbe = probes.getValue(ThirdKey to drive)
+         driveProbe = _probes.getValue(ThirdKey to drive)
          assertNotSame(carProbe.store, driveProbe.store)
       }
       repeat(3) {
-         change { navigator.selectTab(FirstKey) }
+         change { _navigator.selectTab(FirstKey) }
          assertEntries(FirstKey to FirstKey)
          compose.runOnIdle {
-            assertFalse(composed.contains(SecondKey to car))
-            assertFalse(composed.contains(ThirdKey to drive))
+            assertFalse(_composed.contains(SecondKey to car))
+            assertFalse(_composed.contains(ThirdKey to drive))
          }
-         change { navigator.selectTab(SecondKey) }
+         change { _navigator.selectTab(SecondKey) }
          assertEntries(FirstKey to FirstKey, SecondKey to SecondKey, SecondKey to car)
          compose.runOnIdle {
-            val current = probes.getValue(SecondKey to car)
+            val current = _probes.getValue(SecondKey to car)
             assertSame(carProbe.store, current.store)
             assertSame(carProbe.model, current.model)
             assertEquals(41, current.counter.intValue)
             assertEquals(20, current.scroll.firstVisibleItemIndex)
             assertFalse(driveProbe.model.cleared)
          }
-         change { navigator.selectTab(ThirdKey) }
+         change { _navigator.selectTab(ThirdKey) }
          assertEntries(FirstKey to FirstKey, ThirdKey to ThirdKey, ThirdKey to drive)
          compose.runOnIdle {
-            val current = probes.getValue(ThirdKey to drive)
+            val current = _probes.getValue(ThirdKey to drive)
             assertSame(driveProbe.store, current.store)
             assertSame(driveProbe.model, current.model)
             assertEquals(73, current.counter.intValue)

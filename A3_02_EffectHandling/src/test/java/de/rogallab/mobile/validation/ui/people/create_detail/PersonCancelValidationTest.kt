@@ -37,10 +37,10 @@ class PersonCancelValidationTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private val strings = StringProvider(context)
-   private val validator = PersonValidator(context)
-   private val original = Person(
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _strings = StringProvider(_context)
+   private val _validator = PersonValidator(_context)
+   private val _original = Person(
       id = "person-1",
       firstName = "Ada",
       lastName = "Lovelace",
@@ -53,7 +53,7 @@ class PersonCancelValidationTest {
    fun cancelCreateClearsTheFormAndUsesANewIdWithoutWriting() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakePersonRepository()
-         val vm = PersonViewModel(null, repository, strings, validator, EffectDelegate())
+         val vm = PersonViewModel(null, repository, _strings, _validator, EffectDelegate())
          val firstId = vm.stateFlow.value.form.id
          vm.onIntent(PersonIntent.FirstNameChange("Ada"))
          vm.onIntent(PersonIntent.LastNameChange("Lovelace"))
@@ -77,16 +77,16 @@ class PersonCancelValidationTest {
    @Test
    fun cancelUpdateReloadsStoredValuesWithoutWriting() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val source = FakePersonRepository().apply { findResult = Result.success(original) }
+         val source = FakePersonRepository().apply { findResult = Result.success(_original) }
          var reads = 0
          val repository = object : IPersonRepository by source {
             override suspend fun findById(id: String): Result<Person?> {
                reads++
-               assertEquals(original.id, id)
+               assertEquals(_original.id, id)
                return source.findById(id)
             }
          }
-         val vm = PersonViewModel(original.id, repository, strings, validator, EffectDelegate())
+         val vm = PersonViewModel(_original.id, repository, _strings, _validator, EffectDelegate())
          advanceUntilIdle()
          vm.onIntent(PersonIntent.FirstNameChange("Changed"))
          vm.onIntent(PersonIntent.EmailChange("unfinished"))
@@ -98,7 +98,7 @@ class PersonCancelValidationTest {
             advanceUntilIdle()
 
             assertEquals(2, reads)
-            assertEquals(original.toPersonForm(), vm.stateFlow.value.form)
+            assertEquals(_original.toPersonForm(), vm.stateFlow.value.form)
             assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
             assertTrue(!vm.stateFlow.value.isNew)
             assertTrue(source.created.isEmpty())
@@ -120,7 +120,7 @@ class PersonCancelValidationTest {
                return gate.await()
             }
          }
-         val vm = PersonViewModel(original.id, repository, strings, validator, EffectDelegate())
+         val vm = PersonViewModel(_original.id, repository, _strings, _validator, EffectDelegate())
          advanceUntilIdle()
          val loading = vm.stateFlow.value
          assertEquals(EditorMode.Loading, loading.mode)
@@ -137,10 +137,10 @@ class PersonCancelValidationTest {
             assertTrue(source.removed.isEmpty())
             expectNoEvents()
 
-            gate.complete(Result.success(original))
+            gate.complete(Result.success(_original))
             advanceUntilIdle()
             assertEquals(1, reads)
-            assertEquals(original.toPersonForm(), vm.stateFlow.value.form)
+            assertEquals(_original.toPersonForm(), vm.stateFlow.value.form)
             assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
             expectNoEvents()
          }
@@ -152,17 +152,17 @@ class PersonCancelValidationTest {
          val repository = FakePersonRepository().apply {
             findResult = Result.failure(IllegalStateException("load failed"))
          }
-         val vm = PersonViewModel(original.id, repository, strings, validator, EffectDelegate())
+         val vm = PersonViewModel(_original.id, repository, _strings, _validator, EffectDelegate())
          advanceUntilIdle()
          assertTrue(vm.stateFlow.value.mode is EditorMode.LoadFailed)
-         repository.findResult = Result.success(original)
+         repository.findResult = Result.success(_original)
 
          vm.effects.test {
             vm.onIntent(PersonIntent.Cancel)
             assertEquals(EditorMode.Loading, vm.stateFlow.value.mode)
             advanceUntilIdle()
 
-            assertEquals(original.toPersonForm(), vm.stateFlow.value.form)
+            assertEquals(_original.toPersonForm(), vm.stateFlow.value.form)
             assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
             assertTrue(repository.created.isEmpty())
             assertTrue(repository.updated.isEmpty())

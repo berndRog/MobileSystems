@@ -22,9 +22,9 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PeopleRetryTest {
    @get:Rule val main = MainDispatcherRule()
-   private val store = ViewModelStore()
+   private val _store = ViewModelStore()
 
-   @After fun close() = store.clear()
+   @After fun close() = _store.clear()
 
    @Test fun retryStartsACollectionThatContinuesToObserveUpdates() = runTest(main.testDispatcher) {
       val updates = MutableStateFlow(Result.success(emptyList<PersonListItem>()))
@@ -36,12 +36,12 @@ class PeopleRetryTest {
          }
       }
       val list = PeopleViewModel(
-         readModel = readModel,
-         repository = FakePersonRepository(),
-         strings = FakeStringProvider(),
+         _readModel = readModel,
+         _repository = FakePersonRepository(),
+         _strings = FakeStringProvider(),
          effectDelegate = EffectDelegate(),
-         timing = AppTiming(delayRead = 0, delayWrite = 0),
-      ).also { store.put("list", it) }
+         _timing = AppTiming(delayRead = 0, delayWrite = 0),
+      ).also { _store.put("list", it) }
 
       runCurrent()
       assertNotNull(list.stateFlow.value.loadFailure)

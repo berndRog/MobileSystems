@@ -17,23 +17,23 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PersonDaoTest {
-   private lateinit var database: AppDatabase
-   private lateinit var dao: IPersonDao
+   private lateinit var _database: AppDatabase
+   private lateinit var _dao: IPersonDao
 
    @Before fun setup() {
-      database = Room.inMemoryDatabaseBuilder(
+      _database = Room.inMemoryDatabaseBuilder(
          ApplicationProvider.getApplicationContext(), AppDatabase::class.java,
       ).setDriver(BundledSQLiteDriver()).allowMainThreadQueries().build()
-      dao = database.personDao()
+      _dao = _database.personDao()
    }
-   @After fun tearDown() { database.close() }
+   @After fun tearDown() { _database.close() }
 
    @Test fun insertAndObserveAll_returnsSortedPeople() = runTest {
-      dao.insert(listOf(
+      _dao.insert(listOf(
          PersonDto("2", "Grace", "Hopper", "grace.hopper@example.org", null, null),
          PersonDto("1", "Ada", "Lovelace", "ada.lovelace@example.org", null, null),
       ))
-      val people = dao.observeAll().first()
+      val people = _dao.observeAll().first()
       assertEquals(listOf("Hopper", "Lovelace"), people.map(PersonDto::lastName))
    }
 }

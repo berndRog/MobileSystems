@@ -30,7 +30,7 @@ import kotlin.time.Instant
 @Config(sdk = [35], application = Application::class)
 class FormInputContractsTest {
    @get:Rule val dispatcher = MainDispatcherRule()
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
    @Test fun doubleNamesAndOptionalInput_remainRawUntilSave_thenNormalizeInStateAndDomain() =
       runTest(dispatcher.testDispatcher) {
@@ -61,7 +61,7 @@ class FormInputContractsTest {
       }
 
    @Test fun priceInput_isNormalizedBeforeValidation_andChecksIntegerBounds() {
-      val validator = CarValidator(context)
+      val validator = CarValidator(_context)
       val form = CarForm(manufacturer = " Ford ", model = " Focus ", personId = "p1",
          imagePaths = listOf("https://example.test/car.jpg"))
       for ((input, expected) in listOf("" to null, "  " to null, " 12000 " to 12000,
@@ -79,7 +79,7 @@ class FormInputContractsTest {
    }
 
    @Test fun localDateTime_roundTripsThroughInstant_andIncompleteFormsRemainInvalid() {
-      val validator = TDriveValidator(context)
+      val validator = TDriveValidator(_context)
       val zone = TimeZone.of("Europe/Berlin")
       val form = TDriveForm(personId = "p1", carId = "c1", startInput = " 29.11.2026 15:30 ")
       val normalized = form.normalized()
@@ -110,13 +110,13 @@ class FormInputContractsTest {
          val storage = FakeImageFileStorage()
          val vm = CarViewModel(
             carId = "c1",
-            repository = repository,
-            personReadModel = EmptyPersonReadModel,
-            storage = storage,
-            strings = FakeStringProvider(),
-            validator = CarValidator(context),
+            _repository = repository,
+            _personReadModel = EmptyPersonReadModel,
+            _storage = storage,
+            _strings = FakeStringProvider(),
+            _validator = CarValidator(_context),
             effectDelegate = EffectDelegate(),
-            saveCar = CarUcSave(repository, FakeImageRepository(), storage),
+            _saveCar = CarUcSave(repository, FakeImageRepository(), storage),
          )
          val store = ViewModelStore().also { it.put("car", vm) }
          try {

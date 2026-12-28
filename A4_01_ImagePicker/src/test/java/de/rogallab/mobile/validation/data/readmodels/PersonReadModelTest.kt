@@ -39,7 +39,7 @@ class PersonReadModelTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val ada = PersonDto(
+   private val _ada = PersonDto(
       id = "p1",
       firstName = "Ada",
       lastName = "Lovelace",
@@ -47,10 +47,10 @@ class PersonReadModelTest {
       phone = "+44 1234",
       imagePath = "/images/ada.jpg",
    )
-   private val grace = PersonDto(id = "p2", firstName = "Grace", lastName = "Hopper")
+   private val _grace = PersonDto(id = "p2", firstName = "Grace", lastName = "Hopper")
    // Build expected items independently from the production mapper.
-   private val adaItem = PersonListItem("p1", "Ada Lovelace", "ada@example.org", "+44 1234", "/images/ada.jpg")
-   private val graceItem = PersonListItem("p2", "Grace Hopper", null, null, null)
+   private val _adaItem = PersonListItem("p1", "Ada Lovelace", "ada@example.org", "+44 1234", "/images/ada.jpg")
+   private val _graceItem = PersonListItem("p2", "Grace Hopper", null, null, null)
 
    private fun observing(observation: Flow<List<PersonDto>>): IPersonDao =
       object : IPersonDao by FakePersonDao() {
@@ -59,10 +59,10 @@ class PersonReadModelTest {
 
    @Test
    fun observeListItems_mapsAllFieldsAndPreservesNulls() = runTest(mainDispatcherRule.testDispatcher) {
-      val dao = observing(flow { emit(listOf(ada, grace)) })
+      val dao = observing(flow { emit(listOf(_ada, _grace)) })
       val readModel = PersonReadModel(dao, mainDispatcherRule.testDispatcher)
 
-      assertEquals(listOf(adaItem, graceItem), readModel.observeListItems().first().getOrThrow())
+      assertEquals(listOf(_adaItem, _graceItem), readModel.observeListItems().first().getOrThrow())
    }
 
    @Test
@@ -72,14 +72,14 @@ class PersonReadModelTest {
 
       readModel.observeListItems().test {
          assertEquals(emptyList<PersonListItem>(), awaitItem().getOrThrow())
-         dao.insert(grace)
-         assertEquals(listOf(graceItem), awaitItem().getOrThrow())
-         dao.insert(ada)
-         assertEquals(listOf(graceItem, adaItem), awaitItem().getOrThrow())
-         dao.update(ada.copy(lastName = "Byron"))
-         assertEquals(listOf(graceItem, adaItem.copy(fullName = "Ada Byron")), awaitItem().getOrThrow())
-         dao.delete(grace)
-         assertEquals(listOf(adaItem.copy(fullName = "Ada Byron")), awaitItem().getOrThrow())
+         dao.insert(_grace)
+         assertEquals(listOf(_graceItem), awaitItem().getOrThrow())
+         dao.insert(_ada)
+         assertEquals(listOf(_graceItem, _adaItem), awaitItem().getOrThrow())
+         dao.update(_ada.copy(lastName = "Byron"))
+         assertEquals(listOf(_graceItem, _adaItem.copy(fullName = "Ada Byron")), awaitItem().getOrThrow())
+         dao.delete(_grace)
+         assertEquals(listOf(_adaItem.copy(fullName = "Ada Byron")), awaitItem().getOrThrow())
          cancelAndIgnoreRemainingEvents()
       }
    }
@@ -88,12 +88,12 @@ class PersonReadModelTest {
    fun observeListItems_returnsUpstreamFailureAndCompletes() = runTest(mainDispatcherRule.testDispatcher) {
       val failure = IllegalStateException("observe failed")
       val dao = observing(flow {
-         emit(listOf(ada))
+         emit(listOf(_ada))
          throw failure
       })
 
       PersonReadModel(dao, mainDispatcherRule.testDispatcher).observeListItems().test {
-         assertEquals(listOf(adaItem), awaitItem().getOrThrow())
+         assertEquals(listOf(_adaItem), awaitItem().getOrThrow())
          val actual = awaitItem().exceptionOrNull()
          assertTrue(actual is IllegalStateException)
          assertEquals(failure.message, actual?.message)
@@ -124,12 +124,12 @@ class PersonReadModelTest {
       val dao = observing(flow {
          collections++
          if (collections == 1) throw failure
-         emit(listOf(ada))
+         emit(listOf(_ada))
       })
       val observation = PersonReadModel(dao, mainDispatcherRule.testDispatcher).observeListItems()
 
       assertSame(failure, observation.first().exceptionOrNull())
-      assertEquals(listOf(adaItem), observation.first().getOrThrow())
+      assertEquals(listOf(_adaItem), observation.first().getOrThrow())
       assertEquals(2, collections)
    }
 
@@ -138,7 +138,7 @@ class PersonReadModelTest {
       var upstreamCancelled = false
       val dao = observing(flow {
          try {
-            emit(listOf(ada))
+            emit(listOf(_ada))
             awaitCancellation()
          }
          finally {
@@ -153,7 +153,7 @@ class PersonReadModelTest {
       collector.cancelAndJoin()
 
       assertTrue(upstreamCancelled)
-      assertEquals(listOf(listOf(adaItem)), results.map { it.getOrThrow() })
+      assertEquals(listOf(listOf(_adaItem)), results.map { it.getOrThrow() })
    }
 
    @Test
@@ -162,10 +162,10 @@ class PersonReadModelTest {
       var upstreamDispatcher: ContinuationInterceptor? = null
       val dao = observing(flow {
          upstreamDispatcher = currentCoroutineContext()[ContinuationInterceptor]
-         emit(listOf(ada))
+         emit(listOf(_ada))
       })
 
-      assertEquals(listOf(adaItem), PersonReadModel(dao, dispatcherIo).observeListItems().first().getOrThrow())
+      assertEquals(listOf(_adaItem), PersonReadModel(dao, dispatcherIo).observeListItems().first().getOrThrow())
       assertSame(dispatcherIo, upstreamDispatcher)
    }
 
@@ -185,9 +185,9 @@ class PersonReadModelTest {
             assertSame(readModel, application.koin.get<IPersonReadModel>())
             readModel.observeListItems().test {
                assertEquals(emptyList<PersonListItem>(), awaitItem().getOrThrow())
-               repository.create(ada.toPerson()).getOrThrow()
-               assertEquals(listOf(adaItem), awaitItem().getOrThrow())
-               repository.remove(ada.id).getOrThrow()
+               repository.create(_ada.toPerson()).getOrThrow()
+               assertEquals(listOf(_adaItem), awaitItem().getOrThrow())
+               repository.remove(_ada.id).getOrThrow()
                assertEquals(emptyList<PersonListItem>(), awaitItem().getOrThrow())
                cancelAndIgnoreRemainingEvents()
             }

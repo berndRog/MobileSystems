@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 )
 class PersonValidatorTest {
 
-   private val validator =
+   private val _validator =
       PersonValidator(ApplicationProvider.getApplicationContext())
 
    @Test
@@ -30,23 +30,23 @@ class PersonValidatorTest {
          phone = "+49 511 123456",
       )
 
-      assertNull(validator.validatePerson(person))
+      assertNull(_validator.validatePerson(person))
    }
 
    @Test
    fun validateFirstName_tooShortReturnsError() {
-      assertNotNull(validator.validateFirstName("A"))
+      assertNotNull(_validator.validateFirstName("A"))
    }
 
    @Test
    fun validateEmail_invalidAddressReturnsError() {
-      assertNotNull(validator.validateEmail("not-an-email"))
+      assertNotNull(_validator.validateEmail("not-an-email"))
    }
 
    @Test
    fun validatePhone_requiresAtLeastSevenDigits() {
       // Separators do not count as digits.
-      assertNotNull(validator.validatePhone("0511 12"))
-      assertNull(validator.validatePhone("0511 123"))
+      assertNotNull(_validator.validatePhone("0511 12"))
+      assertNull(_validator.validatePhone("0511 123"))
    }
 }

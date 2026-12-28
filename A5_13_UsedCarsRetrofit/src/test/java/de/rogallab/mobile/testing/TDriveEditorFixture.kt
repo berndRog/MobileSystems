@@ -13,22 +13,22 @@ import de.rogallab.mobile.ui.tdrives.input_detail.TDriveViewModel
 class TDriveEditorFixture {
    val repository = FakeTDriveRepository()
    val people = FakePersonReadModel(listOf(PersonSelectItem("p1", "Lovelace, Ada")))
-   val cars = FakeCarReadModel(cars = listOf(CarSelectItem("c1", "VW Golf")))
+   val cars = FakeCarReadModel(_cars = listOf(CarSelectItem("c1", "VW Golf")))
    val strings = FakeStringProvider()
-   private val store = ViewModelStore()
+   private val _store = ViewModelStore()
 
    fun open(
       id: String? = null,
       repository: ITDriveRepository = this.repository,
    ): TDriveViewModel = TDriveViewModel(
       tDriveId = id,
-      repository = repository,
-      personReadModel = people,
-      carReadModel = cars,
-      strings = strings,
-      validator = TDriveValidator(ApplicationProvider.getApplicationContext<Context>()),
+      _repository = repository,
+      _personReadModel = people,
+      _carReadModel = cars,
+      _strings = strings,
+      _validator = TDriveValidator(ApplicationProvider.getApplicationContext<Context>()),
       effectDelegate = EffectDelegate(),
-   ).also { store.put("tDrive", it) }
+   ).also { _store.put("tDrive", it) }
 
-   fun close() = store.clear()
+   fun close() = _store.clear()
 }

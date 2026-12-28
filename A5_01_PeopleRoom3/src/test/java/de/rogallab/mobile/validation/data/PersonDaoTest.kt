@@ -23,9 +23,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class PersonDaoTest {
-   private lateinit var database: AppDatabase
-   private lateinit var dao: IPersonDao
-   private val person = PersonDto(
+   private lateinit var _database: AppDatabase
+   private lateinit var _dao: IPersonDao
+   private val _person = PersonDto(
       id = "p1",
       firstName = "Ada",
       lastName = "Lovelace",
@@ -36,42 +36,42 @@ class PersonDaoTest {
 
    @Before
    fun setUp() {
-      database = Room.inMemoryDatabaseBuilder<AppDatabase>(
+      _database = Room.inMemoryDatabaseBuilder<AppDatabase>(
          ApplicationProvider.getApplicationContext<android.content.Context>(),
          AppDatabase::class.java,
       )
          .setDriver(AndroidSQLiteDriver())
          .build()
-      dao = database.personDao()
+      _dao = _database.personDao()
    }
 
    @After
    fun tearDown() {
-      database.close()
+      _database.close()
    }
 
    @Test
    fun insert_existingId_abortsAndKeepsOriginal() = runTest {
-      dao.insert(person)
+      _dao.insert(_person)
 
       try {
-         dao.insert(person.copy(firstName = "Changed"))
+         _dao.insert(_person.copy(firstName = "Changed"))
          fail("ABORT must reject a duplicate primary key")
       }
       catch (_: SQLiteException) {
          // Room reports the primary key conflict.
       }
 
-      assertEquals(1, dao.count())
-      assertEquals(person, dao.findById(person.id))
+      assertEquals(1, _dao.count())
+      assertEquals(_person, _dao.findById(_person.id))
    }
 
    @Test
    fun delete_existingPerson_returnsOneAndRemovesPerson() = runTest {
-      dao.insert(person)
+      _dao.insert(_person)
 
-      assertEquals(1, dao.deleteById(person.id))
-      assertNull(dao.findById(person.id))
+      assertEquals(1, _dao.deleteById(_person.id))
+      assertNull(_dao.findById(_person.id))
    }
 
 }

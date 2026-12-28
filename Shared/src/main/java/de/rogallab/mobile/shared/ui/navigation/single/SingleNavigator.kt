@@ -11,7 +11,7 @@ import de.rogallab.mobile.shared.ui.navigation.logNavigationOperation
  * verarbeitet fachliche Aktionen selbst und übergibt den auslösenden NavKey.
  */
 class SingleNavigator(
-   private val navigationState: SingleNavigationState,
+   private val _navigationState: SingleNavigationState,
 ) {
    /**
     * Hängt [destination] an, wenn [from] dem obersten Key entspricht.
@@ -23,11 +23,11 @@ class SingleNavigator(
    ): Boolean {
       // Callbacks verdeckter, entfernter oder abgelöster
       // Visits werden abgelehnt.
-      if (!navigationState.isActive(from)) return false
+      if (!_navigationState.isActive(from)) return false
 
       add(
          destination = destination,
-         backStack = navigationState.mutableBackStack,
+         backStack = _navigationState.mutableBackStack,
       )
       return true
    }
@@ -42,16 +42,16 @@ class SingleNavigator(
       from: NavKey,
       reason: PopReason = PopReason.CANCEL,
    ): Boolean {
-      val stack = navigationState.mutableBackStack
+      val stack = _navigationState.mutableBackStack
 
       // Nur der aktive Visit darf sich schließen.
       // Der Root Entry bleibt erhalten.
-      if (!navigationState.isActive(from) || stack.size <= 1) {
+      if (!_navigationState.isActive(from) || stack.size <= 1) {
          return false
       }
 
       // Erst ein akzeptierter Pop übernimmt den neuen PopReason.
-      navigationState.popReason = reason
+      _navigationState.popReason = reason
       remove(stack)
       return true
    }
@@ -61,7 +61,7 @@ class SingleNavigator(
     * `false` und lässt den PopReason unverändert.
     */
    fun onSystemBack(): Boolean {
-      val from = navigationState.backStack.lastOrNull() ?: return false
+      val from = _navigationState.backStack.lastOrNull() ?: return false
 
       // Am Root Entry liefert navigateBack false und lässt
       // den Zustand unverändert.
@@ -74,8 +74,8 @@ class SingleNavigator(
    fun logStack(operation: String) {
       logNavigationOperation(
          operation = operation,
-         destination = navigationState.backStack.lastOrNull(),
-         backStack = navigationState.backStack,
+         destination = _navigationState.backStack.lastOrNull(),
+         backStack = _navigationState.backStack,
       )
    }
 }

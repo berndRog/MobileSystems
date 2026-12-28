@@ -58,15 +58,15 @@ fun appModule(): Module = module {
 
    viewModel {
       NewsViewModel(
-         readModel = get<INewsReadModel>(),
-         strings = get<IStringProvider>(),
+         _readModel = get<INewsReadModel>(),
+         _strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<NewsEffect>>(newsEffectQualifier),
       )
    }
    viewModel {
       ArticlesViewModel(
-         repository = get<IArticleRepository>(),
-         strings = get<IStringProvider>(),
+         _repository = get<IArticleRepository>(),
+         _strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier),
       )
    }
@@ -75,7 +75,7 @@ fun appModule(): Module = module {
    viewModel { parameters ->
       ArticleViewModel(
          article = parameters.get(),
-         repository = get<IArticleRepository>(),
+         _repository = get<IArticleRepository>(),
          strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<ArticleEffect>>(articleEffectQualifier),
       )

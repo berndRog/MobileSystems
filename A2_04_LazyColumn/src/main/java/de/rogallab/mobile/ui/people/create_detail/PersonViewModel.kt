@@ -10,12 +10,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class PersonViewModel(
-   private val repository: IPersonRepository,
+   private val _repository: IPersonRepository,
 ) : ViewModel() {
 
    // Nur das ViewModel ändert den UiState.
-   private val state = MutableStateFlow(PersonUiState())
-   val stateFlow = state.asStateFlow()
+   private val _stateFlow = MutableStateFlow(PersonUiState())
+   val stateFlow = _stateFlow.asStateFlow()
 
    // onIntent ist der einzige öffentliche Einstieg.
    fun onIntent(intent: PersonIntent) {
@@ -24,28 +24,28 @@ class PersonViewModel(
          is PersonIntent.FirstNameChange -> updateForm { it.copy(firstName = intent.firstName) }
          is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
          PersonIntent.Save -> save()
-         PersonIntent.Cancel -> state.value = PersonUiState()
+         PersonIntent.Cancel -> _stateFlow.value = PersonUiState()
       }
    }
 
    // Save zeigt die getrimmten Namen. Erst nach Erfolg leert sich das Formular.
    private fun save() {
-      val form = state.value.form.normalized()
+      val form = _stateFlow.value.form.normalized()
       updateForm { form }
       val person = form.toPerson()
       Alog.d("<-PersonViewModel", "save: $person")
       viewModelScope.launch {
-         repository.create(person)
+         _repository.create(person)
             .onSuccess {
                Alog.d("<-PersonViewModel", "success (save: $person)")
-               state.value = PersonUiState()
+               _stateFlow.value = PersonUiState()
             }
             .onFailure { failure -> Alog.d("<-PersonViewModel", "failure ${failure.message}") }
       }
    }
 
    private fun updateForm(change: (PersonForm) -> PersonForm) {
-      state.update { it.copy(form = change(it.form)) }
+      _stateFlow.update { it.copy(form = change(it.form)) }
    }
 }
 

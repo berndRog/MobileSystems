@@ -11,14 +11,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
 class EditorModeTest {
-   private val fieldChanges = listOf(
+   private val _fieldChanges = listOf(
       PersonIntent.FirstNameChange("Ada"),
       PersonIntent.LastNameChange("Lovelace"),
       PersonIntent.EmailChange("ada@example.test"),
       PersonIntent.PhoneChange("12345"),
    )
 
-   private val editingIntents = fieldChanges + listOf(
+   private val _editingIntents = _fieldChanges + listOf(
       PersonIntent.Save,
       PersonIntent.GalleryImageSelected(Uri.parse("content://gallery/ada")),
       PersonIntent.CameraImageTaken("photo.jpg"),
@@ -26,43 +26,43 @@ class EditorModeTest {
       PersonIntent.RemoveImage,
    )
 
-   private val allIntents = editingIntents + listOf(
+   private val _allIntents = _editingIntents + listOf(
       PersonIntent.Cancel,
       PersonIntent.RetryLoad,
    )
 
    @Test
    fun loadingAllowsOnlyCancel() {
-      assertEquals(listOf(PersonIntent.Cancel), allIntents.filter(EditorMode.Loading::allows))
+      assertEquals(listOf(PersonIntent.Cancel), _allIntents.filter(EditorMode.Loading::allows))
    }
 
    @Test
    fun notFoundAllowsOnlyCancel() {
       val mode = EditorMode.LoadFailed(PersonLoadFailure.NotFound("Person not found"))
-      assertEquals(listOf(PersonIntent.Cancel), allIntents.filter(mode::allows))
+      assertEquals(listOf(PersonIntent.Cancel), _allIntents.filter(mode::allows))
    }
 
    @Test
    fun failedLoadAllowsCancelAndRetry() {
       val mode = EditorMode.LoadFailed(PersonLoadFailure.Failed("Could not load person"))
-      assertEquals(listOf(PersonIntent.Cancel, PersonIntent.RetryLoad), allIntents.filter(mode::allows))
+      assertEquals(listOf(PersonIntent.Cancel, PersonIntent.RetryLoad), _allIntents.filter(mode::allows))
    }
 
    @Test
    fun readyAllowsEditingAndCancel() {
-      assertEquals(editingIntents + PersonIntent.Cancel, allIntents.filter(EditorMode.Ready::allows))
+      assertEquals(_editingIntents + PersonIntent.Cancel, _allIntents.filter(EditorMode.Ready::allows))
    }
 
    @Test
    fun importingImageAllowsOnlyFieldChangesAndCancel() {
       assertEquals(
-         fieldChanges + PersonIntent.Cancel,
-         allIntents.filter(EditorMode.ImportingImage::allows),
+         _fieldChanges + PersonIntent.Cancel,
+         _allIntents.filter(EditorMode.ImportingImage::allows),
       )
    }
 
    @Test
    fun savingRejectsAllIntents() {
-      assertEquals(emptyList<PersonIntent>(), allIntents.filter(EditorMode.Saving::allows))
+      assertEquals(emptyList<PersonIntent>(), _allIntents.filter(EditorMode.Saving::allows))
    }
 }

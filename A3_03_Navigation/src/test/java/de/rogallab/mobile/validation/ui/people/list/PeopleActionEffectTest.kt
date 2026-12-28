@@ -25,27 +25,27 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PeopleActionEffectTest {
    @get:Rule val dispatcherRule = MainDispatcherRule()
-   private val ada = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
-   private val strings = FakeStringProvider()
+   private val _ada = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
+   private val _strings = FakeStringProvider()
 
    @Test fun remove_emitsOneFormattedMessageOrOneError() = runTest(dispatcherRule.testDispatcher) {
       for (succeeds in listOf(true, false)) {
-         val repository = FakePersonRepository(listOf(ada)).apply {
+         val repository = FakePersonRepository(listOf(_ada)).apply {
             if (!succeeds) removeResult = Result.failure(IllegalStateException("write failed"))
          }
-         val vm = PeopleViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
+         val vm = PeopleViewModel(repository, _strings, EffectDelegate(), AppTiming(0, 0))
          val store = ViewModelStore().also { it.put("people", vm) }
          try {
             advanceUntilIdle()
             vm.effects.test {
-               vm.onIntent(PeopleIntent.Remove(ada.id))
+               vm.onIntent(PeopleIntent.Remove(_ada.id))
                advanceUntilIdle()
                val expected = if (succeeds) PeopleEffect.ShowMessage(
-                  strings.getString(R.string.message_person_removed, ada.fullName)
-               ) else PeopleEffect.ShowError(strings.getString(R.string.error_person_remove))
+                  _strings.getString(R.string.message_person_removed, _ada.fullName)
+               ) else PeopleEffect.ShowError(_strings.getString(R.string.error_person_remove))
                assertEquals(expected, awaitItem())
-               assertEquals(if (succeeds) listOf(ada.id) else emptyList<String>(), repository.removed)
-               assertEquals(if (succeeds) emptyList() else listOf(ada), vm.stateFlow.value.people)
+               assertEquals(if (succeeds) listOf(_ada.id) else emptyList<String>(), repository.removed)
+               assertEquals(if (succeeds) emptyList() else listOf(_ada), vm.stateFlow.value.people)
                expectNoEvents()
             }
          } finally {
@@ -55,19 +55,19 @@ class PeopleActionEffectTest {
    }
 
    @Test fun cancelledRemove_hasNoMessageOrNavigation() = runTest(dispatcherRule.testDispatcher) {
-      val source = FakePersonRepository(listOf(ada))
+      val source = FakePersonRepository(listOf(_ada))
       val repository = object : IPersonRepository by source {
          override suspend fun remove(id: String): Result<Unit> =
             throw CancellationException("delete cancelled")
       }
-      val vm = PeopleViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
+      val vm = PeopleViewModel(repository, _strings, EffectDelegate(), AppTiming(0, 0))
       val store = ViewModelStore().also { it.put("people", vm) }
       try {
          advanceUntilIdle()
          vm.effects.test {
-            vm.onIntent(PeopleIntent.Remove(ada.id))
+            vm.onIntent(PeopleIntent.Remove(_ada.id))
             advanceUntilIdle()
-            assertEquals(listOf(ada), vm.stateFlow.value.people)
+            assertEquals(listOf(_ada), vm.stateFlow.value.people)
             assertTrue(source.removed.isEmpty())
             expectNoEvents()
          }

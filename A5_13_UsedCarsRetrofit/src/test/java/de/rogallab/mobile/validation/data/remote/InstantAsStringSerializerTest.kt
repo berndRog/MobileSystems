@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class InstantAsStringSerializerTest {
-   private val json = Json
+   private val _json = Json
 
    @Test
    fun instant_isSerializedAsUtcIso8601AndParsedAgain() {
@@ -20,8 +20,8 @@ class InstantAsStringSerializerTest {
          isCompleted = false,
       )
 
-      val jsonText = json.encodeToString(TDriveDto.serializer(), dto)
-      val restored = json.decodeFromString(TDriveDto.serializer(), jsonText)
+      val jsonText = _json.encodeToString(TDriveDto.serializer(), dto)
+      val restored = _json.decodeFromString(TDriveDto.serializer(), jsonText)
 
       assertEquals(true, jsonText.contains("\"start\":\"2026-10-15T08:30:00Z\""))
       assertEquals(dto, restored)

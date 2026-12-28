@@ -20,40 +20,40 @@ class AppBottomNavigationTest {
 
    @get:Rule val compose = createComposeRule()
 
-   private val context = ApplicationProvider.getApplicationContext<Application>()
-   private val home = topLevelKeys.first()
-   private val other = topLevelKeys.last()
-   private fun label(key: TopLevelKey) = context.getString(key.labelRes)
+   private val _context = ApplicationProvider.getApplicationContext<Application>()
+   private val _home = topLevelKeys.first()
+   private val _other = topLevelKeys.last()
+   private fun label(key: TopLevelKey) = _context.getString(key.labelRes)
 
    @Test fun rendersOneItemPerTopLevelKey() {
-      compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = home) {} }
+      compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = _home) {} }
 
       compose.onNodeWithTag("bottomNavigationBar").assertExists()
       topLevelKeys.forEach { compose.onNodeWithText(label(it)).assertExists() }
    }
 
    @Test fun marksOnlyTheSelectedKeyAsSelected() {
-      compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = other) {} }
+      compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = _other) {} }
 
-      compose.onNodeWithText(label(other)).assertIsSelected()
-      topLevelKeys.filter { it != other }.forEach {
+      compose.onNodeWithText(label(_other)).assertIsSelected()
+      topLevelKeys.filter { it != _other }.forEach {
          compose.onNodeWithText(label(it)).assertIsNotSelected()
       }
    }
 
    @Test fun clickReportsTheClickedKey_withoutChangingSelectionItself() {
       val clicks = mutableListOf<TopLevelKey>()
-      compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = home) { clicks += it } }
+      compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = _home) { clicks += it } }
 
-      compose.onNodeWithText(label(other)).performClick()
+      compose.onNodeWithText(label(_other)).performClick()
       // waitForIdle waits for the scheduled work
       // before the JUnit assertion reads the click list.
       compose.waitForIdle()
 
-      assertEquals(listOf(other), clicks)
+      assertEquals(listOf(_other), clicks)
       // The selection changes only when the caller
       // passes a different key.
-      compose.onNodeWithText(label(home)).assertIsSelected()
+      compose.onNodeWithText(label(_home)).assertIsSelected()
    }
    @Test fun configuredOrderIsRendered_andReselectOnlyReportsTheExistingKey() {
       val clicks = mutableListOf<TopLevelKey>()
@@ -63,7 +63,7 @@ class AppBottomNavigationTest {
          ) {
             AppBottomNavigation(
                topLevelKeys = topLevelKeys,
-               selectedTopLevel = home,
+               selectedTopLevel = _home,
                onTopLevelSelected = { clicks += it },
             )
          }
@@ -72,10 +72,10 @@ class AppBottomNavigationTest {
          compose.onNodeWithText(label(it)).fetchSemanticsNode().boundsInRoot.left
       }
       assertEquals(positions.sorted(), positions)
-      compose.onNodeWithText(label(home)).performClick()
+      compose.onNodeWithText(label(_home)).performClick()
       compose.waitForIdle()
-      assertEquals(listOf(home), clicks)
-      compose.onNodeWithText(label(home)).assertIsSelected()
+      assertEquals(listOf(_home), clicks)
+      compose.onNodeWithText(label(_home)).assertIsSelected()
    }
 
 }

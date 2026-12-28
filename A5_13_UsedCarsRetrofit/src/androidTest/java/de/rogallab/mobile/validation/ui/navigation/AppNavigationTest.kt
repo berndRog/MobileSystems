@@ -33,126 +33,126 @@ import kotlin.time.Instant
 @RunWith(AndroidJUnit4::class)
 class AppNavigationTest {
    @get:Rule val compose = createComposeRule()
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private val people = People()
-   private val cars = Cars()
-   private val drives = Drives()
-   private val overrides = module {
-      single<IPersonRepository> { people }
-      single<IPersonReadModel> { people }
-      single<ICarRepository> { cars }
-      single<ICarReadModel> { cars }
-      single<ITDriveRepository> { drives }
-      single<ITDriveReadModel> { drives }
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _people = People()
+   private val _cars = Cars()
+   private val _drives = Drives()
+   private val _overrides = module {
+      single<IPersonRepository> { _people }
+      single<IPersonReadModel> { _people }
+      single<ICarRepository> { _cars }
+      single<ICarReadModel> { _cars }
+      single<ITDriveRepository> { _drives }
+      single<ITDriveReadModel> { _drives }
       single { AppTiming(animationDuration = 10) }
    }
 
    @Before fun setUp() {
-      loadKoinModules(overrides)
+      loadKoinModules(_overrides)
       compose.setContent { AppTheme { AppNavigation() } }
       awaitText("Test Person")
    }
-   @After fun tearDown() { unloadKoinModules(overrides) }
+   @After fun tearDown() { unloadKoinModules(_overrides) }
 
    @Test fun successfulPersonSave_returnsToList_andSnackbarRemainsAboveFab() {
       compose.onNodeWithTag("peopleCreateFab").performClick()
       fillPerson()
-      compose.onNodeWithText(context.getString(R.string.action_save), true).performScrollTo().assertIsEnabled().performClick()
-      val message = context.getString(R.string.message_person_saved, "Anna Lena")
+      compose.onNodeWithText(_context.getString(R.string.action_save), true).performScrollTo().assertIsEnabled().performClick()
+      val message = _context.getString(R.string.message_person_saved, "Anna Lena")
       awaitText(message)
       compose.onNodeWithText("Anna Lena").assertIsDisplayed()
       val snackbarBottom = compose.onNodeWithText(message).getUnclippedBoundsInRoot().bottom
       val fabTop = compose.onNodeWithTag("peopleCreateFab").getUnclippedBoundsInRoot().top
       assertTrue(snackbarBottom < fabTop)
-      compose.runOnIdle { assertEquals("Anna Lena", people.created.single().fullName) }
+      compose.runOnIdle { assertEquals("Anna Lena", _people.created.single().fullName) }
    }
 
    @Test fun systemBack_cancelsPersonWithoutSaving() {
       compose.onNodeWithTag("peopleCreateFab").performClick()
-      awaitText(context.getString(R.string.person_create))
+      awaitText(_context.getString(R.string.person_create))
       Espresso.pressBack()
       awaitText("Test Person")
       compose.runOnIdle {
-         assertTrue(people.created.isEmpty())
+         assertTrue(_people.created.isEmpty())
       }
    }
 
    @Test fun systemBack_duringSaveDoesNotCancelOrPopTheEditor() {
       val gate = CompletableDeferred<Unit>()
-      people.saveGate = gate
+      _people.saveGate = gate
       compose.onNodeWithTag("peopleCreateFab").performClick()
       fillPerson()
-      compose.onNodeWithText(context.getString(R.string.action_save), true).performScrollTo().assertIsEnabled().performClick()
+      compose.onNodeWithText(_context.getString(R.string.action_save), true).performScrollTo().assertIsEnabled().performClick()
       Espresso.pressBack()
-      compose.onNodeWithText(context.getString(R.string.person_create)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.person_create)).assertIsDisplayed()
       gate.complete(Unit)
       awaitText("Anna Lena")
-      compose.runOnIdle { assertEquals(1, people.created.size) }
+      compose.runOnIdle { assertEquals(1, _people.created.size) }
    }
 
    @Test fun persistentNetworkFailure_isShownOnce_andRetryRestoresTheList() {
       val technical = "technical timeout details"
-      compose.runOnIdle { people.rows.value = Result.failure(NetworkTimeoutException(technical)) }
-      val message = context.getString(de.rogallab.mobile.shared.R.string.error_network_timeout)
-      compose.onNode(hasText(context.getString(R.string.navigation_cars)) and hasClickAction()).performClick()
-      compose.onNode(hasText(context.getString(R.string.navigation_people)) and hasClickAction()).performClick()
+      compose.runOnIdle { _people.rows.value = Result.failure(NetworkTimeoutException(technical)) }
+      val message = _context.getString(de.rogallab.mobile.shared.R.string.error_network_timeout)
+      compose.onNode(hasText(_context.getString(R.string.navigation_cars)) and hasClickAction()).performClick()
+      compose.onNode(hasText(_context.getString(R.string.navigation_people)) and hasClickAction()).performClick()
       awaitText(message)
       compose.onNodeWithText(technical).assertDoesNotExist()
       assertEquals(1, compose.onAllNodesWithText(message).fetchSemanticsNodes().size)
-      compose.runOnIdle { people.rows.value = Result.success(listOf(people.initial)) }
-      compose.onNodeWithText(context.getString(R.string.action_retry)).performClick()
+      compose.runOnIdle { _people.rows.value = Result.success(listOf(_people.initial)) }
+      compose.onNodeWithText(_context.getString(R.string.action_retry)).performClick()
       awaitText("Test Person")
       compose.onNodeWithText(message).assertDoesNotExist()
    }
 
    @Test fun carSellerSelection_andCancelUseTheSharedNavigationFlow() {
-      compose.onNode(hasText(context.getString(R.string.navigation_cars)) and hasClickAction()).performClick()
+      compose.onNode(hasText(_context.getString(R.string.navigation_cars)) and hasClickAction()).performClick()
       awaitText("Ford Focus")
       compose.onNodeWithTag("carsCreateFab").performClick()
-      awaitText(context.getString(R.string.car_create_title))
-      compose.onNodeWithContentDescription(context.getString(R.string.person_selection_open))
+      awaitText(_context.getString(R.string.car_create_title))
+      compose.onNodeWithContentDescription(_context.getString(R.string.person_selection_open))
          .performScrollTo().performClick()
       awaitText("Person, Test")
       compose.onNodeWithText("Person, Test").performClick()
-      compose.onNodeWithText(context.getString(R.string.action_cancel), true).performScrollTo().assertIsEnabled().performClick()
+      compose.onNodeWithText(_context.getString(R.string.action_cancel), true).performScrollTo().assertIsEnabled().performClick()
       awaitText("Ford Focus")
-      compose.runOnIdle { assertTrue(cars.created.isEmpty()) }
+      compose.runOnIdle { assertTrue(_cars.created.isEmpty()) }
    }
 
    @Test fun testDriveSelections_saveRequiredRelationships_andReturnToList() {
-      compose.onNode(hasText(context.getString(R.string.navigation_test_drives)) and hasClickAction()).performClick()
+      compose.onNode(hasText(_context.getString(R.string.navigation_test_drives)) and hasClickAction()).performClick()
       compose.onNodeWithTag("tDrivesCreateFab").performClick()
-      awaitText(context.getString(R.string.test_drive_create_title))
-      compose.onNodeWithContentDescription(context.getString(R.string.person_selection_open))
+      awaitText(_context.getString(R.string.test_drive_create_title))
+      compose.onNodeWithContentDescription(_context.getString(R.string.person_selection_open))
          .performScrollTo().performClick()
       awaitText("Person, Test")
       compose.onNodeWithText("Person, Test").performClick()
-      compose.onNodeWithContentDescription(context.getString(R.string.car_selection_open))
+      compose.onNodeWithContentDescription(_context.getString(R.string.car_selection_open))
          .performScrollTo().performClick()
       awaitText("Ford Focus")
       compose.onNodeWithText("Ford Focus").performClick()
-      compose.onNodeWithText(context.getString(R.string.action_save), true).performScrollTo().assertIsEnabled().performClick()
-      awaitText(context.getString(R.string.message_test_drive_saved))
+      compose.onNodeWithText(_context.getString(R.string.action_save), true).performScrollTo().assertIsEnabled().performClick()
+      awaitText(_context.getString(R.string.message_test_drive_saved))
       compose.runOnIdle {
-         assertEquals("p1", drives.created.single().personId)
-         assertEquals("c1", drives.created.single().carId)
+         assertEquals("p1", _drives.created.single().personId)
+         assertEquals("c1", _drives.created.single().carId)
       }
    }
 
    @Test fun reloadingThePeopleListKeepsItsScrollPosition() {
       val rows = (1..25).map { Person(id = "p$it", firstName = "Scroll", lastName = "Row $it") }
-      compose.runOnIdle { people.rows.value = Result.success(rows) }
-      compose.onNode(hasText(context.getString(R.string.navigation_cars)) and hasClickAction()).performClick()
-      compose.onNode(hasText(context.getString(R.string.navigation_people)) and hasClickAction()).performClick()
+      compose.runOnIdle { _people.rows.value = Result.success(rows) }
+      compose.onNode(hasText(_context.getString(R.string.navigation_cars)) and hasClickAction()).performClick()
+      compose.onNode(hasText(_context.getString(R.string.navigation_people)) and hasClickAction()).performClick()
       awaitText("Scroll Row 1")
       compose.onNode(hasScrollAction()).performScrollToIndex(16)
       compose.onNodeWithText("Scroll Row 17").assertIsDisplayed()
 
       compose.onNodeWithTag("peopleCreateFab").performClick()
-      awaitText(context.getString(R.string.person_create))
+      awaitText(_context.getString(R.string.person_create))
       val reload = CompletableDeferred<Unit>()
-      compose.runOnIdle { people.readGate = reload }
-      compose.onNodeWithText(context.getString(R.string.action_cancel), true)
+      compose.runOnIdle { _people.readGate = reload }
+      compose.onNodeWithText(_context.getString(R.string.action_cancel), true)
          .performScrollTo().assertIsEnabled().performClick()
       awaitText("Scroll Row 17")
       compose.onNodeWithText("Scroll Row 17").assertIsDisplayed()
@@ -164,9 +164,9 @@ class AppNavigationTest {
    }
 
    private fun fillPerson() {
-      awaitText(context.getString(R.string.person_create))
-      compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Anna")
-      compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lena")
+      awaitText(_context.getString(R.string.person_create))
+      compose.onNodeWithText(_context.getString(R.string.firstname)).performTextInput("Anna")
+      compose.onNodeWithText(_context.getString(R.string.lastname)).performTextInput("Lena")
       Espresso.closeSoftKeyboard()
    }
    private fun awaitText(text: String) {
@@ -204,14 +204,14 @@ class AppNavigationTest {
    }
 
    private class Cars : ICarRepository, ICarReadModel {
-      private val car = Car(id = "c1", manufacturer = "Ford", model = "Focus", personId = "p1")
+      private val _car = Car(id = "c1", manufacturer = "Ford", model = "Focus", personId = "p1")
       val created = mutableListOf<Car>()
       override suspend fun selectListItems() = Result.success(listOf(
-         CarListItem(car.id, car.displayName, null, null, "Test Person")))
-      override suspend fun selectSelectItems() = Result.success(listOf(CarSelectItem(car.id, car.displayName)))
+         CarListItem(_car.id, _car.displayName, null, null, "Test Person")))
+      override suspend fun selectSelectItems() = Result.success(listOf(CarSelectItem(_car.id, _car.displayName)))
       override suspend fun findBySellerId(sellerId: String) =
-         Result.success(listOf(SellerCarItem(car.id, car.displayName, null, null)))
-      override suspend fun findById(id: String) = Result.success(car.takeIf { it.id == id })
+         Result.success(listOf(SellerCarItem(_car.id, _car.displayName, null, null)))
+      override suspend fun findById(id: String) = Result.success(_car.takeIf { it.id == id })
       override suspend fun create(car: Car): Result<Unit> { created += car; return Result.success(Unit) }
       override suspend fun update(car: Car) = Result.success(Unit)
       override suspend fun remove(id: String) = Result.success(Unit)
@@ -219,14 +219,14 @@ class AppNavigationTest {
 
    private class Drives : ITDriveRepository, ITDriveReadModel {
       val created = mutableListOf<TDrive>()
-      private val rows = MutableStateFlow(emptyList<TDrive>())
-      override suspend fun selectListItems() = Result.success(rows.value.map {
+      private val _rows = MutableStateFlow(emptyList<TDrive>())
+      override suspend fun selectListItems() = Result.success(_rows.value.map {
          TDriveListItem(it.id, "Test Person", "Ford Focus", it.start, it.isCompleted)
       })
-      override suspend fun findById(id: String) = Result.success(rows.value.find { it.id == id })
+      override suspend fun findById(id: String) = Result.success(_rows.value.find { it.id == id })
       override suspend fun create(tDrive: TDrive): Result<Unit> {
          created += tDrive
-         rows.value = rows.value + tDrive
+         _rows.value = _rows.value + tDrive
          return Result.success(Unit)
       }
       override suspend fun update(tDrive: TDrive) = Result.success(Unit)

@@ -20,17 +20,17 @@ class ArticleViewModelTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val stringProvider = FakeStringProvider()
-   private val article = Article(
+   private val _stringProvider = FakeStringProvider()
+   private val _article = Article(
       url = "https://example.test/article",
       title = "Kotlin News",
    )
 
    private fun createViewModel(repository: FakeArticleRepository) =
       ArticleViewModel(
-         article = article,
-         repository = repository,
-         strings = stringProvider,
+         article = _article,
+         _repository = repository,
+         strings = _stringProvider,
          effectDelegate = EffectDelegate(),
       )
 
@@ -46,10 +46,10 @@ class ArticleViewModelTest {
 
             val effect = awaitItem() as ArticleEffect.ShowMessage
             assertEquals(
-               stringProvider.getString(R.string.message_article_saved),
+               _stringProvider.getString(R.string.message_article_saved),
                effect.message,
             )
-            assertEquals(listOf(article), repository.saved)
+            assertEquals(listOf(_article), repository.saved)
             cancelAndIgnoreRemainingEvents()
          }
       }

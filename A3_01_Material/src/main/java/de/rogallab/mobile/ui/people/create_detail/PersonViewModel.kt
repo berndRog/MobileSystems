@@ -14,48 +14,48 @@ import kotlinx.coroutines.launch
 
 class PersonViewModel(
    personId: String?,
-   private val repository: IPersonRepository,
-   private val strings: IStringProvider,
-   private val validator: PersonValidator,
+   private val _repository: IPersonRepository,
+   private val _strings: IStringProvider,
+   private val _validator: PersonValidator,
 ) : ViewModel() {
 
-   private val id = personId?.toNullableInput()
+   private val _id = personId?.toNullableInput()
 
    // Der Startwert für den UiState. Ohne id legt der Editor eine neue Person
    // an (Create). Mit id ändert er eine vorhandene Person (Update).
    val personUiState = PersonUiState(
-      form = if (id == null) PersonForm() else PersonForm(id = id),
-      isNew = id == null
+      form = if (_id == null) PersonForm() else PersonForm(id = _id),
+      isNew = _id == null
    )
 
    // Nur das ViewModel ändert den Zustand. Die UI liest ihn über stateFlow.
-   private val state = MutableStateFlow(personUiState)
-   val stateFlow = state.asStateFlow()
+   private val _stateFlow = MutableStateFlow(personUiState)
+   val stateFlow = _stateFlow.asStateFlow()
 
    init {
       // Nur beim Update lädt der Editor zuerst die Person aus Room.
-      if (id != null) load(id)
+      if (_id != null) load(_id)
    }
 
    // onIntent ist der einzige Eingang für Aktionen der UI. Jeder erlaubte
    // Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
-      val current = state.value
+      val current = _stateFlow.value
       if (!current.mode.allows(intent)) return
       when (intent) {
          is PersonIntent.FirstNameChange -> updateForm { it.copy(firstName = intent.firstName) }
          is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
          is PersonIntent.EmailChange -> updateForm { it.copy(email = intent.email) }
          is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
-         PersonIntent.RetryLoad -> load(checkNotNull(id))
+         PersonIntent.RetryLoad -> load(checkNotNull(_id))
          PersonIntent.Save -> save(current)
          // Cancel verwirft die Eingaben. Eine neue Person beginnt wieder leer.
          // Eine vorhandene Person liest der Editor noch einmal aus Room.
          // Die neue ID setzt in PersonScreen über key auch die Eingabefelder
          // zurück.
          PersonIntent.Cancel -> {
-            if (id == null) state.value = PersonUiState()
-            else load(id)
+            if (_id == null) _stateFlow.value = PersonUiState()
+            else load(_id)
          }
       }
    }
@@ -64,21 +64,21 @@ class PersonViewModel(
    // verwendet diese Funktion.
    private fun load(id: String) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      state.update { it.copy(mode = EditorMode.Loading) }
+      _stateFlow.update { it.copy(mode = EditorMode.Loading) }
       viewModelScope.launch {
          // Die Wartezeit macht das Laden sichtbar.
          delay(1000)
-         repository.findById(id).onSuccess { person ->
+         _repository.findById(id).onSuccess { person ->
             if (person == null) {
                failLoad(PersonLoadFailure.NotFound(
-                  strings.getString(R.string.error_person_not_found),
+                  _strings.getString(R.string.error_person_not_found),
                ))
             } else {
-               state.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
+               _stateFlow.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
             }
          }.onFailure {
             Alog.e("<-PersonViewModel", "Failed to load person", it)
-            failLoad(PersonLoadFailure.Failed(strings.getString(R.string.error_person_load)))
+            failLoad(PersonLoadFailure.Failed(_strings.getString(R.string.error_person_load)))
          }
       }
    }
@@ -87,7 +87,7 @@ class PersonViewModel(
    private fun save(current: PersonUiState) {
       val form = current.form.normalized()
       updateForm { form }
-      validator.validatePerson(form)?.let { error ->
+      _validator.validatePerson(form)?.let { error ->
          // Das Feld zeigt den Fehler, sobald es den Fokus verliert. Hier genügt
          // das Log.
          Alog.d("<-PersonViewModel", "error: $error")
@@ -99,35 +99,35 @@ class PersonViewModel(
       setMode(EditorMode.Saving)
 
       viewModelScope.launch {
-         val result = if (current.isNew) repository.create(person)
-            else repository.update(person)
+         val result = if (current.isNew) _repository.create(person)
+            else _repository.update(person)
          result.onSuccess {
-            Alog.i("<-PersonViewModel", strings.getString(R.string.message_person_saved, person.fullName))
+            Alog.i("<-PersonViewModel", _strings.getString(R.string.message_person_saved, person.fullName))
             if (current.isNew) {
                // Ein leeres Formular mit neuer ID für die nächste Person.
                // Die neue ID setzt in PersonScreen über key auch die
                // Eingabefelder zurück.
-               state.value = PersonUiState()
+               _stateFlow.value = PersonUiState()
             } else {
                setMode(EditorMode.Ready)
             }
          }.onFailure {
-            Alog.e("<-PersonViewModel", strings.getString(R.string.error_person_save), it)
+            Alog.e("<-PersonViewModel", _strings.getString(R.string.error_person_save), it)
             setMode(EditorMode.Ready)
          }
       }
    }
 
    private fun updateForm(change: (PersonForm) -> PersonForm) {
-      state.update { it.copy(form = change(it.form)) }
+      _stateFlow.update { it.copy(form = change(it.form)) }
    }
 
    private fun setMode(mode: EditorMode) {
-      state.update { it.copy(mode = mode) }
+      _stateFlow.update { it.copy(mode = mode) }
    }
 
    private fun failLoad(failure: PersonLoadFailure) {
-      state.update { it.copy(mode = EditorMode.LoadFailed(failure)) }
+      _stateFlow.update { it.copy(mode = EditorMode.LoadFailed(failure)) }
    }
 }
 

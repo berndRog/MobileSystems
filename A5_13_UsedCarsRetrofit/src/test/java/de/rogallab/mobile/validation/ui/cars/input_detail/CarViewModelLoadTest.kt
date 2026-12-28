@@ -28,19 +28,19 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class CarViewModelLoadTest {
    @get:Rule val main = MainDispatcherRule()
-   private val fixture = CarEditorFixture()
+   private val _fixture = CarEditorFixture()
 
-   @After fun close() = fixture.close()
+   @After fun close() = _fixture.close()
 
    @Test fun repeatedRetriesKeepTheOriginalIdAndStartOnlyOneRead() = runTest(main.testDispatcher) {
       val ids = mutableListOf<String>()
       val retry = CompletableDeferred<Car?>()
-      fixture.repository.find = { id ->
+      _fixture.repository.find = { id ->
          ids += id
          if (ids.size == 1) Result.failure(IllegalStateException("offline"))
          else Result.success(retry.await())
       }
-      val vm = fixture.open(id = "c1")
+      val vm = _fixture.open(id = "c1")
       runCurrent()
       val mode = vm.stateFlow.value.mode as CarEditorMode.LoadFailed
       assertTrue(mode.failure is CarLoadFailure.Failed)
@@ -58,16 +58,16 @@ class CarViewModelLoadTest {
 
    @Test fun clearingTheEditorCancelsItsPendingRead() = runTest(main.testDispatcher) {
       var cancelled = false
-      fixture.repository.find = {
+      _fixture.repository.find = {
          try { awaitCancellation() }
          finally { cancelled = true }
       }
-      val vm = fixture.open(id = "c1")
+      val vm = _fixture.open(id = "c1")
       runCurrent()
-      fixture.close()
+      _fixture.close()
       runCurrent()
       assertTrue(cancelled)
       assertEquals(CarEditorMode.Loading, vm.stateFlow.value.mode)
-      assertTrue(fixture.repository.updated.isEmpty())
+      assertTrue(_fixture.repository.updated.isEmpty())
    }
 }

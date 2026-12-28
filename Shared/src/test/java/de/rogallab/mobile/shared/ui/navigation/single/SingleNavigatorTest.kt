@@ -16,91 +16,91 @@ import org.robolectric.shadows.ShadowLog
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SingleNavigatorTest {
-   private val state = SingleNavigationState(
+   private val _state = SingleNavigationState(
       mutableBackStack = mutableStateListOf<NavKey>(RootKey),
    )
-   private val navigator = SingleNavigator(state)
+   private val _navigator = SingleNavigator(_state)
 
    @Before fun clearLogs() = ShadowLog.clear()
 
    @Test fun coveredCallbacksCannotPushOrPop_andDoNotChangeSaveReason() {
       val first = DetailKey(entityId = "first")
       val second = DetailKey(entityId = "second")
-      assertTrue(navigator.navigateTo(from = RootKey, destination = first))
-      assertTrue(navigator.navigateTo(from = first, destination = second))
-      state.popReason = PopReason.SAVE
-      assertFalse(navigator.navigateTo(from = first, destination = DetailKey()))
-      assertFalse(navigator.navigateBack(from = first, reason = PopReason.CANCEL))
-      assertFalse(navigator.navigateTo(from = RootKey, destination = DetailKey()))
-      assertEquals(listOf(RootKey, first, second), state.backStack)
-      assertEquals(PopReason.SAVE, state.popReason)
+      assertTrue(_navigator.navigateTo(from = RootKey, destination = first))
+      assertTrue(_navigator.navigateTo(from = first, destination = second))
+      _state.popReason = PopReason.SAVE
+      assertFalse(_navigator.navigateTo(from = first, destination = DetailKey()))
+      assertFalse(_navigator.navigateBack(from = first, reason = PopReason.CANCEL))
+      assertFalse(_navigator.navigateTo(from = RootKey, destination = DetailKey()))
+      assertEquals(listOf(RootKey, first, second), _state.backStack)
+      assertEquals(PopReason.SAVE, _state.popReason)
    }
 
    @Test fun duplicatePushAndPopFromANoLongerActiveEntryAreRejected() {
       val first = DetailKey(entityId = "person")
-      assertTrue(navigator.navigateTo(from = RootKey, destination = first))
-      assertFalse(navigator.navigateTo(from = RootKey, destination = DetailKey()))
-      assertTrue(navigator.navigateBack(from = first, reason = PopReason.SAVE))
-      assertFalse(navigator.navigateBack(from = first, reason = PopReason.CANCEL))
-      assertEquals(listOf(RootKey), state.backStack)
-      assertEquals(PopReason.SAVE, state.popReason)
+      assertTrue(_navigator.navigateTo(from = RootKey, destination = first))
+      assertFalse(_navigator.navigateTo(from = RootKey, destination = DetailKey()))
+      assertTrue(_navigator.navigateBack(from = first, reason = PopReason.SAVE))
+      assertFalse(_navigator.navigateBack(from = first, reason = PopReason.CANCEL))
+      assertEquals(listOf(RootKey), _state.backStack)
+      assertEquals(PopReason.SAVE, _state.popReason)
    }
 
    @Test fun oldVisitCannotCloseReopenedPerson_butItsRestoredCurrentKeyCan() {
       val old = DetailKey(entityId = "same")
-      assertTrue(navigator.navigateTo(from = RootKey, destination = old))
-      assertTrue(navigator.navigateBack(from = old))
+      assertTrue(_navigator.navigateTo(from = RootKey, destination = old))
+      assertTrue(_navigator.navigateBack(from = old))
       val current = DetailKey(entityId = "same")
-      assertTrue(navigator.navigateTo(from = RootKey, destination = current))
-      assertFalse(navigator.navigateBack(from = old, reason = PopReason.SAVE))
-      assertFalse(navigator.navigateTo(from = old, destination = DetailKey()))
-      assertEquals(PopReason.CANCEL, state.popReason)
-      assertEquals(listOf(RootKey, current), state.backStack)
+      assertTrue(_navigator.navigateTo(from = RootKey, destination = current))
+      assertFalse(_navigator.navigateBack(from = old, reason = PopReason.SAVE))
+      assertFalse(_navigator.navigateTo(from = old, destination = DetailKey()))
+      assertEquals(PopReason.CANCEL, _state.popReason)
+      assertEquals(listOf(RootKey, current), _state.backStack)
       val restored = Json.decodeFromString<DetailKey>(Json.encodeToString(current))
-      assertTrue(navigator.navigateBack(from = restored, reason = PopReason.SAVE))
-      assertEquals(listOf(RootKey), state.backStack)
+      assertTrue(_navigator.navigateBack(from = restored, reason = PopReason.SAVE))
+      assertEquals(listOf(RootKey), _state.backStack)
    }
 
    @Test fun cancelPopReturnsToTheCoveredVisit_andSetsCancelOnlyWhenAccepted() {
       val first = DetailKey(entityId = "first")
       val second = DetailKey(entityId = "second")
-      assertTrue(navigator.navigateTo(from = RootKey, destination = first))
-      assertTrue(navigator.navigateTo(from = first, destination = second))
-      state.popReason = PopReason.SAVE
-      assertTrue(navigator.navigateBack(from = second))
-      assertEquals(listOf(RootKey, first), state.backStack)
-      assertEquals(PopReason.CANCEL, state.popReason)
-      assertTrue(state.isActive(first))
+      assertTrue(_navigator.navigateTo(from = RootKey, destination = first))
+      assertTrue(_navigator.navigateTo(from = first, destination = second))
+      _state.popReason = PopReason.SAVE
+      assertTrue(_navigator.navigateBack(from = second))
+      assertEquals(listOf(RootKey, first), _state.backStack)
+      assertEquals(PopReason.CANCEL, _state.popReason)
+      assertTrue(_state.isActive(first))
    }
 
    @Test fun rootPopWithEitherReasonIsRejectedWithoutChangingTheReason() {
       for (existing in PopReason.entries) {
          for (requested in PopReason.entries) {
-            state.popReason = existing
-            assertFalse(navigator.navigateBack(from = RootKey, reason = requested))
-            assertEquals(listOf(RootKey), state.backStack)
-            assertEquals(existing, state.popReason)
+            _state.popReason = existing
+            assertFalse(_navigator.navigateBack(from = RootKey, reason = requested))
+            assertEquals(listOf(RootKey), _state.backStack)
+            assertEquals(existing, _state.popReason)
          }
       }
    }
 
    @Test fun systemBackPopsWithCancel_thenReturnsFalseWithoutChangingTheRootOrReason() {
       val visit = DetailKey(entityId = "person")
-      assertTrue(navigator.navigateTo(from = RootKey, destination = visit))
-      state.popReason = PopReason.SAVE
-      assertTrue(navigator.onSystemBack())
-      assertEquals(listOf(RootKey), state.backStack)
-      assertEquals(PopReason.CANCEL, state.popReason)
+      assertTrue(_navigator.navigateTo(from = RootKey, destination = visit))
+      _state.popReason = PopReason.SAVE
+      assertTrue(_navigator.onSystemBack())
+      assertEquals(listOf(RootKey), _state.backStack)
+      assertEquals(PopReason.CANCEL, _state.popReason)
       for (reason in PopReason.entries) {
-         state.popReason = reason
-         assertFalse(navigator.onSystemBack())
-         assertEquals(listOf(RootKey), state.backStack)
-         assertEquals(reason, state.popReason)
+         _state.popReason = reason
+         assertFalse(_navigator.onSystemBack())
+         assertEquals(listOf(RootKey), _state.backStack)
+         assertEquals(reason, _state.popReason)
       }
    }
 
    @Test fun logStackReportsTheCurrentStack() {
-      navigator.logStack("initial")
+      _navigator.logStack("initial")
       val logs = ShadowLog.getLogsForTag("<-AppNavigation").map { it.msg }
       assertTrue(logs.any { it.contains("initial: RootKey") && it.contains("stack(1)") })
    }

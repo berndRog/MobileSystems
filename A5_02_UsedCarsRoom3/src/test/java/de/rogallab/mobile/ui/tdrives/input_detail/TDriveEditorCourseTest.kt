@@ -25,23 +25,23 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class TDriveEditorCourseTest {
    @get:Rule val main = MainDispatcherRule()
-   private val fixture = TDriveEditorFixture()
+   private val _fixture = TDriveEditorFixture()
    // The editor shows local time. Room stores the instant.
-   private val timeZone = TimeZone.currentSystemDefault()
-   private val start = LocalDateTime(2026, 8, 4, 14, 30)
-   private val drive = TDrive(
+   private val _timeZone = TimeZone.currentSystemDefault()
+   private val _start = LocalDateTime(2026, 8, 4, 14, 30)
+   private val _drive = TDrive(
       id = "d1",
       personId = "p1",
       carId = "c1",
-      start = start.toInstant(timeZone),
+      start = _start.toInstant(_timeZone),
       isCompleted = false,
    )
 
-   @After fun close() = fixture.close()
+   @After fun close() = _fixture.close()
 
    @Test fun loadsATestDriveAndBothSelections() = runTest(main.testDispatcher) {
-      fixture.repository.find = { Result.success(drive) }
-      val editor = fixture.open(id = drive.id)
+      _fixture.repository.find = { Result.success(_drive) }
+      val editor = _fixture.open(id = _drive.id)
 
       assertEquals(TDriveEditorMode.Loading, editor.stateFlow.value.mode)
       runCurrent()
@@ -53,7 +53,7 @@ class TDriveEditorCourseTest {
    }
 
    @Test fun savesANewTestDriveWithSelectedPersonAndCar() = runTest(main.testDispatcher) {
-      val editor = fixture.open()
+      val editor = _fixture.open()
       runCurrent()
       // A new test drive suggests the current time.
       assertNotNull(DateTimeText.parseOrNull(editor.stateFlow.value.form.startInput))
@@ -65,15 +65,15 @@ class TDriveEditorCourseTest {
          editor.onIntent(TDriveIntent.Save)
          assertEquals(TDriveEffect.Saved, awaitItem())
       }
-      val saved = fixture.repository.created.single()
+      val saved = _fixture.repository.created.single()
       assertEquals("p1", saved.personId)
       assertEquals("c1", saved.carId)
-      assertEquals(drive.start, saved.start)
+      assertEquals(_drive.start, saved.start)
    }
 
    @Test fun savingAnExistingTestDriveUpdatesIt() = runTest(main.testDispatcher) {
-      fixture.repository.find = { Result.success(drive) }
-      val editor = fixture.open(id = drive.id)
+      _fixture.repository.find = { Result.success(_drive) }
+      val editor = _fixture.open(id = _drive.id)
       runCurrent()
       editor.onIntent(TDriveIntent.CompletedChanged(true))
 
@@ -81,7 +81,7 @@ class TDriveEditorCourseTest {
          editor.onIntent(TDriveIntent.Save)
          assertEquals(TDriveEffect.Saved, awaitItem())
       }
-      assertEquals(drive.copy(isCompleted = true), fixture.repository.updated.single())
-      assertTrue(fixture.repository.created.isEmpty())
+      assertEquals(_drive.copy(isCompleted = true), _fixture.repository.updated.single())
+      assertTrue(_fixture.repository.created.isEmpty())
    }
 }

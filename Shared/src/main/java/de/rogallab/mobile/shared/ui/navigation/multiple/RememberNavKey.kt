@@ -40,24 +40,24 @@ fun rememberNavKey(
 // Für das Speicherformat ist der vorhandene Android-Serializer
 // von Navigation 3 zuständig.
 internal class TopLevelKeyStateSerializer(
-   private val topLevelKeys: List<TopLevelKey>,
+   private val _topLevelKeys: List<TopLevelKey>,
 ) : KSerializer<TopLevelKey> {
-   private val navKeySerializer = NavKeySerializer<NavKey>()
-   override val descriptor: SerialDescriptor = navKeySerializer.descriptor
+   private val _navKeySerializer = NavKeySerializer<NavKey>()
+   override val descriptor: SerialDescriptor = _navKeySerializer.descriptor
 
    override fun serialize(
       encoder: Encoder,
       value: TopLevelKey,
    ) {
-      navKeySerializer.serialize(encoder, value)
+      _navKeySerializer.serialize(encoder, value)
    }
 
    override fun deserialize(decoder: Decoder): TopLevelKey {
-      val restored = navKeySerializer.deserialize(decoder)
+      val restored = _navKeySerializer.deserialize(decoder)
       // Der gespeicherte Wert kann z. B. aus einer früheren
       // Tab-Konfiguration stammen.
-      return if (restored is TopLevelKey && restored in topLevelKeys) restored
-      else topLevelKeys.first()
+      return if (restored is TopLevelKey && restored in _topLevelKeys) restored
+      else _topLevelKeys.first()
    }
 }
 

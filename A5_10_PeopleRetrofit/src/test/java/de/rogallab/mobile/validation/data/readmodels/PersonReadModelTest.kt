@@ -19,26 +19,26 @@ import retrofit2.HttpException
 import retrofit2.Response
 
 class PersonReadModelTest {
-   private val web = FakePersonWebservice()
-   private val model = PersonReadModel(web, NetworkExceptionMapper())
+   private val _web = FakePersonWebservice()
+   private val _model = PersonReadModel(_web, NetworkExceptionMapper())
 
    @Test fun oneReadUsesOneGetAndKeepsTheServerOrder() = runTest {
       val zulu = FakePersonWebservice.personDto("z").copy(lastName = "Zulu")
       val alpha = FakePersonWebservice.personDto("a").copy(lastName = "alpha")
-      web.people = mutableListOf(zulu, alpha)
+      _web.people = mutableListOf(zulu, alpha)
 
-      val items = model.selectListItems().getOrThrow()
+      val items = _model.selectListItems().getOrThrow()
 
       // Only the server sorts. The app keeps its order.
       assertEquals(listOf(zulu.toPersonListItem(), alpha.toPersonListItem()), items)
-      assertEquals(listOf("getAll"), web.calls)
+      assertEquals(listOf("getAll"), _web.calls)
    }
 
    @Test fun networkFailureIsClassifiedAndKeepsCause() = runTest {
       val cause = UnknownHostException("controlled host")
-      web.getAllFailure = cause
+      _web.getAllFailure = cause
 
-      val error = model.selectListItems().exceptionOrNull()
+      val error = _model.selectListItems().exceptionOrNull()
 
       assertTrue(error is ServerUnreachableException)
       assertSame(cause, error!!.cause)
@@ -46,9 +46,9 @@ class PersonReadModelTest {
 
    @Test fun httpFailureKeepsStatusAndCause() = runTest {
       val cause = HttpException(Response.error<Unit>(503, "offline".toResponseBody()))
-      web.getAllFailure = cause
+      _web.getAllFailure = cause
 
-      val error = model.selectListItems().exceptionOrNull() as HttpRequestException
+      val error = _model.selectListItems().exceptionOrNull() as HttpRequestException
 
       assertEquals(503, error.code)
       assertSame(cause, error.cause)
@@ -56,9 +56,9 @@ class PersonReadModelTest {
 
    @Test fun cancellationPropagatesUnchanged() = runTest {
       val cause = CancellationException("cancelled")
-      web.getAllFailure = cause
+      _web.getAllFailure = cause
       try {
-         model.selectListItems()
+         _model.selectListItems()
          fail("Cancellation must propagate")
       }
       catch (cancelled: CancellationException) {

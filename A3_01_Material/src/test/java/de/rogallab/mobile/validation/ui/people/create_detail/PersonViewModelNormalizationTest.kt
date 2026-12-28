@@ -29,10 +29,10 @@ class PersonViewModelNormalizationTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val repository = FakePersonRepository()
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private val validator = PersonValidator(context)
-   private val stringProvider = StringProvider(context)
+   private val _repository = FakePersonRepository()
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _validator = PersonValidator(_context)
+   private val _stringProvider = StringProvider(_context)
 
    @Test
    fun invalidSave_showsNormalizedValuesWithoutWriting() =
@@ -44,8 +44,8 @@ class PersonViewModelNormalizationTest {
             phone = " +49abc123456 ",
             id = "person-1",
          )
-         repository.findResult = Result.success(original)
-         val viewModel = PersonViewModel("person-1", repository, stringProvider, validator)
+         _repository.findResult = Result.success(original)
+         val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator)
          advanceUntilIdle()
 
          viewModel.onIntent(PersonIntent.Save)
@@ -58,14 +58,14 @@ class PersonViewModelNormalizationTest {
          ), viewModel.stateFlow.value.form)
          assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
          advanceUntilIdle()
-         assertTrue(repository.created.isEmpty())
-         assertTrue(repository.updated.isEmpty())
+         assertTrue(_repository.created.isEmpty())
+         assertTrue(_repository.updated.isEmpty())
       }
 
    @Test
    fun validSave_persistsTheNormalizedSnapshotShownInUi() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
          viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
          viewModel.onIntent(PersonIntent.LastNameChange("  Lovelace  "))
          viewModel.onIntent(PersonIntent.EmailChange(" müller@example.de! "))
@@ -80,13 +80,13 @@ class PersonViewModelNormalizationTest {
          assertTrue(viewModel.stateFlow.value.mode == EditorMode.Saving)
 
          advanceUntilIdle()
-         assertEquals(snapshot.toPerson(), repository.created.single())
+         assertEquals(snapshot.toPerson(), _repository.created.single())
       }
 
    @Test
    fun save_trimsNameEdgesAndPreservesInternalWhitespaceInStateAndRepository() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
          viewModel.onIntent(PersonIntent.FirstNameChange("  Anna  Lena  "))
          viewModel.onIntent(PersonIntent.LastNameChange("  Meyer  Schmidt  "))
          val raw = viewModel.stateFlow.value.form
@@ -99,11 +99,11 @@ class PersonViewModelNormalizationTest {
          val normalized = viewModel.stateFlow.value.form
          assertEquals("Anna  Lena", normalized.firstName)
          assertEquals("Meyer  Schmidt", normalized.lastName)
-         assertTrue(repository.created.isEmpty())
+         assertTrue(_repository.created.isEmpty())
 
          advanceUntilIdle()
 
-         assertEquals(normalized.toPerson(), repository.created.single())
+         assertEquals(normalized.toPerson(), _repository.created.single())
          assertTrue(normalized.id != viewModel.stateFlow.value.form.id)
          assertEquals("", viewModel.stateFlow.value.form.firstName)
          assertEquals("", viewModel.stateFlow.value.form.lastName)
@@ -112,7 +112,7 @@ class PersonViewModelNormalizationTest {
 
    @Test
    fun inputChanges_keepRawText() {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
 
       // Typed character by character: "Anna " and "0511 " keep their space.
       for (name in listOf("Anna Lena", "Meyer Schmidt")) {
@@ -139,7 +139,7 @@ class PersonViewModelNormalizationTest {
    @Test
    fun save_mapsBlankOptionalInputToNull() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
          viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
          viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
          viewModel.onIntent(PersonIntent.EmailChange("  "))
@@ -150,8 +150,8 @@ class PersonViewModelNormalizationTest {
 
          assertEquals("", viewModel.stateFlow.value.form.email)
          assertEquals("", viewModel.stateFlow.value.form.phone)
-         assertNull(repository.created.single().email)
-         assertNull(repository.created.single().phone)
+         assertNull(_repository.created.single().email)
+         assertNull(_repository.created.single().phone)
       }
 }
 

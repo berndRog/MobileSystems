@@ -45,10 +45,10 @@ import retrofit2.Retrofit
 @LargeTest
 @RunWith(AndroidJUnit4::class)
 class NewsApiLiveIntegrationTest {
-   private var receivedStatus: Int? = null
-   private var headerMatches = false
-   private var credentialInUrl = false
-   private var requestedPageSize: String? = null
+   private var _receivedStatus: Int? = null
+   private var _headerMatches = false
+   private var _credentialInUrl = false
+   private var _requestedPageSize: String? = null
 
    @Before fun requireExplicitOptInAndValidatedInternet() {
       assumeTrue(
@@ -93,7 +93,7 @@ class NewsApiLiveIntegrationTest {
          safeFailure("Expected Result.success", failure),
          result.isSuccess,
       )
-      assertEquals(200, receivedStatus)
+      assertEquals(200, _receivedStatus)
       assertRequestContract()
       val articles = result.getOrNull().orEmpty()
       // The mapping check needs at least one article. Number and titles of
@@ -111,7 +111,7 @@ class NewsApiLiveIntegrationTest {
       val failure = result.exceptionOrNull()
       assertTrue(safeFailure("Expected HttpRequestException", failure), failure is HttpRequestException)
       val httpFailure = failure as HttpRequestException
-      assertEquals(401, receivedStatus)
+      assertEquals(401, _receivedStatus)
       assertEquals(401, httpFailure.code)
       assertTrue("The original Retrofit HttpException must be retained.", httpFailure.cause is HttpException)
       assertEquals(401, (httpFailure.cause as HttpException).code())
@@ -145,11 +145,11 @@ class NewsApiLiveIntegrationTest {
       builder.addInterceptor { chain ->
          val request = chain.request()
          // The test keeps only facts about the request, never the key itself.
-         headerMatches = request.header("X-Api-Key") == expectedKey
-         credentialInUrl = request.url.toString().contains(expectedKey) ||
+         _headerMatches = request.header("X-Api-Key") == expectedKey
+         _credentialInUrl = request.url.toString().contains(expectedKey) ||
             request.url.queryParameterNames.any { it.equals("apiKey", ignoreCase = true) }
-         requestedPageSize = request.url.queryParameter("pageSize")
-         chain.proceed(request).also { receivedStatus = it.code }
+         _requestedPageSize = request.url.queryParameter("pageSize")
+         chain.proceed(request).also { _receivedStatus = it.code }
       }
       val retrofit = koin.get<Retrofit>().newBuilder().client(builder.build()).build()
       return NewsReadModel(
@@ -170,19 +170,19 @@ class NewsApiLiveIntegrationTest {
             throw AssertionError(safeFailure("ReadModel unexpectedly threw", throwable))
          }
       InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
-         putString("stream", "NewsAPI live ($label): HTTP ${receivedStatus ?: "not received"}\n")
+         putString("stream", "NewsAPI live ($label): HTTP ${_receivedStatus ?: "not received"}\n")
       })
       return result
    }
 
    private fun assertRequestContract() {
-      assertTrue("The expected API key must be sent in X-Api-Key.", headerMatches)
-      assertFalse("API keys must never be sent in the request URL.", credentialInUrl)
-      assertEquals("1", requestedPageSize)
+      assertTrue("The expected API key must be sent in X-Api-Key.", _headerMatches)
+      assertFalse("API keys must never be sent in the request URL.", _credentialInUrl)
+      assertEquals("1", _requestedPageSize)
    }
 
    private fun safeFailure(prefix: String, failure: Throwable?): String =
-      "$prefix; HTTP ${receivedStatus ?: "not received"}; type=${failure?.javaClass?.simpleName ?: "none"}"
+      "$prefix; HTTP ${_receivedStatus ?: "not received"}; type=${failure?.javaClass?.simpleName ?: "none"}"
 }
 
 /*

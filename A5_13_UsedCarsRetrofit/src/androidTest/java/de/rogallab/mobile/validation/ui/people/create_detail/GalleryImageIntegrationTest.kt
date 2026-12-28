@@ -31,10 +31,10 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class GalleryImageIntegrationTest {
-   private val context = ApplicationProvider.getApplicationContext<Context>()
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
 
    @Test fun galleryUriIsCopiedToReadablePrivateImageAndPersonState() = runBlocking {
-      val storage = ImageFileStorage(context, "gallery-test-${UUID.randomUUID()}")
+      val storage = ImageFileStorage(_context, "gallery-test-${UUID.randomUUID()}")
       val source = storage.createCameraImageFile().getOrThrow()
       var copiedPath: String? = null
       try {
@@ -50,16 +50,16 @@ class GalleryImageIntegrationTest {
          val imageUrl = "https://example.test/ada.jpg"
          val viewModel = PersonViewModel(
             personId = null,
-            repository = repository,
-            carReadModel = object : de.rogallab.mobile.domain.readmodels.ICarReadModel {
+            _repository = repository,
+            _carReadModel = object : de.rogallab.mobile.domain.readmodels.ICarReadModel {
                override suspend fun selectListItems() = Result.success(emptyList<de.rogallab.mobile.domain.readmodels.CarListItem>())
                override suspend fun selectSelectItems() = Result.success(emptyList<de.rogallab.mobile.domain.readmodels.CarSelectItem>())
                override suspend fun findBySellerId(sellerId: String) = Result.success(emptyList<de.rogallab.mobile.domain.readmodels.SellerCarItem>())
             },
-            strings = StringProvider(context),
-            validator = PersonValidator(context),
-            storage = storage,
-            savePerson = PersonUcSave(
+            _strings = StringProvider(_context),
+            _validator = PersonValidator(_context),
+            _storage = storage,
+            _savePerson = PersonUcSave(
                _personRepository = repository,
                _imageRepository = object : IImageRepository {
                   override suspend fun upload(imagePath: String): Result<String> {

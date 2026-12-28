@@ -23,25 +23,25 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class CarEditorCourseTest {
    @get:Rule val main = MainDispatcherRule()
-   private val fixture = CarEditorFixture()
-   private val golf = Car(manufacturer = "VW", model = "Golf", price = 12000,
+   private val _fixture = CarEditorFixture()
+   private val _golf = Car(manufacturer = "VW", model = "Golf", price = 12000,
       imagePaths = listOf("/images/golf.jpg"), id = "c1", personId = "p1")
 
-   @After fun close() = fixture.close()
+   @After fun close() = _fixture.close()
 
    @Test fun loadsAnExistingCarAndThePeople() = runTest(main.testDispatcher) {
-      fixture.repository.find = { Result.success(golf) }
-      val editor = fixture.open(id = golf.id)
+      _fixture.repository.find = { Result.success(_golf) }
+      val editor = _fixture.open(id = _golf.id)
 
       assertEquals(CarEditorMode.Loading, editor.stateFlow.value.mode)
       runCurrent()
       assertEquals(CarEditorMode.Ready, editor.stateFlow.value.mode)
-      assertEquals(golf.toCarForm(), editor.stateFlow.value.form)
+      assertEquals(_golf.toCarForm(), editor.stateFlow.value.form)
       assertEquals("p1", editor.stateFlow.value.people.single().id)
    }
 
    @Test fun savesANewCarWithSellerAndImage() = runTest(main.testDispatcher) {
-      val editor = fixture.open()
+      val editor = _fixture.open()
       runCurrent()
       editor.onIntent(CarIntent.ManufacturerChanged("VW"))
       editor.onIntent(CarIntent.ModelChanged("Golf"))
@@ -52,7 +52,7 @@ class CarEditorCourseTest {
       editor.effects.test {
          editor.onIntent(CarIntent.Save)
          assertEquals(CarEffect.Saved("VW Golf"), awaitItem())
-         val car = fixture.repository.created.single()
+         val car = _fixture.repository.created.single()
          assertEquals("p1", car.personId)
          assertEquals(12000, car.price)
          assertEquals(listOf("/images/camera.jpg"), car.imagePaths)
@@ -60,22 +60,22 @@ class CarEditorCourseTest {
    }
 
    @Test fun cancelsWithoutPersisting() = runTest(main.testDispatcher) {
-      val editor = fixture.open()
+      val editor = _fixture.open()
       editor.effects.test {
          editor.onIntent(CarIntent.Cancel)
          assertEquals(CarEffect.Cancelled, awaitItem())
-         assertTrue(fixture.repository.created.isEmpty())
-         assertTrue(fixture.repository.updated.isEmpty())
+         assertTrue(_fixture.repository.created.isEmpty())
+         assertTrue(_fixture.repository.updated.isEmpty())
       }
    }
 
    @Test fun addsSeveralImagesInOrder() = runTest(main.testDispatcher) {
       var copies = 0
-      val storage = object : IImageFileStorage by fixture.storage {
+      val storage = object : IImageFileStorage by _fixture.storage {
          override suspend fun copyImageToAppStorage(sourceUri: Uri): Result<String> =
             Result.success("/images/gallery${++copies}.jpg")
       }
-      val editor = fixture.open(storage = storage)
+      val editor = _fixture.open(storage = storage)
       val uris = listOf(Uri.parse("content://g/1"), Uri.parse("content://g/2"))
 
       editor.onIntent(CarIntent.GalleryImagesSelected(uris))

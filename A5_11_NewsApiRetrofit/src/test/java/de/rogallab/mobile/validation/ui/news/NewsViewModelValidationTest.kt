@@ -28,13 +28,13 @@ class NewsViewModelValidationTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val stringProvider = FakeStringProvider()
-   private val article = Article(url = "https://example.test/article", title = "Kotlin News")
+   private val _stringProvider = FakeStringProvider()
+   private val _article = Article(url = "https://example.test/article", title = "Kotlin News")
 
    private fun createViewModel(readModel: INewsReadModel) =
       NewsViewModel(
-         readModel = readModel,
-         strings = stringProvider,
+         _readModel = readModel,
+         _strings = _stringProvider,
          effectDelegate = EffectDelegate(),
       )
 
@@ -44,11 +44,11 @@ class NewsViewModelValidationTest {
          val viewModel = createViewModel(FakeNewsReadModel())
 
          viewModel.effects.test {
-            viewModel.onIntent(NewsIntent.Detail(article))
+            viewModel.onIntent(NewsIntent.Detail(_article))
             advanceUntilIdle()
 
             val effect = awaitItem() as NewsEffect.NavigateToArticle
-            assertEquals(article, effect.article)
+            assertEquals(_article, effect.article)
             cancelAndIgnoreRemainingEvents()
          }
       }
@@ -74,12 +74,12 @@ class NewsViewModelValidationTest {
             viewModel.onIntent(NewsIntent.Search)
             runCurrent()
             val effect = awaitItem() as NewsEffect.ShowError
-            assertEquals(stringProvider.getString(R.string.error_search_required), effect.message)
+            assertEquals(_stringProvider.getString(R.string.error_search_required), effect.message)
             assertTrue(viewModel.stateFlow.value.isLoading)
 
-            gate.complete(Result.success(listOf(article)))
+            gate.complete(Result.success(listOf(_article)))
             advanceUntilIdle()
-            assertEquals(listOf(article), viewModel.stateFlow.value.articles)
+            assertEquals(listOf(_article), viewModel.stateFlow.value.articles)
             assertFalse(viewModel.stateFlow.value.isLoading)
             expectNoEvents()
          }

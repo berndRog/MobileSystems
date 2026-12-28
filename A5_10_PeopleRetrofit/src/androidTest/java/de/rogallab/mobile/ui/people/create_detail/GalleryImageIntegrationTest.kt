@@ -28,10 +28,10 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class GalleryImageIntegrationTest {
-   private val context = ApplicationProvider.getApplicationContext<Context>()
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
 
    @Test fun galleryUriIsCopiedToReadablePrivateImageAndPersonState() = runBlocking {
-      val storage = ImageFileStorage(context, "gallery-test-${UUID.randomUUID()}")
+      val storage = ImageFileStorage(_context, "gallery-test-${UUID.randomUUID()}")
       val source = storage.createCameraImageFile().getOrThrow()
       var copiedPath: String? = null
       val viewModelStore = ViewModelStore()
@@ -47,15 +47,15 @@ class GalleryImageIntegrationTest {
          val repository = EmptyRepository()
          val viewModel = PersonViewModel(
             personId = null,
-            repository = repository,
-            personUcSave = PersonUcSave(
+            _repository = repository,
+            _personUcSave = PersonUcSave(
                _personRepository = repository,
                _imageRepository = NoUpload(),
                _imageFileStorage = storage,
             ),
-            storage = storage,
-            strings = StringProvider(context),
-            validator = PersonValidator(context),
+            _storage = storage,
+            _strings = StringProvider(_context),
+            _validator = PersonValidator(_context),
             effectDelegate = EffectDelegate(),
          )
 

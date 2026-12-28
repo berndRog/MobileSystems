@@ -20,25 +20,25 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class CarsViewModel(
-   private val readModel: ICarReadModel,
-   private val repository: ICarRepository,
-   private val strings: IStringProvider,
+   private val _readModel: ICarReadModel,
+   private val _repository: ICarRepository,
+   private val _strings: IStringProvider,
    effectDelegate: EffectDelegate<CarsEffect>,
-   private val timing: AppTiming,
+   private val _timing: AppTiming,
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<CarsEffect> by effectDelegate {
-   private val effectsOut = EffectDispatcher(
+   private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
-      _stringProvider = strings,
+      _stringProvider = _strings,
       _errorEffect = { CarsEffect.ShowError(it) },
       _messageEffect = { CarsEffect.ShowMessage(it) },
       _tag = "<-CarsViewModel",
    )
-   private val state = MutableStateFlow(CarsUiState())
-   val stateFlow = state.asStateFlow()
-   private var observation: Job? = null
+   private val _stateFlow = MutableStateFlow(CarsUiState())
+   val stateFlow = _stateFlow.asStateFlow()
+   private var _observation: Job? = null
 
    init {
       observeCars()
@@ -47,9 +47,9 @@ class CarsViewModel(
    fun onIntent(intent: CarsIntent) {
       Alog.d("<-CarsViewModel", "intent: $intent")
       when (intent) {
-         CarsIntent.RetryLoad -> if (state.value.loadFailure != null) observeCars()
-         CarsIntent.Create -> effectsOut.launchEmit(CarsEffect.NavigateTo(null))
-         is CarsIntent.Update -> effectsOut.launchEmit(CarsEffect.NavigateTo(intent.carId))
+         CarsIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null) observeCars()
+         CarsIntent.Create -> _effects.launchEmit(CarsEffect.NavigateTo(null))
+         is CarsIntent.Update -> _effects.launchEmit(CarsEffect.NavigateTo(intent.carId))
          is CarsIntent.RequestRemove -> requestRemove(intent.carId)
          is CarsIntent.ConfirmRemove -> confirmRemove(intent.carId)
       }
@@ -57,17 +57,17 @@ class CarsViewModel(
 
    private fun observeCars() {
       // Retry beendet zuerst die alte Beobachtung.
-      observation?.cancel()
-      state.update { it.copy(isLoading = true, loadFailure = null) }
-      observation = viewModelScope.launch {
-         delay(timing.delayRead)
-         readModel.observeListItems().collect { result ->
+      _observation?.cancel()
+      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+      _observation = viewModelScope.launch {
+         delay(_timing.delayRead)
+         _readModel.observeListItems().collect { result ->
             result.onSuccess { items ->
-               state.update { it.copy(listItems = items, isLoading = false) }
+               _stateFlow.update { it.copy(listItems = items, isLoading = false) }
             }.onFailure {
                Alog.e("<-CarsViewModel", "Failed to observe cars", it)
-               val message = strings.getString(R.string.error_cars_load)
-               state.update { it.copy(loadFailure = message, isLoading = false) }
+               val message = _strings.getString(R.string.error_cars_load)
+               _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
             }
          }
       }
@@ -75,10 +75,10 @@ class CarsViewModel(
 
    private fun requestRemove(id: String) {
       val item = findCar(id) ?: return
-      effectsOut.launchEmit(
+      _effects.launchEmit(
          CarsEffect.ConfirmRemove(
-            message = strings.getString(R.string.message_car_remove_confirm, item.displayName),
-            actionLabel = strings.getString(R.string.action_confirm),
+            message = _strings.getString(R.string.message_car_remove_confirm, item.displayName),
+            actionLabel = _strings.getString(R.string.action_confirm),
             carId = item.id,
          ),
       )
@@ -89,17 +89,17 @@ class CarsViewModel(
    private fun confirmRemove(id: String) {
       val item = findCar(id) ?: return
       viewModelScope.launch {
-         delay(timing.delayWrite)
-         repository.remove(id)
-            .onSuccess { effectsOut.showMessage(R.string.message_car_removed, item.displayName) }
-            .onFailure { effectsOut.showError(R.string.error_car_delete, it) }
+         delay(_timing.delayWrite)
+         _repository.remove(id)
+            .onSuccess { _effects.showMessage(R.string.message_car_removed, item.displayName) }
+            .onFailure { _effects.showError(R.string.error_car_delete, it) }
       }
    }
 
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findCar(id: String): CarListItem? {
-      val item = state.value.listItems.find { it.id == id }
-      if (item == null) effectsOut.launchShowMessage(R.string.error_car_not_found)
+      val item = _stateFlow.value.listItems.find { it.id == id }
+      if (item == null) _effects.launchShowMessage(R.string.error_car_not_found)
       return item
    }
 }

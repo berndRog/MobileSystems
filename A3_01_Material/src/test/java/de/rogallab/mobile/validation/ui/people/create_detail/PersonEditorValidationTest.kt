@@ -25,10 +25,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class PersonEditorValidationTest {
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private val validator = PersonValidator(context)
-   private val strings = StringProvider(context)
-   private val original = Person(
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _validator = PersonValidator(_context)
+   private val _strings = StringProvider(_context)
+   private val _original = Person(
       id = "person-1",
       firstName = "Ada",
       lastName = "Lovelace",
@@ -40,7 +40,7 @@ class PersonEditorValidationTest {
    private fun editor(
       id: String? = null,
       repository: IPersonRepository,
-   ) = PersonViewModel(id, repository, strings, validator)
+   ) = PersonViewModel(id, repository, _strings, _validator)
 
    private fun enterNames(vm: PersonViewModel) {
       vm.onIntent(PersonIntent.FirstNameChange("Ada"))
@@ -67,14 +67,14 @@ class PersonEditorValidationTest {
 
    @Test fun repeatedUpdatesKeepIdentityAndImagePath() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository().apply { findResult = Result.success(original) }
-         val vm = editor(original.id, repository)
+         val repository = FakePersonRepository().apply { findResult = Result.success(_original) }
+         val vm = editor(_original.id, repository)
          advanceUntilIdle()
          for (phone in listOf("0511 456", "0511 789")) {
             vm.onIntent(PersonIntent.PhoneChange(phone))
             vm.onIntent(PersonIntent.Save)
             advanceUntilIdle()
-            val expected = original.copy(phone = phone)
+            val expected = _original.copy(phone = phone)
             assertEquals(expected, repository.updated.last())
             assertEquals(expected.toPersonForm(), vm.stateFlow.value.form)
             assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
@@ -85,15 +85,15 @@ class PersonEditorValidationTest {
 
    @Test fun cancelUpdateReloadsStoredValuesWithoutWriting() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository().apply { findResult = Result.success(original) }
-         val vm = editor(original.id, repository)
+         val repository = FakePersonRepository().apply { findResult = Result.success(_original) }
+         val vm = editor(_original.id, repository)
          advanceUntilIdle()
          vm.onIntent(PersonIntent.FirstNameChange("Changed"))
          vm.onIntent(PersonIntent.EmailChange("unfinished"))
          vm.onIntent(PersonIntent.Cancel)
          assertEquals(EditorMode.Loading, vm.stateFlow.value.mode)
          advanceUntilIdle()
-         assertEquals(original.toPersonForm(), vm.stateFlow.value.form)
+         assertEquals(_original.toPersonForm(), vm.stateFlow.value.form)
          assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
          assertTrue(repository.created.isEmpty())
          assertTrue(repository.updated.isEmpty())
@@ -165,16 +165,16 @@ class PersonEditorValidationTest {
          val repository = FakePersonRepository().apply {
             findResult = Result.failure(IllegalStateException("load failed"))
          }
-         val vm = editor(original.id, repository)
+         val vm = editor(_original.id, repository)
          advanceUntilIdle()
          assertTrue((vm.stateFlow.value.mode as EditorMode.LoadFailed).failure is PersonLoadFailure.Failed)
          vm.onIntent(PersonIntent.Save)
          assertTrue(repository.updated.isEmpty())
-         repository.findResult = Result.success(original)
+         repository.findResult = Result.success(_original)
          vm.onIntent(PersonIntent.RetryLoad)
          assertEquals(EditorMode.Loading, vm.stateFlow.value.mode)
          advanceUntilIdle()
-         assertEquals(original.toPersonForm(), vm.stateFlow.value.form)
+         assertEquals(_original.toPersonForm(), vm.stateFlow.value.form)
          assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
       }
 

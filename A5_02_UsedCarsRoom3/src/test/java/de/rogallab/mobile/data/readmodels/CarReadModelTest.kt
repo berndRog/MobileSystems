@@ -19,18 +19,18 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class CarReadModelTest {
-   private val database: AppDatabase = inMemoryDatabase()
+   private val _database: AppDatabase = inMemoryDatabase()
 
-   @After fun close() = database.close()
+   @After fun close() = _database.close()
 
    // The LEFT JOIN adds the seller name and keeps a car without seller.
    @Test fun listItemsJoinTheSellerName() = runTest {
-      database.personDao().insert(personDto("p1", "Ada", "Lovelace"))
-      database.carDao().insert(listOf(
+      _database.personDao().insert(personDto("p1", "Ada", "Lovelace"))
+      _database.carDao().insert(listOf(
          carDto("c1", "p1", "Golf", imagePaths = listOf("/a.jpg", "/b.jpg")),
          carDto("c2", null, "Polo"),
       ))
-      val readModel = CarReadModel(database.carDao(), Dispatchers.IO)
+      val readModel = CarReadModel(_database.carDao(), Dispatchers.IO)
 
       val items = readModel.observeListItems().first().getOrThrow()
 

@@ -14,12 +14,12 @@ import retrofit2.HttpException
 import retrofit2.Response
 
 class CarReadModelTest {
-   private val requests = mutableListOf<String>()
-   private var failure: HttpException? = null
-   private val webservice = object : ICarWebservice by FakeCarWebservice() {
+   private val _requests = mutableListOf<String>()
+   private var _failure: HttpException? = null
+   private val _webservice = object : ICarWebservice by FakeCarWebservice() {
       override suspend fun getListItems(): List<CarListItemDto> {
-         requests += "cars/list-items"
-         failure?.let { throw it }
+         _requests += "cars/list-items"
+         _failure?.let { throw it }
          return listOf(
             CarListItemDto("c1", "Fiat 500", "https://example.test/500.jpg", 15000, "Ada Lovelace"),
             CarListItemDto("c2", "VW Golf"),
@@ -28,20 +28,20 @@ class CarReadModelTest {
 
       override suspend fun getAll() = error("Unexpected cars request")
    }
-   private val readModel = CarReadModel(webservice, NetworkExceptionMapper())
+   private val _readModel = CarReadModel(_webservice, NetworkExceptionMapper())
 
    @Test fun listUsesOneRequestAndPreservesMissingFields() = runTest {
       assertEquals(listOf(
          CarListItem("c1", "Fiat 500", "https://example.test/500.jpg", 15000, "Ada Lovelace"),
          CarListItem("c2", "VW Golf", null, null, null),
-      ), readModel.selectListItems().getOrThrow())
-      assertEquals(listOf("cars/list-items"), requests)
+      ), _readModel.selectListItems().getOrThrow())
+      assertEquals(listOf("cars/list-items"), _requests)
    }
 
    @Test fun httpFailureIsMappedWithoutAnotherRequest() = runTest {
-      failure = HttpException(Response.error<Unit>(503, "".toResponseBody()))
-      val error = readModel.selectListItems().exceptionOrNull() as HttpRequestException
+      _failure = HttpException(Response.error<Unit>(503, "".toResponseBody()))
+      val error = _readModel.selectListItems().exceptionOrNull() as HttpRequestException
       assertEquals(503, error.code)
-      assertEquals(listOf("cars/list-items"), requests)
+      assertEquals(listOf("cars/list-items"), _requests)
    }
 }

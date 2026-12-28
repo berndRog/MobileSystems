@@ -22,53 +22,53 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PeopleListCourseTest {
    @get:Rule val main = MainDispatcherRule()
-   private val store = ViewModelStore()
-   private val ada = PersonListItem("p1", "Ada Lovelace", null, null, null)
-   private var response: Result<List<PersonListItem>> = Result.success(listOf(ada))
-   private var reads = 0
-   private val readModel = object : IPersonReadModel {
+   private val _store = ViewModelStore()
+   private val _ada = PersonListItem("p1", "Ada Lovelace", null, null, null)
+   private var _response: Result<List<PersonListItem>> = Result.success(listOf(_ada))
+   private var _reads = 0
+   private val _readModel = object : IPersonReadModel {
       override suspend fun selectListItems(): Result<List<PersonListItem>> {
-         reads++
-         return response
+         _reads++
+         return _response
       }
    }
 
    private fun openList() = PeopleViewModel(
-      readModel = readModel,
-      repository = FakePersonRepository(),
-      strings = FakeStringProvider(),
+      _readModel = _readModel,
+      _repository = FakePersonRepository(),
+      _strings = FakeStringProvider(),
       effectDelegate = EffectDelegate(),
-   ).also { store.put("list", it) }
+   ).also { _store.put("list", it) }
 
-   @After fun close() = store.clear()
+   @After fun close() = _store.clear()
 
    @Test fun readsTheListWhenRequested() = runTest(main.testDispatcher) {
       val list = openList()
       runCurrent()
       // The ViewModel waits for the Read intent of the adapter.
-      assertEquals(0, reads)
+      assertEquals(0, _reads)
 
       list.onIntent(PeopleIntent.Read)
       assertTrue(list.stateFlow.value.isLoading)
       runCurrent()
 
-      assertEquals(listOf(ada), list.stateFlow.value.listItems)
+      assertEquals(listOf(_ada), list.stateFlow.value.listItems)
       assertFalse(list.stateFlow.value.isLoading)
    }
 
    @Test fun retryReadsAgainAfterAFailure() = runTest(main.testDispatcher) {
-      response = Result.failure(IllegalStateException("offline"))
+      _response = Result.failure(IllegalStateException("offline"))
       val list = openList()
       list.onIntent(PeopleIntent.Read)
       runCurrent()
       assertNotNull(list.stateFlow.value.loadFailure)
 
-      response = Result.success(listOf(ada))
+      _response = Result.success(listOf(_ada))
       list.onIntent(PeopleIntent.RetryLoad)
       runCurrent()
 
       assertNull(list.stateFlow.value.loadFailure)
-      assertEquals(listOf(ada), list.stateFlow.value.listItems)
-      assertEquals(2, reads)
+      assertEquals(listOf(_ada), list.stateFlow.value.listItems)
+      assertEquals(2, _reads)
    }
 }

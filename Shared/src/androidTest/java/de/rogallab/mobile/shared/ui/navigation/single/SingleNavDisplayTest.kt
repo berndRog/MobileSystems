@@ -41,11 +41,11 @@ import org.junit.runner.RunWith
 class SingleNavDisplayTest {
    @get:Rule val compose = createComposeRule()
 
-   private lateinit var activity: Activity
-   private lateinit var state: SingleNavigationState
-   private lateinit var navigator: SingleNavigator
-   private val probes = mutableMapOf<NavKey, Probe>()
-   private val composed = mutableSetOf<NavKey>()
+   private lateinit var _activity: Activity
+   private lateinit var _state: SingleNavigationState
+   private lateinit var _navigator: SingleNavigator
+   private val _probes = mutableMapOf<NavKey, Probe>()
+   private val _composed = mutableSetOf<NavKey>()
 
    private class EntryModel : ViewModel() {
       var cleared = false
@@ -63,12 +63,12 @@ class SingleNavDisplayTest {
 
    private fun show() {
       compose.setContent {
-         activity = checkNotNull(LocalActivity.current)
-         state = rememberSingleNavigationState(startKey = RootKey)
-         navigator = remember(state) { SingleNavigator(state) }
+         _activity = checkNotNull(LocalActivity.current)
+         _state = rememberSingleNavigationState(startKey = RootKey)
+         _navigator = remember(_state) { SingleNavigator(_state) }
          SingleNavDisplay(
-            navState = state,
-            onSystemBack = navigator::onSystemBack,
+            navState = _state,
+            onSystemBack = _navigator::onSystemBack,
             animationDuration = 10,
             entryProvider = { key -> NavEntry(key) { ProbeContent(it) } },
          )
@@ -84,7 +84,7 @@ class SingleNavDisplayTest {
       val scroll = rememberLazyListState()
       val token = remember { Any() }
       SideEffect {
-         probes[key] = Probe(
+         _probes[key] = Probe(
             model = model,
             store = store,
             counter = counter,
@@ -93,8 +93,8 @@ class SingleNavDisplayTest {
          )
       }
       DisposableEffect(key) {
-         composed += key
-         onDispose { composed -= key }
+         _composed += key
+         onDispose { _composed -= key }
       }
       Column(Modifier.fillMaxSize()) {
          Text("Count: ${counter.intValue}")
@@ -121,35 +121,35 @@ class SingleNavDisplayTest {
       val instrumentation = InstrumentationRegistry.getInstrumentation()
       instrumentation.waitForIdleSync()
       instrumentation.runOnMainSync {
-         assertTrue(activity.isFinishing || activity.isDestroyed)
-         assertEquals(listOf(RootKey), state.backStack)
+         assertTrue(_activity.isFinishing || _activity.isDestroyed)
+         assertEquals(listOf(RootKey), _state.backStack)
       }
    }
 
    @Test fun listKeepsItsViewModelStoreSaveableStateAndScrollAcrossDetailVisits() {
       show()
-      change { probes.getValue(RootKey).counter.intValue = 37 }
+      change { _probes.getValue(RootKey).counter.intValue = 37 }
       compose.onNodeWithTag(listTag(RootKey)).performScrollToIndex(20)
       lateinit var original: Probe
       compose.runOnIdle {
-         original = probes.getValue(RootKey)
+         original = _probes.getValue(RootKey)
          assertEquals(20, original.scroll.firstVisibleItemIndex)
       }
       repeat(3) {
          val visit = DetailKey(entityId = "same")
          change {
-            assertTrue(navigator.navigateTo(from = RootKey, destination = visit))
+            assertTrue(_navigator.navigateTo(from = RootKey, destination = visit))
          }
          lateinit var detail: Probe
          compose.runOnIdle {
-            detail = probes.getValue(visit)
-            assertFalse(composed.contains(RootKey))
+            detail = _probes.getValue(visit)
+            assertFalse(_composed.contains(RootKey))
             assertFalse(original.model.cleared)
             assertNotSame(original.store, detail.store)
          }
-         change { assertTrue(navigator.navigateBack(from = visit)) }
+         change { assertTrue(_navigator.navigateBack(from = visit)) }
          compose.runOnIdle {
-            val restored = probes.getValue(RootKey)
+            val restored = _probes.getValue(RootKey)
             assertNotSame(original.compositionToken, restored.compositionToken)
             assertSame(original.model, restored.model)
             assertSame(original.store, restored.store)
@@ -157,7 +157,7 @@ class SingleNavDisplayTest {
             assertEquals(20, restored.scroll.firstVisibleItemIndex)
             assertFalse(original.model.cleared)
             assertTrue(detail.model.cleared)
-            assertEquals(listOf(RootKey), state.backStack)
+            assertEquals(listOf(RootKey), _state.backStack)
          }
       }
    }
@@ -166,25 +166,25 @@ class SingleNavDisplayTest {
       show()
       val first = DetailKey(entityId = "same")
       val second = DetailKey(entityId = "same")
-      change { assertTrue(navigator.navigateTo(from = RootKey, destination = first)) }
-      change { probes.getValue(first).counter.intValue = 13 }
+      change { assertTrue(_navigator.navigateTo(from = RootKey, destination = first)) }
+      change { _probes.getValue(first).counter.intValue = 13 }
       compose.onNodeWithTag(listTag(first)).performScrollToIndex(12)
       lateinit var covered: Probe
-      compose.runOnIdle { covered = probes.getValue(first) }
-      change { assertTrue(navigator.navigateTo(from = first, destination = second)) }
+      compose.runOnIdle { covered = _probes.getValue(first) }
+      change { assertTrue(_navigator.navigateTo(from = first, destination = second)) }
       lateinit var popped: Probe
       compose.runOnIdle {
-         popped = probes.getValue(second)
-         assertFalse(composed.contains(first))
+         popped = _probes.getValue(second)
+         assertFalse(_composed.contains(first))
          assertFalse(covered.model.cleared)
          assertNotSame(covered.model, popped.model)
          assertNotSame(covered.store, popped.store)
       }
       change {
-         assertTrue(navigator.navigateBack(from = second, reason = PopReason.SAVE))
+         assertTrue(_navigator.navigateBack(from = second, reason = PopReason.SAVE))
       }
       compose.runOnIdle {
-         val restored = probes.getValue(first)
+         val restored = _probes.getValue(first)
          assertNotSame(covered.compositionToken, restored.compositionToken)
          assertSame(covered.model, restored.model)
          assertSame(covered.store, restored.store)
@@ -192,15 +192,15 @@ class SingleNavDisplayTest {
          assertEquals(12, restored.scroll.firstVisibleItemIndex)
          assertFalse(covered.model.cleared)
          assertTrue(popped.model.cleared)
-         assertEquals(PopReason.SAVE, state.popReason)
-         assertEquals(listOf(RootKey, first), state.backStack)
+         assertEquals(PopReason.SAVE, _state.popReason)
+         assertEquals(listOf(RootKey, first), _state.backStack)
       }
-      change { assertTrue(navigator.navigateBack(from = first)) }
+      change { assertTrue(_navigator.navigateBack(from = first)) }
       compose.runOnIdle { assertTrue(covered.model.cleared) }
       val next = DetailKey(entityId = "same")
-      change { assertTrue(navigator.navigateTo(from = RootKey, destination = next)) }
+      change { assertTrue(_navigator.navigateTo(from = RootKey, destination = next)) }
       compose.runOnIdle {
-         val fresh = probes.getValue(next)
+         val fresh = _probes.getValue(next)
          assertNotEquals(first.entryId, next.entryId)
          assertNotSame(covered.model, fresh.model)
          assertNotSame(covered.store, fresh.store)

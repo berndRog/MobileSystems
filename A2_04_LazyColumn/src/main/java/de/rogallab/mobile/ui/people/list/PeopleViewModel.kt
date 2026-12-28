@@ -13,15 +13,15 @@ import kotlinx.coroutines.launch
 
 // Das ViewModel der Liste nach dem MVI-Muster.
 class PeopleViewModel(
-   private val repository: IPersonRepository,
+   private val _repository: IPersonRepository,
 ) : ViewModel() {
 
    // Nur das ViewModel ändert den UiState.
-   private val state = MutableStateFlow(PeopleUiState())
-   val stateFlow = state.asStateFlow()
+   private val _stateFlow = MutableStateFlow(PeopleUiState())
+   val stateFlow = _stateFlow.asStateFlow()
 
    // Der Job der laufenden Beobachtung.
-   private var observation: Job? = null
+   private var _observation: Job? = null
 
    // Die Beobachtung beginnt, sobald das ViewModel entsteht.
    init {
@@ -42,24 +42,24 @@ class PeopleViewModel(
    private fun observePeople() {
 
       // Eine neue Beobachtung beendet zuerst die alte.
-      observation?.cancel()
+      _observation?.cancel()
 
       // Die Ladeanzeige bleibt, bis die erste Liste eintrifft.
-      state.update { it.copy(isLoading = true) }
-      observation = viewModelScope.launch {
-         repository.observeAll().collect { result ->
+      _stateFlow.update { it.copy(isLoading = true) }
+      _observation = viewModelScope.launch {
+         _repository.observeAll().collect { result ->
 
             result
                // Erfolg: Die neue Liste ersetzt die alte.
                .onSuccess { people ->
-                  state.update { it.copy(people = people, isLoading = false) }
-                  Alog.d("<-PeopleViewModel", "observePeople ${state.value.people.size}")
+                  _stateFlow.update { it.copy(people = people, isLoading = false) }
+                  Alog.d("<-PeopleViewModel", "observePeople ${_stateFlow.value.people.size}")
                }
 
                // Fehler: Der Flow endet. Die Ladeanzeige verschwindet, der
                // Fehler steht nur im Log.
                .onFailure {
-                  state.update { it.copy(isLoading = false) }
+                  _stateFlow.update { it.copy(isLoading = false) }
                   Alog.e("<-PeopleViewModel", "observePeople failed")
                }
          }
@@ -71,7 +71,7 @@ class PeopleViewModel(
    private fun remove(id: String) {
       findPerson(id) ?: return
       viewModelScope.launch {
-         repository.remove(id)
+         _repository.remove(id)
             .onSuccess {  }
             .onFailure {
                Alog.e("<-PeopleViewModel", it.message ?: "Error in remove")
@@ -81,7 +81,7 @@ class PeopleViewModel(
 
    // Die Liste kann sich seit dem Klick geändert haben.
    private fun findPerson(id: String): Person? {
-      val item = state.value.people.find { it.id == id }
+      val item = _stateFlow.value.people.find { it.id == id }
       if (item == null) Alog.e("<-PeopleViewModel", "Person not found")
       return item
    }

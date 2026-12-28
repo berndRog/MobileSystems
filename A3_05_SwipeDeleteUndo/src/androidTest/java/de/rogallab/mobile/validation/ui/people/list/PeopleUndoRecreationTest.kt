@@ -33,9 +33,9 @@ import org.koin.dsl.module
 @RunWith(AndroidJUnit4::class)
 class PeopleUndoRecreationTest {
 
-   private val repository = RecordingRepository()
-   private val testModule = module {
-      single<IPersonRepository> { repository }
+   private val _repository = RecordingRepository()
+   private val _testModule = module {
+      single<IPersonRepository> { _repository }
       single { AppTiming(delayRead = 0, delayWrite = 0, animationDuration = 10) }
    }
 
@@ -43,9 +43,9 @@ class PeopleUndoRecreationTest {
    // before that, so this rule has the lower order.
    @get:Rule(order = 0)
    val koinRule = object : ExternalResource() {
-      override fun before() = loadKoinModules(testModule)
+      override fun before() = loadKoinModules(_testModule)
       override fun after() {
-         unloadKoinModules(testModule)
+         unloadKoinModules(_testModule)
          loadKoinModules(appModule())
       }
    }
@@ -53,25 +53,25 @@ class PeopleUndoRecreationTest {
    @get:Rule(order = 1)
    val compose = createAndroidComposeRule<MainActivity>()
 
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private val personName = "Test Person"
-   private val removedMessage = context.getString(R.string.message_person_removed, personName)
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _personName = "Test Person"
+   private val _removedMessage = _context.getString(R.string.message_person_removed, _personName)
 
    @Test
    fun undoAfterRecreation_showsThePersonAgainWithoutWriting() {
       swipePersonAway()
       compose.activityRule.scenario.recreate()
 
-      awaitText(removedMessage)
-      compose.onNodeWithText(personName).assertDoesNotExist()
-      compose.runOnIdle { assertTrue(repository.removeCalls.isEmpty()) }
+      awaitText(_removedMessage)
+      compose.onNodeWithText(_personName).assertDoesNotExist()
+      compose.runOnIdle { assertTrue(_repository.removeCalls.isEmpty()) }
 
-      compose.onNodeWithText(context.getString(R.string.action_undo)).performClick()
-      awaitText(personName)
-      compose.onNodeWithText(removedMessage).assertDoesNotExist()
+      compose.onNodeWithText(_context.getString(R.string.action_undo)).performClick()
+      awaitText(_personName)
+      compose.onNodeWithText(_removedMessage).assertDoesNotExist()
       compose.runOnIdle {
-         assertEquals(0, repository.saveCalls)
-         assertTrue(repository.removeCalls.isEmpty())
+         assertEquals(0, _repository.saveCalls)
+         assertTrue(_repository.removeCalls.isEmpty())
       }
    }
 
@@ -79,25 +79,25 @@ class PeopleUndoRecreationTest {
    fun expiredSnackbarAfterRecreation_deletesThePersonOnce() {
       swipePersonAway()
       compose.activityRule.scenario.recreate()
-      awaitText(removedMessage)
+      awaitText(_removedMessage)
 
       compose.waitUntil(15_000) {
-         compose.runOnIdle { repository.removeCalls.isNotEmpty() }
+         compose.runOnIdle { _repository.removeCalls.isNotEmpty() }
       }
-      compose.onNodeWithText(personName).assertDoesNotExist()
-      compose.runOnIdle { assertEquals(listOf("test-person"), repository.removeCalls) }
+      compose.onNodeWithText(_personName).assertDoesNotExist()
+      compose.runOnIdle { assertEquals(listOf("test-person"), _repository.removeCalls) }
    }
 
    @Test
    fun failedDeleteAfterRecreation_showsThePersonAndAnError() {
-      repository.removeResult = Result.failure(IllegalStateException("delete failed"))
+      _repository.removeResult = Result.failure(IllegalStateException("delete failed"))
       swipePersonAway()
       compose.activityRule.scenario.recreate()
-      awaitText(removedMessage)
+      awaitText(_removedMessage)
 
-      awaitText(context.getString(R.string.error_person_remove))
-      awaitText(personName)
-      compose.runOnIdle { assertEquals(listOf("test-person"), repository.removeCalls) }
+      awaitText(_context.getString(R.string.error_person_remove))
+      awaitText(_personName)
+      compose.runOnIdle { assertEquals(listOf("test-person"), _repository.removeCalls) }
    }
 
    // The Snackbar stays visible in the editor. It must also come back there.
@@ -105,24 +105,24 @@ class PeopleUndoRecreationTest {
    fun recreationInTheEditor_showsTheUndoSnackbarThere() {
       swipePersonAway()
       compose.onNodeWithTag("peopleCreateFab").performClick()
-      awaitText(context.getString(R.string.person_create))
+      awaitText(_context.getString(R.string.person_create))
       compose.activityRule.scenario.recreate()
 
-      awaitText(removedMessage)
-      compose.onNodeWithText(context.getString(R.string.person_create)).assertIsDisplayed()
-      compose.onNodeWithText(context.getString(R.string.action_undo)).performClick()
-      compose.onNodeWithText(removedMessage).assertDoesNotExist()
+      awaitText(_removedMessage)
+      compose.onNodeWithText(_context.getString(R.string.person_create)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.action_undo)).performClick()
+      compose.onNodeWithText(_removedMessage).assertDoesNotExist()
       compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-      awaitText(personName)
-      compose.runOnIdle { assertTrue(repository.removeCalls.isEmpty()) }
+      awaitText(_personName)
+      compose.runOnIdle { assertTrue(_repository.removeCalls.isEmpty()) }
    }
 
    private fun swipePersonAway() {
-      awaitText(personName)
-      compose.onNodeWithText(personName).performTouchInput { swipeLeft() }
-      awaitText(removedMessage)
-      compose.onNodeWithText(personName).assertDoesNotExist()
-      compose.runOnIdle { assertTrue(repository.removeCalls.isEmpty()) }
+      awaitText(_personName)
+      compose.onNodeWithText(_personName).performTouchInput { swipeLeft() }
+      awaitText(_removedMessage)
+      compose.onNodeWithText(_personName).assertDoesNotExist()
+      compose.runOnIdle { assertTrue(_repository.removeCalls.isEmpty()) }
    }
 
    private fun awaitText(text: String) {
@@ -133,15 +133,15 @@ class PeopleUndoRecreationTest {
    }
 
    private class RecordingRepository : IPersonRepository {
-      private val initial = Person(firstName = "Test", lastName = "Person", id = "test-person")
-      private val people = MutableStateFlow(Result.success(listOf(initial)))
+      private val _initial = Person(firstName = "Test", lastName = "Person", id = "test-person")
+      private val _people = MutableStateFlow(Result.success(listOf(_initial)))
       val removeCalls = mutableListOf<String>()
       var saveCalls = 0
       var removeResult: Result<Unit> = Result.success(Unit)
 
-      override fun observeAll(): Flow<Result<List<Person>>> = people
+      override fun observeAll(): Flow<Result<List<Person>>> = _people
       override suspend fun findById(id: String): Result<Person?> =
-         Result.success(people.value.getOrThrow().find { it.id == id })
+         Result.success(_people.value.getOrThrow().find { it.id == id })
       override suspend fun create(person: Person): Result<Unit> {
          saveCalls++
          return Result.success(Unit)
@@ -153,7 +153,7 @@ class PeopleUndoRecreationTest {
       override suspend fun remove(id: String): Result<Unit> {
          removeCalls += id
          removeResult.onSuccess {
-            people.value = people.value.map { items -> items.filterNot { it.id == id } }
+            _people.value = _people.value.map { items -> items.filterNot { it.id == id } }
          }
          return removeResult
       }

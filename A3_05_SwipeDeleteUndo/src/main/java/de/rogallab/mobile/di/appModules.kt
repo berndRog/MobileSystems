@@ -40,19 +40,19 @@ fun appModule(): Module = module {
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         repository = get(),
-         strings = get(),
-         validator = get(),
+         _repository = get(),
+         _strings = get(),
+         _validator = get(),
          effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
-         timing = get(),
+         _timing = get(),
       )
    }
    viewModel {
       PeopleViewModel(
-         repository = get(),
-         strings = get(),
+         _repository = get(),
+         _strings = get(),
          effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
-         timing = get(),
+         _timing = get(),
       )
    }
 }

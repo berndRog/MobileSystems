@@ -19,17 +19,17 @@ import org.robolectric.annotation.Config
 )
 class ImageMediaStoreTest {
 
-   private val context =
+   private val _context =
       ApplicationProvider.getApplicationContext<Application>()
 
-   private val mediaStore = ImageMediaStore(
-      context = context,
-      ioDispatcher = Dispatchers.Unconfined,
+   private val _mediaStore = ImageMediaStore(
+      context = _context,
+      _ioDispatcher = Dispatchers.Unconfined,
    )
 
    private fun createSourceFile(extension: String = "jpg"): File =
       File(
-         context.cacheDir,
+         _context.cacheDir,
          "media-store-${UUID.randomUUID()}.$extension"
       ).apply {
          writeBytes(byteArrayOf(1, 2, 3))
@@ -37,9 +37,9 @@ class ImageMediaStoreTest {
 
    @Test
    fun exportImageToMediaStore_missingSource_returnsFailure() = runTest {
-      val missingFile = File(context.cacheDir, "missing-${UUID.randomUUID()}.jpg")
+      val missingFile = File(_context.cacheDir, "missing-${UUID.randomUUID()}.jpg")
 
-      val result = mediaStore.exportImageToMediaStore(
+      val result = _mediaStore.exportImageToMediaStore(
          imagePath = missingFile.absolutePath,
          groupName = "MobileSystems",
       )
@@ -51,7 +51,7 @@ class ImageMediaStoreTest {
    fun exportImageToMediaStore_blankGroupName_returnsFailure() = runTest {
       val sourceFile = createSourceFile()
 
-      val result = mediaStore.exportImageToMediaStore(
+      val result = _mediaStore.exportImageToMediaStore(
          imagePath = sourceFile.absolutePath,
          groupName = "   ",
       )
@@ -64,7 +64,7 @@ class ImageMediaStoreTest {
    fun exportImageToMediaStore_relativeParentSegment_returnsFailure() = runTest {
       val sourceFile = createSourceFile()
 
-      val result = mediaStore.exportImageToMediaStore(
+      val result = _mediaStore.exportImageToMediaStore(
          imagePath = sourceFile.absolutePath,
          groupName = "People/../Private",
       )
@@ -77,7 +77,7 @@ class ImageMediaStoreTest {
    fun exportImageToMediaStore_unsupportedExtension_returnsFailure() = runTest {
       val sourceFile = createSourceFile(extension = "txt")
 
-      val result = mediaStore.exportImageToMediaStore(
+      val result = _mediaStore.exportImageToMediaStore(
          imagePath = sourceFile.absolutePath,
          groupName = "MobileSystems",
       )

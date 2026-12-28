@@ -51,6 +51,10 @@ Bericht unter `Arbeitsauftraege/Berichte/` ab.
 
 ## Kotlin-Konventionen
 
+- Private Properties von Klassen und Objects beginnen mit `_`, auch
+  `private val` und `private var` im Konstruktor. Der private
+  MutableStateFlow heißt `_stateFlow`, der öffentliche `stateFlow`.
+  Konstanten, Top-Level-Properties und lokale Variablen haben keinen `_`.
 - Drei Leerzeichen Einrückung.
 - `try`, `catch` und `finally` auf eigenen Zeilen beginnen. Bei `return try` die Bindung des Rückgabewerts erhalten. Catch-Parameter `cancelled` für `CancellationException`, `exception` für `Exception` und `throwable` für `Throwable` nennen. Einen Catch-Block, der ausschließlich die `CancellationException` unverändert weiterwirft, einzeilig schreiben. Andere Catch-Blöcke mehrzeilig schreiben.
 - Funktionsdeklarationen ab zwei Parametern mehrzeilig: ein Parameter pro Zeile, mit Trailing Comma. Mehrzeilige Argumentlisten ebenfalls mit Trailing Comma.

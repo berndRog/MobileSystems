@@ -29,9 +29,9 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class PersonSellerCarsTest {
    @get:Rule val main = MainDispatcherRule()
-   private val fixture = EditorFixture()
+   private val _fixture = EditorFixture()
 
-   @After fun close() = fixture.close()
+   @After fun close() = _fixture.close()
 
    @Test fun sellerCarsLoadOnDemandAndRetryPreservesTheEditedForm() = runTest(main.testDispatcher) {
       val calls = mutableListOf<String>()
@@ -42,8 +42,8 @@ class PersonSellerCarsTest {
             return if (calls.size == 1) Result.failure(IllegalStateException("offline")) else retry.await()
          }
       }
-      fixture.repository.findResult = Result.success(Person(id = "p1", firstName = "Ada", lastName = "Lovelace"))
-      val editor = fixture.open(id = "p1", carReadModel = carReadModel)
+      _fixture.repository.findResult = Result.success(Person(id = "p1", firstName = "Ada", lastName = "Lovelace"))
+      val editor = _fixture.open(id = "p1", carReadModel = carReadModel)
       runCurrent()
       editor.onIntent(PersonIntent.FirstNameChange("Edited"))
       val form = editor.stateFlow.value.form

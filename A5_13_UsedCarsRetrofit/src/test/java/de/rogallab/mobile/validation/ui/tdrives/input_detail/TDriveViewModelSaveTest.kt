@@ -26,21 +26,21 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class TDriveViewModelSaveTest {
    @get:Rule val main = MainDispatcherRule()
-   private val fixture = TDriveEditorFixture()
+   private val _fixture = TDriveEditorFixture()
 
-   @After fun close() = fixture.close()
+   @After fun close() = _fixture.close()
 
    @Test fun saveFreezesTheFormAndDisallowsFurtherWritesUntilNavigation() = runTest(main.testDispatcher) {
       val gate = CompletableDeferred<Unit>()
       var requests = 0
-      val repository = object : ITDriveRepository by fixture.repository {
+      val repository = object : ITDriveRepository by _fixture.repository {
          override suspend fun create(tDrive: TDrive): Result<Unit> {
             requests++
             gate.await()
-            return fixture.repository.create(tDrive)
+            return _fixture.repository.create(tDrive)
          }
       }
-      val vm = fixture.open(repository = repository)
+      val vm = _fixture.open(repository = repository)
       runCurrent()
       vm.onIntent(TDriveIntent.PersonChanged("p1"))
       vm.onIntent(TDriveIntent.CarChanged("c1"))
@@ -62,7 +62,7 @@ class TDriveViewModelSaveTest {
          vm.onIntent(TDriveIntent.Cancel)
          runCurrent()
          assertEquals(1, requests)
-         assertFalse(fixture.repository.created.single().isCompleted)
+         assertFalse(_fixture.repository.created.single().isCompleted)
          expectNoEvents()
       }
    }

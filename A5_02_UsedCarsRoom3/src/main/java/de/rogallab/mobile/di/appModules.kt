@@ -86,7 +86,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
          _dispatcherIo = get(named("dispatcherIo")),
       )
    }
-   single { CarValidator(context = androidContext()) }
+   single { CarValidator(_context = androidContext()) }
 
    single<ITDriveDao> { get<AppDatabase>().tDriveDao() }
    single<ITDriveRepository> { TDriveRepository(_dao = get()) }
@@ -96,7 +96,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
          _dispatcherIo = get(named("dispatcherIo")),
       )
    }
-   single { TDriveValidator(context = androidContext()) }
+   single { TDriveValidator(_context = androidContext()) }
    // Der Use Case hat keinen Zustand. factory erzeugt ihn bei Bedarf.
    factory { TDriveUcSave(_repository = get()) }
 
@@ -104,22 +104,22 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         repository = get(),
-         carReadModel = get(),
-         storage = get(),
-         strings = get(),
-         validator = get(),
+         _repository = get(),
+         _carReadModel = get(),
+         _storage = get(),
+         _strings = get(),
+         _validator = get(),
          effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
-         timing = get(),
+         _timing = get(),
       )
    }
    viewModel {
       PeopleViewModel(
-         readModel = get(),
-         repository = get(),
-         strings = get(),
+         _readModel = get(),
+         _repository = get(),
+         _strings = get(),
          effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
-         timing = get(),
+         _timing = get(),
       )
    }
 
@@ -127,22 +127,22 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    viewModel { parameters ->
       CarViewModel(
          carId = parameters.getOrNull<String>(),
-         repository = get(),
-         personReadModel = get(),
-         storage = get(),
-         strings = get(),
-         validator = get(),
+         _repository = get(),
+         _personReadModel = get(),
+         _storage = get(),
+         _strings = get(),
+         _validator = get(),
          effectDelegate = get<EffectDelegate<CarEffect>>(carEffectQualifier),
-         timing = get(),
+         _timing = get(),
       )
    }
    viewModel {
       CarsViewModel(
-         readModel = get(),
-         repository = get(),
-         strings = get(),
+         _readModel = get(),
+         _repository = get(),
+         _strings = get(),
          effectDelegate = get<EffectDelegate<CarsEffect>>(carsEffectQualifier),
-         timing = get(),
+         _timing = get(),
       )
    }
 
@@ -150,23 +150,23 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    viewModel { parameters ->
       TDriveViewModel(
          tDriveId = parameters.getOrNull<String>(),
-         repository = get(),
-         tDriveUcSave = get(),
-         personReadModel = get(),
-         carReadModel = get(),
-         strings = get(),
-         validator = get(),
+         _repository = get(),
+         _tDriveUcSave = get(),
+         _personReadModel = get(),
+         _carReadModel = get(),
+         _strings = get(),
+         _validator = get(),
          effectDelegate = get<EffectDelegate<TDriveEffect>>(tDriveEffectQualifier),
-         timing = get(),
+         _timing = get(),
       )
    }
    viewModel {
       TDrivesViewModel(
-         readModel = get(),
-         repository = get(),
-         strings = get(),
+         _readModel = get(),
+         _repository = get(),
+         _strings = get(),
          effectDelegate = get<EffectDelegate<TDrivesEffect>>(tDrivesEffectQualifier),
-         timing = get(),
+         _timing = get(),
       )
    }
 }

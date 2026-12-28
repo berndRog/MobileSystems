@@ -42,85 +42,85 @@ import org.junit.runner.RunWith
 class PersonSnackbarTest {
    @get:Rule val compose = createComposeRule()
 
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private val repository = RecordingRepository()
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _repository = RecordingRepository()
 
    @Test fun saveNewPerson_clearsFocusAndShowsNoValidationError() {
       showCreateScreen()
-      val firstName = compose.onNodeWithText(context.getString(R.string.firstname))
-      val lastName = compose.onNodeWithText(context.getString(R.string.lastname))
+      val firstName = compose.onNodeWithText(_context.getString(R.string.firstname))
+      val lastName = compose.onNodeWithText(_context.getString(R.string.lastname))
       firstName.performClick().performTextInput("Ada")
       firstName.performImeAction()
       lastName.assertIsFocused().performTextInput("Lovelace")
 
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true)
          .performScrollTo()
          .performClick()
-      compose.waitUntil(5_000) { repository.created.size == 1 }
+      compose.waitUntil(5_000) { _repository.created.size == 1 }
 
       val emptyField = SemanticsMatcher.expectValue(
          SemanticsProperties.EditableText, AnnotatedString(""),
       )
       firstName.assert(emptyField).assertIsNotFocused()
       lastName.assert(emptyField).assertIsNotFocused()
-      compose.onNodeWithText(context.getString(R.string.error_firstname_too_short))
+      compose.onNodeWithText(_context.getString(R.string.error_firstname_too_short))
          .assertDoesNotExist()
-      compose.onNodeWithText(context.getString(R.string.error_lastname_too_short))
+      compose.onNodeWithText(_context.getString(R.string.error_lastname_too_short))
          .assertDoesNotExist()
    }
 
    @Test fun successfulSaveShowsSnackbar() {
       showCreateScreen()
       fillRequiredFields()
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true).performClick()
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true).performClick()
 
-      val message = context.getString(R.string.message_person_saved, "Ada Lovelace")
+      val message = _context.getString(R.string.message_person_saved, "Ada Lovelace")
       compose.waitUntil(5_000) { compose.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty() }
       compose.onNodeWithText(message).assertIsDisplayed()
-      compose.runOnIdle { assertEquals("Ada Lovelace", repository.created.single().fullName) }
+      compose.runOnIdle { assertEquals("Ada Lovelace", _repository.created.single().fullName) }
    }
 
    @Test fun failedSaveShowsErrorAndFormRemainsUsable() {
-      repository.createResult = Result.failure(IllegalStateException("write failed"))
+      _repository.createResult = Result.failure(IllegalStateException("write failed"))
       showCreateScreen()
       fillRequiredFields()
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true).performClick()
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true).performClick()
 
-      val error = context.getString(R.string.error_person_save)
+      val error = _context.getString(R.string.error_person_save)
       compose.waitUntil(5_000) { compose.onAllNodesWithText(error).fetchSemanticsNodes().isNotEmpty() }
       compose.onNodeWithText(error).assertIsDisplayed()
       compose.onNodeWithText("Ada").assertIsDisplayed()
-      compose.onNodeWithText(context.getString(R.string.action_save)).assertIsEnabled()
-      compose.onNodeWithText(context.getString(R.string.action_cancel)).assertIsEnabled()
+      compose.onNodeWithText(_context.getString(R.string.action_save)).assertIsEnabled()
+      compose.onNodeWithText(_context.getString(R.string.action_cancel)).assertIsEnabled()
       compose.onNodeWithText("Lovelace").performTextReplacement("Byron")
       compose.onNodeWithText("Byron").assertIsDisplayed()
    }
 
    @Test fun formStaysVisibleAndActionsAreBlockedWhileSaving() {
       val pending = CompletableDeferred<Result<Unit>>()
-      repository.pendingCreate = pending
+      _repository.pendingCreate = pending
       showCreateScreen()
       fillRequiredFields()
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true).performClick()
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true).performClick()
 
-      compose.waitUntil(5_000) { repository.createCalls == 1 }
+      compose.waitUntil(5_000) { _repository.createCalls == 1 }
       compose.onNodeWithText("Ada").assertIsDisplayed()
       compose.onNodeWithText("Lovelace").assertIsDisplayed()
-      compose.onNodeWithText(context.getString(R.string.action_save)).assertIsNotEnabled()
-      compose.onNodeWithText(context.getString(R.string.action_cancel)).assertIsNotEnabled()
+      compose.onNodeWithText(_context.getString(R.string.action_save)).assertIsNotEnabled()
+      compose.onNodeWithText(_context.getString(R.string.action_cancel)).assertIsNotEnabled()
 
       pending.complete(Result.failure(IllegalStateException("write failed")))
       compose.waitUntil(5_000) {
-         compose.onAllNodesWithText(context.getString(R.string.error_person_save))
+         compose.onAllNodesWithText(_context.getString(R.string.error_person_save))
             .fetchSemanticsNodes().isNotEmpty()
       }
       compose.onNodeWithText("Ada").assertIsDisplayed()
-      compose.onNodeWithText(context.getString(R.string.action_save)).assertIsEnabled()
+      compose.onNodeWithText(_context.getString(R.string.action_save)).assertIsEnabled()
    }
 
    private fun showCreateScreen() {
       val viewModel = PersonViewModel(
-         null, repository, StringProvider(context), PersonValidator(context), EffectDelegate()
+         null, _repository, StringProvider(_context), PersonValidator(_context), EffectDelegate()
       )
       compose.setContent {
          val host = remember { SnackbarHostState() }
@@ -137,10 +137,10 @@ class PersonSnackbarTest {
    }
 
    private fun fillRequiredFields() {
-      compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
-      compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
+      compose.onNodeWithText(_context.getString(R.string.firstname)).performTextInput("Ada")
+      compose.onNodeWithText(_context.getString(R.string.lastname)).performTextInput("Lovelace")
       Espresso.closeSoftKeyboard()
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true)
          .performScrollTo().assertIsEnabled()
    }
 

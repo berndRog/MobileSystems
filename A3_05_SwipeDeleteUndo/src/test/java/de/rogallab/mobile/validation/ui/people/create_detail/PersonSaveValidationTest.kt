@@ -46,15 +46,15 @@ class PersonSaveValidationTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private val validator = PersonValidator(context)
-   private val stringProvider = StringProvider(context)
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _validator = PersonValidator(_context)
+   private val _stringProvider = StringProvider(_context)
 
    @Test
    fun invalidPerson_emitsValidationErrorWithoutWritingOrNavigating() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakePersonRepository()
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+         val viewModel = PersonViewModel(null, repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
 
          viewModel.effects.test {
             viewModel.onIntent(PersonIntent.FirstNameChange("A"))
@@ -81,7 +81,7 @@ class PersonSaveValidationTest {
                return pending.await()
             }
          }
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+         val viewModel = PersonViewModel(null, repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
          viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -114,7 +114,7 @@ class PersonSaveValidationTest {
          val repository = object : IPersonRepository by FakePersonRepository() {
             override suspend fun create(person: Person): Result<Unit> = pending.await()
          }
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+         val viewModel = PersonViewModel(null, repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
          viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -127,7 +127,7 @@ class PersonSaveValidationTest {
             advanceUntilIdle()
 
             val error = awaitItem() as PersonEffect.ShowError
-            assertEquals(stringProvider.getString(R.string.error_person_save), error.message)
+            assertEquals(_stringProvider.getString(R.string.error_person_save), error.message)
             assertEquals(EditorMode.Ready, viewModel.stateFlow.value.mode)
             expectNoEvents()
 
@@ -146,7 +146,7 @@ class PersonSaveValidationTest {
          val repository = FakePersonRepository().apply {
             createResult = Result.failure(IllegalStateException("repository failure"))
          }
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+         val viewModel = PersonViewModel(null, repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
          viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -166,7 +166,7 @@ class PersonSaveValidationTest {
    @Test
    fun cancelBlocksSaveBeforeAnyoneConsumesTheEffect() = runTest(mainDispatcherRule.testDispatcher) {
       val repository = FakePersonRepository()
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PersonViewModel(null, repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
       viewModel.onIntent(PersonIntent.Cancel)
@@ -187,7 +187,7 @@ class PersonSaveValidationTest {
          override suspend fun findById(id: String): Result<Person?> =
             throw CancellationException("load cancelled")
       }
-      val viewModel = PersonViewModel("p1", repository, stringProvider, validator, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PersonViewModel("p1", repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
       val loading = viewModel.viewModelScope.coroutineContext[Job]!!.children.single()
       viewModel.effects.test {
          advanceUntilIdle()

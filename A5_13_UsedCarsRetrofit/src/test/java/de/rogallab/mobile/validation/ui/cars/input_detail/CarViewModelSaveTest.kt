@@ -28,21 +28,21 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class CarViewModelSaveTest {
    @get:Rule val main = MainDispatcherRule()
-   private val fixture = CarEditorFixture()
+   private val _fixture = CarEditorFixture()
 
-   @After fun close() = fixture.close()
+   @After fun close() = _fixture.close()
 
    @Test fun saveFreezesTheFormAndDisallowsFurtherWritesUntilNavigation() = runTest(main.testDispatcher) {
       val gate = CompletableDeferred<Unit>()
       var requests = 0
-      val repository = object : ICarRepository by fixture.repository {
+      val repository = object : ICarRepository by _fixture.repository {
          override suspend fun create(car: Car): Result<Unit> {
             requests++
             gate.await()
-            return fixture.repository.create(car)
+            return _fixture.repository.create(car)
          }
       }
-      val vm = fixture.open(repository = repository)
+      val vm = _fixture.open(repository = repository)
       runCurrent()
       vm.onIntent(CarIntent.ManufacturerChanged("VW"))
       vm.onIntent(CarIntent.ModelChanged("Golf"))
@@ -66,7 +66,7 @@ class CarViewModelSaveTest {
          vm.onIntent(CarIntent.Cancel)
          runCurrent()
          assertEquals(1, requests)
-         assertEquals("Golf", fixture.repository.created.single().model)
+         assertEquals("Golf", _fixture.repository.created.single().model)
          expectNoEvents()
       }
    }

@@ -19,9 +19,9 @@ import retrofit2.Response
 import kotlin.time.Instant
 
 class TDriveRepositoryTest {
-   private val start = Instant.parse("2026-10-20T15:10:00Z")
-   private val drive = TDrive("t1", "p1", "c1", start, false)
-   private val requests = mutableListOf<String>()
+   private val _start = Instant.parse("2026-10-20T15:10:00Z")
+   private val _drive = TDrive("t1", "p1", "c1", _start, false)
+   private val _requests = mutableListOf<String>()
 
    private fun repository(
       body: String,
@@ -29,7 +29,7 @@ class TDriveRepositoryTest {
    ): TDriveRepository {
       val webservice = object : ITDriveWebservice by FakeTDriveWebservice() {
          override suspend fun create(tDrive: TDriveDto): TDriveDto {
-            requests += "POST"
+            _requests += "POST"
             throw HttpException(Response.error<Unit>(status, body.toResponseBody()))
          }
 
@@ -37,7 +37,7 @@ class TDriveRepositoryTest {
             id: String,
             tDrive: TDriveDto,
          ): TDriveDto {
-            requests += "PUT $id"
+            _requests += "PUT $id"
             throw HttpException(Response.error<Unit>(status, body.toResponseBody()))
          }
       }
@@ -46,23 +46,23 @@ class TDriveRepositoryTest {
 
    @Test fun bookingConflictReturnsTheFreeInstantOnCreateAndUpdate() = runTest {
       val repository = repository("""{"status":409,"code":"tdrive.car_booked","freeFrom":"2026-10-20T15:31:00Z"}""")
-      val create = repository.create(drive).exceptionOrNull() as CarAlreadyBookedException
-      val update = repository.update(drive).exceptionOrNull() as CarAlreadyBookedException
+      val create = repository.create(_drive).exceptionOrNull() as CarAlreadyBookedException
+      val update = repository.update(_drive).exceptionOrNull() as CarAlreadyBookedException
       assertEquals(Instant.parse("2026-10-20T15:31:00Z"), create.freeFrom)
       assertEquals(create.freeFrom, update.freeFrom)
-      assertEquals(listOf("POST", "PUT t1"), requests)
+      assertEquals(listOf("POST", "PUT t1"), _requests)
    }
 
    @Test fun otherConflictCodesRemainAnHttpError() = runTest {
       val repository = repository("""{"code":"tdrive.id_exists","freeFrom":"2026-10-20T15:31:00Z"}""")
-      val failure = repository.create(drive).exceptionOrNull() as HttpRequestException
+      val failure = repository.create(_drive).exceptionOrNull() as HttpRequestException
       assertEquals(409, failure.code)
    }
 
    @Test fun unreadableOrIncompleteConflictRemainsAnHttpError() = runTest {
       for (body in listOf("invalid json", """{"code":"tdrive.car_booked","freeFrom":"invalid"}""",
          """{"code":"tdrive.car_booked"}""")) {
-         val failure = repository(body).update(drive).exceptionOrNull() as HttpRequestException
+         val failure = repository(body).update(_drive).exceptionOrNull() as HttpRequestException
          assertEquals(409, failure.code)
       }
    }
@@ -72,15 +72,15 @@ class TDriveRepositoryTest {
          body = """{"status":400,"title":"Bad Request","code":"tdrive.start_in_past"}""",
          status = 400,
       )
-      assertTrue(repository.create(drive).exceptionOrNull() is StartInPastException)
-      assertTrue(repository.update(drive).exceptionOrNull() is StartInPastException)
-      assertEquals(listOf("POST", "PUT t1"), requests)
+      assertTrue(repository.create(_drive).exceptionOrNull() is StartInPastException)
+      assertTrue(repository.update(_drive).exceptionOrNull() is StartInPastException)
+      assertEquals(listOf("POST", "PUT t1"), _requests)
    }
 
    @Test fun otherOrUnreadableBadRequestRemainsAnHttpError() = runTest {
       for (body in listOf("""{"code":"tdrive.car_not_found"}""", "invalid json", "")) {
          val failure = repository(body = body, status = 400)
-            .create(drive).exceptionOrNull() as HttpRequestException
+            .create(_drive).exceptionOrNull() as HttpRequestException
          assertEquals(400, failure.code)
       }
    }
@@ -90,7 +90,7 @@ class TDriveRepositoryTest {
          body = """{"code":"tdrive.car_booked","freeFrom":"2026-10-20T15:31:00Z"}""",
          status = 400,
       )
-      val failure = repository.update(drive).exceptionOrNull() as HttpRequestException
+      val failure = repository.update(_drive).exceptionOrNull() as HttpRequestException
       assertEquals(400, failure.code)
    }
 }

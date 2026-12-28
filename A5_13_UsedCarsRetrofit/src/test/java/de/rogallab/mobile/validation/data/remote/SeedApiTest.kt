@@ -27,58 +27,58 @@ import kotlin.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SeedApiTest {
-   private val calls = mutableListOf<String>()
-   private val people = FakePersonRepository()
-   private val cars = FakeCarRepository()
-   private val drives = FakeTDriveRepository()
-   private val storage = FakeImageFileStorage()
-   private val images = FakeImageRepository()
-   private var count = 0
+   private val _calls = mutableListOf<String>()
+   private val _people = FakePersonRepository()
+   private val _cars = FakeCarRepository()
+   private val _drives = FakeTDriveRepository()
+   private val _storage = FakeImageFileStorage()
+   private val _images = FakeImageRepository()
+   private var _count = 0
 
-   private val seed = SeedApi(
+   private val _seed = SeedApi(
       _personWeb = object : IPersonWebservice by FakePersonWebservice() {
          override suspend fun countAll(): Int {
-            calls += "count"
-            return count
+            _calls += "count"
+            return _count
          }
       },
-      _seed = Seed(storage),
-      _personUcSave = PersonUcSave(object : IPersonRepository by people {
+      _seed = Seed(_storage),
+      _personUcSave = PersonUcSave(object : IPersonRepository by _people {
          override suspend fun create(person: Person): Result<Unit> {
-            calls += "person"
-            return people.create(person)
+            _calls += "person"
+            return _people.create(person)
          }
-      }, images, storage),
-      _carUcSave = CarUcSave(object : ICarRepository by cars {
+      }, _images, _storage),
+      _carUcSave = CarUcSave(object : ICarRepository by _cars {
          override suspend fun create(car: Car): Result<Unit> {
-            calls += "car"
-            return cars.create(car)
+            _calls += "car"
+            return _cars.create(car)
          }
-      }, images, storage),
-      _tDriveRepository = object : ITDriveRepository by drives {
+      }, _images, _storage),
+      _tDriveRepository = object : ITDriveRepository by _drives {
          override suspend fun create(tDrive: TDrive): Result<Unit> {
-            calls += "drive"
-            return drives.create(tDrive)
+            _calls += "drive"
+            return _drives.create(tDrive)
          }
       },
    )
 
    @Test fun aNonEmptyServerOnlyReadsThePersonCount() = runTest {
-      count = 1
-      seed.seed()
-      assertEquals(listOf("count"), calls)
-      assertTrue(images.uploaded.isEmpty())
+      _count = 1
+      _seed.seed()
+      assertEquals(listOf("count"), _calls)
+      assertTrue(_images.uploaded.isEmpty())
    }
 
    @Test fun seedWritesPeopleCarsAndDrivesInDependencyOrder() = runTest {
-      seed.seed()
-      assertTrue(people.created.isNotEmpty())
-      assertTrue(cars.created.isNotEmpty())
-      assertTrue(drives.created.isNotEmpty())
-      assertEquals(listOf("count", "person", "car", "drive"), calls.distinct())
-      assertEquals(calls.sortedBy(listOf("count", "person", "car", "drive")::indexOf), calls)
-      assertTrue(cars.created.flatMap { it.imagePaths }.all { it == FakeImageRepository.IMAGE_URL })
-      assertTrue(images.uploaded.isNotEmpty())
+      _seed.seed()
+      assertTrue(_people.created.isNotEmpty())
+      assertTrue(_cars.created.isNotEmpty())
+      assertTrue(_drives.created.isNotEmpty())
+      assertEquals(listOf("count", "person", "car", "drive"), _calls.distinct())
+      assertEquals(_calls.sortedBy(listOf("count", "person", "car", "drive")::indexOf), _calls)
+      assertTrue(_cars.created.flatMap { it.imagePaths }.all { it == FakeImageRepository.IMAGE_URL })
+      assertTrue(_images.uploaded.isNotEmpty())
    }
 
    @Test fun testDrivesAreRelativeToTheLocalDay() {
@@ -86,7 +86,7 @@ class SeedApiTest {
       // 23:30 UTC is already 00:30 on the next day in Berlin.
       val now = Instant.parse("2026-12-17T23:30:00Z")
 
-      val tDrives = Seed(storage).createsTestDriveDtos(now = now, timeZone = berlin)
+      val tDrives = Seed(_storage).createsTestDriveDtos(now = now, timeZone = berlin)
 
       assertEquals(
          listOf(
@@ -100,11 +100,11 @@ class SeedApiTest {
    }
 
    @Test fun failureStopsBeforeTheDrivesAndKeepsSavedPeople() = runTest {
-      cars.createResult = Result.failure(IllegalStateException("offline"))
-      seed.seed()
-      assertEquals(1, calls.count { it == "car" })
-      assertTrue(people.created.isNotEmpty())
-      assertTrue(people.removed.isEmpty())
-      assertTrue(drives.created.isEmpty())
+      _cars.createResult = Result.failure(IllegalStateException("offline"))
+      _seed.seed()
+      assertEquals(1, _calls.count { it == "car" })
+      assertTrue(_people.created.isNotEmpty())
+      assertTrue(_people.removed.isEmpty())
+      assertTrue(_drives.created.isEmpty())
    }
 }

@@ -50,14 +50,14 @@ class PersonViewModelEffectTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val repository = FakePersonRepository()
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private val validator = PersonValidator(context)
-   private val stringProvider = StringProvider(context)
+   private val _repository = FakePersonRepository()
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _validator = PersonValidator(_context)
+   private val _stringProvider = StringProvider(_context)
 
    @Test
    fun save_invalidPersonEmitsErrorString() = runTest(mainDispatcherRule.testDispatcher) {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
 
       viewModel.effects.test {
          viewModel.onIntent(PersonIntent.FirstNameChange("A"))
@@ -72,10 +72,10 @@ class PersonViewModelEffectTest {
 
    @Test
    fun save_repositoryFailureEmitsErrorWithoutNavigateBack() = runTest(mainDispatcherRule.testDispatcher) {
-      repository.createResult = Result.failure(IllegalStateException("write failed"))
+      _repository.createResult = Result.failure(IllegalStateException("write failed"))
       Alog.set(useAndroidLog = true)
       ShadowLog.clear()
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -84,7 +84,7 @@ class PersonViewModelEffectTest {
          advanceUntilIdle()
 
          val error = awaitItem() as PersonEffect.ShowError
-         assertEquals(stringProvider.getString(R.string.error_person_save), error.message)
+         assertEquals(_stringProvider.getString(R.string.error_person_save), error.message)
          assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
          assertEquals(1, ShadowLog.getLogsForTag("<-PersonViewModel").count { it.type == Log.ERROR })
          expectNoEvents()
@@ -95,8 +95,8 @@ class PersonViewModelEffectTest {
    @Test
    fun successfulLoadStoresPersonWithoutTestMessage() = runTest(mainDispatcherRule.testDispatcher) {
       val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
-      repository.findResult = Result.success(person)
-      val viewModel = PersonViewModel("person-1", repository, stringProvider, validator, EffectDelegate())
+      _repository.findResult = Result.success(person)
+      val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator, EffectDelegate())
 
       viewModel.effects.test {
          advanceUntilIdle()
@@ -109,21 +109,21 @@ class PersonViewModelEffectTest {
 
    @Test
    fun missingExistingPersonCannotBeSavedButCanRetry() = runTest(mainDispatcherRule.testDispatcher) {
-      repository.findResult = Result.success(null)
+      _repository.findResult = Result.success(null)
 
-      val viewModel = PersonViewModel("missing", repository, stringProvider, validator, EffectDelegate())
+      val viewModel = PersonViewModel("missing", _repository, _stringProvider, _validator, EffectDelegate())
 
       viewModel.effects.test {
          advanceUntilIdle()
-         assertEquals(PersonLoadFailure.NotFound(stringProvider.getString(R.string.error_person_not_found)),
+         assertEquals(PersonLoadFailure.NotFound(_stringProvider.getString(R.string.error_person_not_found)),
             (viewModel.stateFlow.value.mode as EditorMode.LoadFailed).failure)
          viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
          viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
          viewModel.onIntent(PersonIntent.Save)
          advanceUntilIdle()
-         assertTrue(repository.updated.isEmpty())
+         assertTrue(_repository.updated.isEmpty())
          val person = Person(firstName = "Ada", lastName = "Lovelace", id = "missing")
-         repository.findResult = Result.success(person)
+         _repository.findResult = Result.success(person)
          viewModel.onIntent(PersonIntent.RetryLoad)
          advanceUntilIdle()
          assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)
@@ -135,16 +135,16 @@ class PersonViewModelEffectTest {
 
    @Test
    fun repositoryLoadFailureCanBeRetried() = runTest(mainDispatcherRule.testDispatcher) {
-      repository.findResult = Result.failure(IllegalStateException("offline"))
-      val viewModel = PersonViewModel("person-1", repository, stringProvider, validator, EffectDelegate())
+      _repository.findResult = Result.failure(IllegalStateException("offline"))
+      val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator, EffectDelegate())
       advanceUntilIdle()
 
-      assertEquals(PersonLoadFailure.Failed(stringProvider.getString(R.string.error_person_load)),
+      assertEquals(PersonLoadFailure.Failed(_stringProvider.getString(R.string.error_person_load)),
          (viewModel.stateFlow.value.mode as EditorMode.LoadFailed).failure)
       assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
 
       val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
-      repository.findResult = Result.success(person)
+      _repository.findResult = Result.success(person)
       viewModel.onIntent(PersonIntent.RetryLoad)
       assertTrue(viewModel.stateFlow.value.mode == EditorMode.Loading)
       viewModel.onIntent(PersonIntent.RetryLoad)
@@ -160,10 +160,10 @@ class PersonViewModelEffectTest {
          findResult = Result.failure(IllegalStateException("load failed"))
       }
       val viewModel = PersonViewModel("person-1", repository,
-         stringProvider, validator, EffectDelegate())
+         _stringProvider, _validator, EffectDelegate())
       advanceUntilIdle()
 
-      assertEquals(PersonLoadFailure.Failed(stringProvider.getString(R.string.error_person_load)),
+      assertEquals(PersonLoadFailure.Failed(_stringProvider.getString(R.string.error_person_load)),
          (viewModel.stateFlow.value.mode as EditorMode.LoadFailed).failure)
       assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
    }
@@ -180,7 +180,7 @@ class PersonViewModelEffectTest {
          }
       }
       val viewModel = PersonViewModel(null, waitingRepository,
-         stringProvider, validator, EffectDelegate())
+         _stringProvider, _validator, EffectDelegate())
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -217,7 +217,7 @@ class PersonViewModelEffectTest {
          createResult = Result.failure(IllegalStateException("write failed"))
       }
       val viewModel = PersonViewModel(null, repository,
-         stringProvider, validator, EffectDelegate())
+         _stringProvider, _validator, EffectDelegate())
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -227,7 +227,7 @@ class PersonViewModelEffectTest {
          advanceUntilIdle()
 
          val error = awaitItem() as PersonEffect.ShowError
-         assertEquals(stringProvider.getString(R.string.error_person_save), error.message)
+         assertEquals(_stringProvider.getString(R.string.error_person_save), error.message)
          assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
          expectNoEvents()
          cancelAndIgnoreRemainingEvents()
@@ -237,7 +237,7 @@ class PersonViewModelEffectTest {
    fun clearedScope_doesNotWriteOrEmit() =
       runTest(mainDispatcherRule.testDispatcher) {
          for (clearBeforeSave in listOf(false, true)) {
-            val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+            val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
             val store = ViewModelStore().also { it.put("person", viewModel) }
             viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
             viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
@@ -246,7 +246,7 @@ class PersonViewModelEffectTest {
                viewModel.onIntent(PersonIntent.Save)
                store.clear()
                advanceUntilIdle()
-               assertTrue(repository.created.isEmpty())
+               assertTrue(_repository.created.isEmpty())
                expectNoEvents()
             }
          }
@@ -255,12 +255,12 @@ class PersonViewModelEffectTest {
    @Test
    fun cancelledLoad_isNotAStoredFailureOrMessage() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val source = object : IPersonRepository by repository {
+         val source = object : IPersonRepository by _repository {
             override suspend fun findById(id: String): Result<Person?> {
                throw CancellationException("load cancelled")
             }
          }
-         val viewModel = PersonViewModel("p1", source, stringProvider, validator, EffectDelegate())
+         val viewModel = PersonViewModel("p1", source, _stringProvider, _validator, EffectDelegate())
          val store = ViewModelStore().also { it.put("person", viewModel) }
          val loading = viewModel.viewModelScope.coroutineContext[Job]!!.children.single()
          try {
@@ -285,8 +285,8 @@ class PersonViewModelEffectTest {
             email = null,
             imagePath = "ada.jpg",
          )
-         repository.findResult = Result.success(original)
-         val viewModel = PersonViewModel(original.id, repository, stringProvider, validator, EffectDelegate())
+         _repository.findResult = Result.success(original)
+         val viewModel = PersonViewModel(original.id, _repository, _stringProvider, _validator, EffectDelegate())
          advanceUntilIdle()
 
          viewModel.effects.test {
@@ -296,16 +296,16 @@ class PersonViewModelEffectTest {
                advanceUntilIdle()
 
                assertEquals(
-                  PersonEffect.ShowMessage(stringProvider.getString(R.string.message_person_saved, original.fullName)),
+                  PersonEffect.ShowMessage(_stringProvider.getString(R.string.message_person_saved, original.fullName)),
                   awaitItem(),
                )
                assertEquals(EditorMode.Ready, viewModel.stateFlow.value.mode)
                val expected = original.copy(phone = phone)
-               assertEquals(expected, repository.updated.last())
+               assertEquals(expected, _repository.updated.last())
                assertEquals(expected.toPersonForm(), viewModel.stateFlow.value.form)
             }
-            assertEquals(2, repository.updated.size)
-            assertTrue(repository.created.isEmpty())
+            assertEquals(2, _repository.updated.size)
+            assertTrue(_repository.created.isEmpty())
             expectNoEvents()
          }
       }

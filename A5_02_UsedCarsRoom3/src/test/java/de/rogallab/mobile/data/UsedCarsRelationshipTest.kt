@@ -20,47 +20,47 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class UsedCarsRelationshipTest {
-   private val database: AppDatabase = inMemoryDatabase()
-   private val seller = personDto("seller", "Ada", "Lovelace")
-   private val driver = personDto("driver", "Grace", "Hopper")
-   private val golf = carDto("c1", seller.id, "Golf")
-   private val passat = carDto("c2", seller.id, "Passat")
-   private val polo = carDto("c3", driver.id, "Polo")
+   private val _database: AppDatabase = inMemoryDatabase()
+   private val _seller = personDto("seller", "Ada", "Lovelace")
+   private val _driver = personDto("driver", "Grace", "Hopper")
+   private val _golf = carDto("c1", _seller.id, "Golf")
+   private val _passat = carDto("c2", _seller.id, "Passat")
+   private val _polo = carDto("c3", _driver.id, "Polo")
 
-   @After fun close() = database.close()
+   @After fun close() = _database.close()
 
    @Test fun findByPersonId_returnsOnlyTheCarsOfTheSeller() = runTest {
-      database.personDao().insert(listOf(seller, driver))
-      database.carDao().insert(listOf(golf, passat, polo))
+      _database.personDao().insert(listOf(_seller, _driver))
+      _database.carDao().insert(listOf(_golf, _passat, _polo))
 
-      val cars = database.carDao().findByPersonId(seller.id)
+      val cars = _database.carDao().findByPersonId(_seller.id)
 
-      assertEquals(setOf(golf.id, passat.id), cars.map(CarDto::id).toSet())
+      assertEquals(setOf(_golf.id, _passat.id), cars.map(CarDto::id).toSet())
    }
 
    @Test fun findByIdWithCars_returnsTheOneToManyMultimap() = runTest {
-      database.personDao().insert(listOf(seller, driver))
-      database.carDao().insert(listOf(golf, passat))
+      _database.personDao().insert(listOf(_seller, _driver))
+      _database.carDao().insert(listOf(_golf, _passat))
 
-      val relation = database.personDao().findByIdWithCars(seller.id)
+      val relation = _database.personDao().findByIdWithCars(_seller.id)
 
-      assertEquals(setOf(seller), relation.keys)
-      assertEquals(setOf(golf.id, passat.id), relation.getValue(seller).map(CarDto::id).toSet())
+      assertEquals(setOf(_seller), relation.keys)
+      assertEquals(setOf(_golf.id, _passat.id), relation.getValue(_seller).map(CarDto::id).toSet())
    }
 
    @Test fun sellerAndDriverFollowTheirSeparateRelations() = runTest {
-      database.personDao().insert(listOf(seller, driver))
-      database.carDao().insert(listOf(golf, passat))
-      database.tDriveDao().insert(listOf(
-         tDriveDto("d1", driver.id, golf.id),
-         tDriveDto("d2", driver.id, passat.id, start = "2026-08-05T09:00:00Z"),
+      _database.personDao().insert(listOf(_seller, _driver))
+      _database.carDao().insert(listOf(_golf, _passat))
+      _database.tDriveDao().insert(listOf(
+         tDriveDto("d1", _driver.id, _golf.id),
+         tDriveDto("d2", _driver.id, _passat.id, start = "2026-08-05T09:00:00Z"),
       ))
 
       // The driver sells nothing but has driven both cars (m:n).
-      assertTrue(database.personDao().findByIdWithCars(driver.id).isEmpty())
-      val driven = database.personDao().findWithTestDriveCars(driver.id)
-      assertEquals(setOf(golf.id, passat.id), driven.getValue(driver).map(CarDto::id).toSet())
+      assertTrue(_database.personDao().findByIdWithCars(_driver.id).isEmpty())
+      val driven = _database.personDao().findWithTestDriveCars(_driver.id)
+      assertEquals(setOf(_golf.id, _passat.id), driven.getValue(_driver).map(CarDto::id).toSet())
       // The seller has driven nothing.
-      assertTrue(database.personDao().findWithTestDriveCars(seller.id).isEmpty())
+      assertTrue(_database.personDao().findWithTestDriveCars(_seller.id).isEmpty())
    }
 }

@@ -29,21 +29,21 @@ import kotlinx.coroutines.withContext
  *
  * @param context Android-Context, von dem nur der Application
  *    Context gehalten wird.
- * @param directoryName Unterverzeichnis von Context.filesDir.
- * @param ioDispatcher Dispatcher für blockierende Dateioperationen.
- * @param fileProviderAuthority Authority des registrierten FileProviders
+ * @param _directoryName Unterverzeichnis von Context.filesDir.
+ * @param _ioDispatcher Dispatcher für blockierende Dateioperationen.
+ * @param _fileProviderAuthority Authority des registrierten FileProviders
  *    für die Kamera-URI.
  */
 class ImageFileStorage(
    context: Context,
-   private val directoryName: String,
-   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-   private val fileProviderAuthority: String = "${context.packageName}.fileprovider",
+   private val _directoryName: String,
+   private val _ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+   private val _fileProviderAuthority: String = "${context.packageName}.fileprovider",
 ) : IImageFileStorage {
 
    // Der Application Context vermeidet eine Referenz auf
    // eine kurzlebige Activity.
-   private val appContext = context.applicationContext
+   private val _appContext = context.applicationContext
 
    // Kopiert das gewählte Bild aus einer lesbaren Content-URI
    // in die privaten App-Dateien.
@@ -52,7 +52,7 @@ class ImageFileStorage(
    override suspend fun copyImageToAppStorage(
       sourceUri: Uri
    ): Result<String> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
 
          // Dateifehler werden über Result gemeldet.
          // Cancellation wird weitergegeben.
@@ -66,7 +66,7 @@ class ImageFileStorage(
             try {
                // Der ContentResolver öffnet die Quelle.
                // use schließt beide Streams nach dem Kopieren.
-               appContext.contentResolver
+               _appContext.contentResolver
                   .openInputStream(sourceUri)
                   ?.use { inputStream ->
                      targetFile.outputStream().use { outputStream ->
@@ -96,7 +96,7 @@ class ImageFileStorage(
    // Bereitet für TakePicture eine private JPEG-Datei samt
    // FileProvider-URI vor.
    override suspend fun createCameraImageFile(): Result<CameraImageFile> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
          resultOf(block = {
 
             // Die Kamera-App schreibt später in diese zunächst leere Datei.
@@ -110,8 +110,8 @@ class ImageFileStorage(
                // Die Kamera erhält die URI als Ziel im anschließenden
                // TakePicture-Aufruf.
                val contentUri = FileProvider.getUriForFile(
-                  appContext,
-                  fileProviderAuthority,
+                  _appContext,
+                  _fileProviderAuthority,
                   imageFile,
                )
 
@@ -131,7 +131,7 @@ class ImageFileStorage(
 
    // Erzeugt eine leere private JPEG-Datei, etwa für CameraX ImageCapture.
    override suspend fun createPrivateImageFile(): Result<String> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
          resultOf(block = { createImageFile(extension = JPEG_EXTENSION).absolutePath })
       }
 
@@ -140,7 +140,7 @@ class ImageFileStorage(
    // Datei geschrieben hat.
    // Bei Erfolg liefert die Methode deren kanonischen absoluten Pfad.
    override suspend fun confirmCameraImageFile(imagePath: String): Result<String> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
          resultOf(block = {
 
             // Kanonische Pfade lösen ".." und symbolische Links auf.
@@ -182,7 +182,7 @@ class ImageFileStorage(
       format: ImageFileFormat,
       quality: Int,
    ): Result<String> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
          resultOf(block = {
 
             // Die Methode akzeptiert für die Bitmap-Kompression
@@ -200,7 +200,7 @@ class ImageFileStorage(
 
             // Eine fehlende Drawable-Ressource bricht das Speichern ab.
             val drawable = ContextCompat.getDrawable(
-               appContext,
+               _appContext,
                drawableResId,
             ) ?: error(
                "Drawable resource $drawableResId could not be loaded."
@@ -243,7 +243,7 @@ class ImageFileStorage(
    // Löscht die angegebene Datei. Ohne vorhandene Datei gilt
    // der Vorgang als erfolgreich.
    override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
          resultOf(block = {
 
             // null und leere Pfade bezeichnen keine zu löschende Datei.
@@ -274,8 +274,8 @@ class ImageFileStorage(
    // Legt das private Bildverzeichnis beim ersten Zugriff an.
    private fun createStorageDirectory(): File =
       File(
-         appContext.filesDir,
-         directoryName,
+         _appContext.filesDir,
+         _directoryName,
       ).apply {
          check(exists() || mkdirs()) {
             "The image directory could not be created: $absolutePath"
@@ -286,7 +286,7 @@ class ImageFileStorage(
    private fun determineSourceExtension(sourceUri: Uri): String {
 
       // Ein bekannter MIME-Typ muss ein Bild bezeichnen.
-      val mimeType = appContext.contentResolver.getType(sourceUri)
+      val mimeType = _appContext.contentResolver.getType(sourceUri)
 
       if (mimeType != null)
          require(mimeType.startsWith("image/")) {

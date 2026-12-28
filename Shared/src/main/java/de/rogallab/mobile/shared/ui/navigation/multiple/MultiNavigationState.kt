@@ -27,7 +27,7 @@ class MultiNavigationState internal constructor(
    val topLevelKeys: List<TopLevelKey> =
       Collections.unmodifiableList(topLevelKeys.toList())
 
-   private val stackViews: Map<TopLevelKey, List<NavKey>> =
+   private val _stackViews: Map<TopLevelKey, List<NavKey>> =
       backStacks.mapValues { (_, stack) -> Collections.unmodifiableList(stack) }
 
    val selectedTopLevel: TopLevelKey
@@ -48,7 +48,7 @@ class MultiNavigationState internal constructor(
     * @throws NoSuchElementException Falls der Key zu keinem
     *    konfigurierten Backstack gehört.
     */
-   fun stackFor(key: TopLevelKey): List<NavKey> = stackViews.getValue(key)
+   fun stackFor(key: TopLevelKey): List<NavKey> = _stackViews.getValue(key)
 
    /**
     * Liefert `true`, wenn [owner] ausgewählt ist und [key] dem obersten

@@ -24,11 +24,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class PersonUcSaveValidationTest {
-   private val events = mutableListOf<String>()
-   private val people = FakePersonRepository()
-   private val images = FakeImageRepository()
-   private val storage = FakeImageFileStorage()
-   private val ada = Person(
+   private val _events = mutableListOf<String>()
+   private val _people = FakePersonRepository()
+   private val _images = FakeImageRepository()
+   private val _storage = FakeImageFileStorage()
+   private val _ada = Person(
       id = "p1",
       firstName = "Ada",
       lastName = "Lovelace",
@@ -36,56 +36,56 @@ class PersonUcSaveValidationTest {
    )
 
    // The wrappers record the order of upload, person request and deletion.
-   private val recordingPeople = object : IPersonRepository by people {
+   private val _recordingPeople = object : IPersonRepository by _people {
       override suspend fun create(person: Person): Result<Unit> {
-         events += "create"
-         return people.create(person)
+         _events += "create"
+         return _people.create(person)
       }
    }
-   private val recordingImages = object : IImageRepository {
+   private val _recordingImages = object : IImageRepository {
       override suspend fun upload(imagePath: String): Result<String> {
-         events += "upload"
-         return images.upload(imagePath)
+         _events += "upload"
+         return _images.upload(imagePath)
       }
    }
-   private val recordingStorage = object : IImageFileStorage by storage {
+   private val _recordingStorage = object : IImageFileStorage by _storage {
       override suspend fun deleteImageFromAppStorage(imagePath: String?): Result<Unit> {
-         events += "delete:$imagePath"
-         return storage.deleteImageFromAppStorage(imagePath)
+         _events += "delete:$imagePath"
+         return _storage.deleteImageFromAppStorage(imagePath)
       }
    }
-   private val save = PersonUcSave(
-      _personRepository = recordingPeople,
-      _imageRepository = recordingImages,
-      _imageFileStorage = recordingStorage,
+   private val _save = PersonUcSave(
+      _personRepository = _recordingPeople,
+      _imageRepository = _recordingImages,
+      _imageFileStorage = _recordingStorage,
    )
 
    @Test fun deletesTheLocalFileOnlyAfterASuccessfulSave() = runTest {
-      save(ada, isNew = true).getOrThrow()
+      _save(_ada, isNew = true).getOrThrow()
 
-      assertEquals(listOf("upload", "create", "delete:/images/ada.jpg"), events)
+      assertEquals(listOf("upload", "create", "delete:/images/ada.jpg"), _events)
    }
 
    @Test fun keepsTheLocalFileAfterAFailedPersonRequest_andRetryUploadsAgain() = runTest {
-      people.createResult = Result.failure(IllegalStateException("write failed"))
-      assertTrue(save(ada, isNew = true).isFailure)
-      assertTrue(storage.deletedPaths.isEmpty())
+      _people.createResult = Result.failure(IllegalStateException("write failed"))
+      assertTrue(_save(_ada, isNew = true).isFailure)
+      assertTrue(_storage.deletedPaths.isEmpty())
 
-      people.createResult = Result.success(Unit)
-      save(ada, isNew = true).getOrThrow()
+      _people.createResult = Result.success(Unit)
+      _save(_ada, isNew = true).getOrThrow()
 
       // The second attempt uploads the kept file again.
-      assertEquals(listOf("/images/ada.jpg", "/images/ada.jpg"), images.uploaded)
-      assertEquals(listOf<String?>("/images/ada.jpg"), storage.deletedPaths)
+      assertEquals(listOf("/images/ada.jpg", "/images/ada.jpg"), _images.uploaded)
+      assertEquals(listOf<String?>("/images/ada.jpg"), _storage.deletedPaths)
    }
 
    @Test fun aFailedDeletionDoesNotChangeTheResult() = runTest {
-      storage.deleteResult = Result.failure(IllegalStateException("delete failed"))
+      _storage.deleteResult = Result.failure(IllegalStateException("delete failed"))
 
-      val result = save(ada, isNew = true)
+      val result = _save(_ada, isNew = true)
 
       assertTrue(result.isSuccess)
-      assertEquals(1, people.created.size)
+      assertEquals(1, _people.created.size)
    }
 
    @Test fun cancellationPropagatesWithoutFurtherSteps() = runTest {
@@ -94,19 +94,19 @@ class PersonUcSaveValidationTest {
          override suspend fun upload(imagePath: String): Result<String> = throw cancelled
       }
       val cancellingSave = PersonUcSave(
-         _personRepository = people,
+         _personRepository = _people,
          _imageRepository = cancellingImages,
-         _imageFileStorage = storage,
+         _imageFileStorage = _storage,
       )
 
       try {
-         cancellingSave(ada, isNew = true)
+         cancellingSave(_ada, isNew = true)
          fail("Cancellation must propagate")
       }
       catch (exception: CancellationException) {
          assertSame(cancelled, exception)
       }
-      assertTrue(people.created.isEmpty())
-      assertTrue(storage.deletedPaths.isEmpty())
+      assertTrue(_people.created.isEmpty())
+      assertTrue(_storage.deletedPaths.isEmpty())
    }
 }

@@ -28,22 +28,22 @@ import kotlinx.coroutines.withContext
  * Dadurch muss die App große Videos nicht doppelt speichern.
  *
  * @param context Android-Context. Die Klasse hält nur den Application Context.
- * @param ioDispatcher Dispatcher für MediaStore- und Dateioperationen.
+ * @param _ioDispatcher Dispatcher für MediaStore- und Dateioperationen.
  */
 class VideoMediaStore(
    context: Context,
-   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+   private val _ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : IVideoMediaStore {
 
    // Der Application Context überdauert einzelne Activities.
    // So speichert der Dienst keine Referenz auf deren UI-Context.
-   private val appContext = context.applicationContext
+   private val _appContext = context.applicationContext
 
    override suspend fun createPendingVideo(
       groupName: String,
       fileName: String?,
    ): Result<PendingVideo> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
 
          // Datei- und Provider-Fehler gehen als Result an den Aufrufer.
          resultOf(block = {
@@ -69,7 +69,7 @@ class VideoMediaStore(
                // Der MP4-Muxer braucht den Modus "rw",
                // damit er Dateipositionen ändern kann.
                // Beim Abschluss der Aufnahme springt er zum Header zurück.
-               val descriptor = appContext.contentResolver
+               val descriptor = _appContext.contentResolver
                   .openFileDescriptor(videoUri, "rw")
                   ?: error("The MediaStore video could not be opened: $videoUri")
 
@@ -81,14 +81,14 @@ class VideoMediaStore(
             catch (throwable: Throwable) {
                // Schlägt das Öffnen fehl, versucht die App den leeren
                // Eintrag zu löschen.
-               appContext.contentResolver.delete(videoUri, null, null)
+               _appContext.contentResolver.delete(videoUri, null, null)
                throw throwable
             }
          })
       }
 
    override suspend fun publishVideo(videoUri: Uri): Result<Uri> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
          resultOf(block = {
 
             // Nur Scoped Storage unterstützt noch unveröffentlichte Einträge.
@@ -107,7 +107,7 @@ class VideoMediaStore(
                }
 
                check(
-                  appContext.contentResolver.update(
+                  _appContext.contentResolver.update(
                      videoUri,
                      completedValues,
                      null,
@@ -123,13 +123,13 @@ class VideoMediaStore(
       }
 
    override suspend fun deleteVideoFromMediaStore(videoUri: Uri): Result<Unit> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
          resultOf(block = {
 
             // Die Content-URI bezeichnet den MediaStore-Eintrag.
             // Eine fehlende Zeile ist zulässig. Der Rückgabewert von delete
             // wird deshalb nicht geprüft.
-            appContext.contentResolver.delete(
+            _appContext.contentResolver.delete(
                videoUri,
                null,
                null,
@@ -180,7 +180,7 @@ class VideoMediaStore(
       }
 
       // Beim Anlegen liefert der MediaStore die URI für den Schreibzugriff.
-      return appContext.contentResolver.insert(
+      return _appContext.contentResolver.insert(
          collection,
          contentValues,
       ) ?: error(
@@ -236,7 +236,7 @@ class VideoMediaStore(
       }
 
       // Die Registrierung verknüpft den Dateipfad mit einer Content-URI.
-      return appContext.contentResolver.insert(
+      return _appContext.contentResolver.insert(
          MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
          contentValues,
       ) ?: error(

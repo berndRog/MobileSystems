@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 )
 class SharedModulesTest {
 
-   private val context =
+   private val _context =
       ApplicationProvider.getApplicationContext<Application>()
 
    @After
@@ -35,7 +35,7 @@ class SharedModulesTest {
       Alog.set(useAndroidLog = false)
 
       val koin = koinApplication {
-         androidContext(context)
+         androidContext(_context)
          modules(utilitiesModule())
       }.koin
 
@@ -50,7 +50,7 @@ class SharedModulesTest {
       Alog.set(useAndroidLog = false)
 
       val koin = koinApplication {
-         androidContext(context)
+         androidContext(_context)
          modules(imageStorageModule("module-test-images"))
       }.koin
 

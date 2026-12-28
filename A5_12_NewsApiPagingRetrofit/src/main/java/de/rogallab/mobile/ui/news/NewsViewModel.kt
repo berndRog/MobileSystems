@@ -23,21 +23,21 @@ import kotlinx.coroutines.flow.update
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewsViewModel(
-   private val readModel: INewsReadModel,
-   private val strings: IStringProvider,
+   private val _readModel: INewsReadModel,
+   private val _strings: IStringProvider,
    effectDelegate: EffectDelegate<NewsEffect>,
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<NewsEffect> by effectDelegate {
-   private val effectsOut = EffectDispatcher<NewsEffect>(
+   private val _effects = EffectDispatcher<NewsEffect>(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
-      _stringProvider = strings,
+      _stringProvider = _strings,
       _errorEffect = { NewsEffect.ShowError(it) },
       _tag = "<-NewsViewModel",
    )
-   private val state = MutableStateFlow(NewsUiState())
-   val stateFlow: StateFlow<NewsUiState> = state.asStateFlow()
+   private val _stateFlow = MutableStateFlow(NewsUiState())
+   val stateFlow: StateFlow<NewsUiState> = _stateFlow.asStateFlow()
 
    // Ein StateFlow meldet denselben Wert nicht zweimal. Mit revision lässt sich
    // derselbe Text noch einmal suchen.
@@ -45,37 +45,37 @@ class NewsViewModel(
       val text: String,
       val revision: Long,
    )
-   private val query = MutableStateFlow<SearchQuery?>(null)
+   private val _query = MutableStateFlow<SearchQuery?>(null)
    // flatMapLatest beendet die alte Suche, sobald eine neue beginnt. cachedIn
    // hält die geladenen Seiten, solange das ViewModel lebt.
-   val articles: Flow<PagingData<Article>> = query
+   val articles: Flow<PagingData<Article>> = _query
       .flatMapLatest { search ->
          if (search == null) flowOf(PagingData.empty())
-         else readModel.searchPaged(search.text)
+         else _readModel.searchPaged(search.text)
       }.cachedIn(viewModelScope)
 
    // onIntent ist der einzige Eingang für Aktionen der UI.
    fun onIntent(intent: NewsIntent) {
       when (intent) {
          is NewsIntent.SearchTextChanged ->
-            state.update { it.copy(searchText = intent.value) }
+            _stateFlow.update { it.copy(searchText = intent.value) }
          NewsIntent.Search -> {
-            val text = state.value.searchText.trim()
+            val text = _stateFlow.value.searchText.trim()
             // Ein leerer Suchtext bricht eine laufende Suche nicht ab.
-            if (text.isBlank()) effectsOut.launchShowError(R.string.error_search_required)
+            if (text.isBlank()) _effects.launchShowError(R.string.error_search_required)
             else {
-               state.update { it.copy(hasSearched = true) }
-               query.value = SearchQuery(text, (query.value?.revision ?: 0) + 1)
+               _stateFlow.update { it.copy(hasSearched = true) }
+               _query.value = SearchQuery(text, (_query.value?.revision ?: 0) + 1)
             }
          }
-         is NewsIntent.Detail -> effectsOut.launchEmit(NewsEffect.NavigateToArticle(intent.article))
+         is NewsIntent.Detail -> _effects.launchEmit(NewsEffect.NavigateToArticle(intent.article))
       }
    }
 
    // Für Netzwerkfehler gibt es eigene Texte. Alle anderen Fehler erhalten den
    // allgemeinen Text.
    fun loadErrorMessage(error: Throwable): String =
-      error.userMessageOr(strings.getString(R.string.error_news_load), strings)
+      error.userMessageOr(_strings.getString(R.string.error_news_load), _strings)
 }
 
 /*
@@ -83,7 +83,7 @@ class NewsViewModel(
  * Das ViewModel trennt Tippen und Suchen. SearchTextChanged ändert nur den Text
  * im UiState. Erst Search setzt query und startet damit eine Suche.
  *
- * In A5_11 bricht searchJob.cancel die alte Suche ab. Hier übernimmt
+ * In A5_11 bricht _searchJob.cancel die alte Suche ab. Hier übernimmt
  * flatMapLatest diese Aufgabe. Beides verhindert, dass alte Treffer die neuen
  * ersetzen.
  *

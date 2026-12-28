@@ -47,53 +47,53 @@ import org.koin.dsl.module
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
    @get:Rule val compose = createComposeRule()
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private lateinit var rootView: View
-   private val first = Article(url = "data:text/html,<html><body>First fixture</body></html>", title = "First article")
-   private val second = Article(url = "data:text/html,<html><body>Second fixture</body></html>", title = "Second article")
-   private val saved = MutableStateFlow(Result.success(listOf(first)))
-   private val removed = mutableListOf<String>()
-   private val stored = mutableListOf<Article>()
-   private var saveFailure: Throwable? = null
-   private val newsEffects = EffectDelegate<NewsEffect>()
-   private val savedEffects = EffectDelegate<ArticlesEffect>()
-   private val articleEffects = mutableListOf<EffectDelegate<ArticleEffect>>()
-   private val overrides = module {
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private lateinit var _rootView: View
+   private val _first = Article(url = "data:text/html,<html><body>First fixture</body></html>", title = "First article")
+   private val _second = Article(url = "data:text/html,<html><body>Second fixture</body></html>", title = "Second article")
+   private val _saved = MutableStateFlow(Result.success(listOf(_first)))
+   private val _removed = mutableListOf<String>()
+   private val _stored = mutableListOf<Article>()
+   private var _saveFailure: Throwable? = null
+   private val _newsEffects = EffectDelegate<NewsEffect>()
+   private val _savedEffects = EffectDelegate<ArticlesEffect>()
+   private val _articleEffects = mutableListOf<EffectDelegate<ArticleEffect>>()
+   private val _overrides = module {
       single<INewsReadModel> {
          object : INewsReadModel {
             override suspend fun search(
                searchText: String,
                page: Int,
-            ) = Result.success(listOf(first, second))
+            ) = Result.success(listOf(_first, _second))
          }
       }
       single<IArticleRepository> {
          object : IArticleRepository {
-            override fun observeAll() = saved
+            override fun observeAll() = _saved
             override suspend fun save(article: Article): Result<Unit> {
-               saveFailure?.let { return Result.failure(it) }
-               stored += article
-               saved.value = Result.success((saved.value.getOrThrow().filterNot { it.url == article.url }) + article)
+               _saveFailure?.let { return Result.failure(it) }
+               _stored += article
+               _saved.value = Result.success((_saved.value.getOrThrow().filterNot { it.url == article.url }) + article)
                return Result.success(Unit)
             }
             override suspend fun remove(url: String): Result<Unit> {
-               removed += url
-               saved.value = Result.success(saved.value.getOrThrow().filterNot { it.url == url })
+               _removed += url
+               _saved.value = Result.success(_saved.value.getOrThrow().filterNot { it.url == url })
                return Result.success(Unit)
             }
          }
       }
-      factory<EffectDelegate<NewsEffect>>(newsEffectQualifier) { newsEffects }
-      factory<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier) { savedEffects }
+      factory<EffectDelegate<NewsEffect>>(newsEffectQualifier) { _newsEffects }
+      factory<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier) { _savedEffects }
       factory<EffectDelegate<ArticleEffect>>(articleEffectQualifier) {
-         EffectDelegate<ArticleEffect>().also { articleEffects += it }
+         EffectDelegate<ArticleEffect>().also { _articleEffects += it }
       }
    }
 
    @Before fun setUp() {
-      loadKoinModules(overrides)
+      loadKoinModules(_overrides)
       compose.setContent {
-         rootView = LocalView.current
+         _rootView = LocalView.current
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme { AppNavigation() }
          }
@@ -101,7 +101,7 @@ class AppNavigationLayoutTest {
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
    }
 
-   @After fun tearDown() { unloadKoinModules(overrides) }
+   @After fun tearDown() { unloadKoinModules(_overrides) }
 
    @Test fun tabsRetainSearchResultsAndEntryViewModels_andArticlesReturnToTheirOrigin() {
       assertStatusInset(R.string.news_title)
@@ -110,9 +110,9 @@ class AppNavigationLayoutTest {
       assertStatusInset(R.string.article_title)
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       compose.onNodeWithTag("articleSaveFab").performClick()
-      awaitMessage(context.getString(R.string.message_article_saved))
-      dismissMessage(context.getString(R.string.message_article_saved))
-      compose.runOnIdle { assertEquals(listOf(first), stored) }
+      awaitMessage(_context.getString(R.string.message_article_saved))
+      dismissMessage(_context.getString(R.string.message_article_saved))
+      compose.runOnIdle { assertEquals(listOf(_first), _stored) }
       toolbarBack()
       compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
       // The same article is now available in the other tab. There it has no
@@ -125,11 +125,11 @@ class AppNavigationLayoutTest {
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       compose.onNodeWithTag("articleSaveFab").assertDoesNotExist()
       Espresso.pressBack()
-      compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.articles_title)).assertIsDisplayed()
       selectNews()
       compose.onNodeWithText("Kotlin", useUnmergedTree = true).assertIsDisplayed()
       compose.onNodeWithText("First article").assertIsDisplayed()
-      compose.runOnIdle { assertEquals(2, articleEffects.size) }
+      compose.runOnIdle { assertEquals(2, _articleEffects.size) }
       assertEquals(1, hostCount())
    }
 
@@ -158,24 +158,24 @@ class AppNavigationLayoutTest {
       awaitImeVisible()
       emitNews(NewsEffect.ShowError("Keyboard message"))
       awaitMessage("Keyboard message")
-      val insets = ViewCompat.getRootWindowInsets(rootView)!!
+      val insets = ViewCompat.getRootWindowInsets(_rootView)!!
       val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
       assertTrue("The IME must be visible", ime > 0)
       val bar = compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-      assertTrue("Bottom navigation stays above IME", bar.bottom <= rootView.height - ime + 2f)
+      assertTrue("Bottom navigation stays above IME", bar.bottom <= _rootView.height - ime + 2f)
       assertAbove(message = "Keyboard message", tag = "bottomNavigationBar")
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
       val status = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-      val titleTop = compose.onNodeWithText(context.getString(R.string.news_title)).fetchSemanticsNode().boundsInRoot.top
+      val titleTop = compose.onNodeWithText(_context.getString(R.string.news_title)).fetchSemanticsNode().boundsInRoot.top
       assertTrue(titleTop >= status)
-      assertTrue(titleTop < status + 64 * context.resources.displayMetrics.density)
+      assertTrue(titleTop < status + 64 * _context.resources.displayMetrics.density)
       dismissMessage("Keyboard message")
       Espresso.closeSoftKeyboard()
    }
 
    @Test fun searchIcon_closesKeyboard_andShowsFirstHit() {
       assertSearchClosesKeyboard {
-         compose.onNodeWithContentDescription(context.getString(R.string.action_search)).performClick()
+         compose.onNodeWithContentDescription(_context.getString(R.string.action_search)).performClick()
       }
    }
 
@@ -197,7 +197,7 @@ class AppNavigationLayoutTest {
       compose.onNodeWithText("First article").assertIsDisplayed()
    }
 
-   private fun imeBottom(): Int = ViewCompat.getRootWindowInsets(rootView)
+   private fun imeBottom(): Int = ViewCompat.getRootWindowInsets(_rootView)
       ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
 
    private fun awaitImeVisible() {
@@ -207,14 +207,14 @@ class AppNavigationLayoutTest {
    @Test fun navigationEffectFromOutgoingNewsCannotPushIntoTheSelectedSavedStack() {
       search()
       compose.mainClock.autoAdvance = false
-      compose.onNode(hasText(context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
+      compose.onNode(hasText(_context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
       compose.mainClock.advanceTimeBy(16)
       // The outgoing list is still composed, but its tab is no longer
       // selected.
-      emitNews(NewsEffect.NavigateToArticle(second))
+      emitNews(NewsEffect.NavigateToArticle(_second))
       checkTransition()
       compose.mainClock.autoAdvance = true
-      compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.articles_title)).assertIsDisplayed()
       compose.onNodeWithTag("articleSaveFab").assertDoesNotExist()
       selectNews()
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
@@ -231,11 +231,11 @@ class AppNavigationLayoutTest {
       repeat(2) {
          compose.onNodeWithText("First article").performClick()
          checkTransition("First queued")
-         compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
+         compose.onNodeWithContentDescription(_context.getString(R.string.action_back)).performClick()
          checkTransition("First queued")
-         compose.onNode(hasText(context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
+         compose.onNode(hasText(_context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
          checkTransition("First queued")
-         compose.onNode(hasText(context.getString(R.string.nav_news)) and hasClickAction()).performClick()
+         compose.onNode(hasText(_context.getString(R.string.nav_news)) and hasClickAction()).performClick()
          checkTransition("First queued")
       }
       compose.mainClock.autoAdvance = true
@@ -249,18 +249,18 @@ class AppNavigationLayoutTest {
       selectSaved()
       awaitText("First article")
       compose.onNodeWithText("First article").performTouchInput { swipeLeft() }
-      val confirmation = context.getString(R.string.confirm_article_delete, first.title)
+      val confirmation = _context.getString(R.string.confirm_article_delete, _first.title)
       awaitMessage(confirmation)
       openFirst()
       awaitMessage(confirmation)
       toolbarBack()
       selectNews()
       awaitMessage(confirmation)
-      assertTrue(removed.isEmpty())
-      compose.onNodeWithText(context.getString(R.string.action_confirm)).performClick()
-      compose.waitUntil(5_000) { removed.size == 1 }
+      assertTrue(_removed.isEmpty())
+      compose.onNodeWithText(_context.getString(R.string.action_confirm)).performClick()
+      compose.waitUntil(5_000) { _removed.size == 1 }
       compose.waitForIdle()
-      assertEquals(listOf(first.url), removed)
+      assertEquals(listOf(_first.url), _removed)
    }
 
    @Test fun repeatedArticleVisitsInBothTabsHaveDistinctHosts() {
@@ -279,23 +279,23 @@ class AppNavigationLayoutTest {
       assertNotEquals(firstHost, savedHost)
       assertNotEquals(secondHost, savedHost)
       Espresso.pressBack()
-      compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.articles_title)).assertIsDisplayed()
       selectNews()
       compose.onNodeWithText("First article").assertIsDisplayed()
-      compose.runOnIdle { assertEquals(3, articleEffects.size) }
+      compose.runOnIdle { assertEquals(3, _articleEffects.size) }
       assertEquals(1, hostCount())
    }
 
    @Test fun failedSaveKeepsArticleOpen_andToolbarBackStillCancels() {
       search()
       openFirst()
-      compose.runOnIdle { saveFailure = IllegalStateException("Controlled save failure") }
+      compose.runOnIdle { _saveFailure = IllegalStateException("Controlled save failure") }
       compose.onNodeWithTag("articleSaveFab").performClick()
-      val message = context.getString(R.string.error_article_save)
+      val message = _context.getString(R.string.error_article_save)
       awaitMessage(message)
       compose.onNodeWithTag("articleSaveFab").assertIsDisplayed()
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
-      assertTrue(stored.isEmpty())
+      assertTrue(_stored.isEmpty())
       dismissMessage(message)
       toolbarBack()
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
@@ -307,7 +307,7 @@ class AppNavigationLayoutTest {
 
    @Test fun systemBackAtSavedRootReturnsToNews_thenFinishesActivity() {
       selectSaved()
-      compose.onNodeWithText(context.getString(R.string.articles_title)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.articles_title)).assertIsDisplayed()
       // System Back at the root of the second tab returns to the first tab.
       Espresso.pressBack()
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
@@ -317,7 +317,7 @@ class AppNavigationLayoutTest {
    }
 
    private fun assertRootBackFinishesActivity() {
-      val activity = generateSequence(rootView.context) {
+      val activity = generateSequence(_rootView.context) {
          (it as? android.content.ContextWrapper)?.baseContext
       }.filterIsInstance<android.app.Activity>().first()
       Espresso.pressBackUnconditionally()
@@ -335,7 +335,7 @@ class AppNavigationLayoutTest {
    }
 
    @Test fun predictiveBackKeepsMessageAndOneHost_whenCancelledAndCompleted() {
-      val edge = ViewCompat.getRootWindowInsets(rootView)
+      val edge = ViewCompat.getRootWindowInsets(_rootView)
          ?.getInsets(WindowInsetsCompat.Type.systemGestures())?.left ?: 0
       org.junit.Assume.assumeTrue("Gesture navigation is required", edge > 0)
       search()
@@ -369,23 +369,23 @@ class AppNavigationLayoutTest {
 
    private fun search() {
       compose.onNodeWithTag("newsSearchField").performTextInput("Kotlin")
-      compose.onNodeWithContentDescription(context.getString(R.string.action_search)).performClick()
+      compose.onNodeWithContentDescription(_context.getString(R.string.action_search)).performClick()
       awaitText("First article")
       Espresso.closeSoftKeyboard()
    }
    private fun openFirst() {
       compose.onNodeWithText("First article").performClick()
-      compose.onNodeWithText(context.getString(R.string.article_title)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.article_title)).assertIsDisplayed()
       compose.waitForIdle()
    }
    private fun toolbarBack() {
-      compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
+      compose.onNodeWithContentDescription(_context.getString(R.string.action_back)).performClick()
       compose.waitForIdle()
    }
    private fun selectSaved() = select(R.string.nav_saved)
    private fun selectNews() = select(R.string.nav_news)
    private fun select(label: Int) {
-      compose.onNode(hasText(context.getString(label)) and hasClickAction()).performClick()
+      compose.onNode(hasText(_context.getString(label)) and hasClickAction()).performClick()
       compose.waitForIdle()
    }
    private fun awaitText(value: String) {
@@ -404,11 +404,11 @@ class AppNavigationLayoutTest {
       ).performSemanticsAction(SemanticsActions.Dismiss) { it() }
    }
    private fun assertStatusInset(title: Int) {
-      val status = ViewCompat.getRootWindowInsets(rootView)
+      val status = ViewCompat.getRootWindowInsets(_rootView)
          ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
-      val titleTop = compose.onNodeWithText(context.getString(title)).fetchSemanticsNode().boundsInRoot.top
+      val titleTop = compose.onNodeWithText(_context.getString(title)).fetchSemanticsNode().boundsInRoot.top
       assertTrue(titleTop >= status)
-      assertTrue(titleTop < status + 64 * context.resources.displayMetrics.density)
+      assertTrue(titleTop < status + 64 * _context.resources.displayMetrics.density)
    }
    private fun assertAbove(
       message: String,
@@ -431,14 +431,14 @@ class AppNavigationLayoutTest {
       }
       assertEquals(1, hostCount())
    }
-   private fun emitNews(effect: NewsEffect) = runBlocking { newsEffects.emit(effect) }
-   private fun emitSaved(effect: ArticlesEffect) = runBlocking { savedEffects.emit(effect) }
-   private fun emitArticle(effect: ArticleEffect) = runBlocking { articleEffects.last().emit(effect) }
+   private fun emitNews(effect: NewsEffect) = runBlocking { _newsEffects.emit(effect) }
+   private fun emitSaved(effect: ArticlesEffect) = runBlocking { _savedEffects.emit(effect) }
+   private fun emitArticle(effect: ArticleEffect) = runBlocking { _articleEffects.last().emit(effect) }
 
    private fun edgeBack(cancel: Boolean) {
       val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
       val downTime = SystemClock.uptimeMillis()
-      val y = rootView.height * 0.4f
+      val y = _rootView.height * 0.4f
       fun send(
          action: Int,
          x: Float,
@@ -455,16 +455,16 @@ class AppNavigationLayoutTest {
       send(action = MotionEvent.ACTION_DOWN, x = 1f)
       for (step in 1..12) {
          SystemClock.sleep(16)
-         send(action = MotionEvent.ACTION_MOVE, x = rootView.width * 0.5f * step / 12)
+         send(action = MotionEvent.ACTION_MOVE, x = _rootView.width * 0.5f * step / 12)
          assertTrue(hostCount() <= 1)
       }
       if (cancel) {
          for (step in 11 downTo 0) {
             SystemClock.sleep(16)
-            send(action = MotionEvent.ACTION_MOVE, x = 1f + rootView.width * 0.5f * step / 12)
+            send(action = MotionEvent.ACTION_MOVE, x = 1f + _rootView.width * 0.5f * step / 12)
          }
       }
-      send(action = MotionEvent.ACTION_UP, x = if (cancel) 1f else rootView.width * 0.5f)
+      send(action = MotionEvent.ACTION_UP, x = if (cancel) 1f else _rootView.width * 0.5f)
       automation.waitForIdle(100, 3_000)
       compose.waitForIdle()
    }

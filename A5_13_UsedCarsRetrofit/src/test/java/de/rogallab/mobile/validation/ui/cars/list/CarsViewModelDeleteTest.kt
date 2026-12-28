@@ -24,27 +24,27 @@ import org.junit.Test
 @org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
 class CarsViewModelDeleteTest {
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
-   private val golf = Car(manufacturer = "VW", model = "Golf", id = "c1")
-   private val strings = FakeStringProvider()
+   private val _golf = Car(manufacturer = "VW", model = "Golf", id = "c1")
+   private val _strings = FakeStringProvider()
 
    private fun create(repository: FakeCarRepository) = CarsViewModel(
-      readModel = repository,
-      repository = repository,
-      strings = strings,
+      _readModel = repository,
+      _repository = repository,
+      _strings = _strings,
       effectDelegate = EffectDelegate(),
    ).also { it.onIntent(CarsIntent.Read) }
 
    @Test
    fun requestRemove_emitsConfirmationWithoutDeleting() = runTest(mainDispatcherRule.testDispatcher) {
-      val repository = FakeCarRepository(listOf(golf))
+      val repository = FakeCarRepository(listOf(_golf))
       val viewModel = create(repository)
       advanceUntilIdle()
       viewModel.effects.test {
-         viewModel.onIntent(CarsIntent.RequestRemove(golf.id))
+         viewModel.onIntent(CarsIntent.RequestRemove(_golf.id))
          advanceUntilIdle()
          val effect = awaitItem() as CarsEffect.ConfirmRemove
-         assertEquals(golf.id, effect.carId)
-         assertEquals(strings.getString(R.string.action_confirm), effect.actionLabel)
+         assertEquals(_golf.id, effect.carId)
+         assertEquals(_strings.getString(R.string.action_confirm), effect.actionLabel)
          assertEquals(emptyList<Car>(), repository.removed)
          cancelAndIgnoreRemainingEvents()
       }
@@ -52,12 +52,12 @@ class CarsViewModelDeleteTest {
 
    @Test
    fun confirmRemove_deletesCar() = runTest(mainDispatcherRule.testDispatcher) {
-      val repository = FakeCarRepository(listOf(golf))
+      val repository = FakeCarRepository(listOf(_golf))
       val viewModel = create(repository)
       advanceUntilIdle()
-      viewModel.onIntent(CarsIntent.ConfirmRemove(golf.id))
+      viewModel.onIntent(CarsIntent.ConfirmRemove(_golf.id))
       advanceUntilIdle()
-      assertEquals(listOf(golf), repository.removed)
+      assertEquals(listOf(_golf), repository.removed)
       assertEquals(emptyList<Car>(), viewModel.stateFlow.value.listItems)
    }
 
@@ -67,7 +67,7 @@ class CarsViewModelDeleteTest {
          de.rogallab.mobile.shared.domain.utilities.Alog.set(useAndroidLog = true)
          for (cancelled in listOf(false, true)) {
             org.robolectric.shadows.ShadowLog.clear()
-            val repository = FakeCarRepository(listOf(golf)).apply {
+            val repository = FakeCarRepository(listOf(_golf)).apply {
                removeResult = Result.failure(if (cancelled)
                   kotlinx.coroutines.CancellationException("cancelled") else IllegalStateException("failed"))
             }
@@ -75,13 +75,13 @@ class CarsViewModelDeleteTest {
             val store = androidx.lifecycle.ViewModelStore().also { it.put("cars", vm) }
             advanceUntilIdle()
             vm.effects.test {
-               vm.onIntent(CarsIntent.ConfirmRemove(golf.id))
+               vm.onIntent(CarsIntent.ConfirmRemove(_golf.id))
                advanceUntilIdle()
                if (!cancelled) assertEquals(
-                  CarsEffect.ShowError(strings.getString(R.string.error_car_delete)), awaitItem())
+                  CarsEffect.ShowError(_strings.getString(R.string.error_car_delete)), awaitItem())
                assertEquals(if (cancelled) 0 else 1,
                   org.robolectric.shadows.ShadowLog.getLogsForTag("<-CarsViewModel").count { it.type == android.util.Log.ERROR })
-               assertEquals(listOf(de.rogallab.mobile.domain.readmodels.CarListItem(golf.id, golf.displayName, golf.primaryImagePath, golf.price, null)), vm.stateFlow.value.listItems)
+               assertEquals(listOf(de.rogallab.mobile.domain.readmodels.CarListItem(_golf.id, _golf.displayName, _golf.primaryImagePath, _golf.price, null)), vm.stateFlow.value.listItems)
                expectNoEvents()
             }
             store.clear()
@@ -91,16 +91,16 @@ class CarsViewModelDeleteTest {
    @Test
    fun conflict_explainsThatTheCarHasTestDrives() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeCarRepository(listOf(golf)).apply {
+         val repository = FakeCarRepository(listOf(_golf)).apply {
             removeResult = Result.failure(HttpRequestException(409, "conflict"))
          }
          val viewModel = create(repository)
          advanceUntilIdle()
 
          viewModel.effects.test {
-            viewModel.onIntent(CarsIntent.ConfirmRemove(golf.id))
+            viewModel.onIntent(CarsIntent.ConfirmRemove(_golf.id))
             assertEquals(
-               CarsEffect.ShowError(strings.getString(R.string.error_car_has_test_drives)),
+               CarsEffect.ShowError(_strings.getString(R.string.error_car_has_test_drives)),
                awaitItem(),
             )
             expectNoEvents()
@@ -111,7 +111,7 @@ class CarsViewModelDeleteTest {
    fun networkFailure_emitsSharedNetworkMessage() =
       runTest(mainDispatcherRule.testDispatcher) {
          val networkMessage = "Technical connection detail"
-         val repository = FakeCarRepository(listOf(golf)).apply {
+         val repository = FakeCarRepository(listOf(_golf)).apply {
             removeResult = Result.failure(
                ServerUnreachableException(networkMessage)
             )
@@ -120,11 +120,11 @@ class CarsViewModelDeleteTest {
          advanceUntilIdle()
 
          viewModel.effects.test {
-            viewModel.onIntent(CarsIntent.ConfirmRemove(golf.id))
+            viewModel.onIntent(CarsIntent.ConfirmRemove(_golf.id))
             advanceUntilIdle()
 
             val error = awaitItem() as CarsEffect.ShowError
-            assertEquals(strings.getString(SharedR.string.error_server_unreachable), error.message)
+            assertEquals(_strings.getString(SharedR.string.error_server_unreachable), error.message)
 
             cancelAndIgnoreRemainingEvents()
          }

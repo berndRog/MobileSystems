@@ -70,8 +70,8 @@ fun appModule(): Module = module {
    single<ITDriveRepository> { TDriveRepository(get(), get<NetworkExceptionMapper>(), get()) }
 
    single { PersonValidator(context = androidContext()) }
-   single { CarValidator(context = androidContext()) }
-   single { TDriveValidator(context = androidContext()) }
+   single { CarValidator(_context = androidContext()) }
+   single { TDriveValidator(_context = androidContext()) }
 
 
 
@@ -81,21 +81,21 @@ fun appModule(): Module = module {
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         repository = get(),
-         carReadModel = get(),
-         storage = get(),
-         strings = get(),
-         validator = get(),
+         _repository = get(),
+         _carReadModel = get(),
+         _storage = get(),
+         _strings = get(),
+         _validator = get(),
          effectDelegate = get(personEffectQualifier),
-         savePerson = get(),
+         _savePerson = get(),
       )
    }
 
    viewModel {
       PeopleViewModel(
-         readModel = get(),
-         repository = get(),
-         strings = get(),
+         _readModel = get(),
+         _repository = get(),
+         _strings = get(),
          effectDelegate = get(peopleEffectQualifier),
       )
    }
@@ -103,21 +103,21 @@ fun appModule(): Module = module {
    viewModel { parameters ->
       CarViewModel(
          carId = parameters.getOrNull<String>(),
-         repository = get(),
-         personReadModel = get(),
-         storage = get(),
-         strings = get(),
-         validator = get(),
+         _repository = get(),
+         _personReadModel = get(),
+         _storage = get(),
+         _strings = get(),
+         _validator = get(),
          effectDelegate = get(carEffectQualifier),
-         saveCar = get(),
+         _saveCar = get(),
       )
    }
 
    viewModel {
       CarsViewModel(
-         readModel = get(),
-         repository = get(),
-         strings = get(),
+         _readModel = get(),
+         _repository = get(),
+         _strings = get(),
          effectDelegate = get(carsEffectQualifier),
       )
    }
@@ -125,20 +125,20 @@ fun appModule(): Module = module {
    viewModel { parameters ->
       TDriveViewModel(
          tDriveId = parameters.getOrNull<String>(),
-         repository = get(),
-         personReadModel = get(),
-         carReadModel = get(),
-         strings = get(),
-         validator = get(),
+         _repository = get(),
+         _personReadModel = get(),
+         _carReadModel = get(),
+         _strings = get(),
+         _validator = get(),
          effectDelegate = get(tDriveEffectQualifier),
       )
    }
 
    viewModel {
       TDrivesViewModel(
-         readModel = get(),
-         repository = get(),
-         strings = get(),
+         _readModel = get(),
+         _repository = get(),
+         _strings = get(),
          effectDelegate = get(tDrivesEffectQualifier),
       )
    }

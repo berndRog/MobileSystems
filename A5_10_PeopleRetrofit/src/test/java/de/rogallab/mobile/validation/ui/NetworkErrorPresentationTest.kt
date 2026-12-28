@@ -50,15 +50,15 @@ import org.robolectric.shadows.ShadowLog
 @Config(sdk = [35], application = Application::class, qualifiers = "de")
 class NetworkErrorPresentationTest {
    @get:Rule val dispatcherRule = MainDispatcherRule()
-   private val store = ViewModelStore()
-   private val fixture = EditorFixture()
-   private val context = ApplicationProvider.getApplicationContext<Context>()
-   private val strings = StringProvider(context)
-   private val person = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
+   private val _store = ViewModelStore()
+   private val _fixture = EditorFixture()
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
+   private val _strings = StringProvider(_context)
+   private val _person = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
 
    // The logs are read from ShadowLog. MainDispatcherRule disables them.
    @Before fun setUp() { Alog.set(useAndroidLog = true) }
-   @After fun tearDown() { store.clear(); fixture.close(); ShadowLog.clear() }
+   @After fun tearDown() { _store.clear(); _fixture.close(); ShadowLog.clear() }
 
    // Network failures get a specific text. Other failures use the fallback.
    private fun failures(fallback: Int): List<Pair<Throwable, Int>> = listOf(
@@ -73,8 +73,8 @@ class NetworkErrorPresentationTest {
 
    private fun expected(failure: Throwable, resource: Int): String =
       if (resource == SharedR.string.error_http_request)
-         strings.getString(resource, (failure as HttpRequestException).code)
-      else strings.getString(resource)
+         _strings.getString(resource, (failure as HttpRequestException).code)
+      else _strings.getString(resource)
 
    // Each failure is logged exactly once and keeps its cause.
    private fun assertLoggedOnce(tag: String, failure: Throwable) {
@@ -84,7 +84,7 @@ class NetworkErrorPresentationTest {
    }
 
    private fun openEditor(repository: FakePersonRepository, id: String?): PersonViewModel =
-      fixture.open(id = id, repository = repository, strings = strings)
+      _fixture.open(id = id, repository = repository, strings = _strings)
 
    private fun openList(
       repository: FakePersonRepository,
@@ -96,12 +96,12 @@ class NetworkErrorPresentationTest {
          }
       }
       return PeopleViewModel(
-         readModel = readModel,
-         repository = repository,
-         strings = strings,
+         _readModel = readModel,
+         _repository = repository,
+         _strings = _strings,
          effectDelegate = EffectDelegate(),
       ).also {
-         store.put("people", it)
+         _store.put("people", it)
          it.onIntent(PeopleIntent.Read)
       }
    }
@@ -118,14 +118,14 @@ class NetworkErrorPresentationTest {
                   EditorMode.LoadFailed(PersonLoadFailure.Failed(expected(failure, resource))),
                   vm.stateFlow.value.mode,
                )
-               repository.findResult = Result.success(person)
+               repository.findResult = Result.success(_person)
                vm.onIntent(PersonIntent.RetryLoad)
                advanceUntilIdle()
                assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
                expectNoEvents()
             }
             assertLoggedOnce("<-PersonViewModel", failure)
-            fixture.close()
+            _fixture.close()
          }
       }
 
@@ -139,14 +139,14 @@ class NetworkErrorPresentationTest {
                advanceUntilIdle()
                assertEquals(expected(failure, resource), vm.stateFlow.value.loadFailure)
                assertFalse(vm.stateFlow.value.isLoading)
-               response = Result.success(listOf(person))
+               response = Result.success(listOf(_person))
                vm.onIntent(PeopleIntent.RetryLoad)
                advanceUntilIdle()
                assertNull(vm.stateFlow.value.loadFailure)
                expectNoEvents()
             }
             assertLoggedOnce("<-PeopleViewModel", failure)
-            store.clear()
+            _store.clear()
          }
       }
 
@@ -165,7 +165,7 @@ class NetworkErrorPresentationTest {
                expectNoEvents()
             }
             assertLoggedOnce("<-PersonViewModel", failure)
-            fixture.close()
+            _fixture.close()
          }
       }
 
@@ -174,17 +174,17 @@ class NetworkErrorPresentationTest {
          for ((failure, resource) in failures(R.string.error_person_remove)) {
             ShadowLog.clear()
             val repository = FakePersonRepository().apply { removeResult = Result.failure(failure) }
-            val vm = openList(repository) { Result.success(listOf(person)) }
+            val vm = openList(repository) { Result.success(listOf(_person)) }
             advanceUntilIdle()
             vm.effects.test {
-               vm.onIntent(PeopleIntent.ConfirmRemove(person.id))
+               vm.onIntent(PeopleIntent.ConfirmRemove(_person.id))
                advanceUntilIdle()
                assertEquals(PeopleEffect.ShowError(expected(failure, resource)), awaitItem())
                expectNoEvents()
             }
             assertTrue(repository.removed.isEmpty())
             assertLoggedOnce("<-PeopleViewModel", failure)
-            store.clear()
+            _store.clear()
          }
       }
 
@@ -196,7 +196,7 @@ class NetworkErrorPresentationTest {
             advanceUntilIdle()
             assertEquals(
                EditorMode.LoadFailed(
-                  PersonLoadFailure.NotFound(strings.getString(R.string.error_person_not_found)),
+                  PersonLoadFailure.NotFound(_strings.getString(R.string.error_person_not_found)),
                ),
                vm.stateFlow.value.mode,
             )

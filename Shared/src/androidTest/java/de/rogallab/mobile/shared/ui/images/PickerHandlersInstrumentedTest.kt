@@ -98,7 +98,7 @@ class PickerHandlersInstrumentedTest {
    }
 
    private class FailingCameraStorage(
-      private val failure: Throwable,
+      private val _failure: Throwable,
    ) : IImageFileStorage {
 
       override suspend fun copyImageToAppStorage(sourceUri: Uri): Result<String> =
@@ -108,7 +108,7 @@ class PickerHandlersInstrumentedTest {
          error("Private capture must not be used by this test")
 
       override suspend fun createCameraImageFile(): Result<CameraImageFile> =
-         Result.failure(failure)
+         Result.failure(_failure)
 
       override suspend fun confirmCameraImageFile(imagePath: String): Result<String> =
          Result.failure(UnsupportedOperationException())

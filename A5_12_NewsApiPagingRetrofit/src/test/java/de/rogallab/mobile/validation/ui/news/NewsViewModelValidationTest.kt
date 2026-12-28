@@ -23,13 +23,13 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewsViewModelValidationTest {
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
-   private val strings = FakeStringProvider()
-   private val article = Article(url = "https://example.test/a", title = "News")
+   private val _strings = FakeStringProvider()
+   private val _article = Article(url = "https://example.test/a", title = "News")
    private fun vm(readModel: FakeNewsReadModel) =
-      NewsViewModel(readModel, strings, EffectDelegate())
+      NewsViewModel(readModel, _strings, EffectDelegate())
 
    @Test fun typingDoesNotSearch_butRepeatedSubmissionCreatesANewGeneration() = runTest {
-      val readModel = FakeNewsReadModel().apply { searchResult = Result.success(listOf(article)) }
+      val readModel = FakeNewsReadModel().apply { searchResult = Result.success(listOf(_article)) }
       val vm = vm(readModel)
       val store = ViewModelStore().also { it.put("news", vm) }
       try {
@@ -48,14 +48,14 @@ class NewsViewModelValidationTest {
    }
 
    @Test fun cachedPages_surviveRecollectionWithoutAnotherRequest() = runTest {
-      val readModel = FakeNewsReadModel().apply { searchResult = Result.success(listOf(article)) }
+      val readModel = FakeNewsReadModel().apply { searchResult = Result.success(listOf(_article)) }
       val vm = vm(readModel)
       val store = ViewModelStore().also { it.put("news", vm) }
       try {
          vm.onIntent(NewsIntent.SearchTextChanged("kotlin"))
          vm.onIntent(NewsIntent.Search)
-         assertEquals(listOf(article), vm.articles.asSnapshot())
-         assertEquals(listOf(article), vm.articles.asSnapshot())
+         assertEquals(listOf(_article), vm.articles.asSnapshot())
+         assertEquals(listOf(_article), vm.articles.asSnapshot())
          assertEquals(1, readModel.searchRequests.size)
       } finally { store.clear() }
    }
@@ -63,8 +63,8 @@ class NewsViewModelValidationTest {
    @Test fun detail_emitsUnchangedNavigation() = runTest {
       val vm = vm(FakeNewsReadModel())
       vm.effects.test {
-         vm.onIntent(NewsIntent.Detail(article))
-         assertEquals(NewsEffect.NavigateToArticle(article), awaitItem())
+         vm.onIntent(NewsIntent.Detail(_article))
+         assertEquals(NewsEffect.NavigateToArticle(_article), awaitItem())
       }
    }
 }

@@ -28,23 +28,23 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class CarsViewModelTest {
    @get:Rule val main = MainDispatcherRule()
-   private val store = ViewModelStore()
-   private val strings = FakeStringProvider()
-   private val repository = FakeCarRepository()
-   private val golf = CarListItem("c1", "VW Golf", null, 12000, "Ada Lovelace")
+   private val _store = ViewModelStore()
+   private val _strings = FakeStringProvider()
+   private val _repository = FakeCarRepository()
+   private val _golf = CarListItem("c1", "VW Golf", null, 12000, "Ada Lovelace")
 
-   @After fun close() = store.clear()
+   @After fun close() = _store.clear()
 
-   private fun open(readModel: ICarReadModel = FakeCarReadModel(listOf(golf))) = CarsViewModel(
-      readModel = readModel,
-      repository = repository,
-      strings = strings,
+   private fun open(readModel: ICarReadModel = FakeCarReadModel(listOf(_golf))) = CarsViewModel(
+      _readModel = readModel,
+      _repository = _repository,
+      _strings = _strings,
       effectDelegate = EffectDelegate(),
-      timing = AppTiming(delayRead = 0, delayWrite = 0),
-   ).also { store.put("cars", it) }
+      _timing = AppTiming(delayRead = 0, delayWrite = 0),
+   ).also { _store.put("cars", it) }
 
    @Test fun failedObservationOffersRetry() = runTest(main.testDispatcher) {
-      val cars = FakeCarReadModel(listOf(golf))
+      val cars = FakeCarReadModel(listOf(_golf))
       var observations = 0
       val readModel = object : ICarReadModel by cars {
          override fun observeListItems(): Flow<Result<List<CarListItem>>> = flow {
@@ -59,7 +59,7 @@ class CarsViewModelTest {
       list.onIntent(CarsIntent.RetryLoad)
       runCurrent()
       assertNull(list.stateFlow.value.loadFailure)
-      assertEquals(listOf(golf), list.stateFlow.value.listItems)
+      assertEquals(listOf(_golf), list.stateFlow.value.listItems)
       assertEquals(2, observations)
    }
 
@@ -67,14 +67,14 @@ class CarsViewModelTest {
       val list = open()
       runCurrent()
       list.effects.test {
-         list.onIntent(CarsIntent.RequestRemove(golf.id))
+         list.onIntent(CarsIntent.RequestRemove(_golf.id))
          val effect = awaitItem() as CarsEffect.ConfirmRemove
-         assertEquals(golf.id, effect.carId)
+         assertEquals(_golf.id, effect.carId)
          assertEquals(
-            strings.getString(R.string.message_car_remove_confirm, golf.displayName),
+            _strings.getString(R.string.message_car_remove_confirm, _golf.displayName),
             effect.message,
          )
-         assertTrue(repository.removed.isEmpty())
+         assertTrue(_repository.removed.isEmpty())
       }
    }
 
@@ -82,23 +82,23 @@ class CarsViewModelTest {
       val list = open()
       runCurrent()
       list.effects.test {
-         list.onIntent(CarsIntent.ConfirmRemove(golf.id))
+         list.onIntent(CarsIntent.ConfirmRemove(_golf.id))
          val message = awaitItem() as CarsEffect.ShowMessage
-         assertEquals(strings.getString(R.string.message_car_removed, golf.displayName), message.message)
-         assertEquals(listOf(golf.id), repository.removed)
+         assertEquals(_strings.getString(R.string.message_car_removed, _golf.displayName), message.message)
+         assertEquals(listOf(_golf.id), _repository.removed)
       }
    }
 
    @Test fun rejectedRemoveNamesTheTestDrives() = runTest(main.testDispatcher) {
-      repository.removeResult = Result.failure(IllegalStateException("FOREIGN KEY constraint failed"))
+      _repository.removeResult = Result.failure(IllegalStateException("FOREIGN KEY constraint failed"))
       val list = open()
       runCurrent()
       list.effects.test {
-         list.onIntent(CarsIntent.ConfirmRemove(golf.id))
+         list.onIntent(CarsIntent.ConfirmRemove(_golf.id))
          val error = awaitItem() as CarsEffect.ShowError
-         assertEquals(strings.getString(R.string.error_car_delete), error.message)
-         assertTrue(repository.removed.isEmpty())
-         assertEquals(listOf(golf), list.stateFlow.value.listItems)
+         assertEquals(_strings.getString(R.string.error_car_delete), error.message)
+         assertTrue(_repository.removed.isEmpty())
+         assertEquals(listOf(_golf), list.stateFlow.value.listItems)
       }
    }
 }

@@ -16,12 +16,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class PeopleViewModel(
-   private val repository: IPersonRepository,
-   private val strings: IStringProvider,
+   private val _repository: IPersonRepository,
+   private val _strings: IStringProvider,
 ) : ViewModel() {
-   private val state = MutableStateFlow(PeopleUiState())
-   val stateFlow = state.asStateFlow()
-   private var observation: Job? = null
+   private val _stateFlow = MutableStateFlow(PeopleUiState())
+   val stateFlow = _stateFlow.asStateFlow()
+   private var _observation: Job? = null
 
    init {
       observePeople()
@@ -30,7 +30,7 @@ class PeopleViewModel(
    fun onIntent(intent: PeopleIntent) {
       Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
-         PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) observePeople()
+         PeopleIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null) observePeople()
          // Ohne Navigation haben diese beiden Intents noch keine Wirkung.
          PeopleIntent.Create, is PeopleIntent.Update -> Unit
          is PeopleIntent.Remove -> remove(intent.personId)
@@ -39,18 +39,18 @@ class PeopleViewModel(
 
    private fun observePeople() {
       // Retry beendet zuerst die alte Beobachtung.
-      observation?.cancel()
-      state.update { it.copy(isLoading = true, loadFailure = null) }
-      observation = viewModelScope.launch {
+      _observation?.cancel()
+      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+      _observation = viewModelScope.launch {
          // Die Wartezeit macht das Laden sichtbar.
          delay(1000)
-         repository.observeAll().collect { result ->
+         _repository.observeAll().collect { result ->
             result.onSuccess { items ->
-               state.update { it.copy(people = items, isLoading = false) }
+               _stateFlow.update { it.copy(people = items, isLoading = false) }
             }.onFailure {
                Alog.e("<-PeopleViewModel", "Failed to observe people", it)
-               val message = strings.getString(R.string.error_people_observe)
-               state.update { it.copy(loadFailure = message, isLoading = false) }
+               val message = _strings.getString(R.string.error_people_observe)
+               _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
             }
          }
       }
@@ -61,16 +61,16 @@ class PeopleViewModel(
       // Nach dem Write sendet Room eine neue Liste. Deshalb ändert remove den
       // UiState nicht.
       viewModelScope.launch {
-         repository.remove(id)
-            .onSuccess { Alog.d("<-PeopleViewModel", strings.getString(R.string.message_person_removed, item.fullName)) }
-            .onFailure { Alog.e("<-PeopleViewModel", strings.getString(R.string.error_person_remove), it) }
+         _repository.remove(id)
+            .onSuccess { Alog.d("<-PeopleViewModel", _strings.getString(R.string.message_person_removed, item.fullName)) }
+            .onFailure { Alog.e("<-PeopleViewModel", _strings.getString(R.string.error_person_remove), it) }
       }
    }
 
    // Die Liste kann sich seit dem Klick geändert haben.
    private fun findPerson(id: String): Person? {
-      val item = state.value.people.find { it.id == id }
-      if (item == null) Alog.e("<-PeopleViewModel", strings.getString(R.string.error_person_not_found))
+      val item = _stateFlow.value.people.find { it.id == id }
+      if (item == null) Alog.e("<-PeopleViewModel", _strings.getString(R.string.error_person_not_found))
       return item
    }
 }

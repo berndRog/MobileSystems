@@ -47,13 +47,13 @@ import kotlinx.coroutines.flow.map
 @Config(sdk = [35], application = Application::class, qualifiers = "de")
 class NetworkErrorPresentationTest {
    @get:Rule val dispatcherRule = MainDispatcherRule()
-   private val store = ViewModelStore()
-   private val context = ApplicationProvider.getApplicationContext<Context>()
-   private val strings = StringProvider(context)
-   private val person = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
+   private val _store = ViewModelStore()
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
+   private val _strings = StringProvider(_context)
+   private val _person = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
 
    @Before fun setUp() { Alog.set(useAndroidLog = true) }
-   @After fun tearDown() { store.clear(); ShadowLog.clear() }
+   @After fun tearDown() { _store.clear(); ShadowLog.clear() }
 
    private fun failures(fallback: Int): List<Pair<Throwable, Int?>> = listOf(
       NetworkTimeoutException("technical socket detail") to SharedR.string.error_network_timeout,
@@ -68,8 +68,8 @@ class NetworkErrorPresentationTest {
 
    private fun expected(failure: Throwable, resource: Int): String =
       if (resource == SharedR.string.error_http_request)
-         strings.getString(resource, (failure as HttpRequestException).code)
-      else strings.getString(resource)
+         _strings.getString(resource, (failure as HttpRequestException).code)
+      else _strings.getString(resource)
 
    private fun assertLog(tag: String, failure: Throwable, resource: Int?) {
       val logs = ShadowLog.getLogsForTag(tag).filter { it.type == Log.ERROR }
@@ -86,14 +86,14 @@ class NetworkErrorPresentationTest {
    ): PersonViewModel {
       return PersonViewModel(
          personId = id,
-         repository = repository,
-         carReadModel = FakeCarReadModel(),
-         storage = storage,
-         strings = strings,
-         validator = PersonValidator(context),
+         _repository = repository,
+         _carReadModel = FakeCarReadModel(),
+         _storage = storage,
+         _strings = _strings,
+         _validator = PersonValidator(_context),
          effectDelegate = EffectDelegate(),
-         savePerson = PersonUcSave(repository, FakeImageRepository(), storage),
-      ).also { store.put("person", it) }
+         _savePerson = PersonUcSave(repository, FakeImageRepository(), storage),
+      ).also { _store.put("person", it) }
    }
 
    private fun createPeople(
@@ -105,8 +105,8 @@ class NetworkErrorPresentationTest {
             people.map { PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath) }
          }
       }
-      return PeopleViewModel(readModel, repository, strings, EffectDelegate()).also {
-         store.put("people", it)
+      return PeopleViewModel(readModel, repository, _strings, EffectDelegate()).also {
+         _store.put("people", it)
          it.onIntent(PeopleIntent.Read)
       }
    }
@@ -125,7 +125,7 @@ class NetworkErrorPresentationTest {
                      PersonEditorMode.LoadFailed(PersonLoadFailure.Failed(expected(failure, resource))),
                      vm.stateFlow.value.mode,
                   )
-                  repository.findResult = Result.success(person)
+                  repository.findResult = Result.success(_person)
                   vm.onIntent(PersonIntent.RetryLoad)
                   advanceUntilIdle()
                   assertEquals(PersonEditorMode.Ready, vm.stateFlow.value.mode)
@@ -133,7 +133,7 @@ class NetworkErrorPresentationTest {
                expectNoEvents()
             }
             assertLog("<-PersonViewModel", failure, resource)
-            store.clear()
+            _store.clear()
          }
       }
 
@@ -141,7 +141,7 @@ class NetworkErrorPresentationTest {
       runTest(dispatcherRule.testDispatcher) {
          for ((failure, resource) in failures(R.string.error_people_observe)) {
             ShadowLog.clear()
-            val repository = FakePersonRepository().apply { findResult = Result.success(person) }
+            val repository = FakePersonRepository().apply { findResult = Result.success(_person) }
             val results = MutableStateFlow<Result<List<Person>>>(Result.failure(failure))
             val vm = createPeople(repository, results)
             vm.effects.test {
@@ -150,7 +150,7 @@ class NetworkErrorPresentationTest {
                else {
                   assertEquals(expected(failure, resource), vm.stateFlow.value.loadFailure)
                   assertFalse(vm.stateFlow.value.isLoading)
-                  results.value = Result.success(listOf(person))
+                  results.value = Result.success(listOf(_person))
                   vm.onIntent(PeopleIntent.RetryLoad)
                   advanceUntilIdle()
                   assertNull(vm.stateFlow.value.loadFailure)
@@ -158,7 +158,7 @@ class NetworkErrorPresentationTest {
                expectNoEvents()
             }
             assertLog("<-PeopleViewModel", failure, resource)
-            store.clear()
+            _store.clear()
          }
       }
 
@@ -181,7 +181,7 @@ class NetworkErrorPresentationTest {
             }
             assertTrue(storage.deletedPaths.isEmpty())
             assertLog("<-PersonViewModel", failure, resource)
-            store.clear()
+            _store.clear()
          }
       }
 
@@ -190,13 +190,13 @@ class NetworkErrorPresentationTest {
          for ((failure, resource) in failures(R.string.error_person_remove)) {
             ShadowLog.clear()
             val repository = FakePersonRepository().apply {
-               findResult = Result.success(person)
+               findResult = Result.success(_person)
                removeResult = Result.failure(failure)
             }
-            val vm = createPeople(repository, flowOf(Result.success(listOf(person))))
+            val vm = createPeople(repository, flowOf(Result.success(listOf(_person))))
             advanceUntilIdle()
             vm.effects.test {
-               vm.onIntent(PeopleIntent.ConfirmRemove(person.id))
+               vm.onIntent(PeopleIntent.ConfirmRemove(_person.id))
                advanceUntilIdle()
                if (resource != null) {
                   val expectedResource = if (resource == SharedR.string.error_http_conflict)
@@ -207,7 +207,7 @@ class NetworkErrorPresentationTest {
             }
             assertTrue(repository.removed.isEmpty())
             assertLog("<-PeopleViewModel", failure, resource)
-            store.clear()
+            _store.clear()
          }
       }
 
@@ -223,7 +223,7 @@ class NetworkErrorPresentationTest {
                expectNoEvents()
             }
             assertLog("<-PeopleViewModel", failure, resource)
-            store.clear()
+            _store.clear()
          }
       }
 
@@ -235,7 +235,7 @@ class NetworkErrorPresentationTest {
             advanceUntilIdle()
             val mode = vm.stateFlow.value.mode as PersonEditorMode.LoadFailed
             val failure = mode.failure as PersonLoadFailure.NotFound
-            assertEquals(strings.getString(R.string.error_person_not_found), failure.message)
+            assertEquals(_strings.getString(R.string.error_person_not_found), failure.message)
             expectNoEvents()
          }
          assertTrue(ShadowLog.getLogsForTag("<-PersonViewModel").none { it.type == Log.ERROR })

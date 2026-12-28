@@ -17,31 +17,31 @@ import org.junit.rules.TemporaryFolder
 
 class ImageRepositoryTest {
    @get:Rule val folder = TemporaryFolder()
-   private var requests = 0
-   private var failure: Throwable? = null
-   private val web = object : IImageWebservice {
+   private var _requests = 0
+   private var _failure: Throwable? = null
+   private val _web = object : IImageWebservice {
       override suspend fun upload(file: MultipartBody.Part): ImageUrlDto {
-         requests++
-         failure?.let { throw it }
+         _requests++
+         _failure?.let { throw it }
          return ImageUrlDto("http://127.0.0.1:5082/usedcarsapi/v1/images/a.jpg")
       }
    }
-   private val repository = ImageRepository(web, NetworkExceptionMapper())
+   private val _repository = ImageRepository(_web, NetworkExceptionMapper())
 
    @Test fun missingFileFailsWithoutARequest() = runTest {
       val missing = File(folder.root, "missing.jpg").path
 
-      assertTrue(repository.upload(missing).isFailure)
-      assertEquals(0, requests)
+      assertTrue(_repository.upload(missing).isFailure)
+      assertEquals(0, _requests)
    }
 
    @Test fun networkFailureIsClassified() = runTest {
       val image = folder.newFile("ada.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-      failure = ConnectException("offline")
+      _failure = ConnectException("offline")
 
-      val error = repository.upload(image.path).exceptionOrNull()
+      val error = _repository.upload(image.path).exceptionOrNull()
 
       assertTrue(error is ServerUnreachableException)
-      assertEquals(1, requests)
+      assertEquals(1, _requests)
    }
 }

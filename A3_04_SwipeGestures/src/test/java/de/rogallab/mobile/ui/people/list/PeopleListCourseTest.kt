@@ -20,14 +20,14 @@ import org.junit.Test
 class PeopleListCourseTest {
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
-   private val strings = FakeStringProvider()
+   private val _strings = FakeStringProvider()
 
    @Test
    fun successfulLoad_keepsObservingLaterPeopleUpdates() = runTest(mainDispatcherRule.testDispatcher) {
       val ada = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
       val grace = Person(firstName = "Grace", lastName = "Hopper", id = "person-2")
       val repository = FakePersonRepository(listOf(ada))
-      val viewModel = PeopleViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PeopleViewModel(repository, _strings, EffectDelegate(), AppTiming(0, 0))
 
       assertTrue(viewModel.stateFlow.value.isLoading)
       advanceUntilIdle()
@@ -42,7 +42,7 @@ class PeopleListCourseTest {
 
    @Test
    fun emptyList_isASuccessfulLoad() = runTest(mainDispatcherRule.testDispatcher) {
-      val viewModel = PeopleViewModel(FakePersonRepository(), strings, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PeopleViewModel(FakePersonRepository(), _strings, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
 
       assertTrue(viewModel.stateFlow.value.people.isEmpty())

@@ -56,21 +56,21 @@ fun appModule(dispatcherIo: CoroutineDispatcher = Dispatchers.IO): Module = modu
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         repository = get(),
-         storage = get(),
-         strings = get(),
-         validator = get(),
+         _repository = get(),
+         _storage = get(),
+         _strings = get(),
+         _validator = get(),
          effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
-         timing = get(),
+         _timing = get(),
       )
    }
    viewModel {
       PeopleViewModel(
-         readModel = get(),
-         repository = get(),
-         strings = get(),
+         _readModel = get(),
+         _repository = get(),
+         _strings = get(),
          effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
-         timing = get(),
+         _timing = get(),
       )
    }
 }

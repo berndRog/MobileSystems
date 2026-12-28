@@ -22,23 +22,23 @@ import kotlinx.coroutines.withContext
  * Dafür benötigt sie zur Laufzeit WRITE_EXTERNAL_STORAGE.
  *
  * @param context Android-Context. Die Klasse hält nur den Application Context.
- * @param ioDispatcher Dispatcher für MediaStore- und Dateioperationen.
+ * @param _ioDispatcher Dispatcher für MediaStore- und Dateioperationen.
  */
 class ImageMediaStore(
    context: Context,
-   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+   private val _ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : IImageMediaStore {
 
    // Der Application Context überdauert einzelne Activities.
    // So speichert der Dienst keine Referenz auf deren UI-Context.
-   private val appContext = context.applicationContext
+   private val _appContext = context.applicationContext
 
    override suspend fun exportImageToMediaStore(
       imagePath: String,
       groupName: String,
       fileName: String?,
    ): Result<Uri> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
 
          // Datei- und Provider-Fehler gehen als Result an den Aufrufer.
          resultOf(block = {
@@ -85,12 +85,12 @@ class ImageMediaStore(
       }
 
    override suspend fun deleteImageFromMediaStore(imageUri: Uri): Result<Unit> =
-      withContext(ioDispatcher) {
+      withContext(_ioDispatcher) {
          resultOf(block = {
 
             // Die Content-URI identifiziert den zu löschenden
             // MediaStore-Eintrag.
-            appContext.contentResolver.delete(
+            _appContext.contentResolver.delete(
                imageUri,
                null,
                null,
@@ -108,7 +108,7 @@ class ImageMediaStore(
       mimeType: String,
    ): Uri {
 
-      val contentResolver = appContext.contentResolver
+      val contentResolver = _appContext.contentResolver
 
       // Der Eintrag gehört zur Bildsammlung des primären gemeinsamen Speichers.
       val collection = MediaStore.Images.Media.getContentUri(
@@ -242,7 +242,7 @@ class ImageMediaStore(
          )
       }
 
-      val contentResolver = appContext.contentResolver
+      val contentResolver = _appContext.contentResolver
 
       // Die Registrierung verknüpft den Dateipfad mit einer Content-URI.
       val imageUri = contentResolver.insert(
@@ -280,7 +280,7 @@ class ImageMediaStore(
       targetUri: Uri,
    ) {
 
-      appContext.contentResolver
+      _appContext.contentResolver
          .openOutputStream(
             targetUri,
             "w",

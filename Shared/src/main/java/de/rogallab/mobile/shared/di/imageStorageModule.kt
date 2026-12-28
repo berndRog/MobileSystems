@@ -28,8 +28,8 @@ fun imageStorageModule(
    single<IImageFileStorage> {
       ImageFileStorage(
          context = androidContext(),
-         directoryName = directoryName,
-         ioDispatcher = ioDispatcher,
+         _directoryName = directoryName,
+         _ioDispatcher = ioDispatcher,
       )
    }
 
@@ -37,7 +37,7 @@ fun imageStorageModule(
    single<IImageMediaStore> {
       ImageMediaStore(
          context = androidContext(),
-         ioDispatcher = ioDispatcher,
+         _ioDispatcher = ioDispatcher,
       )
    }
 

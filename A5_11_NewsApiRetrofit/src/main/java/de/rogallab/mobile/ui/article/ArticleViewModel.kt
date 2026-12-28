@@ -15,14 +15,14 @@ class ArticleViewModel(
    // Der Artikel ändert sich während eines Visits nicht. Ein UiState ist
    // deshalb nicht nötig.
    val article: Article,
-   private val repository: IArticleRepository,
+   private val _repository: IArticleRepository,
    strings: IStringProvider,
    effectDelegate: EffectDelegate<ArticleEffect>,
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<ArticleEffect> by effectDelegate {
 
-   private val effectsOut = EffectDispatcher<ArticleEffect>(
+   private val _effects = EffectDispatcher<ArticleEffect>(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
       _stringProvider = strings,
@@ -39,12 +39,12 @@ class ArticleViewModel(
 
    private fun save() {
       viewModelScope.launch {
-         repository.save(article)
+         _repository.save(article)
             .onSuccess {
-               effectsOut.showMessage(R.string.message_article_saved)
+               _effects.showMessage(R.string.message_article_saved)
             }
             .onFailure { throwable ->
-               effectsOut.showError(R.string.error_article_save, throwable)
+               _effects.showError(R.string.error_article_save, throwable)
             }
       }
    }

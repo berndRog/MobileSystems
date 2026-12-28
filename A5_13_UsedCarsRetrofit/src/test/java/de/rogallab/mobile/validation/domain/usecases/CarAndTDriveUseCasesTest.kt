@@ -16,7 +16,7 @@ import org.junit.Test
 import kotlin.time.Instant
 
 class CarAndTDriveUseCasesTest {
-   private val car = Car(id = "c1", manufacturer = "Ford", model = "Focus", personId = "p1",
+   private val _car = Car(id = "c1", manufacturer = "Ford", model = "Focus", personId = "p1",
       imagePaths = listOf("https://example.test/original.jpg", "/images/a.jpg", "/images/b.jpg"))
 
    @Before fun setUp() { Alog.set(useAndroidLog = false) }
@@ -27,11 +27,11 @@ class CarAndTDriveUseCasesTest {
          val repository = FakeCarRepository()
          val storage = FakeImageFileStorage()
          val images = FakeImageRepository()
-         val result = CarUcSave(repository, images, storage)(car = car, isNew = create)
+         val result = CarUcSave(repository, images, storage)(car = _car, isNew = create)
          result.getOrThrow()
          assertEquals(listOf("/images/a.jpg", "/images/b.jpg"), storage.deletedPaths)
          assertEquals(listOf("/images/a.jpg", "/images/b.jpg"), images.uploaded)
-         val saved = car.copy(imagePaths = listOf(
+         val saved = _car.copy(imagePaths = listOf(
             "https://example.test/original.jpg",
             images.uploadResult.getOrThrow(),
             images.uploadResult.getOrThrow(),
@@ -51,7 +51,7 @@ class CarAndTDriveUseCasesTest {
             override suspend fun update(car: Car) = create(car)
          }
          val storage = FakeImageFileStorage()
-         val result = CarUcSave(repository, de.rogallab.mobile.testing.FakeImageRepository(), storage)(car = car, isNew = create)
+         val result = CarUcSave(repository, de.rogallab.mobile.testing.FakeImageRepository(), storage)(car = _car, isNew = create)
          assertSame(failure, result.exceptionOrNull())
          assertSame(cause, result.exceptionOrNull()?.cause)
          assertTrue(storage.deletedPaths.isEmpty())
@@ -67,7 +67,7 @@ class CarAndTDriveUseCasesTest {
          }
          val storage = FakeImageFileStorage()
          try {
-            CarUcSave(repository, de.rogallab.mobile.testing.FakeImageRepository(), storage)(car = car, isNew = create)
+            CarUcSave(repository, de.rogallab.mobile.testing.FakeImageRepository(), storage)(car = _car, isNew = create)
             fail("Cancellation must propagate")
          } catch (actual: CancellationException) { assertSame(failure, actual) }
          assertTrue(storage.deletedPaths.isEmpty())
@@ -75,18 +75,18 @@ class CarAndTDriveUseCasesTest {
    }
 
    @Test fun carDelete_sendsOnlyTheIdWithoutLoadingTheCar() = runTest {
-      val repository = FakeCarRepository(listOf(car))
-      repository.remove(car.id).getOrThrow()
+      val repository = FakeCarRepository(listOf(_car))
+      repository.remove(_car.id).getOrThrow()
       assertEquals(emptyList<String>(), repository.findCalls)
-      assertEquals(listOf(car.id), repository.removeCalls)
-      assertEquals(listOf(car), repository.removed)
+      assertEquals(listOf(_car.id), repository.removeCalls)
+      assertEquals(listOf(_car), repository.removed)
    }
 
    @Test fun rejectedCarDelete_keepsEveryFileAndTheOriginalFailure() = runTest {
       val failure = HttpRequestException(409, "referenced by a test drive")
-      val repository = FakeCarRepository(listOf(car)).apply { removeResult = Result.failure(failure) }
+      val repository = FakeCarRepository(listOf(_car)).apply { removeResult = Result.failure(failure) }
       val storage = FakeImageFileStorage()
-      assertSame(failure, repository.remove(car.id).exceptionOrNull())
+      assertSame(failure, repository.remove(_car.id).exceptionOrNull())
       assertTrue(repository.removed.isEmpty())
       assertTrue(storage.deletedPaths.isEmpty())
    }
@@ -100,7 +100,7 @@ class CarAndTDriveUseCasesTest {
                else Result.success(Unit)
          }
       }
-      CarUcSave(FakeCarRepository(), FakeImageRepository(), storage)(car = car, isNew = false).getOrThrow()
+      CarUcSave(FakeCarRepository(), FakeImageRepository(), storage)(car = _car, isNew = false).getOrThrow()
       assertEquals(listOf("/images/a.jpg", "/images/b.jpg"), attempted)
    }
 

@@ -25,16 +25,16 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PickerResultsInstrumentedTest {
    @get:Rule val compose = createComposeRule()
-   private val results = ControlledResults()
+   private val _results = ControlledResults()
 
    @Test fun galleryResultForwardsUriExactlyOnce() {
       val selected = mutableListOf<Uri>()
       gallery { selected += it }
       compose.onNodeWithText("gallery").performClick()
       val uri = Uri.parse("content://test/gallery/image.jpg")
-      compose.runOnIdle { results.complete(uri) }
+      compose.runOnIdle { _results.complete(uri) }
       compose.runOnIdle { assertEquals(listOf(uri), selected) }
-      assertEquals(1, results.launches.size)
+      assertEquals(1, _results.launches.size)
    }
 
    @Test fun cancelledGalleryResultKeepsSelection() {
@@ -42,7 +42,7 @@ class PickerResultsInstrumentedTest {
       val selected = mutableListOf(existing)
       gallery { selected += it }
       compose.onNodeWithText("gallery").performClick()
-      compose.runOnIdle { results.complete<Uri?>(null) }
+      compose.runOnIdle { _results.complete<Uri?>(null) }
       compose.runOnIdle { assertEquals(listOf(existing), selected) }
    }
 
@@ -51,7 +51,7 @@ class PickerResultsInstrumentedTest {
       val selected = mutableListOf<String>()
       camera(storage, selected)
       launchCamera()
-      compose.runOnIdle { results.complete(true) }
+      compose.runOnIdle { _results.complete(true) }
       compose.waitUntil(2_000) { selected.isNotEmpty() }
       compose.runOnIdle {
          assertEquals(listOf(storage.path), storage.confirmed)
@@ -65,7 +65,7 @@ class PickerResultsInstrumentedTest {
       val selected = mutableListOf<String>()
       camera(storage, selected)
       launchCamera()
-      compose.runOnIdle { results.complete(false) }
+      compose.runOnIdle { _results.complete(false) }
       compose.waitUntil(2_000) { storage.deleted.isNotEmpty() }
       compose.runOnIdle {
          assertEquals(listOf(storage.path), storage.deleted)
@@ -80,7 +80,7 @@ class PickerResultsInstrumentedTest {
       val errors = mutableListOf<Throwable>()
       camera(storage, selected, errors)
       launchCamera()
-      compose.runOnIdle { results.complete(true) }
+      compose.runOnIdle { _results.complete(true) }
       compose.waitUntil(2_000) { storage.deleted.isNotEmpty() }
       compose.runOnIdle {
          assertEquals(listOf(storage.path), storage.confirmed)
@@ -92,7 +92,7 @@ class PickerResultsInstrumentedTest {
 
    private fun gallery(onSelected: (Uri) -> Unit) {
       compose.setContent {
-         CompositionLocalProvider(LocalActivityResultRegistryOwner provides results) {
+         CompositionLocalProvider(LocalActivityResultRegistryOwner provides _results) {
             GalleryPickerHandlerSingle(onImageSelected = onSelected) { actions ->
                Button(onClick = actions.selectFromGallery) { Text("gallery") }
             }
@@ -106,7 +106,7 @@ class PickerResultsInstrumentedTest {
       errors: MutableList<Throwable> = mutableListOf(),
    ) {
       compose.setContent {
-         CompositionLocalProvider(LocalActivityResultRegistryOwner provides results) {
+         CompositionLocalProvider(LocalActivityResultRegistryOwner provides _results) {
             CameraPickerHandler(storage, selected::add, errors::add) { actions ->
                Button(onClick = actions.takePhoto, enabled = !actions.isBusy) { Text("camera") }
             }
@@ -116,14 +116,14 @@ class PickerResultsInstrumentedTest {
 
    private fun launchCamera() {
       compose.onNodeWithText("camera").performClick()
-      compose.waitUntil(2_000) { results.launches.isNotEmpty() }
-      assertEquals(1, results.launches.size)
-      assertEquals(Uri.parse("content://test/camera.jpg"), results.launches.single())
+      compose.waitUntil(2_000) { _results.launches.isNotEmpty() }
+      assertEquals(1, _results.launches.size)
+      assertEquals(Uri.parse("content://test/camera.jpg"), _results.launches.single())
    }
 
    private class ControlledResults : ActivityResultRegistryOwner {
       val launches = mutableListOf<Any?>()
-      private var requestCode: Int? = null
+      private var _requestCode: Int? = null
       override val activityResultRegistry = object : ActivityResultRegistry() {
          override fun <I, O> onLaunch(
             requestCode: Int,
@@ -131,20 +131,20 @@ class PickerResultsInstrumentedTest {
             input: I,
             options: ActivityOptionsCompat?,
          ) {
-            this@ControlledResults.requestCode = requestCode
+            this@ControlledResults._requestCode = requestCode
             launches += input
          }
       }
 
       fun <T> complete(value: T) {
-         activityResultRegistry.dispatchResult(requireNotNull(requestCode), value)
-         requestCode = null
+         activityResultRegistry.dispatchResult(requireNotNull(_requestCode), value)
+         _requestCode = null
       }
    }
 
    private class RecordingStorage : IImageFileStorage {
       val path = "/private/test/camera.jpg"
-      private val uri = Uri.parse("content://test/camera.jpg")
+      private val _uri = Uri.parse("content://test/camera.jpg")
       var confirmationFails = false
       val confirmed = mutableListOf<String>()
       val deleted = mutableListOf<String?>()
@@ -155,7 +155,7 @@ class PickerResultsInstrumentedTest {
          error("Private capture must not be used by this test")
 
       override suspend fun createCameraImageFile(): Result<CameraImageFile> =
-         Result.success(CameraImageFile(path, uri))
+         Result.success(CameraImageFile(path, _uri))
       override suspend fun confirmCameraImageFile(imagePath: String): Result<String> {
          confirmed += imagePath
          return if (confirmationFails) Result.failure(IllegalStateException("empty image"))

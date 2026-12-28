@@ -43,14 +43,14 @@ import retrofit2.http.GET
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NetworkModuleTest {
-   private val server = MockWebServer()
-   private val apps = mutableListOf<KoinApplication>()
+   private val _server = MockWebServer()
+   private val _apps = mutableListOf<KoinApplication>()
 
    // OkHttp writes its log either to java.util.logging or to Logcat.
-   private val logs = mutableListOf<String>()
-   private val platformLogger = Logger.getLogger(OkHttpClient::class.java.name)
-   private val logCapture = object : Handler() {
-      override fun publish(record: LogRecord) { logs += record.message }
+   private val _logs = mutableListOf<String>()
+   private val _platformLogger = Logger.getLogger(OkHttpClient::class.java.name)
+   private val _logCapture = object : Handler() {
+      override fun publish(record: LogRecord) { _logs += record.message }
       override fun flush() = Unit
       override fun close() = Unit
    }
@@ -65,15 +65,15 @@ class NetworkModuleTest {
 
    @Before fun setUp() {
       Alog.set(useAndroidLog = false)
-      server.start()
-      platformLogger.addHandler(logCapture)
+      _server.start()
+      _platformLogger.addHandler(_logCapture)
       ShadowLog.clear()
    }
 
    @After fun tearDown() {
-      apps.forEach { it.close() }
-      platformLogger.removeHandler(logCapture)
-      server.close()
+      _apps.forEach { it.close() }
+      _platformLogger.removeHandler(_logCapture)
+      _server.close()
       Alog.reset()
    }
 
@@ -85,17 +85,17 @@ class NetworkModuleTest {
       androidContext(ApplicationProvider.getApplicationContext<Application>())
       modules(
          networkModule(
-            baseUrl = server.url("/").toString(),
+            baseUrl = _server.url("/").toString(),
             isDebug = false,
             connectionPolicy = ConnectionPolicy.NONE,
             additionalInterceptors = interceptors,
          ),
          *overrides,
       )
-   }.also { apps += it }.koin
+   }.also { _apps += it }.koin
 
    private fun httpLogs(): List<String> =
-      logs + ShadowLog.getLogsForTag("OkHttp").map { it.msg }
+      _logs + ShadowLog.getLogsForTag("OkHttp").map { it.msg }
 
    @Test fun retrofit_usesTheOkHttpClientFromKoin() {
       val koin = koin()
@@ -109,7 +109,7 @@ class NetworkModuleTest {
       val strictJson = Json { ignoreUnknownKeys = false }
       val koin = koin(overrides = arrayOf(module { single<Json> { strictJson } }))
       val webservice = koin.get<Retrofit>().create(ProbeWebservice::class.java)
-      server.enqueue(MockResponse(body = """{"name":"probe","unknown":1}"""))
+      _server.enqueue(MockResponse(body = """{"name":"probe","unknown":1}"""))
 
       val failure = runCatching { webservice.probe() }.exceptionOrNull()
 
@@ -118,7 +118,7 @@ class NetworkModuleTest {
 
    @Test fun sharedJson_readsUnknownAndNullFields() = runTest {
       val webservice = koin().get<Retrofit>().create(ProbeWebservice::class.java)
-      server.enqueue(MockResponse(body = """{"name":null,"unknown":1}"""))
+      _server.enqueue(MockResponse(body = """{"name":null,"unknown":1}"""))
 
       assertEquals(Probe(name = ""), webservice.probe())
    }
@@ -133,11 +133,11 @@ class NetworkModuleTest {
       val koin = koin()
       // The test sets the log level itself. The app setting does not matter.
       koin.get<HttpLoggingInterceptor>().level = HttpLoggingInterceptor.Level.HEADERS
-      server.enqueue(
+      _server.enqueue(
          MockResponse(code = 200, headers = headersOf("Set-Cookie", responseCookie)),
       )
       val request = Request.Builder()
-         .url(server.url("/headers"))
+         .url(_server.url("/headers"))
          .apply { secrets.forEach { (name, value) -> header(name, value) } }
          .build()
 
@@ -146,7 +146,7 @@ class NetworkModuleTest {
       }
 
       // The server receives the original values.
-      val recorded = server.takeRequest()
+      val recorded = _server.takeRequest()
       secrets.forEach { (name, value) -> assertEquals(value, recorded.headers[name]) }
       // The log names every header but shows no secret value.
       val output = httpLogs()
@@ -161,20 +161,20 @@ class NetworkModuleTest {
    @Test fun apiKeyInterceptor_setsTheHeader() {
       val client = koin(interceptors = listOf(ApiKeyInterceptor("fixture-key")))
          .get<OkHttpClient>()
-      server.enqueue(MockResponse(code = 200))
+      _server.enqueue(MockResponse(code = 200))
 
-      client.newCall(Request.Builder().url(server.url("/key")).build()).execute().close()
+      client.newCall(Request.Builder().url(_server.url("/key")).build()).execute().close()
 
-      assertEquals("fixture-key", server.takeRequest().headers["X-Api-Key"])
+      assertEquals("fixture-key", _server.takeRequest().headers["X-Api-Key"])
    }
 
    @Test fun apiKeyInterceptor_withBlankKey_sendsNoHeader() {
       val client = koin(interceptors = listOf(ApiKeyInterceptor(" ")))
          .get<OkHttpClient>()
-      server.enqueue(MockResponse(code = 200))
+      _server.enqueue(MockResponse(code = 200))
 
-      client.newCall(Request.Builder().url(server.url("/key")).build()).execute().close()
+      client.newCall(Request.Builder().url(_server.url("/key")).build()).execute().close()
 
-      assertNull(server.takeRequest().headers["X-Api-Key"])
+      assertNull(_server.takeRequest().headers["X-Api-Key"])
    }
 }

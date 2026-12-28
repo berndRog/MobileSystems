@@ -44,24 +44,24 @@ class EffectDispatcherTest {
       }
    }
 
-   private val delegate = EffectDelegate<Event>()
-   private val strings = Strings()
-   private val output = ByteArrayOutputStream()
-   private val errors = ByteArrayOutputStream()
-   private lateinit var originalOut: PrintStream
-   private lateinit var originalErr: PrintStream
+   private val _delegate = EffectDelegate<Event>()
+   private val _strings = Strings()
+   private val _output = ByteArrayOutputStream()
+   private val _errors = ByteArrayOutputStream()
+   private lateinit var _originalOut: PrintStream
+   private lateinit var _originalErr: PrintStream
 
    @Before fun setUp() {
       Alog.set(useAndroidLog = false)
-      originalOut = System.out
-      originalErr = System.err
-      System.setOut(PrintStream(output))
-      System.setErr(PrintStream(errors))
+      _originalOut = System.out
+      _originalErr = System.err
+      System.setOut(PrintStream(_output))
+      System.setErr(PrintStream(_errors))
    }
 
    @After fun tearDown() {
-      System.setOut(originalOut)
-      System.setErr(originalErr)
+      System.setOut(_originalOut)
+      System.setErr(_originalErr)
       Alog.reset()
    }
 
@@ -71,8 +71,8 @@ class EffectDispatcherTest {
       errorFactory: (String) -> Event = { Event.Error(it) },
    ) = EffectDispatcher(
       _scope = scope,
-      _effectDelegate = delegate,
-      _stringProvider = strings,
+      _effectDelegate = _delegate,
+      _stringProvider = _strings,
       _errorEffect = errorFactory,
       _messageEffect = messageFactory,
       _tag = "DispatcherTest",
@@ -82,49 +82,49 @@ class EffectDispatcherTest {
       val failure = IllegalStateException("write failed")
       dispatcher(this).showError(10, failure, "Ada", 3)
 
-      assertEquals(listOf(Request(10, listOf("Ada", 3))), strings.requests)
-      assertEquals(Event.Error("res-10:Ada|3"), delegate.effects.first())
-      assertEquals(1, output.toString().lineSequence().count { it.startsWith("E/DispatcherTest:") })
-      assertTrue(output.toString().contains("res-10:Ada|3"))
-      assertTrue(errors.toString().contains("write failed"))
+      assertEquals(listOf(Request(10, listOf("Ada", 3))), _strings.requests)
+      assertEquals(Event.Error("res-10:Ada|3"), _delegate.effects.first())
+      assertEquals(1, _output.toString().lineSequence().count { it.startsWith("E/DispatcherTest:") })
+      assertTrue(_output.toString().contains("res-10:Ada|3"))
+      assertTrue(_errors.toString().contains("write failed"))
    }
 
    @Test fun stringError_preservesTextAndLogsItsCauseExactlyOnce() = runTest {
       dispatcher(this).showError("  Already resolved %s  ", IllegalArgumentException("invalid"))
-      assertEquals(Event.Error("  Already resolved %s  "), delegate.effects.first())
-      assertTrue(strings.requests.isEmpty())
-      assertEquals(1, output.toString().lineSequence().count { it.startsWith("E/DispatcherTest:") })
-      assertTrue(errors.toString().contains("invalid"))
+      assertEquals(Event.Error("  Already resolved %s  "), _delegate.effects.first())
+      assertTrue(_strings.requests.isEmpty())
+      assertEquals(1, _output.toString().lineSequence().count { it.startsWith("E/DispatcherTest:") })
+      assertTrue(_errors.toString().contains("invalid"))
    }
 
    @Test fun errorsWithoutCause_doNotAddErrorLogs() = runTest {
       val effects = dispatcher(this)
       effects.showError(10)
       effects.showError("Validation failed")
-      assertEquals(Event.Error("res-10:"), delegate.effects.first())
-      assertEquals(Event.Error("Validation failed"), delegate.effects.first())
-      assertEquals("", output.toString())
-      assertEquals("", errors.toString())
+      assertEquals(Event.Error("res-10:"), _delegate.effects.first())
+      assertEquals(Event.Error("Validation failed"), _delegate.effects.first())
+      assertEquals("", _output.toString())
+      assertEquals("", _errors.toString())
    }
 
    @Test fun messages_supportResourcesArgumentsAndUnchangedStrings() = runTest {
       val effects = dispatcher(this)
       effects.showMessage(20, "Ada", 3)
       effects.showMessage("  Already resolved %s  ")
-      assertEquals(listOf(Request(20, listOf("Ada", 3))), strings.requests)
-      assertEquals(Event.Message("res-20:Ada|3"), delegate.effects.first())
-      assertEquals(Event.Message("  Already resolved %s  "), delegate.effects.first())
-      assertEquals("", output.toString())
+      assertEquals(listOf(Request(20, listOf("Ada", 3))), _strings.requests)
+      assertEquals(Event.Message("res-20:Ada|3"), _delegate.effects.first())
+      assertEquals(Event.Message("  Already resolved %s  "), _delegate.effects.first())
+      assertEquals("", _output.toString())
    }
 
    @Test fun errorOnlyConfiguration_needsNoMessageFactory() = runTest {
       val effects = dispatcher(this, messageFactory = null)
       effects.showError("Search required")
       effects.emit(Event.Navigate(1))
-      assertEquals(Event.Error("Search required"), delegate.effects.first())
-      assertEquals(Event.Navigate(1), delegate.effects.first())
-      assertTrue(strings.requests.isEmpty())
-      assertEquals("", output.toString())
+      assertEquals(Event.Error("Search required"), _delegate.effects.first())
+      assertEquals(Event.Navigate(1), _delegate.effects.first())
+      assertTrue(_strings.requests.isEmpty())
+      assertEquals("", _output.toString())
    }
 
    @Test fun missingMessageFactory_failsExplicitlyForBothOverloads() = runTest {
@@ -141,7 +141,7 @@ class EffectDispatcherTest {
             assertEquals("No message effect factory configured", actual.message)
          }
       }
-      delegate.effects.test { expectNoEvents() }
+      _delegate.effects.test { expectNoEvents() }
    }
 
    @Test fun launchMethods_deferToTheSuppliedScopeAndReturnCompletingJobs() = runTest {
@@ -162,13 +162,13 @@ class EffectDispatcherTest {
          job.join()
          assertTrue(job.isCompleted)
          assertFalse(job.isCancelled)
-         assertEquals(expected, delegate.effects.first())
+         assertEquals(expected, _delegate.effects.first())
       }
       assertEquals(
          listOf(Request(10, listOf("Ada", 3)), Request(20, listOf("Grace", 2))),
-         strings.requests,
+         _strings.requests,
       )
-      assertEquals(2, output.toString().lineSequence().count { it.startsWith("E/DispatcherTest:") })
+      assertEquals(2, _output.toString().lineSequence().count { it.startsWith("E/DispatcherTest:") })
    }
 
    @Test fun cancellationCause_isRethrownBeforeResourcesFactoriesOrLogging() = runTest {
@@ -188,10 +188,10 @@ class EffectDispatcherTest {
          }
       }
       assertEquals(0, factoryCalls)
-      assertTrue(strings.requests.isEmpty())
-      assertEquals("", output.toString())
-      assertEquals("", errors.toString())
-      delegate.effects.test { expectNoEvents() }
+      assertTrue(_strings.requests.isEmpty())
+      assertEquals("", _output.toString())
+      assertEquals("", _errors.toString())
+      _delegate.effects.test { expectNoEvents() }
    }
 
    @Test fun cancelledCaller_cannotSendEvenWhenTheChannelHasSpace() = runTest {
@@ -217,10 +217,10 @@ class EffectDispatcherTest {
          assertTrue(caller.isCancelled)
       }
       assertEquals(0, factoryCalls)
-      assertTrue(strings.requests.isEmpty())
-      assertEquals("", output.toString())
-      assertEquals("", errors.toString())
-      delegate.effects.test { expectNoEvents() }
+      assertTrue(_strings.requests.isEmpty())
+      assertEquals("", _output.toString())
+      assertEquals("", _errors.toString())
+      _delegate.effects.test { expectNoEvents() }
    }
 
    @Test fun suspendMethods_useTheCallerEvenWhenTheStoredScopeIsCancelled() = runTest {
@@ -235,11 +235,11 @@ class EffectDispatcherTest {
       effects.showMessage("saved")
       effects.emit(Event.Navigate(1))
 
-      assertEquals(Event.Error("res-10:"), delegate.effects.first())
-      assertEquals(Event.Error("validation"), delegate.effects.first())
-      assertEquals(Event.Message("res-20:"), delegate.effects.first())
-      assertEquals(Event.Message("saved"), delegate.effects.first())
-      assertEquals(Event.Navigate(1), delegate.effects.first())
+      assertEquals(Event.Error("res-10:"), _delegate.effects.first())
+      assertEquals(Event.Error("validation"), _delegate.effects.first())
+      assertEquals(Event.Message("res-20:"), _delegate.effects.first())
+      assertEquals(Event.Message("saved"), _delegate.effects.first())
+      assertEquals(Event.Navigate(1), _delegate.effects.first())
       assertFalse(scopeJob.children.any())
    }
 
@@ -257,10 +257,10 @@ class EffectDispatcherTest {
       )
       runCurrent()
       assertTrue(jobs.all { it.isCancelled })
-      assertTrue(strings.requests.isEmpty())
-      assertEquals("", output.toString())
-      assertEquals("", errors.toString())
-      delegate.effects.test { expectNoEvents() }
+      assertTrue(_strings.requests.isEmpty())
+      assertEquals("", _output.toString())
+      assertEquals("", _errors.toString())
+      _delegate.effects.test { expectNoEvents() }
    }
 
    @Test fun launchCancellationCause_cancelsTheReturnedJobWithoutAnEffect() = runTest {
@@ -272,10 +272,10 @@ class EffectDispatcherTest {
       )
       jobs.forEach { it.join() }
       assertTrue(jobs.all { it.isCancelled })
-      assertTrue(strings.requests.isEmpty())
-      assertEquals("", output.toString())
-      assertEquals("", errors.toString())
-      delegate.effects.test { expectNoEvents() }
+      assertTrue(_strings.requests.isEmpty())
+      assertEquals("", _output.toString())
+      assertEquals("", _errors.toString())
+      _delegate.effects.test { expectNoEvents() }
    }
 
    @Test fun fullBuffer_suspendsTheCallerAndCancellationRemovesItsPendingSend() = runTest {
@@ -295,7 +295,7 @@ class EffectDispatcherTest {
       val buffered = completedSends
       sender.cancelAndJoin()
 
-      delegate.effects.test {
+      _delegate.effects.test {
          repeat(buffered) { assertEquals(Event.Navigate(it), awaitItem()) }
          expectNoEvents()
       }
@@ -306,7 +306,7 @@ class EffectDispatcherTest {
       effects.showMessage(20, "Ada")
       effects.emit(Event.Navigate(1))
       effects.showError("validation")
-      delegate.effects.test {
+      _delegate.effects.test {
          assertEquals(Event.Message("res-20:Ada"), awaitItem())
          assertEquals(Event.Navigate(1), awaitItem())
          assertEquals(Event.Error("validation"), awaitItem())
@@ -317,7 +317,7 @@ class EffectDispatcherTest {
    @Test fun providerFailures_propagateWithoutFallbackEffects() = runTest {
       val effects = dispatcher(this)
       val failure = IllegalArgumentException("resource failed")
-      strings.failure = failure
+      _strings.failure = failure
       for (send in listOf<suspend () -> Unit>(
          { effects.showError(10) },
          { effects.showMessage(20) },
@@ -330,8 +330,8 @@ class EffectDispatcherTest {
             assertSame(failure, actual)
          }
       }
-      assertEquals("", output.toString())
-      delegate.effects.test { expectNoEvents() }
+      assertEquals("", _output.toString())
+      _delegate.effects.test { expectNoEvents() }
    }
 
    @Test fun factoryFailures_propagateWithoutRecursiveErrorHandling() = runTest {
@@ -353,7 +353,7 @@ class EffectDispatcherTest {
             assertSame(failure, actual)
          }
       }
-      delegate.effects.test { expectNoEvents() }
+      _delegate.effects.test { expectNoEvents() }
    }
 }
 

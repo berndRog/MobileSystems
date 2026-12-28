@@ -21,7 +21,7 @@ class MainApplication : Application() {
 
    // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
    // Jobs, wenn ein Job scheitert.
-   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+   private val _appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
       super.onCreate()
@@ -48,10 +48,10 @@ class MainApplication : Application() {
       val seedDatabase: SeedDatabase = get()
       // Eine leere Datenbank erhält die Beispieldaten. Der Main Thread bleibt
       // dabei frei.
-      val job = appScope.launch {
+      val job = _appScope.launch {
          seedDatabase.seedPeople(withDetails = true)
       }
-      appScope.launch {
+      _appScope.launch {
          job.join()
       }
 

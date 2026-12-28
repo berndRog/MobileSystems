@@ -26,14 +26,14 @@ import org.robolectric.annotation.Config
 class PersonLoadCourseTest {
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
-   private val strings = FakeStringProvider()
-   private val validator = PersonValidator(ApplicationProvider.getApplicationContext())
+   private val _strings = FakeStringProvider()
+   private val _validator = PersonValidator(ApplicationProvider.getApplicationContext())
 
    @Test
    fun successfulLoad_showsPersonWithoutFailure() = runTest(mainDispatcherRule.testDispatcher) {
       val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
       val repository = FakePersonRepository().apply { findResult = Result.success(person) }
-      val viewModel = PersonViewModel("person-1", repository, strings, validator, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PersonViewModel("person-1", repository, _strings, _validator, EffectDelegate(), AppTiming(0, 0))
 
       viewModel.effects.test {
          assertTrue(viewModel.stateFlow.value.mode == EditorMode.Loading)

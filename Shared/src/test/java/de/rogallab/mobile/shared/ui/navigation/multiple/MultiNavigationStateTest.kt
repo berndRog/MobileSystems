@@ -21,106 +21,106 @@ class MultiNavigationStateTest {
       val id: String,
       val entryId: String,
    ) : NavKey
-   private val home = topLevelKeys.first()
-   private val other = topLevelKeys.last()
+   private val _home = topLevelKeys.first()
+   private val _other = topLevelKeys.last()
 
    private fun stacks(): Map<TopLevelKey, MutableList<NavKey>> =
       topLevelKeys.associateWith { mutableStateListOf<NavKey>(it) }
 
    @Test fun startsOnTheStartTab_withOneRootPerStack() {
-      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(home))
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(_home))
       assertTrue(topLevelKeys.size >= 2)
-      assertSame(home, state.startTopLevel)
-      assertSame(home, state.selectedTopLevel)
+      assertSame(_home, state.startTopLevel)
+      assertSame(_home, state.selectedTopLevel)
       topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
-      assertSame(state.stackFor(home), state.backStack)
+      assertSame(state.stackFor(_home), state.backStack)
    }
 
    @Test fun savedKeySelectsItsOwnStack() {
-      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(other))
-      assertSame(other, state.selectedTopLevel)
-      assertSame(home, state.startTopLevel)
-      assertEquals(listOf(other), state.backStack)
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(_other))
+      assertSame(_other, state.selectedTopLevel)
+      assertSame(_home, state.startTopLevel)
+      assertEquals(listOf(_other), state.backStack)
    }
 
    @Test fun ownerQueriesKeepIndependentHistories() {
       val stacks = stacks()
       val first = VisitKey(id = "same article", entryId = "first")
       val second = VisitKey(id = "same article", entryId = "second")
-      stacks.getValue(home).add(first)
-      stacks.getValue(other).add(second)
-      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks, selectedTopLevelState = mutableStateOf<TopLevelKey>(home))
-      assertEquals(listOf(home, first), state.stackFor(home))
-      assertEquals(listOf(other, second), state.stackFor(other))
+      stacks.getValue(_home).add(first)
+      stacks.getValue(_other).add(second)
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks, selectedTopLevelState = mutableStateOf<TopLevelKey>(_home))
+      assertEquals(listOf(_home, first), state.stackFor(_home))
+      assertEquals(listOf(_other, second), state.stackFor(_other))
       assertEquals(first, state.backStack.last())
    }
 
    @Test fun activityRequiresSelectedOwnerAndValueEqualTopVisit() {
       val stacks = stacks()
       val visit = VisitKey(id = "article", entryId = "visit")
-      stacks.getValue(home).add(visit)
-      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks, selectedTopLevelState = mutableStateOf<TopLevelKey>(home))
-      assertTrue(state.isActive(owner = home, key = visit.copy()))
-      assertFalse(state.isActive(owner = home, key = home))
-      assertFalse(state.isActive(owner = other, key = visit))
-      assertFalse(state.isActive(owner = other, key = other))
-      assertFalse(state.isActive(owner = home, key = visit.copy(entryId = "older visit")))
+      stacks.getValue(_home).add(visit)
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks, selectedTopLevelState = mutableStateOf<TopLevelKey>(_home))
+      assertTrue(state.isActive(owner = _home, key = visit.copy()))
+      assertFalse(state.isActive(owner = _home, key = _home))
+      assertFalse(state.isActive(owner = _other, key = visit))
+      assertFalse(state.isActive(owner = _other, key = _other))
+      assertFalse(state.isActive(owner = _home, key = visit.copy(entryId = "older visit")))
    }
 
    @Test fun activityReadsTheCurrentSelectionAndStackEnd() {
       val stacks = stacks()
-      val selection = mutableStateOf<TopLevelKey>(home)
+      val selection = mutableStateOf<TopLevelKey>(_home)
       val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks, selectedTopLevelState = selection)
       val visit = VisitKey(id = "article", entryId = "visit")
-      assertTrue(state.isActive(owner = home, key = home))
-      stacks.getValue(home).add(visit)
-      assertFalse(state.isActive(owner = home, key = home))
-      assertTrue(state.isActive(owner = home, key = visit))
-      selection.value = other
-      assertFalse(state.isActive(owner = home, key = visit))
-      assertTrue(state.isActive(owner = other, key = other))
+      assertTrue(state.isActive(owner = _home, key = _home))
+      stacks.getValue(_home).add(visit)
+      assertFalse(state.isActive(owner = _home, key = _home))
+      assertTrue(state.isActive(owner = _home, key = visit))
+      selection.value = _other
+      assertFalse(state.isActive(owner = _home, key = visit))
+      assertTrue(state.isActive(owner = _other, key = _other))
    }
 
    @Test fun publicStackViewsAreStableAndCannotBeMutated() {
-      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(home))
-      val view = state.stackFor(home)
-      assertSame(view, state.stackFor(home))
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(_home))
+      val view = state.stackFor(_home)
+      assertSame(view, state.stackFor(_home))
       assertSame(view, state.backStack)
       assertThrows(UnsupportedOperationException::class.java) {
          (view as MutableList<NavKey>).clear()
       }
-      assertEquals(listOf(home), state.backStack)
+      assertEquals(listOf(_home), state.backStack)
    }
 
    @Test fun liveViewsPreserveSnapshotReadsForDerivedState() {
       val stacks = stacks()
-      val selection = mutableStateOf<TopLevelKey>(home)
+      val selection = mutableStateOf<TopLevelKey>(_home)
       val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks, selectedTopLevelState = selection)
       val top = derivedStateOf { state.backStack.last() }
       val view = state.backStack
-      assertEquals(home, top.value)
+      assertEquals(_home, top.value)
       val visit = VisitKey(id = "article", entryId = "visit")
-      stacks.getValue(home).add(visit)
+      stacks.getValue(_home).add(visit)
       assertEquals(visit, top.value)
-      assertEquals(listOf(home, visit), view)
-      selection.value = other
-      assertEquals(other, top.value)
+      assertEquals(listOf(_home, visit), view)
+      selection.value = _other
+      assertEquals(_other, top.value)
    }
 
    @Test fun selectionDoesNotDependOnTheOrderOfStackEntries() {
-      val selection = mutableStateOf<TopLevelKey>(other)
+      val selection = mutableStateOf<TopLevelKey>(_other)
       val state = MultiNavigationState(topLevelKeys = topLevelKeys,
          backStacks = stacks().entries.reversed().associate { it.toPair() },
          selectedTopLevelState = selection,
       )
-      assertSame(other, state.selectedTopLevel)
-      assertEquals(listOf(other), state.backStack)
-      assertSame(home, state.startTopLevel)
-      assertSame(other, selection.value)
+      assertSame(_other, state.selectedTopLevel)
+      assertEquals(listOf(_other), state.backStack)
+      assertSame(_home, state.startTopLevel)
+      assertSame(_other, selection.value)
    }
 
    @Test fun initialPopReasonIsCancelEvenWithRestoredSelection() {
-      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(other))
+      val state = MultiNavigationState(topLevelKeys = topLevelKeys, backStacks = stacks(), selectedTopLevelState = mutableStateOf<TopLevelKey>(_other))
       assertEquals(PopReason.CANCEL, state.popReason)
    }
    @Test fun publicConfigurationIsAnImmutableCopy_andTwoStacksRemainIndependent() {

@@ -5,11 +5,11 @@ import de.rogallab.mobile.shared.domain.IVisualRemoval
 /**
  * Hält vorgemerkte Entfernungen und blendet ihre IDs aus der aktuellen
  * Quellliste aus. Repository-Aufrufe und UI-Effects führt der Aufrufer aus.
- * @param idOf Liefert die stabile ID, mit der Einträge aus aufeinanderfolgenden
+ * @param _idOf Liefert die stabile ID, mit der Einträge aus aufeinanderfolgenden
  *    Listen abgeglichen werden.
  */
 class VisualRemovalDelegate<T>(
-   private val idOf: (T) -> String,
+   private val _idOf: (T) -> String,
 ) : IVisualRemoval<T> {
 
    // Zuletzt vom ViewModel gelieferte Quellliste.
@@ -26,7 +26,7 @@ class VisualRemovalDelegate<T>(
    override fun update(items: List<T>) {
       _items = items
 
-      val itemIds = items.mapTo(mutableSetOf(), idOf)
+      val itemIds = items.mapTo(mutableSetOf(), _idOf)
 
       _hiddenIds.removeAll { id ->
          id !in _pendingItems && id !in itemIds
@@ -36,7 +36,7 @@ class VisualRemovalDelegate<T>(
    // Merkt die Entfernung vor. Eine weitere Anforderung für dieselbe ID
    // wird abgelehnt, solange bereits ein Undo offen ist.
    override fun remove(item: T): Boolean {
-      val id = idOf(item)
+      val id = _idOf(item)
       if (id in _pendingItems) return false
 
       _pendingItems[id] = item
@@ -61,7 +61,7 @@ class VisualRemovalDelegate<T>(
    override fun commit(id: String) {
       _pendingItems.remove(id)
 
-      if (_items.none { item -> idOf(item) == id }) {
+      if (_items.none { item -> _idOf(item) == id }) {
          _hiddenIds.remove(id)
       }
    }
@@ -76,7 +76,7 @@ class VisualRemovalDelegate<T>(
    // ohne ausgeblendete ID.
    override fun visibleItems(): List<T> =
       _items.filterNot { item ->
-         idOf(item) in _hiddenIds
+         _idOf(item) in _hiddenIds
       }
 }
 

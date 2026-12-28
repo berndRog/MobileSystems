@@ -34,17 +34,17 @@ import org.robolectric.annotation.Config
 class PersonLoadFailureTest {
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
-   private val strings = FakeStringProvider()
-   private val validator = PersonValidator(ApplicationProvider.getApplicationContext())
+   private val _strings = FakeStringProvider()
+   private val _validator = PersonValidator(ApplicationProvider.getApplicationContext())
 
    @Test
    fun missingPerson_staysVisibleAndCannotBeSaved() = runTest(mainDispatcherRule.testDispatcher) {
       val repository = FakePersonRepository()
-      val viewModel = PersonViewModel("missing", repository, strings, validator, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PersonViewModel("missing", repository, _strings, _validator, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
 
       assertEquals(
-         strings.getString(R.string.error_person_not_found),
+         _strings.getString(R.string.error_person_not_found),
          ((viewModel.stateFlow.value.mode as EditorMode.LoadFailed).failure as PersonLoadFailure.NotFound).message,
       )
       assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
@@ -63,11 +63,11 @@ class PersonLoadFailureTest {
       val repository = FakePersonRepository().apply {
          findResult = Result.failure(IllegalStateException("offline"))
       }
-      val viewModel = PersonViewModel("person-1", repository, strings, validator, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PersonViewModel("person-1", repository, _strings, _validator, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
 
       assertEquals(
-         strings.getString(R.string.error_person_load),
+         _strings.getString(R.string.error_person_load),
          ((viewModel.stateFlow.value.mode as EditorMode.LoadFailed).failure as PersonLoadFailure.Failed).message,
       )
       assertFalse(viewModel.stateFlow.value.mode == EditorMode.Loading)
@@ -91,7 +91,7 @@ class PersonLoadFailureTest {
             else Result.success(person)
          }
       }
-      val viewModel = PersonViewModel("person-1", repository, strings, validator, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PersonViewModel("person-1", repository, _strings, _validator, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
       assertTrue((viewModel.stateFlow.value.mode as EditorMode.LoadFailed).failure is PersonLoadFailure.Failed)
 
@@ -110,7 +110,7 @@ class PersonLoadFailureTest {
       val repository = FakePersonRepository().apply {
          findResult = Result.success(Person(firstName = "Ada", lastName = "Lovelace", id = "person-1"))
       }
-      val viewModel = PersonViewModel("person-1", repository, strings, validator, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PersonViewModel("person-1", repository, _strings, _validator, EffectDelegate(), AppTiming(0, 0))
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
       viewModel.onIntent(PersonIntent.Save)

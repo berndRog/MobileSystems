@@ -24,16 +24,16 @@ import org.junit.Test
 class PeopleUndoValidationTest {
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
-   private val ada = Person(id = "person-1", firstName = "Ada", lastName = "Lovelace")
-   private val grace = Person(id = "person-2", firstName = "Grace", lastName = "Hopper")
-   private val strings = FakeStringProvider()
-   private val repository = FakePersonRepository(listOf(ada, grace))
+   private val _ada = Person(id = "person-1", firstName = "Ada", lastName = "Lovelace")
+   private val _grace = Person(id = "person-2", firstName = "Grace", lastName = "Hopper")
+   private val _strings = FakeStringProvider()
+   private val _repository = FakePersonRepository(listOf(_ada, _grace))
 
    private fun viewModel(delayWrite: Long = 0) = PeopleViewModel(
-      repository = repository,
-      strings = strings,
+      _repository = _repository,
+      _strings = _strings,
       effectDelegate = EffectDelegate(),
-      timing = AppTiming(delayRead = 0, delayWrite = delayWrite),
+      _timing = AppTiming(delayRead = 0, delayWrite = delayWrite),
    )
 
    @Test
@@ -41,18 +41,18 @@ class PeopleUndoValidationTest {
       val viewModel = viewModel()
       advanceUntilIdle()
       viewModel.effects.test {
-         viewModel.onIntent(PeopleIntent.Remove(ada.id))
+         viewModel.onIntent(PeopleIntent.Remove(_ada.id))
          val undo = awaitItem() as PeopleEffect.ShowUndo
-         assertTrue(repository.removed.isEmpty())
+         assertTrue(_repository.removed.isEmpty())
 
          viewModel.onIntent(PeopleIntent.CommitRemove(undo.personId))
          advanceUntilIdle()
-         assertEquals(listOf(ada.id), repository.removed)
-         assertEquals(listOf(grace), repository.peopleFlow.value.getOrThrow())
-         assertEquals(listOf(grace), viewModel.stateFlow.value.people)
+         assertEquals(listOf(_ada.id), _repository.removed)
+         assertEquals(listOf(_grace), _repository.peopleFlow.value.getOrThrow())
+         assertEquals(listOf(_grace), viewModel.stateFlow.value.people)
 
-         val updatedGrace = grace.copy(phone = "123")
-         repository.peopleFlow.value = Result.success(listOf(updatedGrace))
+         val updatedGrace = _grace.copy(phone = "123")
+         _repository.peopleFlow.value = Result.success(listOf(updatedGrace))
          advanceUntilIdle()
          assertEquals(listOf(updatedGrace), viewModel.stateFlow.value.people)
       }
@@ -60,24 +60,24 @@ class PeopleUndoValidationTest {
 
    @Test
    fun failedDeleteShowsErrorAndMakesThePersonVisibleAgain() = runTest {
-      repository.removeResult = Result.failure(IllegalStateException("delete failed"))
+      _repository.removeResult = Result.failure(IllegalStateException("delete failed"))
       val viewModel = viewModel()
       advanceUntilIdle()
       viewModel.effects.test {
-         viewModel.onIntent(PeopleIntent.Remove(ada.id))
+         viewModel.onIntent(PeopleIntent.Remove(_ada.id))
          val undo = awaitItem() as PeopleEffect.ShowUndo
-         assertEquals(listOf(grace), viewModel.stateFlow.value.people)
+         assertEquals(listOf(_grace), viewModel.stateFlow.value.people)
 
          viewModel.onIntent(PeopleIntent.CommitRemove(undo.personId))
          assertEquals(
-            PeopleEffect.ShowError(strings.getString(R.string.error_person_remove)),
+            PeopleEffect.ShowError(_strings.getString(R.string.error_person_remove)),
             awaitItem(),
          )
-         assertEquals(listOf(ada, grace), viewModel.stateFlow.value.people)
-         assertEquals(ada.id, viewModel.stateFlow.value.restoredPersonId)
-         assertTrue(repository.created.isEmpty())
-         assertTrue(repository.updated.isEmpty())
-         assertTrue(repository.removed.isEmpty())
+         assertEquals(listOf(_ada, _grace), viewModel.stateFlow.value.people)
+         assertEquals(_ada.id, viewModel.stateFlow.value.restoredPersonId)
+         assertTrue(_repository.created.isEmpty())
+         assertTrue(_repository.updated.isEmpty())
+         assertTrue(_repository.removed.isEmpty())
       }
    }
 
@@ -86,17 +86,17 @@ class PeopleUndoValidationTest {
       val viewModel = viewModel()
       advanceUntilIdle()
       viewModel.effects.test {
-         viewModel.onIntent(PeopleIntent.Remove(ada.id))
+         viewModel.onIntent(PeopleIntent.Remove(_ada.id))
          val undo = awaitItem() as PeopleEffect.ShowUndo
 
-         val updatedGrace = grace.copy(phone = "123")
-         repository.peopleFlow.value = Result.success(listOf(ada, updatedGrace))
+         val updatedGrace = _grace.copy(phone = "123")
+         _repository.peopleFlow.value = Result.success(listOf(_ada, updatedGrace))
          advanceUntilIdle()
          assertEquals(listOf(updatedGrace), viewModel.stateFlow.value.people)
 
          viewModel.onIntent(PeopleIntent.UndoRemove(undo.personId))
          advanceUntilIdle()
-         assertEquals(listOf(ada, updatedGrace), viewModel.stateFlow.value.people)
+         assertEquals(listOf(_ada, updatedGrace), viewModel.stateFlow.value.people)
       }
    }
 
@@ -104,26 +104,26 @@ class PeopleUndoValidationTest {
    fun runningDeleteIsNoLongerOfferedForUndo() = runTest {
       val viewModel = viewModel(delayWrite = 1_000)
       advanceUntilIdle()
-      viewModel.onIntent(PeopleIntent.Remove(ada.id))
-      viewModel.onIntent(PeopleIntent.Remove(grace.id))
+      viewModel.onIntent(PeopleIntent.Remove(_ada.id))
+      viewModel.onIntent(PeopleIntent.Remove(_grace.id))
       assertEquals(
-         listOf(ada.id, grace.id),
+         listOf(_ada.id, _grace.id),
          viewModel.stateFlow.value.openUndos.map { it.personId },
       )
 
-      viewModel.onIntent(PeopleIntent.CommitRemove(ada.id))
+      viewModel.onIntent(PeopleIntent.CommitRemove(_ada.id))
       runCurrent()
 
       // The delete has started but is not finished. Only Grace can come back.
-      assertTrue(repository.removed.isEmpty())
+      assertTrue(_repository.removed.isEmpty())
       assertEquals(
-         listOf(grace.id),
+         listOf(_grace.id),
          viewModel.stateFlow.value.openUndos.map { it.personId },
       )
 
-      viewModel.onIntent(PeopleIntent.UndoRemove(grace.id))
+      viewModel.onIntent(PeopleIntent.UndoRemove(_grace.id))
       assertTrue(viewModel.stateFlow.value.openUndos.isEmpty())
       advanceUntilIdle()
-      assertEquals(listOf(ada.id), repository.removed)
+      assertEquals(listOf(_ada.id), _repository.removed)
    }
 }

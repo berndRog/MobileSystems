@@ -26,38 +26,38 @@ class PeopleDeleteValidationTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val ada = Person(firstName = "Ada", lastName = "Lovelace", id = "p1")
-   private val grace = Person(firstName = "Grace", lastName = "Hopper", id = "p2")
-   private val stringProvider = FakeStringProvider()
+   private val _ada = Person(firstName = "Ada", lastName = "Lovelace", id = "p1")
+   private val _grace = Person(firstName = "Grace", lastName = "Hopper", id = "p2")
+   private val _stringProvider = FakeStringProvider()
 
    private fun createViewModel(repository: FakePersonRepository) =
       PeopleViewModel(
-         repository = repository,
-         strings = stringProvider,
+         _repository = repository,
+         _strings = _stringProvider,
          effectDelegate = EffectDelegate(),
-         timing = AppTiming(0, 0),
+         _timing = AppTiming(0, 0),
       )
 
    @Test
    fun failedConfirmRemove_emitsErrorAndKeepsPerson() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository(listOf(ada, grace)).apply {
+         val repository = FakePersonRepository(listOf(_ada, _grace)).apply {
             removeResult = Result.failure(IllegalStateException("delete failed"))
          }
          val viewModel = createViewModel(repository)
          advanceUntilIdle()
 
          viewModel.effects.test {
-            viewModel.onIntent(PeopleIntent.ConfirmRemove(ada.id))
+            viewModel.onIntent(PeopleIntent.ConfirmRemove(_ada.id))
             advanceUntilIdle()
 
             val error = awaitItem() as PeopleEffect.ShowError
             assertEquals(
-               stringProvider.getString(R.string.error_person_remove),
+               _stringProvider.getString(R.string.error_person_remove),
                error.message,
             )
             assertEquals(emptyList<String>(), repository.removed)
-            assertEquals(listOf(ada, grace), viewModel.stateFlow.value.people)
+            assertEquals(listOf(_ada, _grace), viewModel.stateFlow.value.people)
 
             cancelAndIgnoreRemainingEvents()
          }
@@ -65,14 +65,14 @@ class PeopleDeleteValidationTest {
 
    @Test
    fun missingPerson_emitsOneErrorForRequestAndConfirmation() = runTest(mainDispatcherRule.testDispatcher) {
-      val repository = FakePersonRepository(listOf(ada))
+      val repository = FakePersonRepository(listOf(_ada))
       val viewModel = createViewModel(repository)
       advanceUntilIdle()
       viewModel.effects.test {
          for (intent in listOf(PeopleIntent.RequestRemove("missing"), PeopleIntent.ConfirmRemove("missing"))) {
             viewModel.onIntent(intent)
             advanceUntilIdle()
-            assertEquals(PeopleEffect.ShowError(stringProvider.getString(R.string.error_person_not_found)), awaitItem())
+            assertEquals(PeopleEffect.ShowError(_stringProvider.getString(R.string.error_person_not_found)), awaitItem())
             assertTrue(repository.removed.isEmpty())
             expectNoEvents()
          }
@@ -81,18 +81,18 @@ class PeopleDeleteValidationTest {
 
    @Test
    fun cancelledDelete_keepsThePersonWithoutAnErrorEffect() = runTest(mainDispatcherRule.testDispatcher) {
-      val source = FakePersonRepository(listOf(ada))
+      val source = FakePersonRepository(listOf(_ada))
       val repository = object : IPersonRepository by source {
          override suspend fun remove(id: String): Result<Unit> =
             throw kotlinx.coroutines.CancellationException("delete cancelled")
       }
-      val viewModel = PeopleViewModel(repository, stringProvider, EffectDelegate(), AppTiming(0, 0))
+      val viewModel = PeopleViewModel(repository, _stringProvider, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
       viewModel.effects.test {
-         viewModel.onIntent(PeopleIntent.ConfirmRemove(ada.id))
+         viewModel.onIntent(PeopleIntent.ConfirmRemove(_ada.id))
          advanceUntilIdle()
          assertTrue(source.removed.isEmpty())
-         assertEquals(listOf(ada), viewModel.stateFlow.value.people)
+         assertEquals(listOf(_ada), viewModel.stateFlow.value.people)
          expectNoEvents()
       }
    }

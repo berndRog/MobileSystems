@@ -53,10 +53,10 @@ import org.koin.core.parameter.parametersOf
 class EditorSystemBackTest {
    @get:Rule val compose = createComposeRule()
 
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private lateinit var state: MultiNavigationState
-   private lateinit var navigator: MultiNavigator
-   private var cancelledCount = 0
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private lateinit var _state: MultiNavigationState
+   private lateinit var _navigator: MultiNavigator
+   private var _cancelledCount = 0
 
    // Other tests unload definitions. Load the production modules again.
    @Before fun setUp() = loadKoinModules(listOf(appModule(), effectModule()))
@@ -90,14 +90,14 @@ class EditorSystemBackTest {
       // Given: an earlier visit ended with SAVE, and a new editor is ready.
       setContent()
       compose.runOnIdle {
-         navigator.selectTab(owner)
+         _navigator.selectTab(owner)
          val saved = createKey()
-         assertTrue(navigator.navigateTo(owner = owner, from = owner, destination = saved))
-         assertTrue(navigator.navigateBack(owner = owner, from = saved, reason = PopReason.SAVE))
-         assertTrue(navigator.navigateTo(owner = owner, from = owner, destination = createKey()))
-         assertEquals(PopReason.SAVE, state.popReason)
+         assertTrue(_navigator.navigateTo(owner = owner, from = owner, destination = saved))
+         assertTrue(_navigator.navigateBack(owner = owner, from = saved, reason = PopReason.SAVE))
+         assertTrue(_navigator.navigateTo(owner = owner, from = owner, destination = createKey()))
+         assertEquals(PopReason.SAVE, _state.popReason)
       }
-      val text = context.getString(title)
+      val text = _context.getString(title)
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
       }
@@ -109,20 +109,20 @@ class EditorSystemBackTest {
       // Then: NavDisplay pops the visit without the Cancel intent.
       compose.onNodeWithText("List $owner").assertIsDisplayed()
       compose.runOnIdle {
-         assertEquals(listOf(owner), state.backStack)
-         assertEquals(PopReason.CANCEL, state.popReason)
-         assertEquals(0, cancelledCount)
+         assertEquals(listOf(owner), _state.backStack)
+         assertEquals(PopReason.CANCEL, _state.popReason)
+         assertEquals(0, _cancelledCount)
       }
    }
 
    private fun setContent() = compose.setContent {
-      state = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
-      navigator = remember(state) { MultiNavigator(state) }
+      _state = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
+      _navigator = remember(_state) { MultiNavigator(_state) }
       val snackbarHostState = remember { SnackbarHostState() }
       AppTheme {
          MultiNavDisplay(
-            navState = state,
-            onSystemBack = navigator::onSystemBack,
+            navState = _state,
+            onSystemBack = _navigator::onSystemBack,
             animationDuration = 10,
          ) { owner ->
             entryProvider {
@@ -133,9 +133,9 @@ class EditorSystemBackTest {
                   PersonAdapter(
                      viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) },
                      snackbarHostState = snackbarHostState,
-                     isActiveDestination = state.isActive(owner = owner, key = key),
+                     isActiveDestination = _state.isActive(owner = owner, key = key),
                      onSaved = {},
-                     onCancelled = { cancelledCount++ },
+                     onCancelled = { _cancelledCount++ },
                      onError = {},
                      onNavigateToCar = {},
                   )
@@ -144,9 +144,9 @@ class EditorSystemBackTest {
                   CarAdapter(
                      viewModel = koinViewModel<CarViewModel> { parametersOf(key.carId) },
                      snackbarHostState = snackbarHostState,
-                     isActiveDestination = state.isActive(owner = owner, key = key),
+                     isActiveDestination = _state.isActive(owner = owner, key = key),
                      onSaved = {},
-                     onCancelled = { cancelledCount++ },
+                     onCancelled = { _cancelledCount++ },
                      onError = {},
                   )
                }
@@ -154,9 +154,9 @@ class EditorSystemBackTest {
                   TDriveAdapter(
                      viewModel = koinViewModel<TDriveViewModel> { parametersOf(key.tDriveId) },
                      snackbarHostState = snackbarHostState,
-                     isActiveDestination = state.isActive(owner = owner, key = key),
+                     isActiveDestination = _state.isActive(owner = owner, key = key),
                      onSaved = {},
-                     onCancelled = { cancelledCount++ },
+                     onCancelled = { _cancelledCount++ },
                      onError = {},
                   )
                }

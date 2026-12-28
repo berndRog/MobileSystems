@@ -21,19 +21,19 @@ import kotlin.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class TDriveReadModelTest {
-   private val database: AppDatabase = inMemoryDatabase()
+   private val _database: AppDatabase = inMemoryDatabase()
 
-   @After fun close() = database.close()
+   @After fun close() = _database.close()
 
    // The JOIN adds the names of driver and car to every test drive.
    @Test fun listItemsJoinDriverAndCarNames() = runTest {
-      database.personDao().insert(listOf(
+      _database.personDao().insert(listOf(
          personDto("seller", "Ada", "Lovelace"),
          personDto("driver", "Grace", "Hopper"),
       ))
-      database.carDao().insert(carDto("c1", "seller", "Golf"))
-      database.tDriveDao().insert(tDriveDto("d1", "driver", "c1"))
-      val readModel = TDriveReadModel(database.tDriveDao(), Dispatchers.IO)
+      _database.carDao().insert(carDto("c1", "seller", "Golf"))
+      _database.tDriveDao().insert(tDriveDto("d1", "driver", "c1"))
+      val readModel = TDriveReadModel(_database.tDriveDao(), Dispatchers.IO)
 
       val items = readModel.observeListItems().first().getOrThrow()
 

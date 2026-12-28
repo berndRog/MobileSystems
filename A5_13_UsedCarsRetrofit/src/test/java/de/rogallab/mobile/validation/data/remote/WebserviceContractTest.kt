@@ -57,39 +57,39 @@ class WebserviceContractTest {
       val body: String,
    )
 
-   private val replies = LinkedBlockingQueue<Reply>()
-   private val requests = LinkedBlockingQueue<Request>()
-   private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+   private val _replies = LinkedBlockingQueue<Reply>()
+   private val _requests = LinkedBlockingQueue<Request>()
+   private val _server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
 
-   private fun takeRequest() = requireNotNull(requests.poll(5, TimeUnit.SECONDS))
-   private lateinit var koin: Koin
+   private fun takeRequest() = requireNotNull(_requests.poll(5, TimeUnit.SECONDS))
+   private lateinit var _koin: Koin
 
-   private val imageUrl = "http://127.0.0.1:5082/usedcarsapi/v1/images/ada.jpg"
-   private val ada = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
-   private val personJson = """{"id":"p1","firstName":"Ada","lastName":"Lovelace"}"""
+   private val _imageUrl = "http://127.0.0.1:5082/usedcarsapi/v1/images/ada.jpg"
+   private val _ada = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
+   private val _personJson = """{"id":"p1","firstName":"Ada","lastName":"Lovelace"}"""
 
    @Before fun setUp() {
-      server.createContext("/") { exchange ->
+      _server.createContext("/") { exchange ->
          exchange.use {
-            requests.add(Request(
+            _requests.add(Request(
                method = exchange.requestMethod,
                path = exchange.requestURI.rawPath,
                contentType = exchange.requestHeaders.getFirst("Content-Type"),
                body = exchange.requestBody.readBytes().decodeToString(),
             ))
-            val reply = requireNotNull(replies.poll())
+            val reply = requireNotNull(_replies.poll())
             val body = reply.body.encodeToByteArray()
             exchange.responseHeaders.set("Content-Type", "application/json")
             exchange.sendResponseHeaders(reply.code, if (body.isEmpty()) -1L else body.size.toLong())
             if (body.isNotEmpty()) exchange.responseBody.write(body)
          }
       }
-      server.start()
-      koin = startKoin {
+      _server.start()
+      _koin = startKoin {
          androidContext(ApplicationProvider.getApplicationContext())
          modules(
             networkModule(
-               baseUrl = "http://127.0.0.1:${server.address.port}/",
+               baseUrl = "http://127.0.0.1:${_server.address.port}/",
                isDebug = false,
                connectionPolicy = ConnectionPolicy.NONE,
             ),
@@ -100,19 +100,19 @@ class WebserviceContractTest {
 
    @After fun tearDown() {
       stopKoin()
-      server.stop(0)
+      _server.stop(0)
    }
 
    private fun jsonBody(request: Request): JsonObject =
-      koin.get<Json>().parseToJsonElement(request.body).jsonObject
+      _koin.get<Json>().parseToJsonElement(request.body).jsonObject
 
    @Test fun uploadPostsOneFilePartAndReturnsTheUrl() = runTest {
       val image = folder.newFile("ada.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-      replies.add(Reply(code = 201, body = """{"imageUrl":"$imageUrl"}"""))
+      _replies.add(Reply(code = 201, body = """{"imageUrl":"$_imageUrl"}"""))
 
-      val result = koin.get<IImageRepository>().upload(image.path)
+      val result = _koin.get<IImageRepository>().upload(image.path)
 
-      assertEquals(imageUrl, result.getOrThrow())
+      assertEquals(_imageUrl, result.getOrThrow())
       val request = takeRequest()
       assertEquals("POST", request.method)
       assertEquals("/usedcarsapi/v1/images", request.path)
@@ -123,20 +123,20 @@ class WebserviceContractTest {
    }
 
    @Test fun createSendsTheImageUrlInTheJson() = runTest {
-      replies.add(Reply(code = 201, body = personJson))
+      _replies.add(Reply(code = 201, body = _personJson))
 
-      koin.get<IPersonRepository>().create(ada.copy(imagePath = imageUrl)).getOrThrow()
+      _koin.get<IPersonRepository>().create(_ada.copy(imagePath = _imageUrl)).getOrThrow()
 
       val request = takeRequest()
       assertEquals("POST", request.method)
       assertEquals("/usedcarsapi/v1/people", request.path)
-      assertEquals(imageUrl, jsonBody(request)["imageUrl"]!!.jsonPrimitive.content)
+      assertEquals(_imageUrl, jsonBody(request)["imageUrl"]!!.jsonPrimitive.content)
    }
 
    @Test fun updateWithoutImageSendsNoImageUrlField() = runTest {
-      replies.add(Reply(code = 200, body = personJson))
+      _replies.add(Reply(code = 200, body = _personJson))
 
-      koin.get<IPersonRepository>().update(ada.copy(imagePath = null)).getOrThrow()
+      _koin.get<IPersonRepository>().update(_ada.copy(imagePath = null)).getOrThrow()
 
       val request = takeRequest()
       assertEquals("PUT", request.method)
@@ -147,48 +147,48 @@ class WebserviceContractTest {
    }
 
    @Test fun findByIdTurnsHttp404IntoSuccessWithNull() = runTest {
-      replies.add(Reply(code = 404))
+      _replies.add(Reply(code = 404))
 
-      val result = koin.get<IPersonRepository>().findById("missing")
+      val result = _koin.get<IPersonRepository>().findById("missing")
 
       assertTrue(result.isSuccess)
       assertNull(result.getOrThrow())
       assertEquals("/usedcarsapi/v1/people/missing", takeRequest().path)
    }
    @Test fun sellerCarsUsesThePersonScopedRoute() = runTest {
-      replies.add(Reply(code = 200, body = """[
+      _replies.add(Reply(code = 200, body = """[
          {"id":"c1","manufacturer":"Fiat","model":"500","price":15000,"imageUrls":[],"personId":"p1"}
       ]"""))
 
-      val cars = koin.get<ICarReadModel>().findBySellerId("p1").getOrThrow()
+      val cars = _koin.get<ICarReadModel>().findBySellerId("p1").getOrThrow()
 
       assertEquals("c1", cars.single().id)
       val request = takeRequest()
       assertEquals("GET", request.method)
       assertEquals("/usedcarsapi/v1/people/p1/cars", request.path)
-      assertTrue(requests.isEmpty())
+      assertTrue(_requests.isEmpty())
    }
 
    @Test fun deleteConflictRemainsHttp409() = runTest {
-      replies.add(Reply(
+      _replies.add(Reply(
          code = 409,
          body = """{"status":409,"code":"person.has_relations"}""",
       ))
 
-      val result = koin.get<IPersonRepository>().remove("p1")
+      val result = _koin.get<IPersonRepository>().remove("p1")
 
       assertEquals(409, (result.exceptionOrNull() as HttpRequestException).code)
       val request = takeRequest()
       assertEquals("DELETE", request.method)
       assertEquals("/usedcarsapi/v1/people/p1", request.path)
-      assertTrue(requests.isEmpty())
+      assertTrue(_requests.isEmpty())
    }
    @Test fun listProjectionsUseTheirOwnRoutesAndKeepServerValues() = runTest {
-      replies.add(Reply(200, """[{"id":"c1","displayName":"Fiat 500","sellerFullName":"Ada Lovelace"}]"""))
-      replies.add(Reply(200, """[{"id":"t1","driverFullName":"Grace Hopper","carDisplayName":"Fiat 500","start":"2026-10-20T15:00:00Z","isCompleted":false}]"""))
+      _replies.add(Reply(200, """[{"id":"c1","displayName":"Fiat 500","sellerFullName":"Ada Lovelace"}]"""))
+      _replies.add(Reply(200, """[{"id":"t1","driverFullName":"Grace Hopper","carDisplayName":"Fiat 500","start":"2026-10-20T15:00:00Z","isCompleted":false}]"""))
 
-      val cars = koin.get<ICarReadModel>().selectListItems().getOrThrow()
-      val drives = koin.get<ITDriveReadModel>().selectListItems().getOrThrow()
+      val cars = _koin.get<ICarReadModel>().selectListItems().getOrThrow()
+      val drives = _koin.get<ITDriveReadModel>().selectListItems().getOrThrow()
 
       assertEquals("Ada Lovelace", cars.single().sellerFullName)
       assertNull(cars.single().primaryImagePath)
@@ -197,14 +197,14 @@ class WebserviceContractTest {
       assertEquals(kotlin.time.Instant.parse("2026-10-20T15:00:00Z"), drives.single().start)
       assertEquals("/usedcarsapi/v1/cars/list-items", takeRequest().path)
       assertEquals("/usedcarsapi/v1/tdrives/list-items", takeRequest().path)
-      assertTrue(requests.isEmpty())
+      assertTrue(_requests.isEmpty())
    }
 
    @Test fun updateSendsTheEntireOrderedCarImageList() = runTest {
       val urls = listOf("https://example.test/a.jpg", "https://example.test/b.jpg")
-      replies.add(Reply(200, """{"id":"c1","manufacturer":"Fiat","model":"500","imageUrls":[],"personId":"p1"}"""))
+      _replies.add(Reply(200, """{"id":"c1","manufacturer":"Fiat","model":"500","imageUrls":[],"personId":"p1"}"""))
 
-      koin.get<ICarRepository>().update(Car(
+      _koin.get<ICarRepository>().update(Car(
          id = "c1", manufacturer = "Fiat", model = "500", imagePaths = urls, personId = "p1",
       )).getOrThrow()
 
@@ -212,6 +212,6 @@ class WebserviceContractTest {
       assertEquals("PUT", request.method)
       assertEquals("/usedcarsapi/v1/cars/c1", request.path)
       assertEquals(urls, jsonBody(request).getValue("imageUrls").jsonArray.map { it.jsonPrimitive.content })
-      assertTrue(requests.isEmpty())
+      assertTrue(_requests.isEmpty())
    }
 }

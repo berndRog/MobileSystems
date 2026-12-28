@@ -28,16 +28,16 @@ class PersonViewModelTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val repository = FakePersonRepository()
-   private val validator =
+   private val _repository = FakePersonRepository()
+   private val _validator =
       PersonValidator(ApplicationProvider.getApplicationContext())
-   private val stringProvider = object : IStringProvider {
+   private val _stringProvider = object : IStringProvider {
       override fun getString(resId: Int, vararg args: Any): String = "text-$resId"
    }
 
    @Test
    fun firstNameChange_preservesRawWhitespaceAndUpdatesState() {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
 
       for (input in listOf(" Ada", "Ada ", "Anna Lena", "  Anna  Lena  ", "  Ada  ")) {
          viewModel.onIntent(PersonIntent.FirstNameChange(input))
@@ -49,7 +49,7 @@ class PersonViewModelTest {
 
    @Test
    fun lastNameChange_preservesRawWhitespaceAndUpdatesState() {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
 
       for (input in listOf(" Meyer", "Meyer ", "Meyer Schmidt", "  Meyer  Schmidt  ")) {
          viewModel.onIntent(PersonIntent.LastNameChange(input))
@@ -61,7 +61,7 @@ class PersonViewModelTest {
 
    @Test
    fun firstNameChange_acceptsEveryPrefixOfADoubleName() {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
       val name = "Anna Lena"
 
       // Check every keystroke, including "Anna " before the next letter.
@@ -76,7 +76,7 @@ class PersonViewModelTest {
 
    @Test
    fun lastNameChange_acceptsEveryPrefixOfADoubleName() {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
       val name = "Meyer Schmidt"
 
       // The space in "Meyer " must survive until the second name follows.
@@ -92,14 +92,14 @@ class PersonViewModelTest {
    @Test
    fun save_validatesAndMapsRawFormInputToANormalizedPerson() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator)
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
          viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
          viewModel.onIntent(PersonIntent.LastNameChange("  Lovelace  "))
          viewModel.onIntent(PersonIntent.EmailChange("   "))
          val raw = viewModel.stateFlow.value.form
          assertEquals("  Ada  ", raw.firstName)
          assertEquals("   ", raw.email)
-         assertEquals(0, repository.created.size)
+         assertEquals(0, _repository.created.size)
 
          viewModel.onIntent(PersonIntent.Save)
          val snapshot = viewModel.stateFlow.value.form
@@ -115,16 +115,16 @@ class PersonViewModelTest {
                phone = null,
                id = raw.id,
             ),
-            repository.created.single(),
+            _repository.created.single(),
          )
       }
 
    @Test
    fun existingPerson_isLoadedIntoState() = runTest(mainDispatcherRule.testDispatcher) {
       val person = Person(firstName = "Grace", lastName = "Hopper", id = "p1")
-      repository.findResult = Result.success(person)
+      _repository.findResult = Result.success(person)
 
-      val viewModel = PersonViewModel("p1", repository, stringProvider, validator)
+      val viewModel = PersonViewModel("p1", _repository, _stringProvider, _validator)
       advanceUntilIdle()
 
       assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)

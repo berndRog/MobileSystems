@@ -4,21 +4,21 @@ import android.content.Context
 import de.rogallab.mobile.R
 
 class CarValidator(
-   private val context: Context,
+   private val _context: Context,
 ) {
    fun validateManufacturer(value: String): String? =
-      if (value.isBlank()) context.getString(R.string.error_car_manufacturer_required)
+      if (value.isBlank()) _context.getString(R.string.error_car_manufacturer_required)
       else null
 
    fun validateModel(value: String): String? =
-      if (value.isBlank()) context.getString(R.string.error_car_model_required)
+      if (value.isBlank()) _context.getString(R.string.error_car_model_required)
       else null
 
    fun validatePrice(value: String): String? {
       if (value.isBlank()) return null
       val price = value.toIntOrNull()
       return if (price == null || price < 0) {
-         context.getString(R.string.error_car_price)
+         _context.getString(R.string.error_car_price)
       }
       else null
    }
@@ -30,10 +30,10 @@ class CarValidator(
          ?: validateModel(form.model)
          ?: validatePrice(form.priceInput)
          ?: if (form.personId == null) {
-            context.getString(R.string.error_car_seller_required)
+            _context.getString(R.string.error_car_seller_required)
          }
          else if (form.imagePaths.isEmpty()) {
-            context.getString(R.string.error_car_image_required)
+            _context.getString(R.string.error_car_image_required)
          }
          else null
 }

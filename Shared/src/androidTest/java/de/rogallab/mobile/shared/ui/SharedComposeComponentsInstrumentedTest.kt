@@ -42,14 +42,14 @@ class SharedComposeComponentsInstrumentedTest {
    @get:Rule
    val composeRule = createComposeRule()
 
-   private val context
+   private val _context
       get() = InstrumentationRegistry
          .getInstrumentation()
          .targetContext
 
    @Test
    fun imageSelectionButtons_withoutImage_hidesRemoveButton() {
-      val removeText = context.getString(R.string.action_remove_photo)
+      val removeText = _context.getString(R.string.action_remove_photo)
 
       composeRule.setContent {
          MaterialTheme {
@@ -70,9 +70,9 @@ class SharedComposeComponentsInstrumentedTest {
 
    @Test
    fun imageSelectionButtons_withImage_showsAllActionsAndDelegatesClicks() {
-      val selectText = context.getString(R.string.action_select_photo)
-      val cameraText = context.getString(R.string.action_take_photo)
-      val removeText = context.getString(R.string.action_remove_photo)
+      val selectText = _context.getString(R.string.action_select_photo)
+      val cameraText = _context.getString(R.string.action_take_photo)
+      val removeText = _context.getString(R.string.action_remove_photo)
       var selectCalls = 0
       var cameraCalls = 0
       var removeCalls = 0
@@ -108,9 +108,9 @@ class SharedComposeComponentsInstrumentedTest {
    @Test
    fun imageSelectionButtons_enabledAppliesToAllVisibleActions() {
       var enabled by mutableStateOf(false)
-      val selectText = context.getString(R.string.action_select_photo)
-      val cameraText = context.getString(R.string.action_take_photo)
-      val removeText = context.getString(R.string.action_remove_photo)
+      val selectText = _context.getString(R.string.action_select_photo)
+      val cameraText = _context.getString(R.string.action_take_photo)
+      val removeText = _context.getString(R.string.action_remove_photo)
 
       composeRule.setContent {
          MaterialTheme {
@@ -156,7 +156,7 @@ class SharedComposeComponentsInstrumentedTest {
 
    @Test
    fun imageRenderer_withPath_exposesImageContentDescription() {
-      val imageFile = File(context.cacheDir, "compose-image.png")
+      val imageFile = File(_context.cacheDir, "compose-image.png")
       val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
       imageFile.outputStream().use { output ->
          bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
@@ -187,9 +187,9 @@ class SharedComposeComponentsInstrumentedTest {
 
    @Test
    fun imageSelection_delegatesImageActions() {
-      val selectText = context.getString(R.string.action_select_photo)
-      val cameraText = context.getString(R.string.action_take_photo)
-      val removeText = context.getString(R.string.action_remove_photo)
+      val selectText = _context.getString(R.string.action_select_photo)
+      val cameraText = _context.getString(R.string.action_take_photo)
+      val removeText = _context.getString(R.string.action_remove_photo)
       var selectCalls = 0
       var cameraCalls = 0
       var removeCalls = 0

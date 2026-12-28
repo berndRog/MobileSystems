@@ -28,27 +28,27 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class TDrivesViewModelLoadTest {
    @get:Rule val main = MainDispatcherRule()
-   private val store = ViewModelStore()
-   private val ada = row("t1", "Ada Lovelace")
-   private val grace = row("t2", "Grace Hopper")
+   private val _store = ViewModelStore()
+   private val _ada = row("t1", "Ada Lovelace")
+   private val _grace = row("t2", "Grace Hopper")
    private fun row(id: String, driver: String) = TDriveListItem(id, driver, "Golf", kotlin.time.Instant.parse("2026-10-20T15:00:00Z"), false)
-   private val repository = FakeTDriveRepository()
+   private val _repository = FakeTDriveRepository()
 
    // Each read waits for its own gate. The test completes them in any order.
-   private val gates = mutableListOf<CompletableDeferred<Result<List<TDriveListItem>>>>()
-   private val readModel = object : ITDriveReadModel {
+   private val _gates = mutableListOf<CompletableDeferred<Result<List<TDriveListItem>>>>()
+   private val _readModel = object : ITDriveReadModel {
       override suspend fun selectListItems(): Result<List<TDriveListItem>> =
-         CompletableDeferred<Result<List<TDriveListItem>>>().also { gates += it }.await()
+         CompletableDeferred<Result<List<TDriveListItem>>>().also { _gates += it }.await()
    }
 
    private fun openList() = TDrivesViewModel(
-      readModel = readModel,
-      repository = repository,
-      strings = FakeStringProvider(),
+      _readModel = _readModel,
+      _repository = _repository,
+      _strings = FakeStringProvider(),
       effectDelegate = EffectDelegate(),
-   ).also { store.put("list", it) }
+   ).also { _store.put("list", it) }
 
-   @After fun close() = store.clear()
+   @After fun close() = _store.clear()
 
    @Test fun aNewReadReplacesTheRunningRead() = runTest(main.testDispatcher) {
       val list = openList()
@@ -57,13 +57,13 @@ class TDrivesViewModelLoadTest {
       list.onIntent(TDrivesIntent.Read)
       runCurrent()
 
-      gates[1].complete(Result.success(listOf(grace)))
+      _gates[1].complete(Result.success(listOf(_grace)))
       runCurrent()
       // The cancelled first read must not overwrite the newer result.
-      gates[0].complete(Result.failure(IllegalStateException("late failure")))
+      _gates[0].complete(Result.failure(IllegalStateException("late failure")))
       runCurrent()
 
-      assertEquals(listOf(grace), list.stateFlow.value.listItems)
+      assertEquals(listOf(_grace), list.stateFlow.value.listItems)
       assertNull(list.stateFlow.value.loadFailure)
       assertFalse(list.stateFlow.value.isLoading)
    }
@@ -72,38 +72,38 @@ class TDrivesViewModelLoadTest {
       val list = openList()
       list.onIntent(TDrivesIntent.Read)
       runCurrent()
-      gates[0].complete(Result.success(listOf(ada)))
+      _gates[0].complete(Result.success(listOf(_ada)))
       runCurrent()
 
       list.onIntent(TDrivesIntent.Read)
       assertTrue(list.stateFlow.value.isLoading)
-      assertEquals(listOf(ada), list.stateFlow.value.listItems)
+      assertEquals(listOf(_ada), list.stateFlow.value.listItems)
 
       runCurrent()
-      gates[1].complete(Result.failure(IllegalStateException("offline")))
+      _gates[1].complete(Result.failure(IllegalStateException("offline")))
       runCurrent()
       assertNotNull(list.stateFlow.value.loadFailure)
-      assertEquals(listOf(ada), list.stateFlow.value.listItems)
+      assertEquals(listOf(_ada), list.stateFlow.value.listItems)
    }
 
    @Test fun aFailedReloadAfterDeleteIsALoadFailure() = runTest(main.testDispatcher) {
       val list = openList()
       list.onIntent(TDrivesIntent.Read)
       runCurrent()
-      gates[0].complete(Result.success(listOf(ada, grace)))
+      _gates[0].complete(Result.success(listOf(_ada, _grace)))
       runCurrent()
 
       list.effects.test {
-         list.onIntent(TDrivesIntent.ConfirmRemove(ada.id))
+         list.onIntent(TDrivesIntent.ConfirmRemove(_ada.id))
          runCurrent()
-         gates[1].complete(Result.failure(IllegalStateException("offline")))
+         _gates[1].complete(Result.failure(IllegalStateException("offline")))
          runCurrent()
 
          // The delete succeeded. Only the success message appears.
          assertTrue(awaitItem() is TDrivesEffect.ShowMessage)
          expectNoEvents()
       }
-      assertEquals(listOf(ada.id), repository.removeCalls)
+      assertEquals(listOf(_ada.id), _repository.removeCalls)
       assertNotNull(list.stateFlow.value.loadFailure)
    }
 
@@ -111,7 +111,7 @@ class TDrivesViewModelLoadTest {
       val list = openList()
       list.onIntent(TDrivesIntent.Read)
       runCurrent()
-      gates[0].complete(Result.failure(IllegalStateException("offline")))
+      _gates[0].complete(Result.failure(IllegalStateException("offline")))
       runCurrent()
       val failure = list.stateFlow.value.loadFailure
       assertNotNull(failure)
@@ -121,26 +121,26 @@ class TDrivesViewModelLoadTest {
       assertEquals(failure, list.stateFlow.value.loadFailure)
       list.onIntent(TDrivesIntent.RetryLoad)
       runCurrent()
-      assertEquals(2, gates.size)
+      assertEquals(2, _gates.size)
       assertEquals(failure, list.stateFlow.value.loadFailure)
 
-      gates[1].complete(Result.success(listOf(grace)))
+      _gates[1].complete(Result.success(listOf(_grace)))
       runCurrent()
       assertFalse(list.stateFlow.value.isLoading)
       assertNull(list.stateFlow.value.loadFailure)
-      assertEquals(listOf(grace), list.stateFlow.value.listItems)
+      assertEquals(listOf(_grace), list.stateFlow.value.listItems)
    }
 
    @Test fun failedRetryReplacesTheMessageAndKeepsThePreviousRows() = runTest(main.testDispatcher) {
       val list = openList()
       list.onIntent(TDrivesIntent.Read)
       runCurrent()
-      gates[0].complete(Result.success(listOf(ada)))
+      _gates[0].complete(Result.success(listOf(_ada)))
       runCurrent()
 
       list.onIntent(TDrivesIntent.Read)
       runCurrent()
-      gates[1].complete(Result.failure(IllegalStateException("first failure")))
+      _gates[1].complete(Result.failure(IllegalStateException("first failure")))
       runCurrent()
       val firstFailure = list.stateFlow.value.loadFailure
       assertNotNull(firstFailure)
@@ -148,15 +148,15 @@ class TDrivesViewModelLoadTest {
       list.onIntent(TDrivesIntent.RetryLoad)
       assertTrue(list.stateFlow.value.isLoading)
       assertEquals(firstFailure, list.stateFlow.value.loadFailure)
-      assertEquals(listOf(ada), list.stateFlow.value.listItems)
+      assertEquals(listOf(_ada), list.stateFlow.value.listItems)
       runCurrent()
-      gates[2].complete(Result.failure(
+      _gates[2].complete(Result.failure(
          de.rogallab.mobile.shared.data.network.NetworkTimeoutException("timeout"),
       ))
       runCurrent()
       assertFalse(list.stateFlow.value.isLoading)
       assertNotNull(list.stateFlow.value.loadFailure)
       assertTrue(firstFailure != list.stateFlow.value.loadFailure)
-      assertEquals(listOf(ada), list.stateFlow.value.listItems)
+      assertEquals(listOf(_ada), list.stateFlow.value.listItems)
    }
 }

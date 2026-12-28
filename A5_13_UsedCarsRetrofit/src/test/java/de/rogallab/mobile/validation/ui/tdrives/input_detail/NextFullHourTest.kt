@@ -8,10 +8,10 @@ import org.junit.Test
 import kotlin.time.Instant
 
 class NextFullHourTest {
-   private val berlin = TimeZone.of("Europe/Berlin")
+   private val _berlin = TimeZone.of("Europe/Berlin")
 
    private fun next(now: String): LocalDateTime =
-      nextFullHour(now = Instant.parse(now), timeZone = berlin)
+      nextFullHour(now = Instant.parse(now), timeZone = _berlin)
 
    @Test fun minutesAndSecondsAreRoundedUp() =
       assertEquals(LocalDateTime(2026, 10, 20, 15, 0), next("2026-10-20T12:20:45.5Z"))

@@ -26,16 +26,16 @@ class NewsViewModelTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val stringProvider = FakeStringProvider()
-   private val article = Article(
+   private val _stringProvider = FakeStringProvider()
+   private val _article = Article(
       url = "https://example.test/article",
       title = "Kotlin News",
    )
 
    private fun createViewModel(readModel: INewsReadModel) =
       NewsViewModel(
-         readModel = readModel,
-         strings = stringProvider,
+         _readModel = readModel,
+         _strings = _stringProvider,
          effectDelegate = EffectDelegate(),
       )
 
@@ -56,7 +56,7 @@ class NewsViewModelTest {
 
             val effect = awaitItem() as NewsEffect.ShowError
             assertEquals(
-               stringProvider.getString(R.string.error_search_required),
+               _stringProvider.getString(R.string.error_search_required),
                effect.message,
             )
             assertTrue(readModel.searchRequests.isEmpty())
@@ -69,7 +69,7 @@ class NewsViewModelTest {
    fun search_success_updatesArticlesAndFinishesLoading() =
       runTest(mainDispatcherRule.testDispatcher) {
          val readModel = FakeNewsReadModel().apply {
-            searchResult = Result.success(listOf(article))
+            searchResult = Result.success(listOf(_article))
          }
          val viewModel = createViewModel(readModel)
 
@@ -81,7 +81,7 @@ class NewsViewModelTest {
             readModel.searchRequests.single(),
          )
          val state = viewModel.stateFlow.value
-         assertEquals(listOf(article), state.articles)
+         assertEquals(listOf(_article), state.articles)
          assertFalse(state.isLoading)
          assertTrue(state.hasSearched)
       }
@@ -147,18 +147,18 @@ class NewsViewModelTest {
          viewModel.searchFor("kotlin")
          advanceUntilIdle()
          assertEquals(
-            stringProvider.getString(R.string.error_news_load),
+            _stringProvider.getString(R.string.error_news_load),
             viewModel.stateFlow.value.loadFailure,
          )
          assertFalse(viewModel.stateFlow.value.isLoading)
 
-         readModel.searchResult = Result.success(listOf(article))
+         readModel.searchResult = Result.success(listOf(_article))
          viewModel.onIntent(NewsIntent.RetryLoad)
          advanceUntilIdle()
 
          val state = viewModel.stateFlow.value
          assertNull(state.loadFailure)
-         assertEquals(listOf(article), state.articles)
+         assertEquals(listOf(_article), state.articles)
          assertEquals(listOf("kotlin", "kotlin"), readModel.searchRequests.map { it.searchText })
       }
 }

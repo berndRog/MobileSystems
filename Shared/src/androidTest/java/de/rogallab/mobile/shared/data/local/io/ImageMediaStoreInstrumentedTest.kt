@@ -18,17 +18,17 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ImageMediaStoreInstrumentedTest {
 
-   private val context =
+   private val _context =
       ApplicationProvider.getApplicationContext<Context>()
 
-   private val mediaStore = ImageMediaStore(
-      context = context,
-      ioDispatcher = Dispatchers.IO,
+   private val _mediaStore = ImageMediaStore(
+      context = _context,
+      _ioDispatcher = Dispatchers.IO,
    )
 
    private fun createSourceFile(): File =
       File(
-         context.cacheDir,
+         _context.cacheDir,
          "media-store-${UUID.randomUUID()}.jpg"
       ).apply {
          writeBytes(byteArrayOf(1, 2, 3, 4, 5))
@@ -43,7 +43,7 @@ class ImageMediaStoreInstrumentedTest {
       val sourceFile = createSourceFile()
       val displayName = "export-${UUID.randomUUID()}.jpg"
 
-      val imageUri = mediaStore
+      val imageUri = _mediaStore
          .exportImageToMediaStore(
             imagePath = sourceFile.absolutePath,
             groupName = "MobileSystemsTests",
@@ -53,7 +53,7 @@ class ImageMediaStoreInstrumentedTest {
 
       assertEquals("content", imageUri.scheme)
 
-      context.contentResolver.query(
+      _context.contentResolver.query(
          imageUri,
          arrayOf(MediaStore.Images.Media.DISPLAY_NAME),
          null,
@@ -65,11 +65,11 @@ class ImageMediaStoreInstrumentedTest {
       }
 
       val deleteResult =
-         mediaStore.deleteImageFromMediaStore(imageUri)
+         _mediaStore.deleteImageFromMediaStore(imageUri)
 
       assertTrue(deleteResult.isSuccess)
 
-      context.contentResolver.query(
+      _context.contentResolver.query(
          imageUri,
          arrayOf(MediaStore.Images.Media._ID),
          null,

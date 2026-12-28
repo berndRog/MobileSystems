@@ -24,30 +24,30 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SeedDatabaseTest {
-   private val context = ApplicationProvider.getApplicationContext<Context>()
-   private val name = "seed-${UUID.randomUUID()}.db"
-   private val seed = Seed(FakeImageFileStorage())
-   private lateinit var database: AppDatabase
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
+   private val _name = "seed-${UUID.randomUUID()}.db"
+   private val _seed = Seed(FakeImageFileStorage())
+   private lateinit var _database: AppDatabase
 
    private fun open() {
-      database = Room.databaseBuilder<AppDatabase>(context, name)
+      _database = Room.databaseBuilder<AppDatabase>(_context, _name)
          .setDriver(AndroidSQLiteDriver())
-         .addCallback(SeedDatabase(seed))
+         .addCallback(SeedDatabase(_seed))
          .build()
    }
 
    private suspend fun requestOpen() {
-      database.useReaderConnection { }
+      _database.useReaderConnection { }
    }
 
    private suspend fun assertCounts(people: Int) {
-      assertEquals(people, database.personDao().count())
+      assertEquals(people, _database.personDao().count())
    }
 
    @After
    fun tearDown() {
-      if (::database.isInitialized) database.close()
-      context.deleteDatabase(name)
+      if (::_database.isInitialized) _database.close()
+      _context.deleteDatabase(_name)
    }
 
    @Test
@@ -55,8 +55,8 @@ class SeedDatabaseTest {
       open()
       requestOpen()
       assertCounts(26)
-      seed.createPersonDtos().forEach {
-         assertEquals(it, database.personDao().findById(it.id))
+      _seed.createPersonDtos().forEach {
+         assertEquals(it, _database.personDao().findById(it.id))
       }
    }
 
@@ -64,7 +64,7 @@ class SeedDatabaseTest {
    fun closeAndReopen_doesNotRepeatSeed() = runTest {
       open()
       requestOpen()
-      database.close()
+      _database.close()
       open()
       requestOpen()
       assertCounts(26)

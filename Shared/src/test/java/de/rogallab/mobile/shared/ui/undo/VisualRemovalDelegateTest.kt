@@ -13,8 +13,8 @@ class VisualRemovalDelegateTest {
       val name: String,
    )
 
-   private val ada = Item("p1", "Ada")
-   private val grace = Item("p2", "Grace")
+   private val _ada = Item("p1", "Ada")
+   private val _grace = Item("p2", "Grace")
 
    private fun createDelegate() =
       VisualRemovalDelegate<Item> { item -> item.id }
@@ -22,77 +22,77 @@ class VisualRemovalDelegateTest {
    @Test
    fun remove_hidesItemAndKeepsPendingItem() {
       val delegate = createDelegate()
-      delegate.update(listOf(ada, grace))
+      delegate.update(listOf(_ada, _grace))
 
-      assertTrue(delegate.remove(ada))
+      assertTrue(delegate.remove(_ada))
 
-      assertEquals(listOf(grace), delegate.visibleItems())
-      assertEquals(ada, delegate.pending("p1"))
+      assertEquals(listOf(_grace), delegate.visibleItems())
+      assertEquals(_ada, delegate.pending("p1"))
    }
 
    @Test
    fun removeSameItemTwice_isIgnored() {
       val delegate = createDelegate()
-      delegate.update(listOf(ada, grace))
+      delegate.update(listOf(_ada, _grace))
 
-      assertTrue(delegate.remove(ada))
-      assertFalse(delegate.remove(ada))
+      assertTrue(delegate.remove(_ada))
+      assertFalse(delegate.remove(_ada))
 
-      assertEquals(listOf(grace), delegate.visibleItems())
+      assertEquals(listOf(_grace), delegate.visibleItems())
    }
 
    @Test
    fun undo_restoresItemWithoutChangingSourceList() {
       val delegate = createDelegate()
-      delegate.update(listOf(ada, grace))
-      delegate.remove(ada)
+      delegate.update(listOf(_ada, _grace))
+      delegate.remove(_ada)
 
       assertTrue(delegate.undo("p1"))
 
-      assertEquals(listOf(ada, grace), delegate.visibleItems())
+      assertEquals(listOf(_ada, _grace), delegate.visibleItems())
       assertNull(delegate.pending("p1"))
    }
 
    @Test
    fun commit_keepsItemHiddenUntilSourceConfirmsRemoval() {
       val delegate = createDelegate()
-      delegate.update(listOf(ada, grace))
-      delegate.remove(ada)
+      delegate.update(listOf(_ada, _grace))
+      delegate.remove(_ada)
 
       delegate.commit("p1")
-      assertEquals(listOf(grace), delegate.visibleItems())
+      assertEquals(listOf(_grace), delegate.visibleItems())
       assertNull(delegate.pending("p1"))
 
-      delegate.update(listOf(grace))
-      assertEquals(listOf(grace), delegate.visibleItems())
+      delegate.update(listOf(_grace))
+      assertEquals(listOf(_grace), delegate.visibleItems())
    }
 
    @Test
    fun commit_releasesHiddenStateWhenSourceConfirmedRemovalFirst() {
       val delegate = createDelegate()
-      delegate.update(listOf(ada, grace))
-      delegate.remove(ada)
+      delegate.update(listOf(_ada, _grace))
+      delegate.remove(_ada)
 
       // The test delivers the new source list before commit
       // confirms the deletion.
-      delegate.update(listOf(grace))
+      delegate.update(listOf(_grace))
       delegate.commit("p1")
 
       // If the same ID appears again later, the entry must
       // be visible again.
-      delegate.update(listOf(ada, grace))
-      assertEquals(listOf(ada, grace), delegate.visibleItems())
+      delegate.update(listOf(_ada, _grace))
+      assertEquals(listOf(_ada, _grace), delegate.visibleItems())
    }
 
    @Test
    fun restore_makesItemVisibleAfterFailedPersistence() {
       val delegate = createDelegate()
-      delegate.update(listOf(ada, grace))
-      delegate.remove(ada)
+      delegate.update(listOf(_ada, _grace))
+      delegate.remove(_ada)
 
       delegate.restore("p1")
 
-      assertEquals(listOf(ada, grace), delegate.visibleItems())
+      assertEquals(listOf(_ada, _grace), delegate.visibleItems())
       assertNull(delegate.pending("p1"))
    }
 }

@@ -23,7 +23,7 @@ class MainApplication : Application() {
 
    // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
    // Jobs, wenn ein Job scheitert.
-   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+   private val _appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    // MainActivity wartet auf diesen Job. Nur die Anwendung setzt ihn.
    lateinit var seedJob: Job
@@ -66,7 +66,7 @@ class MainApplication : Application() {
       // Der appScope überlebt eine Drehung des Geräts. Das Seeding bricht
       // deshalb nicht ab.
       val seedApi: SeedApi = get()
-      seedJob = appScope.launch {
+      seedJob = _appScope.launch {
          seedApi.seed()
       }
    }

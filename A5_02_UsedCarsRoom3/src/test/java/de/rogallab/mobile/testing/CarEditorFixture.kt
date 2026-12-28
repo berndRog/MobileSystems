@@ -16,7 +16,7 @@ class CarEditorFixture {
    val people = FakePersonReadModel(listOf(PersonSelectItem("p1", "Lovelace, Ada")))
    val storage = FakeImageFileStorage()
    val strings = FakeStringProvider()
-   private val store = ViewModelStore()
+   private val _store = ViewModelStore()
 
    fun open(
       id: String? = null,
@@ -24,14 +24,14 @@ class CarEditorFixture {
       storage: IImageFileStorage = this.storage,
    ): CarViewModel = CarViewModel(
       carId = id,
-      repository = repository,
-      personReadModel = people,
-      storage = storage,
-      strings = strings,
-      validator = CarValidator(ApplicationProvider.getApplicationContext<Context>()),
+      _repository = repository,
+      _personReadModel = people,
+      _storage = storage,
+      _strings = strings,
+      _validator = CarValidator(ApplicationProvider.getApplicationContext<Context>()),
       effectDelegate = EffectDelegate(),
-      timing = AppTiming(delayRead = 0, delayWrite = 0),
-   ).also { store.put("car", it) }
+      _timing = AppTiming(delayRead = 0, delayWrite = 0),
+   ).also { _store.put("car", it) }
 
-   fun close() = store.clear()
+   fun close() = _store.clear()
 }

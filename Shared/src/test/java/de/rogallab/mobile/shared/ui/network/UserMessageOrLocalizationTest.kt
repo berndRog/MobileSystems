@@ -25,7 +25,7 @@ import retrofit2.Response
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class UserMessageOrLocalizationTest {
-   private val technical = "private backend diagnostic at internal.example"
+   private val _technical = "private backend diagnostic at internal.example"
 
    private fun strings(languageTag: String): StringProvider {
       val application = ApplicationProvider.getApplicationContext<Application>()
@@ -37,7 +37,7 @@ class UserMessageOrLocalizationTest {
 
    @Test fun genericHttpStatuses_formatTheCodeThroughTheRealStringProvider() {
       for (code in listOf(418, 499, 600)) {
-         val failure = HttpRequestException(code, technical)
+         val failure = HttpRequestException(code, _technical)
          assertEquals("HTTP error ($code)", failure.userMessageOr("fallback", strings("en-US")))
          assertEquals("HTTP-Fehler ($code)", failure.userMessageOr("fallback", strings("de-DE")))
       }
@@ -45,11 +45,11 @@ class UserMessageOrLocalizationTest {
 
    @Test fun localization_preservesMappedTechnicalDetailsAndOriginalCauses() {
       val mapper = NetworkExceptionMapper()
-      val http = HttpException(Response.error<Unit>(418, technical.toResponseBody()))
+      val http = HttpException(Response.error<Unit>(418, _technical.toResponseBody()))
       val causes = listOf(
-         SocketTimeoutException(technical),
-         UnknownHostException(technical),
-         IOException(technical),
+         SocketTimeoutException(_technical),
+         UnknownHostException(_technical),
+         IOException(_technical),
          http,
       )
       val expectedTechnicalMessages = listOf(
@@ -59,7 +59,7 @@ class UserMessageOrLocalizationTest {
          val classified = mapper.map(cause)
          for (locale in listOf("en-US", "de-DE")) {
             val message = classified.userMessageOr("fallback", strings(locale))
-            assertFalse(message.contains(technical))
+            assertFalse(message.contains(_technical))
             assertSame(classified, mapper.map(classified))
             assertSame(cause, classified.cause)
             assertEquals(expectedTechnicalMessage, classified.message)
@@ -70,7 +70,7 @@ class UserMessageOrLocalizationTest {
 
    @Test fun unsupportedLocale_fallsBackToDefaultEnglishResources() {
       assertEquals("No network connection",
-         NoNetworkConnectionException(technical).userMessageOr("fallback", strings("fr-FR")))
+         NoNetworkConnectionException(_technical).userMessageOr("fallback", strings("fr-FR")))
    }
 }
 

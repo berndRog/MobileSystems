@@ -31,16 +31,16 @@ import org.robolectric.shadows.ShadowLog
 @Config(sdk = [35], application = Application::class)
 class CompositeLoadPresentationTest {
    @get:Rule val dispatcher = MainDispatcherRule()
-   private val failure = NetworkTimeoutException("technical details from dependent requests")
-   private val strings = FakeStringProvider()
-   private val cars = CarRepository(object : ICarWebservice by FakeCarWebservice() {
-      override suspend fun getAll(): List<CarDto> = throw failure
+   private val _failure = NetworkTimeoutException("technical details from dependent requests")
+   private val _strings = FakeStringProvider()
+   private val _cars = CarRepository(object : ICarWebservice by FakeCarWebservice() {
+      override suspend fun getAll(): List<CarDto> = throw _failure
    }, NetworkExceptionMapper())
-   private val driveWebservice = object : ITDriveWebservice by FakeTDriveWebservice() {
-      override suspend fun getListItems(): List<TDriveListItemDto> = throw failure
+   private val _driveWebservice = object : ITDriveWebservice by FakeTDriveWebservice() {
+      override suspend fun getListItems(): List<TDriveListItemDto> = throw _failure
    }
-   private val drives = TDriveRepository(
-      driveWebservice, NetworkExceptionMapper(), kotlinx.serialization.json.Json { ignoreUnknownKeys = true },
+   private val _drives = TDriveRepository(
+      _driveWebservice, NetworkExceptionMapper(), kotlinx.serialization.json.Json { ignoreUnknownKeys = true },
    )
 
    @Test fun carList_requestFailure_producesOnePersistentErrorAndOneLog() =
@@ -48,15 +48,15 @@ class CompositeLoadPresentationTest {
          Alog.set(useAndroidLog = true)
          ShadowLog.clear()
          val web = object : ICarWebservice by FakeCarWebservice() {
-            override suspend fun getListItems(): List<CarListItemDto> = throw failure
+            override suspend fun getListItems(): List<CarListItemDto> = throw _failure
          }
          val vm = CarsViewModel(CarReadModel(web, NetworkExceptionMapper()),
-            cars, strings, EffectDelegate()).also { it.onIntent(CarsIntent.Read) }
+            _cars, _strings, EffectDelegate()).also { it.onIntent(CarsIntent.Read) }
          val store = ViewModelStore().also { it.put("cars", vm) }
          try {
             vm.effects.test {
                advanceUntilIdle()
-               assertEquals(strings.getString(SharedR.string.error_network_timeout), vm.stateFlow.value.loadFailure)
+               assertEquals(_strings.getString(SharedR.string.error_network_timeout), vm.stateFlow.value.loadFailure)
                assertFalse(vm.stateFlow.value.isLoading)
                expectNoEvents()
             }
@@ -68,13 +68,13 @@ class CompositeLoadPresentationTest {
       runTest(dispatcher.testDispatcher) {
          Alog.set(useAndroidLog = true)
          ShadowLog.clear()
-         val vm = TDrivesViewModel(TDriveReadModel(driveWebservice, NetworkExceptionMapper()),
-            drives, strings, EffectDelegate()).also { it.onIntent(TDrivesIntent.Read) }
+         val vm = TDrivesViewModel(TDriveReadModel(_driveWebservice, NetworkExceptionMapper()),
+            _drives, _strings, EffectDelegate()).also { it.onIntent(TDrivesIntent.Read) }
          val store = ViewModelStore().also { it.put("drives", vm) }
          try {
             vm.effects.test {
                advanceUntilIdle()
-               assertEquals(strings.getString(SharedR.string.error_network_timeout), vm.stateFlow.value.loadFailure)
+               assertEquals(_strings.getString(SharedR.string.error_network_timeout), vm.stateFlow.value.loadFailure)
                assertFalse(vm.stateFlow.value.isLoading)
                expectNoEvents()
             }
@@ -85,6 +85,6 @@ class CompositeLoadPresentationTest {
    private fun assertOneLog(tag: String) {
       val errors = ShadowLog.getLogsForTag(tag).filter { it.type == Log.ERROR }
       assertEquals(1, errors.size)
-      assertSame(failure, errors.single().throwable)
+      assertSame(_failure, errors.single().throwable)
    }
 }

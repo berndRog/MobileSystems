@@ -13,10 +13,10 @@ class VideoViewerViewModel(
 ) : ViewModel() {
 
    // Die URI aus dem Key ist der Startwert des Zustands.
-   private val state = MutableStateFlow(
+   private val _stateFlow = MutableStateFlow(
       VideoViewerUiState(videoUri = initialVideoUri?.toUri())
    )
-   val stateFlow: StateFlow<VideoViewerUiState> = state.asStateFlow()
+   val stateFlow: StateFlow<VideoViewerUiState> = _stateFlow.asStateFlow()
 
    init { Alog.v(TAG, "VideoViewerViewModel created, initialVideoUri = $initialVideoUri") }
 
@@ -24,9 +24,9 @@ class VideoViewerViewModel(
    fun onIntent(intent: VideoViewerIntent) {
       when (intent) {
          is VideoViewerIntent.VideoSelected ->
-            state.update { it.copy(videoUri = intent.uri) }
+            _stateFlow.update { it.copy(videoUri = intent.uri) }
          VideoViewerIntent.ClearVideo ->
-            state.update { it.copy(videoUri = null) }
+            _stateFlow.update { it.copy(videoUri = null) }
       }
    }
 

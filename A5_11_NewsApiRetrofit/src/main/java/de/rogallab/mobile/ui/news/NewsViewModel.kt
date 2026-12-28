@@ -18,62 +18,62 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class NewsViewModel(
-   private val readModel: INewsReadModel,
-   private val strings: IStringProvider,
+   private val _readModel: INewsReadModel,
+   private val _strings: IStringProvider,
    effectDelegate: EffectDelegate<NewsEffect>,
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<NewsEffect> by effectDelegate {
 
-   private val effectsOut = EffectDispatcher<NewsEffect>(
+   private val _effects = EffectDispatcher<NewsEffect>(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
-      _stringProvider = strings,
+      _stringProvider = _strings,
       _errorEffect = { NewsEffect.ShowError(it) },
       _tag = "<-NewsViewModel",
    )
 
-   private val state = MutableStateFlow(NewsUiState())
-   val stateFlow: StateFlow<NewsUiState> = state.asStateFlow()
-   private var searchJob: Job? = null
+   private val _stateFlow = MutableStateFlow(NewsUiState())
+   val stateFlow: StateFlow<NewsUiState> = _stateFlow.asStateFlow()
+   private var _searchJob: Job? = null
 
    // onIntent ist der einzige Eingang für Aktionen der UI.
    fun onIntent(intent: NewsIntent) {
       when (intent) {
          is NewsIntent.SearchTextChanged -> changeSearchText(intent.value)
          NewsIntent.Search -> search()
-         NewsIntent.RetryLoad -> if (state.value.loadFailure != null) search()
-         is NewsIntent.Detail -> effectsOut.launchEmit(NewsEffect.NavigateToArticle(intent.article))
+         NewsIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null) search()
+         is NewsIntent.Detail -> _effects.launchEmit(NewsEffect.NavigateToArticle(intent.article))
       }
    }
 
    private fun changeSearchText(searchText: String) =
-      state.update { it.copy(searchText = searchText) }
+      _stateFlow.update { it.copy(searchText = searchText) }
 
    private fun search() {
       // Ein leerer Suchtext bricht eine laufende Suche nicht ab.
-      val searchText = state.value.searchText.trim()
+      val searchText = _stateFlow.value.searchText.trim()
       if (searchText.isBlank()) {
-         effectsOut.launchShowError(R.string.error_search_required)
+         _effects.launchShowError(R.string.error_search_required)
          return
       }
 
       // Eine neue Suche ersetzt die laufende. Die abgebrochene Suche ändert den
       // UiState nicht mehr.
-      searchJob?.cancel()
-      state.update {
+      _searchJob?.cancel()
+      _stateFlow.update {
          it.copy(articles = emptyList(), isLoading = true, loadFailure = null, hasSearched = true)
       }
-      searchJob = viewModelScope.launch {
-         readModel.search(searchText).onSuccess { articles ->
-            state.update { it.copy(articles = articles, isLoading = false) }
+      _searchJob = viewModelScope.launch {
+         _readModel.search(searchText).onSuccess { articles ->
+            _stateFlow.update { it.copy(articles = articles, isLoading = false) }
          }.onFailure { throwable ->
             Alog.e("<-NewsViewModel", "Failed to search news", throwable)
             // Für Netzwerkfehler gibt es eigene Texte. Alle anderen Fehler
             // erhalten den allgemeinen Text.
-            val fallback = strings.getString(R.string.error_news_load)
-            val message = throwable.userMessageOr(fallback, strings)
-            state.update { it.copy(loadFailure = message, isLoading = false) }
+            val fallback = _strings.getString(R.string.error_news_load)
+            val message = throwable.userMessageOr(fallback, _strings)
+            _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
          }
       }
    }

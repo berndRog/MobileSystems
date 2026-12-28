@@ -21,25 +21,25 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class PeopleViewModel(
-   private val readModel: IPersonReadModel,
-   private val repository: IPersonRepository,
-   private val strings: IStringProvider,
+   private val _readModel: IPersonReadModel,
+   private val _repository: IPersonRepository,
+   private val _strings: IStringProvider,
    effectDelegate: EffectDelegate<PeopleEffect>,
-   private val timing: AppTiming,
+   private val _timing: AppTiming,
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
-   private val effectsOut = EffectDispatcher(
+   private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
-      _stringProvider = strings,
+      _stringProvider = _strings,
       _errorEffect = { PeopleEffect.ShowError(it) },
       _messageEffect = { PeopleEffect.ShowMessage(it) },
       _tag = "<-PeopleViewModel",
    )
-   private val state = MutableStateFlow(PeopleUiState())
-   val stateFlow = state.asStateFlow()
-   private var observation: Job? = null
+   private val _stateFlow = MutableStateFlow(PeopleUiState())
+   val stateFlow = _stateFlow.asStateFlow()
+   private var _observation: Job? = null
 
    init {
       observePeople()
@@ -48,9 +48,9 @@ class PeopleViewModel(
    fun onIntent(intent: PeopleIntent) {
       Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
-         PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) observePeople()
-         PeopleIntent.Create -> effectsOut.launchEmit(PeopleEffect.NavigateTo(null))
-         is PeopleIntent.Update -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         PeopleIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null) observePeople()
+         PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
+         is PeopleIntent.Update -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
          is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
       }
@@ -58,17 +58,17 @@ class PeopleViewModel(
 
    private fun observePeople() {
       // Retry beendet zuerst die alte Beobachtung.
-      observation?.cancel()
-      state.update { it.copy(isLoading = true, loadFailure = null) }
-      observation = viewModelScope.launch {
-         delay(timing.delayRead)
-         readModel.observeListItems().collect { result ->
+      _observation?.cancel()
+      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+      _observation = viewModelScope.launch {
+         delay(_timing.delayRead)
+         _readModel.observeListItems().collect { result ->
             result.onSuccess { items ->
-               state.update { it.copy(listItems = items, isLoading = false) }
+               _stateFlow.update { it.copy(listItems = items, isLoading = false) }
             }.onFailure {
                Alog.e("<-PeopleViewModel", "Failed to observe people", it)
-               val message = strings.getString(R.string.error_people_observe)
-               state.update { it.copy(loadFailure = message, isLoading = false) }
+               val message = _strings.getString(R.string.error_people_observe)
+               _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
             }
          }
       }
@@ -76,10 +76,10 @@ class PeopleViewModel(
 
    private fun requestRemove(id: String) {
       val item = findPerson(id) ?: return
-      effectsOut.launchEmit(
+      _effects.launchEmit(
          PeopleEffect.ConfirmRemove(
-            message = strings.getString(R.string.message_person_remove_confirm, item.fullName),
-            actionLabel = strings.getString(R.string.action_confirm),
+            message = _strings.getString(R.string.message_person_remove_confirm, item.fullName),
+            actionLabel = _strings.getString(R.string.action_confirm),
             personId = item.id,
          ),
       )
@@ -88,16 +88,16 @@ class PeopleViewModel(
    private fun confirmRemove(id: String) {
       val item = findPerson(id) ?: return
       viewModelScope.launch {
-         delay(timing.delayWrite)
-         repository.remove(id)
-            .onSuccess { effectsOut.showMessage(R.string.message_person_removed, item.fullName) }
-            .onFailure { effectsOut.showError(R.string.error_person_remove, it) }
+         delay(_timing.delayWrite)
+         _repository.remove(id)
+            .onSuccess { _effects.showMessage(R.string.message_person_removed, item.fullName) }
+            .onFailure { _effects.showError(R.string.error_person_remove, it) }
       }
    }
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findPerson(id: String): PersonListItem? {
-      val item = state.value.listItems.find { it.id == id }
-      if (item == null) effectsOut.launchShowMessage(R.string.error_person_not_found)
+      val item = _stateFlow.value.listItems.find { it.id == id }
+      if (item == null) _effects.launchShowMessage(R.string.error_person_not_found)
       return item
    }
 }

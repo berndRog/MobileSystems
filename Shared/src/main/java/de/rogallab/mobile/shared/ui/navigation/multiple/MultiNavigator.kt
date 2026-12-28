@@ -12,7 +12,7 @@ import de.rogallab.mobile.shared.ui.navigation.logNavigationOperation
  * Speicher- oder Abbruchaktionen selbst aus.
  */
 class MultiNavigator(
-   private val navigationState: MultiNavigationState,
+   private val _navigationState: MultiNavigationState,
 ) {
    /**
     * Wählt einen konfigurierten Tab. Auch die erneute Auswahl desselben Keys
@@ -21,8 +21,8 @@ class MultiNavigator(
    fun selectTab(key: TopLevelKey) {
       // Beim Tabwechsel und bei erneuter Auswahl bleiben
       // alle Backstacks erhalten.
-      navigationState.selectedTopLevelState.value = key
-      logNavigationOperation("select tab", key, navigationState.backStack)
+      _navigationState.selectedTopLevelState.value = key
+      logNavigationOperation("select tab", key, _navigationState.backStack)
    }
 
    /**
@@ -38,10 +38,10 @@ class MultiNavigator(
    ): Boolean {
       // Callbacks verdeckter Entries, inaktiver Owner oder früherer
       // Visits werden abgelehnt.
-      if (!navigationState.isActive(owner = owner, key = from)) return false
+      if (!_navigationState.isActive(owner = owner, key = from)) return false
       add(
          destination = destination,
-         backStack = navigationState.backStacks.getValue(owner),
+         backStack = _navigationState.backStacks.getValue(owner),
       )
       return true
    }
@@ -57,14 +57,14 @@ class MultiNavigator(
       from: NavKey,
       reason: PopReason = PopReason.CANCEL,
    ): Boolean {
-      val stack = navigationState.backStacks.getValue(owner)
+      val stack = _navigationState.backStacks.getValue(owner)
 
       // Nur der aktive Visit darf sich schließen.
       // Sein Root Entry bleibt erhalten.
-      if (!navigationState.isActive(owner = owner, key = from) || stack.size <= 1) return false
+      if (!_navigationState.isActive(owner = owner, key = from) || stack.size <= 1) return false
 
       // Erst ein akzeptierter Pop übernimmt den neuen PopReason.
-      navigationState.popReason = reason
+      _navigationState.popReason = reason
       remove(stack)
       return true
    }
@@ -77,24 +77,24 @@ class MultiNavigator(
     */
    fun onSystemBack(): Boolean {
       // System Back setzt CANCEL auch am Root Entry des Start-Tabs.
-      navigationState.popReason = PopReason.CANCEL
+      _navigationState.popReason = PopReason.CANCEL
 
       // Solange der ausgewählte Backstack einen Detail-Entry hat,
       // wird dieser entfernt.
-      if (navigationState.backStack.size > 1) {
-         remove(navigationState.backStacks.getValue(navigationState.selectedTopLevel))
+      if (_navigationState.backStack.size > 1) {
+         remove(_navigationState.backStacks.getValue(_navigationState.selectedTopLevel))
          return true
       }
 
       // Vom Root Entry eines anderen Tabs geht es zum Start-Tab.
       // Alle Backstacks bleiben erhalten.
-      if (navigationState.selectedTopLevel != navigationState.startTopLevel) {
-         val from = navigationState.selectedTopLevel
-         navigationState.selectedTopLevelState.value = navigationState.startTopLevel
+      if (_navigationState.selectedTopLevel != _navigationState.startTopLevel) {
+         val from = _navigationState.selectedTopLevel
+         _navigationState.selectedTopLevelState.value = _navigationState.startTopLevel
          logNavigationOperation(
             "back to start from $from",
-            navigationState.backStack.lastOrNull(),
-            navigationState.backStack,
+            _navigationState.backStack.lastOrNull(),
+            _navigationState.backStack,
          )
          return true
       }
@@ -105,7 +105,7 @@ class MultiNavigator(
    }
 
    fun logStacks(operation: String) {
-      navigationState.backStacks.forEach { (key, stack) ->
+      _navigationState.backStacks.forEach { (key, stack) ->
          logNavigationOperation("$operation $key", stack.lastOrNull(), stack)
       }
    }

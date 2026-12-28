@@ -38,13 +38,13 @@ import kotlin.time.Instant
 @Config(sdk = [35], application = Application::class)
 class TDriveViewModelNetworkErrorTest {
    @get:Rule val dispatcherRule = MainDispatcherRule()
-   private val store = ViewModelStore()
-   private val context = ApplicationProvider.getApplicationContext<Context>()
-   private val strings = StringProvider(context)
-   private val entity = TDrive(id = "t1", personId = "p1", carId = "c1",
+   private val _store = ViewModelStore()
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
+   private val _strings = StringProvider(_context)
+   private val _entity = TDrive(id = "t1", personId = "p1", carId = "c1",
       start = Instant.parse("2026-11-01T10:00:00Z"), isCompleted = false)
 
-   @After fun tearDown() { store.clear() }
+   @After fun tearDown() { _store.clear() }
 
    private fun failures(fallback: Int): List<Pair<Throwable, Int>> = listOf(
       NetworkTimeoutException("technical socket detail") to SharedR.string.error_network_timeout,
@@ -59,7 +59,7 @@ class TDriveViewModelNetworkErrorTest {
       writes: MutableList<String> = mutableListOf(),
    ): ITDriveRepository = object : ITDriveRepository by FakeTDriveRepository() {
       override suspend fun findById(id: String): Result<TDrive?> =
-         if (readFailure == null) Result.success(entity) else Result.failure(readFailure)
+         if (readFailure == null) Result.success(_entity) else Result.failure(readFailure)
       override suspend fun create(tDrive: TDrive): Result<Unit> {
          writes += "create"
          return writeFailure?.let { Result.failure(it) } ?: Result.success(Unit)
@@ -71,23 +71,23 @@ class TDriveViewModelNetworkErrorTest {
    }
 
    private fun create(repository: ITDriveRepository, id: String?): TDriveViewModel =
-      TDriveViewModel(id, repository, EmptyPersonReadModel, FakeCarRepository(), strings,
-         TDriveValidator(context), EffectDelegate()).also { store.put("drive", it) }
+      TDriveViewModel(id, repository, EmptyPersonReadModel, FakeCarRepository(), _strings,
+         TDriveValidator(_context), EffectDelegate()).also { _store.put("drive", it) }
 
    @Test fun loadFailure_isPersistentLocalizedAndHasNoErrorEffect() =
       runTest(dispatcherRule.testDispatcher) {
          for ((failure, resource) in failures(R.string.error_test_drive_load)) {
-            val vm = create(repository(readFailure = failure), entity.id)
+            val vm = create(repository(readFailure = failure), _entity.id)
             vm.effects.test {
                advanceUntilIdle()
                val mode = vm.stateFlow.value.mode as TDriveEditorMode.LoadFailed
                val failureState = mode.failure as TDriveLoadFailure.Failed
-               assertEquals(strings.getString(resource), failureState.message)
+               assertEquals(_strings.getString(resource), failureState.message)
                assertFalse(failureState.message.contains(requireNotNull(failure.message)))
                // A single failed request must not produce another error or navigation.
                expectNoEvents()
             }
-            store.clear()
+            _store.clear()
          }
       }
 
@@ -101,7 +101,7 @@ class TDriveViewModelNetworkErrorTest {
       for ((failure, resource) in failures(R.string.error_test_drive_save)) {
          val writes = mutableListOf<String>()
          val vm = create(repository(writeFailure = failure, writes = writes),
-            if (isNew) null else entity.id)
+            if (isNew) null else _entity.id)
          advanceUntilIdle()
          if (isNew) {
             vm.onIntent(TDriveIntent.PersonChanged("p1"))
@@ -111,13 +111,13 @@ class TDriveViewModelNetworkErrorTest {
             vm.onIntent(TDriveIntent.Save)
             advanceUntilIdle()
             val effect = awaitItem() as TDriveEffect.ShowError
-            assertEquals(strings.getString(resource), effect.message)
+            assertEquals(_strings.getString(resource), effect.message)
             assertFalse(effect.message.contains(requireNotNull(failure.message)))
             // This also rejects success messages, successful navigation, and duplicate errors.
             expectNoEvents()
          }
          assertEquals(listOf(if (isNew) "create" else "update"), writes)
-         store.clear()
+         _store.clear()
       }
    }
 }

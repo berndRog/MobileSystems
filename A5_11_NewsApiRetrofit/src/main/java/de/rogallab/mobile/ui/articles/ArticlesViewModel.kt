@@ -17,25 +17,25 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class ArticlesViewModel(
-   private val repository: IArticleRepository,
-   private val strings: IStringProvider,
+   private val _repository: IArticleRepository,
+   private val _strings: IStringProvider,
    effectDelegate: EffectDelegate<ArticlesEffect>,
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<ArticlesEffect> by effectDelegate {
 
-   private val effectsOut = EffectDispatcher<ArticlesEffect>(
+   private val _effects = EffectDispatcher<ArticlesEffect>(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
-      _stringProvider = strings,
+      _stringProvider = _strings,
       _errorEffect = { ArticlesEffect.ShowError(it) },
       _messageEffect = { ArticlesEffect.ShowMessage(it) },
       _tag = "<-ArticlesViewModel",
    )
 
-   private val state = MutableStateFlow(ArticlesUiState())
-   val stateFlow: StateFlow<ArticlesUiState> = state.asStateFlow()
-   private var observation: Job? = null
+   private val _stateFlow = MutableStateFlow(ArticlesUiState())
+   val stateFlow: StateFlow<ArticlesUiState> = _stateFlow.asStateFlow()
+   private var _observation: Job? = null
 
    init {
       observeArticles()
@@ -43,9 +43,9 @@ class ArticlesViewModel(
 
    fun onIntent(intent: ArticlesIntent) {
       when (intent) {
-         ArticlesIntent.RetryLoad -> if (state.value.loadFailure != null) observeArticles()
+         ArticlesIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null) observeArticles()
          is ArticlesIntent.Detail -> {
-            effectsOut.launchEmit(ArticlesEffect.NavigateToArticle(intent.article))
+            _effects.launchEmit(ArticlesEffect.NavigateToArticle(intent.article))
          }
          is ArticlesIntent.RequestRemove -> requestRemove(intent.url)
          is ArticlesIntent.ConfirmRemove -> remove(intent.url)
@@ -54,32 +54,32 @@ class ArticlesViewModel(
 
    private fun observeArticles() {
       // Retry beendet zuerst die alte Beobachtung.
-      observation?.cancel()
-      state.update { it.copy(isLoading = true, loadFailure = null) }
-      observation = viewModelScope.launch {
-         repository.observeAll().collect { result ->
+      _observation?.cancel()
+      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+      _observation = viewModelScope.launch {
+         _repository.observeAll().collect { result ->
             result.onSuccess { articles ->
-               state.update { it.copy(articles = articles, isLoading = false) }
+               _stateFlow.update { it.copy(articles = articles, isLoading = false) }
             }.onFailure { throwable ->
                Alog.e("<-ArticlesViewModel", "Failed to observe articles", throwable)
-               val message = strings.getString(R.string.error_articles_load)
-               state.update { it.copy(loadFailure = message, isLoading = false) }
+               val message = _strings.getString(R.string.error_articles_load)
+               _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
             }
          }
       }
    }
 
    private fun requestRemove(url: String) {
-      val article = state.value.articles.find { it.url == url }
+      val article = _stateFlow.value.articles.find { it.url == url }
       // Manche Artikel haben keinen Titel. Dann nennt die Rückfrage die Quelle
       // oder die URL.
       val label = article?.title?.ifBlank { null }
          ?: article?.sourceName?.ifBlank { null }
          ?: url
-      effectsOut.launchEmit(
+      _effects.launchEmit(
          ArticlesEffect.ConfirmRemove(
-            message = strings.getString(R.string.confirm_article_delete, label),
-            actionLabel = strings.getString(R.string.action_confirm),
+            message = _strings.getString(R.string.confirm_article_delete, label),
+            actionLabel = _strings.getString(R.string.action_confirm),
             url = url,
          ),
       )
@@ -87,12 +87,12 @@ class ArticlesViewModel(
 
    private fun remove(url: String) {
       viewModelScope.launch {
-         repository.remove(url)
+         _repository.remove(url)
             .onSuccess {
-               effectsOut.showMessage(R.string.message_article_deleted)
+               _effects.showMessage(R.string.message_article_deleted)
             }
             .onFailure { throwable ->
-               effectsOut.showError(R.string.error_article_delete, throwable)
+               _effects.showError(R.string.error_article_delete, throwable)
             }
       }
    }

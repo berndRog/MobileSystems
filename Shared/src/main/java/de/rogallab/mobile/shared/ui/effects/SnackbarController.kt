@@ -15,16 +15,16 @@ import kotlinx.coroutines.launch
  * der diesen Zustand verwendet.
  */
 class SnackbarController(
-   private val snackbarHostState: SnackbarHostState,
-   private val coroutineScope: CoroutineScope,
+   private val _snackbarHostState: SnackbarHostState,
+   private val _coroutineScope: CoroutineScope,
 ) {
 
    /**
     * Fordert eine kurze Meldung ohne zusätzliche Aktion an.
     */
    fun showMessage(message: String) {
-      coroutineScope.launch {
-         snackbarHostState.showSnackbar(
+      _coroutineScope.launch {
+         _snackbarHostState.showSnackbar(
             message = message,
             duration = SnackbarDuration.Short,
          )
@@ -35,8 +35,8 @@ class SnackbarController(
     * Fordert eine lange Fehlermeldung mit Schaltfläche zum Schließen an.
     */
    fun showError(error: String) {
-      coroutineScope.launch {
-         snackbarHostState.showSnackbar(
+      _coroutineScope.launch {
+         _snackbarHostState.showSnackbar(
             message = error,
             withDismissAction = true,
             duration = SnackbarDuration.Long,
@@ -57,8 +57,8 @@ class SnackbarController(
       onAction: () -> Unit,
       onDismiss: () -> Unit = {},
    ) {
-      coroutineScope.launch {
-         val result = snackbarHostState.showSnackbar(
+      _coroutineScope.launch {
+         val result = _snackbarHostState.showSnackbar(
             message = message,
             actionLabel = actionLabel,
             duration = SnackbarDuration.Long,
@@ -84,8 +84,8 @@ fun rememberSnackbarController(
 
    return remember(snackbarHostState, coroutineScope) {
       SnackbarController(
-         snackbarHostState = snackbarHostState,
-         coroutineScope = coroutineScope,
+         _snackbarHostState = snackbarHostState,
+         _coroutineScope = coroutineScope,
       )
    }
 }

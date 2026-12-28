@@ -16,24 +16,24 @@ import org.robolectric.annotation.Config
 )
 class StringProviderTest {
 
-   private val context =
+   private val _context =
       ApplicationProvider.getApplicationContext<Application>()
 
-   private val provider = StringProvider(context)
+   private val _provider = StringProvider(_context)
 
    @Test
    fun getString_returnsStringResource() {
       assertEquals(
-         context.getString(R.string.error_image_save),
-         provider.getString(R.string.error_image_save)
+         _context.getString(R.string.error_image_save),
+         _provider.getString(R.string.error_image_save)
       )
    }
 
    @Test
    fun getString_withArguments_delegatesToContext() {
       assertEquals(
-         context.getString(android.R.string.ok, "unused"),
-         provider.getString(android.R.string.ok, "unused")
+         _context.getString(android.R.string.ok, "unused"),
+         _provider.getString(android.R.string.ok, "unused")
       )
    }
 }

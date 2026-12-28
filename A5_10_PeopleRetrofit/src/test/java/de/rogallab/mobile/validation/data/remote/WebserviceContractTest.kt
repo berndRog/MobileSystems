@@ -39,20 +39,20 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class WebserviceContractTest {
    @get:Rule val folder = TemporaryFolder()
-   private val server = MockWebServer()
-   private lateinit var koin: Koin
+   private val _server = MockWebServer()
+   private lateinit var _koin: Koin
 
-   private val imageUrl = "http://127.0.0.1:5081/peopleapi/v1/images/ada.jpg"
-   private val ada = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
-   private val personJson = """{"id":"p1","firstName":"Ada","lastName":"Lovelace"}"""
+   private val _imageUrl = "http://127.0.0.1:5081/peopleapi/v1/images/ada.jpg"
+   private val _ada = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
+   private val _personJson = """{"id":"p1","firstName":"Ada","lastName":"Lovelace"}"""
 
    @Before fun setUp() {
-      server.start()
-      koin = startKoin {
+      _server.start()
+      _koin = startKoin {
          androidContext(ApplicationProvider.getApplicationContext())
          modules(
             networkModule(
-               baseUrl = server.url("/").toString(),
+               baseUrl = _server.url("/").toString(),
                isDebug = false,
                connectionPolicy = ConnectionPolicy.NONE,
             ),
@@ -63,20 +63,20 @@ class WebserviceContractTest {
 
    @After fun tearDown() {
       stopKoin()
-      server.close()
+      _server.close()
    }
 
    private fun jsonBody(request: RecordedRequest): JsonObject =
-      koin.get<Json>().parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
+      _koin.get<Json>().parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
 
    @Test fun uploadPostsOneFilePartAndReturnsTheUrl() = runTest {
       val image = folder.newFile("ada.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-      server.enqueue(MockResponse(code = 201, body = """{"imageUrl":"$imageUrl"}"""))
+      _server.enqueue(MockResponse(code = 201, body = """{"imageUrl":"$_imageUrl"}"""))
 
-      val result = koin.get<IImageRepository>().upload(image.path)
+      val result = _koin.get<IImageRepository>().upload(image.path)
 
-      assertEquals(imageUrl, result.getOrThrow())
-      val request = server.takeRequest()
+      assertEquals(_imageUrl, result.getOrThrow())
+      val request = _server.takeRequest()
       assertEquals("POST", request.method)
       assertEquals("/peopleapi/v1/images", request.url.encodedPath)
       assertTrue(request.headers["Content-Type"]!!.startsWith("multipart/form-data"))
@@ -86,22 +86,22 @@ class WebserviceContractTest {
    }
 
    @Test fun createSendsTheImageUrlInTheJson() = runTest {
-      server.enqueue(MockResponse(code = 201, body = personJson))
+      _server.enqueue(MockResponse(code = 201, body = _personJson))
 
-      koin.get<IPersonRepository>().create(ada.copy(imagePath = imageUrl)).getOrThrow()
+      _koin.get<IPersonRepository>().create(_ada.copy(imagePath = _imageUrl)).getOrThrow()
 
-      val request = server.takeRequest()
+      val request = _server.takeRequest()
       assertEquals("POST", request.method)
       assertEquals("/peopleapi/v1/people", request.url.encodedPath)
-      assertEquals(imageUrl, jsonBody(request)["imageUrl"]!!.jsonPrimitive.content)
+      assertEquals(_imageUrl, jsonBody(request)["imageUrl"]!!.jsonPrimitive.content)
    }
 
    @Test fun updateWithoutImageSendsNoImageUrlField() = runTest {
-      server.enqueue(MockResponse(code = 200, body = personJson))
+      _server.enqueue(MockResponse(code = 200, body = _personJson))
 
-      koin.get<IPersonRepository>().update(ada.copy(imagePath = null)).getOrThrow()
+      _koin.get<IPersonRepository>().update(_ada.copy(imagePath = null)).getOrThrow()
 
-      val request = server.takeRequest()
+      val request = _server.takeRequest()
       assertEquals("PUT", request.method)
       assertEquals("/peopleapi/v1/people/p1", request.url.encodedPath)
       // Shared Json omits null values.
@@ -110,12 +110,12 @@ class WebserviceContractTest {
    }
 
    @Test fun findByIdTurnsHttp404IntoSuccessWithNull() = runTest {
-      server.enqueue(MockResponse(code = 404))
+      _server.enqueue(MockResponse(code = 404))
 
-      val result = koin.get<IPersonRepository>().findById("missing")
+      val result = _koin.get<IPersonRepository>().findById("missing")
 
       assertTrue(result.isSuccess)
       assertNull(result.getOrThrow())
-      assertEquals("/peopleapi/v1/people/missing", server.takeRequest().url.encodedPath)
+      assertEquals("/peopleapi/v1/people/missing", _server.takeRequest().url.encodedPath)
    }
 }

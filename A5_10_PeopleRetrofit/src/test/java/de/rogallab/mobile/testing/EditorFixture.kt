@@ -18,7 +18,7 @@ class EditorFixture {
    val images = FakeImageRepository()
    val storage = FakeImageFileStorage()
    val strings = FakeStringProvider()
-   private val store = ViewModelStore()
+   private val _store = ViewModelStore()
 
    fun open(
       id: String? = null,
@@ -28,17 +28,17 @@ class EditorFixture {
       strings: IStringProvider = this.strings,
    ): PersonViewModel = PersonViewModel(
       personId = id,
-      repository = repository,
-      personUcSave = PersonUcSave(
+      _repository = repository,
+      _personUcSave = PersonUcSave(
          _personRepository = repository,
          _imageRepository = images,
          _imageFileStorage = storage,
       ),
-      storage = storage,
-      strings = strings,
-      validator = PersonValidator(ApplicationProvider.getApplicationContext<Context>()),
+      _storage = storage,
+      _strings = strings,
+      _validator = PersonValidator(ApplicationProvider.getApplicationContext<Context>()),
       effectDelegate = EffectDelegate(),
-   ).also { store.put("person", it) }
+   ).also { _store.put("person", it) }
 
-   fun close() = store.clear()
+   fun close() = _store.clear()
 }

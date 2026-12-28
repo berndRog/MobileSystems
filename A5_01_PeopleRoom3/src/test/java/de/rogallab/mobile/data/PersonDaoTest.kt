@@ -26,9 +26,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class PersonDaoTest {
-   private lateinit var database: AppDatabase
-   private lateinit var dao: IPersonDao
-   private val person = PersonDto(
+   private lateinit var _database: AppDatabase
+   private lateinit var _dao: IPersonDao
+   private val _person = PersonDto(
       id = "p1",
       firstName = "Ada",
       lastName = "Lovelace",
@@ -39,50 +39,50 @@ class PersonDaoTest {
 
    @Before
    fun setUp() {
-      database = Room.inMemoryDatabaseBuilder<AppDatabase>(
+      _database = Room.inMemoryDatabaseBuilder<AppDatabase>(
          ApplicationProvider.getApplicationContext<android.content.Context>(),
          AppDatabase::class.java,
       )
          .setDriver(AndroidSQLiteDriver())
          .build()
-      dao = database.personDao()
+      _dao = _database.personDao()
    }
 
    @After
    fun tearDown() {
-      database.close()
+      _database.close()
    }
 
    @Test
    fun insert_returnsSQLiteRowIdAndPreservesBusinessId() = runTest {
-      val rowId: Long = dao.insert(person)
+      val rowId: Long = _dao.insert(_person)
 
       assertTrue(rowId > 0L)
-      database.useReaderConnection { connection ->
+      _database.useReaderConnection { connection ->
          connection.usePrepared("SELECT rowid FROM Person WHERE id = ?") { statement ->
-            statement.bindText(1, person.id)
+            statement.bindText(1, _person.id)
             assertTrue(statement.step())
             assertEquals(rowId, statement.getLong(0))
          }
       }
-      assertEquals(person, dao.findById(person.id))
+      assertEquals(_person, _dao.findById(_person.id))
    }
 
    @Test
    fun update_existingPerson_returnsOneAndPersistsChanges() = runTest {
-      dao.insert(person)
-      val changed = person.copy(firstName = "Augusta")
+      _dao.insert(_person)
+      val changed = _person.copy(firstName = "Augusta")
 
-      assertEquals(1, dao.update(changed))
-      assertEquals(changed, dao.findById(person.id))
+      assertEquals(1, _dao.update(changed))
+      assertEquals(changed, _dao.findById(_person.id))
    }
    @Test
    fun observesTheUpdatedRoomProjection() = runTest {
-      dao.insert(person)
-      val readModel = PersonReadModel(dao, Dispatchers.IO)
+      _dao.insert(_person)
+      val readModel = PersonReadModel(_dao, Dispatchers.IO)
       readModel.observeListItems().test {
          assertEquals("Ada Lovelace", awaitItem().getOrThrow().single().fullName)
-         dao.update(person.copy(firstName = "Augusta"))
+         _dao.update(_person.copy(firstName = "Augusta"))
          assertEquals("Augusta Lovelace", awaitItem().getOrThrow().single().fullName)
       }
    }

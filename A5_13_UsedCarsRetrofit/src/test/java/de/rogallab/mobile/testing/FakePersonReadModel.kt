@@ -1,7 +1,7 @@
 package de.rogallab.mobile.testing
 import de.rogallab.mobile.domain.readmodels.*
 
-class FakePersonReadModel(private val people: List<PersonSelectItem>) : IPersonReadModel {
+class FakePersonReadModel(private val _people: List<PersonSelectItem>) : IPersonReadModel {
    var observations = 0
       private set
    var failingObservations = 0
@@ -11,6 +11,6 @@ class FakePersonReadModel(private val people: List<PersonSelectItem>) : IPersonR
    override suspend fun selectSelectItems(): Result<List<PersonSelectItem>> {
       observations++
       return if (observations <= failingObservations) Result.failure(IllegalStateException("offline"))
-      else Result.success(people)
+      else Result.success(_people)
    }
 }

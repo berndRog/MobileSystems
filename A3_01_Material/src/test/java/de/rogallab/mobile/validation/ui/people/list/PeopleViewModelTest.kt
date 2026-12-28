@@ -16,43 +16,43 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PeopleViewModelTest {
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
-   private val strings = object : IStringProvider {
+   private val _strings = object : IStringProvider {
       override fun getString(resId: Int, vararg args: Any) = "text-$resId"
    }
-   private val ada = Person(id = "person-1", firstName = "Ada", lastName = "Lovelace")
+   private val _ada = Person(id = "person-1", firstName = "Ada", lastName = "Lovelace")
 
    @Test fun listKeepsObservingNewRepositoryValues() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository(listOf(ada))
-         val vm = PeopleViewModel(repository, strings)
+         val repository = FakePersonRepository(listOf(_ada))
+         val vm = PeopleViewModel(repository, _strings)
          advanceUntilIdle()
-         assertEquals(listOf(ada), vm.stateFlow.value.people)
-         repository.peopleFlow.value = Result.success(listOf(ada.copy(phone = "123")))
+         assertEquals(listOf(_ada), vm.stateFlow.value.people)
+         repository.peopleFlow.value = Result.success(listOf(_ada.copy(phone = "123")))
          advanceUntilIdle()
-         assertEquals(listOf(ada.copy(phone = "123")), vm.stateFlow.value.people)
+         assertEquals(listOf(_ada.copy(phone = "123")), vm.stateFlow.value.people)
       }
 
    @Test fun deleteUpdatesTheObservedList() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository(listOf(ada))
-         val vm = PeopleViewModel(repository, strings)
+         val repository = FakePersonRepository(listOf(_ada))
+         val vm = PeopleViewModel(repository, _strings)
          advanceUntilIdle()
-         vm.onIntent(PeopleIntent.Remove(ada.id))
+         vm.onIntent(PeopleIntent.Remove(_ada.id))
          advanceUntilIdle()
-         assertEquals(listOf(ada.id), repository.removed)
+         assertEquals(listOf(_ada.id), repository.removed)
          assertTrue(vm.stateFlow.value.people.isEmpty())
       }
 
    @Test fun failedDeleteKeepsThePerson() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository(listOf(ada)).apply {
+         val repository = FakePersonRepository(listOf(_ada)).apply {
             removeResult = Result.failure(IllegalStateException("delete failed"))
          }
-         val vm = PeopleViewModel(repository, strings)
+         val vm = PeopleViewModel(repository, _strings)
          advanceUntilIdle()
-         vm.onIntent(PeopleIntent.Remove(ada.id))
+         vm.onIntent(PeopleIntent.Remove(_ada.id))
          advanceUntilIdle()
-         assertEquals(listOf(ada), vm.stateFlow.value.people)
+         assertEquals(listOf(_ada), vm.stateFlow.value.people)
          assertTrue(repository.removed.isEmpty())
       }
 
@@ -61,14 +61,14 @@ class PeopleViewModelTest {
          val repository = FakePersonRepository().apply {
             peopleFlow.value = Result.failure(IllegalStateException("read failed"))
          }
-         val vm = PeopleViewModel(repository, strings)
+         val vm = PeopleViewModel(repository, _strings)
          advanceUntilIdle()
          assertNotNull(vm.stateFlow.value.loadFailure)
          assertFalse(vm.stateFlow.value.isLoading)
-         repository.peopleFlow.value = Result.success(listOf(ada))
+         repository.peopleFlow.value = Result.success(listOf(_ada))
          vm.onIntent(PeopleIntent.RetryLoad)
          advanceUntilIdle()
-         assertEquals(listOf(ada), vm.stateFlow.value.people)
+         assertEquals(listOf(_ada), vm.stateFlow.value.people)
          assertNull(vm.stateFlow.value.loadFailure)
       }
 }

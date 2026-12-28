@@ -33,15 +33,15 @@ fun appModule(): Module = module {
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         repository = get(),
-         strings = get(),
-         validator = get(),
+         _repository = get(),
+         _strings = get(),
+         _validator = get(),
       )
    }
    viewModel {
       PeopleViewModel(
-         repository = get(),
-         strings = get(),
+         _repository = get(),
+         _strings = get(),
       )
    }
 }

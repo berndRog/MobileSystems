@@ -38,13 +38,13 @@ import org.junit.rules.TemporaryFolder
 @Config(sdk = [35], application = Application::class)
 class CarViewModelNetworkErrorTest {
    @get:Rule val dispatcherRule = MainDispatcherRule()
-   private val store = ViewModelStore()
-   private val context = ApplicationProvider.getApplicationContext<Context>()
-   private val strings = StringProvider(context)
-   private val entity = Car(id = "c1", manufacturer = "VW", model = "Golf", price = 12000,
+   private val _store = ViewModelStore()
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
+   private val _strings = StringProvider(_context)
+   private val _entity = Car(id = "c1", manufacturer = "VW", model = "Golf", price = 12000,
       personId = "p1", imagePaths = listOf("https://example.test/car.jpg"))
 
-   @After fun tearDown() { store.clear() }
+   @After fun tearDown() { _store.clear() }
 
    private fun failures(fallback: Int): List<Pair<Throwable, Int>> = listOf(
       NetworkTimeoutException("technical socket detail") to SharedR.string.error_network_timeout,
@@ -59,7 +59,7 @@ class CarViewModelNetworkErrorTest {
       writes: MutableList<String> = mutableListOf(),
    ): ICarRepository = object : ICarRepository by FakeCarRepository() {
       override suspend fun findById(id: String): Result<Car?> =
-         if (readFailure == null) Result.success(entity) else Result.failure(readFailure)
+         if (readFailure == null) Result.success(_entity) else Result.failure(readFailure)
       override suspend fun create(car: Car): Result<Unit> {
          writes += "create"
          return writeFailure?.let { Result.failure(it) } ?: Result.success(Unit)
@@ -73,35 +73,35 @@ class CarViewModelNetworkErrorTest {
    @get:Rule val temporaryFolder = TemporaryFolder()
 
    private fun create(repository: ICarRepository, id: String?): CarViewModel {
-      val storage = ImageFileStorage(context, "car-network-test")
+      val storage = ImageFileStorage(_context, "car-network-test")
       return CarViewModel(
          carId = id,
-         repository = repository,
-         personReadModel = EmptyPersonReadModel,
-         storage = storage,
-         strings = strings,
-         validator = CarValidator(context),
+         _repository = repository,
+         _personReadModel = EmptyPersonReadModel,
+         _storage = storage,
+         _strings = _strings,
+         _validator = CarValidator(_context),
          effectDelegate = EffectDelegate(),
-         saveCar = de.rogallab.mobile.domain.usecases.CarUcSave(
+         _saveCar = de.rogallab.mobile.domain.usecases.CarUcSave(
             repository, de.rogallab.mobile.testing.FakeImageRepository(), storage,
          ),
-      ).also { store.put("car", it) }
+      ).also { _store.put("car", it) }
    }
 
    @Test fun loadFailure_isPersistentLocalizedAndHasNoErrorEffect() =
       runTest(dispatcherRule.testDispatcher) {
          for ((failure, resource) in failures(R.string.error_car_load)) {
-            val vm = create(repository(readFailure = failure), entity.id)
+            val vm = create(repository(readFailure = failure), _entity.id)
             vm.effects.test {
                advanceUntilIdle()
                val mode = vm.stateFlow.value.mode as CarEditorMode.LoadFailed
                val failureState = mode.failure as CarLoadFailure.Failed
-               assertEquals(strings.getString(resource), failureState.message)
+               assertEquals(_strings.getString(resource), failureState.message)
                assertFalse(failureState.message.contains(requireNotNull(failure.message)))
                // A single failed request must not produce another error or navigation.
                expectNoEvents()
             }
-            store.clear()
+            _store.clear()
          }
       }
 
@@ -115,7 +115,7 @@ class CarViewModelNetworkErrorTest {
       for ((failure, resource) in failures(R.string.error_car_save)) {
          val writes = mutableListOf<String>()
          val vm = create(repository(writeFailure = failure, writes = writes),
-            if (isNew) null else entity.id)
+            if (isNew) null else _entity.id)
          advanceUntilIdle()
          if (isNew) {
             vm.onIntent(CarIntent.ManufacturerChanged("VW"))
@@ -129,13 +129,13 @@ class CarViewModelNetworkErrorTest {
             vm.onIntent(CarIntent.Save)
             advanceUntilIdle()
             val effect = awaitItem() as CarEffect.ShowError
-            assertEquals(strings.getString(resource), effect.message)
+            assertEquals(_strings.getString(resource), effect.message)
             assertFalse(effect.message.contains(requireNotNull(failure.message)))
             // This also rejects success messages, successful navigation, and duplicate errors.
             expectNoEvents()
          }
          assertEquals(listOf(if (isNew) "create" else "update"), writes)
-         store.clear()
+         _store.clear()
       }
    }
 }

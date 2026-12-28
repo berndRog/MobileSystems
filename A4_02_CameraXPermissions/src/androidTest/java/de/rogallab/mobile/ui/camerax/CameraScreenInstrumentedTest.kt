@@ -19,8 +19,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CameraScreenInstrumentedTest {
    @get:Rule val compose = createComposeRule()
-   private val context = ApplicationProvider.getApplicationContext<Context>()
-   private val events = mutableListOf<String>()
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
+   private val _events = mutableListOf<String>()
 
    @Test
    fun idleCamera_buttonsForwardPhotoRecordingAndViewerEvents() {
@@ -31,7 +31,7 @@ class CameraScreenInstrumentedTest {
       compose.onNodeWithContentDescription(text(R.string.action_open_videos)).performClick()
 
       compose.runOnIdle {
-         assertEquals(listOf("photo", "recording", "viewer"), events)
+         assertEquals(listOf("photo", "recording", "viewer"), _events)
       }
    }
 
@@ -46,7 +46,7 @@ class CameraScreenInstrumentedTest {
          .assertIsEnabled()
          .performClick()
 
-      compose.runOnIdle { assertEquals(listOf("recording"), events) }
+      compose.runOnIdle { assertEquals(listOf("recording"), _events) }
    }
 
    @Test
@@ -58,7 +58,7 @@ class CameraScreenInstrumentedTest {
          .assertIsEnabled()
          .performClick()
 
-      compose.runOnIdle { assertEquals(listOf("recording"), events) }
+      compose.runOnIdle { assertEquals(listOf("recording"), _events) }
    }
 
    private fun showScreen(isRecording: Boolean, audioGranted: Boolean) {
@@ -68,12 +68,12 @@ class CameraScreenInstrumentedTest {
             surfaceRequest = null,
             isRecording = isRecording,
             audioGranted = audioGranted,
-            onTakePhoto = { events += "photo" },
-            onToggleRecording = { events += "recording" },
-            onOpenViewer = { events += "viewer" },
+            onTakePhoto = { _events += "photo" },
+            onToggleRecording = { _events += "recording" },
+            onOpenViewer = { _events += "viewer" },
          )
       }
    }
 
-   private fun text(resId: Int): String = context.getString(resId)
+   private fun text(resId: Int): String = _context.getString(resId)
 }

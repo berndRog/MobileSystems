@@ -23,35 +23,35 @@ class ArticlesViewModelValidationTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val stringProvider = FakeStringProvider()
-   private val article = Article(url = "https://example.test/article", title = "Kotlin News")
+   private val _stringProvider = FakeStringProvider()
+   private val _article = Article(url = "https://example.test/article", title = "Kotlin News")
 
    private fun createViewModel(repository: FakeArticleRepository) =
       ArticlesViewModel(
-         repository = repository,
-         strings = stringProvider,
+         _repository = repository,
+         _strings = _stringProvider,
          effectDelegate = EffectDelegate(),
       )
 
    @Test
    fun confirmRemove_failureKeepsArticleAndEmitsError() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakeArticleRepository(listOf(article)).apply {
+         val repository = FakeArticleRepository(listOf(_article)).apply {
             removeResult = Result.failure(IllegalStateException("remove failed"))
          }
          val viewModel = createViewModel(repository)
          advanceUntilIdle()
 
          viewModel.effects.test {
-            viewModel.onIntent(ArticlesIntent.ConfirmRemove(article.url))
+            viewModel.onIntent(ArticlesIntent.ConfirmRemove(_article.url))
             advanceUntilIdle()
 
             val effect = awaitItem() as ArticlesEffect.ShowError
             assertEquals(
-               stringProvider.getString(R.string.error_article_delete),
+               _stringProvider.getString(R.string.error_article_delete),
                effect.message,
             )
-            assertEquals(listOf(article), viewModel.stateFlow.value.articles)
+            assertEquals(listOf(_article), viewModel.stateFlow.value.articles)
             cancelAndIgnoreRemainingEvents()
          }
       }
@@ -68,14 +68,14 @@ class ArticlesViewModelValidationTest {
             viewModel.onIntent(ArticlesIntent.RequestRemove(withSource.url))
             advanceUntilIdle()
             assertEquals(
-               stringProvider.getString(R.string.confirm_article_delete, "Example News"),
+               _stringProvider.getString(R.string.confirm_article_delete, "Example News"),
                (awaitItem() as ArticlesEffect.ConfirmRemove).message,
             )
 
             viewModel.onIntent(ArticlesIntent.RequestRemove(urlOnly.url))
             advanceUntilIdle()
             assertEquals(
-               stringProvider.getString(R.string.confirm_article_delete, urlOnly.url),
+               _stringProvider.getString(R.string.confirm_article_delete, urlOnly.url),
                (awaitItem() as ArticlesEffect.ConfirmRemove).message,
             )
             cancelAndIgnoreRemainingEvents()
@@ -88,11 +88,11 @@ class ArticlesViewModelValidationTest {
          val viewModel = createViewModel(FakeArticleRepository())
 
          viewModel.effects.test {
-            viewModel.onIntent(ArticlesIntent.Detail(article))
+            viewModel.onIntent(ArticlesIntent.Detail(_article))
             advanceUntilIdle()
 
             val effect = awaitItem() as ArticlesEffect.NavigateToArticle
-            assertEquals(article, effect.article)
+            assertEquals(_article, effect.article)
             cancelAndIgnoreRemainingEvents()
          }
       }

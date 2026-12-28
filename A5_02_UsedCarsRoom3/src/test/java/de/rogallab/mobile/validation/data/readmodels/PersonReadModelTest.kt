@@ -25,7 +25,7 @@ class PersonReadModelTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val ada = PersonDto(
+   private val _ada = PersonDto(
       id = "p1",
       firstName = "Ada",
       lastName = "Lovelace",
@@ -33,10 +33,10 @@ class PersonReadModelTest {
       phone = "+44 1234",
       imagePath = "/images/ada.jpg",
    )
-   private val grace = PersonDto("p2", "Grace", "Hopper", null, null, null)
+   private val _grace = PersonDto("p2", "Grace", "Hopper", null, null, null)
    // The expected projection does not use the production mapper.
-   private val adaItem = PersonListItem("p1", "Ada Lovelace", "ada@example.org", "+44 1234", "/images/ada.jpg")
-   private val graceItem = PersonListItem("p2", "Grace Hopper", null, null, null)
+   private val _adaItem = PersonListItem("p1", "Ada Lovelace", "ada@example.org", "+44 1234", "/images/ada.jpg")
+   private val _graceItem = PersonListItem("p2", "Grace Hopper", null, null, null)
 
    private fun observing(observation: Flow<List<PersonDto>>): IPersonDao =
       object : IPersonDao by FakePersonDao() {
@@ -45,22 +45,22 @@ class PersonReadModelTest {
 
    @Test
    fun observeListItems_mapsAllFieldsAndPreservesNulls() = runTest(mainDispatcherRule.testDispatcher) {
-      val dao = observing(flow { emit(listOf(ada, grace)) })
+      val dao = observing(flow { emit(listOf(_ada, _grace)) })
       val readModel = PersonReadModel(dao, mainDispatcherRule.testDispatcher)
 
-      assertEquals(listOf(adaItem, graceItem), readModel.observeListItems().first().getOrThrow())
+      assertEquals(listOf(_adaItem, _graceItem), readModel.observeListItems().first().getOrThrow())
    }
 
    @Test
    fun observeListItems_returnsUpstreamFailureAndCompletes() = runTest(mainDispatcherRule.testDispatcher) {
       val failure = IllegalStateException("observe failed")
       val dao = observing(flow {
-         emit(listOf(ada))
+         emit(listOf(_ada))
          throw failure
       })
 
       PersonReadModel(dao, mainDispatcherRule.testDispatcher).observeListItems().test {
-         assertEquals(listOf(adaItem), awaitItem().getOrThrow())
+         assertEquals(listOf(_adaItem), awaitItem().getOrThrow())
          val actual = awaitItem().exceptionOrNull()
          assertTrue(actual is IllegalStateException)
          assertEquals(failure.message, actual?.message)

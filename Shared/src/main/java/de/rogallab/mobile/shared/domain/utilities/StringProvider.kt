@@ -9,11 +9,11 @@ import de.rogallab.mobile.shared.domain.IStringProvider
  * auf. Formatargumente werden an Context.getString weitergegeben.
  */
 class StringProvider(
-   private val context: Context
+   private val _context: Context
 ) : IStringProvider {
 
    override fun getString(
       @StringRes resId: Int,
       vararg args: Any
-   ): String = context.getString(resId, *args)
+   ): String = _context.getString(resId, *args)
 }

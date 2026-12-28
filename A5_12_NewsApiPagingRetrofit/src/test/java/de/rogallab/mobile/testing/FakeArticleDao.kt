@@ -16,7 +16,7 @@ class FakeArticleDao(
    var saveFailure: Throwable? = null
    var removeFailure: Throwable? = null
 
-   private var nextRowId = 1L
+   private var _nextRowId = 1L
    val saved = mutableListOf<ArticleRoomDto>()
    val removedUrls = mutableListOf<String>()
 
@@ -30,7 +30,7 @@ class FakeArticleDao(
       saved += articleDto
       articlesFlow.value =
          articlesFlow.value.filterNot { it.url == articleDto.url } + articleDto
-      return nextRowId++
+      return _nextRowId++
    }
 
    override suspend fun remove(url: String): Int {

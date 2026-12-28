@@ -34,8 +34,8 @@ import kotlin.time.Instant
 @Config(sdk = [35], application = Application::class)
 class TDriveEditorValidationTest {
    @get:Rule val main = MainDispatcherRule()
-   private val fixture = TDriveEditorFixture()
-   private val drive = TDrive(
+   private val _fixture = TDriveEditorFixture()
+   private val _drive = TDrive(
       id = "d1",
       personId = "p1",
       carId = "c1",
@@ -43,11 +43,11 @@ class TDriveEditorValidationTest {
       isCompleted = false,
    )
 
-   @After fun close() = fixture.close()
+   @After fun close() = _fixture.close()
 
    @Test fun failedLoadOffersRetryAndRetryLoadsTheTestDrive() = runTest(main.testDispatcher) {
-      fixture.repository.find = { Result.failure(IllegalStateException("offline")) }
-      val editor = fixture.open(id = drive.id)
+      _fixture.repository.find = { Result.failure(IllegalStateException("offline")) }
+      val editor = _fixture.open(id = _drive.id)
       runCurrent()
       val mode = editor.stateFlow.value.mode as TDriveEditorMode.LoadFailed
       assertTrue(mode.failure is TDriveLoadFailure.Failed)
@@ -55,7 +55,7 @@ class TDriveEditorValidationTest {
       editor.onIntent(TDriveIntent.CompletedChanged(true))
       assertFalse(editor.stateFlow.value.form.isCompleted)
 
-      fixture.repository.find = { Result.success(drive) }
+      _fixture.repository.find = { Result.success(_drive) }
       editor.onIntent(TDriveIntent.RetryLoad)
       runCurrent()
       assertEquals(TDriveEditorMode.Ready, editor.stateFlow.value.mode)
@@ -64,8 +64,8 @@ class TDriveEditorValidationTest {
 
    @Test fun missingTestDriveOffersNoRetry() = runTest(main.testDispatcher) {
       var calls = 0
-      fixture.repository.find = { calls++; Result.success(null) }
-      val editor = fixture.open(id = "missing")
+      _fixture.repository.find = { calls++; Result.success(null) }
+      val editor = _fixture.open(id = "missing")
       runCurrent()
       val mode = editor.stateFlow.value.mode as TDriveEditorMode.LoadFailed
       assertTrue(mode.failure is TDriveLoadFailure.NotFound)
@@ -82,14 +82,14 @@ class TDriveEditorValidationTest {
    @Test fun repeatedSaveWritesOnceAndCancelWaitsForTheWrite() = runTest(main.testDispatcher) {
       val release = CompletableDeferred<Unit>()
       var calls = 0
-      val repository = object : ITDriveRepository by fixture.repository {
+      val repository = object : ITDriveRepository by _fixture.repository {
          override suspend fun create(tDrive: TDrive): Result<Unit> {
             calls++
             release.await()
-            return fixture.repository.create(tDrive)
+            return _fixture.repository.create(tDrive)
          }
       }
-      val editor = fixture.open(repository = repository).withValidInput()
+      val editor = _fixture.open(repository = repository).withValidInput()
 
       editor.effects.test {
          editor.onIntent(TDriveIntent.Save)
@@ -103,7 +103,7 @@ class TDriveEditorValidationTest {
 
          release.complete(Unit)
          assertEquals(TDriveEffect.Saved, awaitItem())
-         assertFalse(fixture.repository.created.single().isCompleted)
+         assertFalse(_fixture.repository.created.single().isCompleted)
          editor.onIntent(TDriveIntent.Save)
          runCurrent()
          assertEquals(1, calls)
@@ -114,15 +114,15 @@ class TDriveEditorValidationTest {
    // Room rejects a second test drive of the same car at the same start.
    // The editor then shows the general save error.
    @Test fun rejectedSaveKeepsTheInput() = runTest(main.testDispatcher) {
-      fixture.repository.createResult =
+      _fixture.repository.createResult =
          Result.failure(IllegalStateException("UNIQUE constraint failed"))
-      val editor = fixture.open().withValidInput()
+      val editor = _fixture.open().withValidInput()
       val form = editor.stateFlow.value.form
 
       editor.effects.test {
          editor.onIntent(TDriveIntent.Save)
          val error = awaitItem() as TDriveEffect.ShowError
-         assertEquals(fixture.strings.getString(R.string.error_test_drive_save), error.message)
+         assertEquals(_fixture.strings.getString(R.string.error_test_drive_save), error.message)
          assertEquals(TDriveEditorMode.Ready, editor.stateFlow.value.mode)
          assertEquals(form, editor.stateFlow.value.form)
          expectNoEvents()
@@ -130,11 +130,11 @@ class TDriveEditorValidationTest {
    }
 
    @Test fun bookedCarShowsTheBookedMessageAndKeepsTheInput() = runTest(main.testDispatcher) {
-      val editor = fixture.open().withValidInput()
+      val editor = _fixture.open().withValidInput()
       val form = editor.stateFlow.value.form
       // Another person drives the same car 20 minutes later.
       val start = form.toTDrive(TimeZone.currentSystemDefault()).start
-      fixture.repository.drives = listOf(
+      _fixture.repository.drives = listOf(
          TDrive("other", "p2", "c1", start + 20.minutes, isCompleted = false),
       )
 
@@ -143,19 +143,19 @@ class TDriveEditorValidationTest {
          val error = awaitItem() as TDriveEffect.ShowError
          // 14:50 is booked, so the car is free from 15:21 local time.
          assertEquals(
-            fixture.strings.getString(R.string.error_test_drive_car_booked, "04.08.2026 15:21"),
+            _fixture.strings.getString(R.string.error_test_drive_car_booked, "04.08.2026 15:21"),
             error.message,
          )
          assertEquals(TDriveEditorMode.Ready, editor.stateFlow.value.mode)
          assertEquals(form, editor.stateFlow.value.form)
-         assertTrue(fixture.repository.created.isEmpty())
+         assertTrue(_fixture.repository.created.isEmpty())
          expectNoEvents()
       }
    }
 
    @Test fun cancellationDuringLoadIsNoErrorMessage() = runTest(main.testDispatcher) {
-      fixture.repository.find = { throw CancellationException("load cancelled") }
-      val editor = fixture.open(id = drive.id)
+      _fixture.repository.find = { throw CancellationException("load cancelled") }
+      val editor = _fixture.open(id = _drive.id)
 
       editor.effects.test {
          runCurrent()
@@ -165,8 +165,8 @@ class TDriveEditorValidationTest {
    }
 
    @Test fun failedPeopleObservationOffersRetry() = runTest(main.testDispatcher) {
-      fixture.people.failingObservations = 1
-      val editor = fixture.open()
+      _fixture.people.failingObservations = 1
+      val editor = _fixture.open()
       runCurrent()
       assertNotNull(editor.stateFlow.value.peopleLoadFailure)
       assertFalse(editor.stateFlow.value.isPeopleLoading)
@@ -177,17 +177,17 @@ class TDriveEditorValidationTest {
       runCurrent()
       assertNull(editor.stateFlow.value.peopleLoadFailure)
       assertEquals("p1", editor.stateFlow.value.people.single().id)
-      assertEquals(2, fixture.people.observations)
-      assertEquals(1, fixture.cars.observations)
+      assertEquals(2, _fixture.people.observations)
+      assertEquals(1, _fixture.cars.observations)
 
       editor.onIntent(TDriveIntent.RetryPeople)
       runCurrent()
-      assertEquals(2, fixture.people.observations)
+      assertEquals(2, _fixture.people.observations)
    }
 
    @Test fun failedCarsObservationOffersRetry() = runTest(main.testDispatcher) {
-      fixture.cars.failingObservations = 1
-      val editor = fixture.open()
+      _fixture.cars.failingObservations = 1
+      val editor = _fixture.open()
       runCurrent()
       assertNotNull(editor.stateFlow.value.carsLoadFailure)
       assertFalse(editor.stateFlow.value.isCarsLoading)
@@ -198,12 +198,12 @@ class TDriveEditorValidationTest {
       runCurrent()
       assertNull(editor.stateFlow.value.carsLoadFailure)
       assertEquals("c1", editor.stateFlow.value.cars.single().id)
-      assertEquals(2, fixture.cars.observations)
-      assertEquals(1, fixture.people.observations)
+      assertEquals(2, _fixture.cars.observations)
+      assertEquals(1, _fixture.people.observations)
 
       editor.onIntent(TDriveIntent.RetryCars)
       runCurrent()
-      assertEquals(2, fixture.cars.observations)
+      assertEquals(2, _fixture.cars.observations)
    }
 
    private fun TDriveViewModel.withValidInput(): TDriveViewModel = apply {

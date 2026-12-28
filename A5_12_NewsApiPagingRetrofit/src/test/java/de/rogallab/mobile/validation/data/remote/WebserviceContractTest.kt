@@ -37,22 +37,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class WebserviceContractTest {
-   private val server = MockWebServer()
-   private lateinit var koin: Koin
+   private val _server = MockWebServer()
+   private lateinit var _koin: Koin
 
    // A synthetic key. The test needs no real NewsAPI access.
-   private val apiKey = "fixture-not-a-real-api-key"
+   private val _apiKey = "fixture-not-a-real-api-key"
 
    @Before fun setUp() {
-      server.start()
-      koin = startKoin {
+      _server.start()
+      _koin = startKoin {
          androidContext(ApplicationProvider.getApplicationContext())
          modules(
             networkModule(
-               baseUrl = server.url("/").toString(),
+               baseUrl = _server.url("/").toString(),
                isDebug = false,
                connectionPolicy = ConnectionPolicy.NONE,
-               additionalInterceptors = listOf(ApiKeyInterceptor(apiKey)),
+               additionalInterceptors = listOf(ApiKeyInterceptor(_apiKey)),
             ),
             appModule(),
          )
@@ -61,7 +61,7 @@ class WebserviceContractTest {
 
    @After fun tearDown() {
       stopKoin()
-      server.close()
+      _server.close()
    }
 
    // Loads page 2 and returns the page or the classified failure.
@@ -69,11 +69,11 @@ class WebserviceContractTest {
       body: String,
       code: Int = 200,
    ): Result<List<Article>> {
-      server.enqueue(MockResponse(code = code, body = body))
+      _server.enqueue(MockResponse(code = code, body = body))
       val source = NewsPagingSource(
-         webservice = koin.get<INewsWebservice>(),
-         searchText = " kotlin ",
-         exceptionMapper = koin.get<NetworkExceptionMapper>(),
+         _webservice = _koin.get<INewsWebservice>(),
+         _searchText = " kotlin ",
+         _exceptionMapper = _koin.get<NetworkExceptionMapper>(),
       )
       val params = PagingSource.LoadParams.Append(
          key = 2,
@@ -90,7 +90,7 @@ class WebserviceContractTest {
    @Test fun searchSendsTheQueryAndTheKeyHeader() = runTest {
       search("""{"status":"ok","articles":[]}""").getOrThrow()
 
-      val request = server.takeRequest()
+      val request = _server.takeRequest()
       val url = request.url
       assertEquals("GET", request.method)
       assertEquals("/v2/everything", url.encodedPath)
@@ -99,9 +99,9 @@ class WebserviceContractTest {
       assertEquals(Globals.pageSize.toString(), url.queryParameter("pageSize"))
       assertEquals("publishedAt", url.queryParameter("sortBy"))
       assertEquals(Globals.language, url.queryParameter("language"))
-      assertEquals(apiKey, request.headers["X-Api-Key"])
+      assertEquals(_apiKey, request.headers["X-Api-Key"])
       // The key travels only in the header.
-      assertFalse(url.toString().contains(apiKey))
+      assertFalse(url.toString().contains(_apiKey))
    }
 
    @Test fun responseWithUnknownMissingAndNullFields_isRead() = runTest {

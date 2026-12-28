@@ -23,14 +23,14 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class PersonEditorCourseTest {
    @get:Rule val main = MainDispatcherRule()
-   private val fixture = EditorFixture()
+   private val _fixture = EditorFixture()
 
-   @After fun close() = fixture.close()
+   @After fun close() = _fixture.close()
 
    @Test fun loadsAnExistingPerson() = runTest(main.testDispatcher) {
       val person = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
-      fixture.repository.findResult = Result.success(person)
-      val editor = fixture.open(id = person.id)
+      _fixture.repository.findResult = Result.success(person)
+      val editor = _fixture.open(id = person.id)
 
       assertEquals(EditorMode.Loading, editor.stateFlow.value.mode)
       runCurrent()
@@ -39,20 +39,20 @@ class PersonEditorCourseTest {
    }
 
    @Test fun rejectsSaveWithoutLastName() = runTest(main.testDispatcher) {
-      val editor = fixture.open()
+      val editor = _fixture.open()
       editor.onIntent(PersonIntent.FirstNameChange("Ada"))
 
       editor.effects.test {
          editor.onIntent(PersonIntent.Save)
          assertTrue(awaitItem() is PersonEffect.ShowError)
-         assertTrue(fixture.repository.created.isEmpty())
+         assertTrue(_fixture.repository.created.isEmpty())
          assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
       }
    }
 
    @Test fun keepsTheFormAfterAnExpectedSaveFailure() = runTest(main.testDispatcher) {
-      fixture.repository.createResult = Result.failure(IllegalStateException("write failed"))
-      val editor = fixture.open()
+      _fixture.repository.createResult = Result.failure(IllegalStateException("write failed"))
+      val editor = _fixture.open()
       editor.onIntent(PersonIntent.FirstNameChange("Ada"))
       editor.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -66,17 +66,17 @@ class PersonEditorCourseTest {
    }
 
    @Test fun storesTheConfirmedCameraPathWithoutCopying() = runTest(main.testDispatcher) {
-      val editor = fixture.open()
+      val editor = _fixture.open()
       editor.onIntent(PersonIntent.CameraImageTaken("/images/camera.jpg"))
 
       assertEquals("/images/camera.jpg", editor.stateFlow.value.form.imagePath)
-      assertTrue(fixture.storage.copiedUris.isEmpty())
+      assertTrue(_fixture.storage.copiedUris.isEmpty())
    }
 
    @Test fun savesTheUploadedReferenceOnUpdate() = runTest(main.testDispatcher) {
       val ada = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
-      fixture.repository.findResult = Result.success(ada)
-      val editor = fixture.open(id = ada.id)
+      _fixture.repository.findResult = Result.success(ada)
+      val editor = _fixture.open(id = ada.id)
       runCurrent()
       editor.onIntent(PersonIntent.GalleryImageSelected(Uri.parse("content://gallery/ada")))
       runCurrent()
@@ -85,19 +85,19 @@ class PersonEditorCourseTest {
          editor.onIntent(PersonIntent.Save)
          assertEquals(PersonEffect.Saved("Ada Lovelace"), awaitItem())
          // The copied gallery image is uploaded. The person stores the URL.
-         assertEquals(listOf("/images/copied.jpg"), fixture.images.uploaded)
-         assertEquals(FakeImageRepository.IMAGE_URL, fixture.repository.updated.single().imagePath)
-         assertTrue(fixture.repository.created.isEmpty())
+         assertEquals(listOf("/images/copied.jpg"), _fixture.images.uploaded)
+         assertEquals(FakeImageRepository.IMAGE_URL, _fixture.repository.updated.single().imagePath)
+         assertTrue(_fixture.repository.created.isEmpty())
       }
    }
 
    @Test fun cancelsWithoutPersisting() = runTest(main.testDispatcher) {
-      val editor = fixture.open()
+      val editor = _fixture.open()
       editor.effects.test {
          editor.onIntent(PersonIntent.Cancel)
          assertEquals(PersonEffect.Cancelled, awaitItem())
-         assertTrue(fixture.repository.created.isEmpty())
-         assertTrue(fixture.repository.updated.isEmpty())
+         assertTrue(_fixture.repository.created.isEmpty())
+         assertTrue(_fixture.repository.updated.isEmpty())
       }
    }
 }

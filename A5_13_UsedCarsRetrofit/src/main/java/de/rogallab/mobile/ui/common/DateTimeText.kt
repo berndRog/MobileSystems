@@ -7,7 +7,7 @@ object DateTimeText {
    const val pattern = "dd.MM.yyyy HH:mm"
 
    // Ausgabe und Eingabe verwenden dasselbe Format.
-   private val formatter = LocalDateTime.Format {
+   private val _formatter = LocalDateTime.Format {
       day()
       char('.')
       monthNumber()
@@ -20,10 +20,10 @@ object DateTimeText {
    }
 
    fun format(value: LocalDateTime?): String =
-      value?.let(formatter::format).orEmpty()
+      value?.let(_formatter::format).orEmpty()
 
    fun parse(value: String): LocalDateTime =
-      LocalDateTime.parse(value.trim(), formatter)
+      LocalDateTime.parse(value.trim(), _formatter)
 
    fun parseOrNull(value: String): LocalDateTime? {
       val normalizedValue = value.trim()
@@ -32,7 +32,7 @@ object DateTimeText {
       // Während der Eingabe ist der Text oft unvollständig. null ist dann kein
       // Fehler, sondern das normale Ergebnis.
       return try {
-         LocalDateTime.parse(normalizedValue, formatter)
+         LocalDateTime.parse(normalizedValue, _formatter)
       }
       catch (exception: IllegalArgumentException) {
          null

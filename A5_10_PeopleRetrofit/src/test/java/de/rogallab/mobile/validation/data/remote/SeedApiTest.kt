@@ -22,48 +22,48 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SeedApiTest {
-   private val web = FakePersonWebservice()
-   private val people = FakePersonRepository()
-   private val images = FakeImageRepository()
-   private val storage = FakeImageFileStorage()
+   private val _web = FakePersonWebservice()
+   private val _people = FakePersonRepository()
+   private val _images = FakeImageRepository()
+   private val _storage = FakeImageFileStorage()
 
-   private fun seedApi(webservice: IPersonWebservice = web) = SeedApi(
+   private fun seedApi(webservice: IPersonWebservice = _web) = SeedApi(
       _personWeb = webservice,
-      _seed = Seed(_imageFileStorage = storage),
+      _seed = Seed(_imageFileStorage = _storage),
       _personUcSave = PersonUcSave(
-         _personRepository = people,
-         _imageRepository = images,
-         _imageFileStorage = storage,
+         _personRepository = _people,
+         _imageRepository = _images,
+         _imageFileStorage = _storage,
       ),
    )
 
    @Test fun existingPeoplePreventSeeding() = runTest {
-      web.people += FakePersonWebservice.personDto()
+      _web.people += FakePersonWebservice.personDto()
 
       seedApi().seedPeople()
 
-      assertTrue(people.created.isEmpty())
-      assertTrue(images.uploaded.isEmpty())
+      assertTrue(_people.created.isEmpty())
+      assertTrue(_images.uploaded.isEmpty())
    }
 
    @Test fun stopsAtTheFirstFailure() = runTest {
-      people.createResult = Result.failure(IllegalStateException("write failed"))
+      _people.createResult = Result.failure(IllegalStateException("write failed"))
 
       seedApi().seedPeople()
 
       // The first person fails. No further upload follows.
-      assertEquals(1, images.uploaded.size)
-      assertTrue(people.created.isEmpty())
+      assertEquals(1, _images.uploaded.size)
+      assertTrue(_people.created.isEmpty())
    }
 
    @Test fun unreachableServerEndsWithoutAThrownException() = runTest {
-      val offline = object : IPersonWebservice by web {
+      val offline = object : IPersonWebservice by _web {
          override suspend fun countAll(): Int = throw ConnectException("offline")
       }
 
       // The call returns normally. A thrown exception would fail the test.
       seedApi(offline).seedPeople()
 
-      assertTrue(images.uploaded.isEmpty())
+      assertTrue(_images.uploaded.isEmpty())
    }
 }

@@ -32,14 +32,14 @@ class PersonEffectCourseTest {
    @get:Rule
    val mainDispatcherRule = MainDispatcherRule()
 
-   private val repository = FakePersonRepository()
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private val validator = PersonValidator(context)
-   private val stringProvider = StringProvider(context)
+   private val _repository = FakePersonRepository()
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _validator = PersonValidator(_context)
+   private val _stringProvider = StringProvider(_context)
 
    @Test
    fun save_successEmitsMessageOnly() = runTest(mainDispatcherRule.testDispatcher) {
-      val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -50,10 +50,10 @@ class PersonEffectCourseTest {
 
          val message = awaitItem() as PersonEffect.ShowMessage
          assertEquals(
-            stringProvider.getString(R.string.message_person_saved, "Ada Lovelace"),
+            _stringProvider.getString(R.string.message_person_saved, "Ada Lovelace"),
             message.message,
          )
-         assertEquals(1, repository.created.size)
+         assertEquals(1, _repository.created.size)
          assertFalse(viewModel.stateFlow.value.mode == EditorMode.Saving)
          expectNoEvents()
          cancelAndIgnoreRemainingEvents()
@@ -63,7 +63,7 @@ class PersonEffectCourseTest {
    @Test
    fun save_createsTwoPeopleWithDifferentIdsAndSuccessMessages() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, repository, stringProvider, validator, EffectDelegate())
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
 
          viewModel.effects.test {
             for ((firstName, lastName) in listOf("Ada" to "Lovelace", "Grace" to "Hopper")) {
@@ -75,20 +75,20 @@ class PersonEffectCourseTest {
 
                assertEquals(
                   PersonEffect.ShowMessage(
-                     stringProvider.getString(R.string.message_person_saved, "$firstName $lastName"),
+                     _stringProvider.getString(R.string.message_person_saved, "$firstName $lastName"),
                   ),
                   awaitItem(),
                )
-               val saved = repository.created.last()
+               val saved = _repository.created.last()
                assertEquals(id, saved.id)
                assertEquals("$firstName $lastName", saved.fullName)
                val nextState = viewModel.stateFlow.value
                assertEquals(PersonUiState(form = PersonForm(id = nextState.form.id)), nextState)
                assertTrue(id != nextState.form.id)
             }
-            assertEquals(2, repository.created.map { it.id }.toSet().size)
-            assertEquals(2, repository.created.size)
-            assertTrue(repository.updated.isEmpty())
+            assertEquals(2, _repository.created.map { it.id }.toSet().size)
+            assertEquals(2, _repository.created.size)
+            assertTrue(_repository.updated.isEmpty())
             expectNoEvents()
          }
       }

@@ -54,48 +54,48 @@ import java.util.concurrent.atomic.AtomicInteger
 )
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewsPagingScreenTest {
-   private val dispatcher = UnconfinedTestDispatcher()
-   private val compose = createComposeRule(ComposeUiTestConfig(effectContext = dispatcher))
-   private val context = ApplicationProvider.getApplicationContext<Application>()
-   private val viewModels = ViewModelStore()
-   private val fixtures = List(40) { index ->
+   private val _dispatcher = UnconfinedTestDispatcher()
+   private val _compose = createComposeRule(ComposeUiTestConfig(effectContext = _dispatcher))
+   private val _context = ApplicationProvider.getApplicationContext<Application>()
+   private val _viewModels = ViewModelStore()
+   private val _fixtures = List(40) { index ->
       Article(
          url = if (index == 5 || index == 6) "https://example.test/duplicate" else "https://example.test/$index",
          title = "Article " + index.toString().padStart(3, '0'),
       )
    }
-   private val androidFixtures = List(40) { index ->
+   private val _androidFixtures = List(40) { index ->
       Article(
          url = "https://example.test/android/$index",
          title = "Android " + index.toString().padStart(3, '0'),
       )
    }
    // Search text -> articles on the server.
-   private val server = ConcurrentHashMap(mapOf("kotlin" to fixtures, "android" to androidFixtures))
+   private val _server = ConcurrentHashMap(mapOf("kotlin" to _fixtures, "android" to _androidFixtures))
    // A gate holds the first page of a search until the test completes it.
-   private val gates = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
+   private val _gates = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
    // The first page of these searches fails once.
-   private val failingSearches = ConcurrentHashMap.newKeySet<String>()
-   private val failNextPage = AtomicInteger()
-   private val requests = CopyOnWriteArrayList<Int>()
-   private val searches = AtomicInteger()
-   private var clicked: Article? = null
-   private lateinit var items: LazyPagingItems<Article>
+   private val _failingSearches = ConcurrentHashMap.newKeySet<String>()
+   private val _failNextPage = AtomicInteger()
+   private val _requests = CopyOnWriteArrayList<Int>()
+   private val _searches = AtomicInteger()
+   private var _clicked: Article? = null
+   private lateinit var _items: LazyPagingItems<Article>
 
-   private val cleanup = object : ExternalResource() {
-      override fun after() = viewModels.clear()
+   private val _cleanup = object : ExternalResource() {
+      override fun after() = _viewModels.clear()
    }
 
    @get:Rule val rules: RuleChain = RuleChain
-      .outerRule(MainDispatcherRule(dispatcher))
-      .around(cleanup)
-      .around(compose)
+      .outerRule(MainDispatcherRule(_dispatcher))
+      .around(_cleanup)
+      .around(_compose)
 
    private fun showScreen(
       failingPage: Int = 0,
       searchFirst: Boolean = true,
    ) {
-      failNextPage.set(failingPage)
+      _failNextPage.set(failingPage)
       val webservice = object : INewsWebservice {
          override suspend fun getEverything(
             searchText: String,
@@ -104,17 +104,17 @@ class NewsPagingScreenTest {
             sortBy: String,
             language: String,
          ): NewsResponseDto {
-            requests += page
-            if (failNextPage.compareAndSet(page, 0)) {
+            _requests += page
+            if (_failNextPage.compareAndSet(page, 0)) {
                throw SocketTimeoutException("Controlled append failure")
             }
             if (page == 1) {
-               gates[searchText]?.await()
-               if (failingSearches.remove(searchText)) {
+               _gates[searchText]?.await()
+               if (_failingSearches.remove(searchText)) {
                   throw SocketTimeoutException("Controlled refresh failure")
                }
             }
-            val articles = server.getValue(searchText)
+            val articles = _server.getValue(searchText)
             return NewsResponseDto(
                status = "ok",
                totalResults = articles.size,
@@ -130,201 +130,201 @@ class NewsPagingScreenTest {
       )
       val readModel = object : INewsReadModel {
          override fun searchPaged(searchText: String) = realReadModel.searchPaged(searchText).also {
-            searches.incrementAndGet()
+            _searches.incrementAndGet()
          }
       }
       val viewModel = NewsViewModel(
-         readModel = readModel,
-         strings = StringProvider(context),
+         _readModel = readModel,
+         _strings = StringProvider(_context),
          effectDelegate = EffectDelegate(),
       )
-      viewModels.put("news", viewModel)
+      _viewModels.put("news", viewModel)
       if (searchFirst) {
          viewModel.onIntent(NewsIntent.SearchTextChanged("kotlin"))
          viewModel.onIntent(NewsIntent.Search)
       }
-      compose.setContent {
-         items = viewModel.articles.collectAsLazyPagingItems()
+      _compose.setContent {
+         _items = viewModel.articles.collectAsLazyPagingItems()
          val state by viewModel.stateFlow.collectAsState()
          AppTheme {
             NewsScreen(
                state = state,
-               articles = items,
+               articles = _items,
                errorMessage = { "Load failed" },
-               onRetry = items::retry,
+               onRetry = _items::retry,
                onIntent = { intent ->
-                  if (intent is NewsIntent.Detail) clicked = intent.article
+                  if (intent is NewsIntent.Detail) _clicked = intent.article
                   else viewModel.onIntent(intent)
                },
             )
          }
       }
       if (searchFirst) {
-         awaitPaging { items.itemCount == 20 && items.loadState.refresh is LoadState.NotLoading }
+         awaitPaging { _items.itemCount == 20 && _items.loadState.refresh is LoadState.NotLoading }
       }
    }
 
    @Test fun appendFailureRetainsLoadedArticles_andRetryRepeatsOnlyTheFailedPage() {
       showScreen(failingPage = 2)
-      compose.onNodeWithTag("newsPagingList").performScrollToIndex(19)
-      compose.waitForIdle()
-      assertTrue("Requests: $requests; states: ${items.loadState}", items.loadState.append is LoadState.Error)
-      compose.runOnIdle {
-         assertEquals(fixtures.take(20), items.itemSnapshotList.items)
-         assertEquals(listOf(1, 2), requests.toList())
+      _compose.onNodeWithTag("newsPagingList").performScrollToIndex(19)
+      _compose.waitForIdle()
+      assertTrue("Requests: $_requests; states: ${_items.loadState}", _items.loadState.append is LoadState.Error)
+      _compose.runOnIdle {
+         assertEquals(_fixtures.take(20), _items.itemSnapshotList.items)
+         assertEquals(listOf(1, 2), _requests.toList())
       }
-      compose.onNodeWithTag("newsPagingList").performScrollToIndex(20)
-      compose.onNodeWithText("Load failed").assertIsDisplayed()
-      compose.onNodeWithText(context.getString(R.string.action_retry)).performClick()
+      _compose.onNodeWithTag("newsPagingList").performScrollToIndex(20)
+      _compose.onNodeWithText("Load failed").assertIsDisplayed()
+      _compose.onNodeWithText(_context.getString(R.string.action_retry)).performClick()
       awaitAllArticles()
-      compose.runOnIdle { assertTrue(items.loadState.append is LoadState.NotLoading) }
-      compose.runOnIdle {
-         assertEquals(fixtures, items.itemSnapshotList.items)
-         assertEquals(listOf(1, 2, 2), requests.toList())
-         assertEquals(1, searches.get())
+      _compose.runOnIdle { assertTrue(_items.loadState.append is LoadState.NotLoading) }
+      _compose.runOnIdle {
+         assertEquals(_fixtures, _items.itemSnapshotList.items)
+         assertEquals(listOf(1, 2, 2), _requests.toList())
+         assertEquals(1, _searches.get())
       }
-      clickArticle(fixtures[25])
+      clickArticle(_fixtures[25])
    }
 
    @Test fun duplicateUrlsAndRepeatedSearch_startAtTheTopWithCurrentClickTargets() {
       showScreen()
-      compose.onNodeWithTag("newsPagingList").performScrollToIndex(19)
+      _compose.onNodeWithTag("newsPagingList").performScrollToIndex(19)
       awaitAllArticles()
-      clickArticle(fixtures[5])
-      clickArticle(fixtures[6])
-      assertEquals(fixtures[5].url, fixtures[6].url)
+      clickArticle(_fixtures[5])
+      clickArticle(_fixtures[6])
+      assertEquals(_fixtures[5].url, _fixtures[6].url)
 
       // In the app only a new search refreshes the list.
       // The same search text starts again at the top.
-      compose.onNodeWithTag("newsPagingList").performScrollToIndex(5)
-      val reversed = fixtures.reversed()
-      server["kotlin"] = reversed
+      _compose.onNodeWithTag("newsPagingList").performScrollToIndex(5)
+      val reversed = _fixtures.reversed()
+      _server["kotlin"] = reversed
       // Like a real request, the first page arrives in a later frame.
       val gate = CompletableDeferred<Unit>()
-      gates["kotlin"] = gate
+      _gates["kotlin"] = gate
       search("kotlin")
-      compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+      _compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
       gate.complete(Unit)
       awaitPaging {
-         items.loadState.refresh is LoadState.NotLoading &&
-            items.itemSnapshotList.items.firstOrNull() == reversed.first()
+         _items.loadState.refresh is LoadState.NotLoading &&
+            _items.itemSnapshotList.items.firstOrNull() == reversed.first()
       }
       assertEquals(0f, scrollPosition(), 0.01f)
-      compose.runOnIdle {
-         assertEquals(reversed.take(items.itemCount), items.itemSnapshotList.items)
-         assertEquals(2, searches.get())
+      _compose.runOnIdle {
+         assertEquals(reversed.take(_items.itemCount), _items.itemSnapshotList.items)
+         assertEquals(2, _searches.get())
       }
       clickArticle(reversed[5])
-      compose.onNodeWithTag("newsPagingList").performScrollToIndex(19)
+      _compose.onNodeWithTag("newsPagingList").performScrollToIndex(19)
       awaitAllArticles()
       clickArticle(reversed[33])
       clickArticle(reversed[34])
-      compose.runOnIdle {
-         assertEquals(reversed, items.itemSnapshotList.items)
-         assertEquals(listOf(1, 2, 1, 2), requests.toList())
+      _compose.runOnIdle {
+         assertEquals(reversed, _items.itemSnapshotList.items)
+         assertEquals(listOf(1, 2, 1, 2), _requests.toList())
       }
    }
 
    @Test fun newSearch_hidesOldHitsWhileLoading_andShowsNewHitsFromTheTop() {
       showScreen()
-      compose.onNodeWithTag("newsPagingList").performScrollToIndex(15)
+      _compose.onNodeWithTag("newsPagingList").performScrollToIndex(15)
       val gate = CompletableDeferred<Unit>()
-      gates["android"] = gate
+      _gates["android"] = gate
 
       // When: a new search waits for its first page
       search("android")
 
       // Then: no old hits, only the loading indicator
-      fixtures.forEach { compose.onNodeWithText(it.title).assertDoesNotExist() }
-      compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+      _fixtures.forEach { _compose.onNodeWithText(it.title).assertDoesNotExist() }
+      _compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
 
       // When: the first page arrives
       gate.complete(Unit)
 
       // Then: the new hits start in the first row
       awaitPaging {
-         items.loadState.refresh is LoadState.NotLoading &&
-            items.itemSnapshotList.items.firstOrNull() == androidFixtures.first()
+         _items.loadState.refresh is LoadState.NotLoading &&
+            _items.itemSnapshotList.items.firstOrNull() == _androidFixtures.first()
       }
-      compose.onNodeWithText(androidFixtures.first().title).assertIsDisplayed()
+      _compose.onNodeWithText(_androidFixtures.first().title).assertIsDisplayed()
       assertEquals(0f, scrollPosition(), 0.01f)
    }
 
    @Test fun failedFirstPageAfterASearch_showsErrorWithoutOldHits_andRetryShowsNewHits() {
       showScreen()
-      failingSearches += "android"
+      _failingSearches += "android"
 
       // When: the first page of a new search fails
       search("android")
-      awaitPaging { items.loadState.refresh is LoadState.Error }
+      awaitPaging { _items.loadState.refresh is LoadState.Error }
 
       // Then: the error replaces the old hits
-      compose.onNodeWithText("Load failed").assertIsDisplayed()
-      fixtures.forEach { compose.onNodeWithText(it.title).assertDoesNotExist() }
+      _compose.onNodeWithText("Load failed").assertIsDisplayed()
+      _fixtures.forEach { _compose.onNodeWithText(it.title).assertDoesNotExist() }
 
       // When: the user retries
-      compose.onNodeWithText(context.getString(R.string.action_retry)).performClick()
+      _compose.onNodeWithText(_context.getString(R.string.action_retry)).performClick()
 
       // Then: the new hits appear
       awaitPaging {
-         items.loadState.refresh is LoadState.NotLoading &&
-            items.itemSnapshotList.items.firstOrNull() == androidFixtures.first()
+         _items.loadState.refresh is LoadState.NotLoading &&
+            _items.itemSnapshotList.items.firstOrNull() == _androidFixtures.first()
       }
-      compose.onNodeWithText(androidFixtures.first().title).assertIsDisplayed()
-      compose.onNodeWithText("Load failed").assertDoesNotExist()
+      _compose.onNodeWithText(_androidFixtures.first().title).assertIsDisplayed()
+      _compose.onNodeWithText("Load failed").assertDoesNotExist()
    }
 
    @Test fun beforeTheFirstSearch_showsNeitherProgressNorNotice() {
       showScreen(searchFirst = false)
-      compose.waitForIdle()
+      _compose.waitForIdle()
 
-      compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
-      compose.onNodeWithText(context.getString(R.string.news_empty)).assertDoesNotExist()
-      compose.runOnIdle { assertTrue(requests.isEmpty()) }
+      _compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
+      _compose.onNodeWithText(_context.getString(R.string.news_empty)).assertDoesNotExist()
+      _compose.runOnIdle { assertTrue(_requests.isEmpty()) }
    }
 
    @Test fun searchWithoutHits_showsTheEmptyNotice() {
       showScreen()
-      server["nothing"] = emptyList()
+      _server["nothing"] = emptyList()
 
       search("nothing")
-      awaitPaging { items.loadState.refresh is LoadState.NotLoading && items.itemCount == 0 }
+      awaitPaging { _items.loadState.refresh is LoadState.NotLoading && _items.itemCount == 0 }
 
-      compose.onNodeWithText(context.getString(R.string.news_empty)).assertIsDisplayed()
+      _compose.onNodeWithText(_context.getString(R.string.news_empty)).assertIsDisplayed()
    }
 
    private fun search(text: String) {
-      compose.onNodeWithTag("newsSearchField").performTextReplacement(text)
-      compose.onNodeWithContentDescription(context.getString(R.string.action_search)).performClick()
+      _compose.onNodeWithTag("newsSearchField").performTextReplacement(text)
+      _compose.onNodeWithContentDescription(_context.getString(R.string.action_search)).performClick()
    }
 
    private fun awaitPaging(condition: () -> Boolean) {
       // Paging presents snapshot updates on Main; synchronize Compose before
       // inspecting them.
       try {
-         compose.waitUntil {
-            compose.waitForIdle()
+         _compose.waitUntil {
+            _compose.waitForIdle()
             condition()
          }
       }
       catch (failure: ComposeTimeoutException) {
-         val diagnostics = "Requests: $requests; searches: ${searches.get()}; " +
-            "count: ${items.itemCount}; states: ${items.loadState}"
+         val diagnostics = "Requests: $_requests; searches: ${_searches.get()}; " +
+            "count: ${_items.itemCount}; states: ${_items.loadState}"
          throw AssertionError(diagnostics, failure)
       }
    }
 
    private fun awaitAllArticles() {
-      awaitPaging { items.itemCount == 40 }
+      awaitPaging { _items.itemCount == 40 }
    }
 
    private fun clickArticle(article: Article) {
-      val index = server.getValue("kotlin").indexOf(article)
-      compose.onNodeWithTag("newsPagingList").performScrollToIndex(index)
-      compose.onNodeWithText(article.title).assertIsDisplayed().performClick()
-      compose.runOnIdle { assertEquals(article, clicked) }
+      val index = _server.getValue("kotlin").indexOf(article)
+      _compose.onNodeWithTag("newsPagingList").performScrollToIndex(index)
+      _compose.onNodeWithText(article.title).assertIsDisplayed().performClick()
+      _compose.runOnIdle { assertEquals(article, _clicked) }
    }
 
-   private fun scrollPosition(): Float = compose.onNodeWithTag("newsPagingList")
+   private fun scrollPosition(): Float = _compose.onNodeWithTag("newsPagingList")
       .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
 }

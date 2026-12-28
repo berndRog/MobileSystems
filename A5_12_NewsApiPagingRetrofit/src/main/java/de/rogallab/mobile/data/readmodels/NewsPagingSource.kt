@@ -11,9 +11,9 @@ import kotlinx.coroutines.CancellationException
 
 // Jede Suche erhält eine eigene PagingSource.
 class NewsPagingSource(
-   private val webservice: INewsWebservice,
-   private val searchText: String,
-   private val exceptionMapper: NetworkExceptionMapper,
+   private val _webservice: INewsWebservice,
+   private val _searchText: String,
+   private val _exceptionMapper: NetworkExceptionMapper,
 ) : PagingSource<Int, Article>() {
 
    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Article> {
@@ -22,8 +22,8 @@ class NewsPagingSource(
       return try {
          // Die Seitengröße bleibt immer gleich. Sonst passen die Seitennummern
          // der API nicht mehr.
-         val response = webservice.getEverything(
-            searchText = searchText.trim(),
+         val response = _webservice.getEverything(
+            searchText = _searchText.trim(),
             page = page,
             pageSize = Globals.pageSize,
          )
@@ -48,7 +48,7 @@ class NewsPagingSource(
       // Ein Abbruch ist kein Ladefehler.
       catch (exception: CancellationException) { throw exception }
       catch (exception: Exception) {
-         LoadResult.Error(exceptionMapper.map(exception))
+         LoadResult.Error(_exceptionMapper.map(exception))
       }
    }
 

@@ -44,35 +44,35 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MaterialCourseTest {
    @get:Rule val compose = createComposeRule()
-   private val context = ApplicationProvider.getApplicationContext<Context>()
-   private val repository = RecordingRepository()
-   private val store = ViewModelStore()
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
+   private val _repository = RecordingRepository()
+   private val _store = ViewModelStore()
 
    @After fun clearViewModels() {
-      compose.runOnIdle { store.clear() }
+      compose.runOnIdle { _store.clear() }
    }
 
    @Test fun saveNewPerson_clearsFocusAndShowsNoValidationError() {
       showEditor()
-      val firstName = compose.onNodeWithText(context.getString(R.string.firstname))
-      val lastName = compose.onNodeWithText(context.getString(R.string.lastname))
+      val firstName = compose.onNodeWithText(_context.getString(R.string.firstname))
+      val lastName = compose.onNodeWithText(_context.getString(R.string.lastname))
       firstName.performClick().performTextInput("Ada")
       firstName.performImeAction()
       lastName.assertIsFocused().performTextInput("Lovelace")
 
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true)
          .performScrollTo()
          .performClick()
-      compose.waitUntil(5_000) { repository.created.size == 1 }
+      compose.waitUntil(5_000) { _repository.created.size == 1 }
 
       val emptyField = SemanticsMatcher.expectValue(
          SemanticsProperties.EditableText, AnnotatedString(""),
       )
       firstName.assert(emptyField).assertIsNotFocused()
       lastName.assert(emptyField).assertIsNotFocused()
-      compose.onNodeWithText(context.getString(R.string.error_firstname_too_short))
+      compose.onNodeWithText(_context.getString(R.string.error_firstname_too_short))
          .assertDoesNotExist()
-      compose.onNodeWithText(context.getString(R.string.error_lastname_too_short))
+      compose.onNodeWithText(_context.getString(R.string.error_lastname_too_short))
          .assertDoesNotExist()
    }
 
@@ -82,21 +82,21 @@ class MaterialCourseTest {
       compose.onNodeWithText("  Anna Lena  ").assertIsDisplayed()
 
       save()
-      compose.waitUntil(5_000) { repository.created.size == 1 }
+      compose.waitUntil(5_000) { _repository.created.size == 1 }
       compose.runOnIdle {
-         assertEquals("Anna Lena", repository.created.single().firstName)
-         assertEquals("Meyer Schmidt", repository.created.single().lastName)
-         assertNull(repository.created.single().email)
-         assertNull(repository.created.single().phone)
+         assertEquals("Anna Lena", _repository.created.single().firstName)
+         assertEquals("Meyer Schmidt", _repository.created.single().lastName)
+         assertNull(_repository.created.single().email)
+         assertNull(_repository.created.single().phone)
       }
       compose.onNodeWithText("  Anna Lena  ").assertDoesNotExist()
-      compose.onNodeWithText(context.getString(R.string.firstname)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.firstname)).assertIsDisplayed()
    }
 
    @Test fun invalidEmailKeepsTheFormForCorrection() {
       showEditor()
       fillNames("Ada", "Lovelace")
-      val emailField = compose.onNodeWithText(context.getString(R.string.email))
+      val emailField = compose.onNodeWithText(_context.getString(R.string.email))
       emailField.performClick()
       emailField.performTextInput("abc")
       emailField.performImeAction()
@@ -104,26 +104,26 @@ class MaterialCourseTest {
 
       compose.onNodeWithText("Ada").assertIsDisplayed()
       compose.onNodeWithText("abc").assertIsDisplayed()
-      compose.onNodeWithText(context.getString(R.string.error_email))
+      compose.onNodeWithText(_context.getString(R.string.error_email))
          .performScrollTo()
          .assertIsDisplayed()
-      compose.runOnIdle { assertTrue(repository.created.isEmpty()) }
-      compose.onNodeWithText(context.getString(R.string.action_save))
+      compose.runOnIdle { assertTrue(_repository.created.isEmpty()) }
+      compose.onNodeWithText(_context.getString(R.string.action_save))
          .performScrollTo()
          .assertIsEnabled()
    }
 
    @Test fun cancelUpdateReloadsTheSavedForm() {
       val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
-      repository.people.value = listOf(person)
+      _repository.people.value = listOf(person)
       showEditor(person.id)
       compose.waitUntil(5_000) {
          compose.onAllNodesWithText("Ada").fetchSemanticsNodes().isNotEmpty()
       }
-      compose.onNodeWithText(context.getString(R.string.firstname))
+      compose.onNodeWithText(_context.getString(R.string.firstname))
          .performTextReplacement("Changed")
       closeSoftKeyboard()
-      compose.onNodeWithText(context.getString(R.string.action_cancel))
+      compose.onNodeWithText(_context.getString(R.string.action_cancel))
          .performScrollTo()
          .performClick()
       compose.waitUntil(5_000) {
@@ -131,36 +131,36 @@ class MaterialCourseTest {
       }
       compose.onNodeWithText("Ada").assertIsDisplayed()
       compose.runOnIdle {
-         assertTrue(repository.created.isEmpty())
-         assertTrue(repository.updated.isEmpty())
+         assertTrue(_repository.created.isEmpty())
+         assertTrue(_repository.updated.isEmpty())
       }
    }
 
    @Test fun deleteButtonUpdatesTheMaterialList() {
       val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
-      repository.people.value = listOf(person)
+      _repository.people.value = listOf(person)
       lateinit var viewModel: PeopleViewModel
       compose.runOnIdle {
-         viewModel = PeopleViewModel(repository, StringProvider(context))
-         store.put("list", viewModel)
+         viewModel = PeopleViewModel(_repository, StringProvider(_context))
+         _store.put("list", viewModel)
       }
       compose.setContent { MaterialTheme { PeopleAdapter(viewModel) } }
       compose.waitUntil(5_000) {
          compose.onAllNodesWithText(person.fullName).fetchSemanticsNodes().isNotEmpty()
       }
-      compose.onNodeWithContentDescription(context.getString(R.string.action_delete))
+      compose.onNodeWithContentDescription(_context.getString(R.string.action_delete))
          .performClick()
       compose.waitUntil(5_000) {
          compose.onAllNodesWithText(person.fullName).fetchSemanticsNodes().isEmpty()
       }
-      compose.runOnIdle { assertEquals(listOf(person.id), repository.removed) }
+      compose.runOnIdle { assertEquals(listOf(person.id), _repository.removed) }
    }
 
    private fun showEditor(id: String? = null) {
       lateinit var viewModel: PersonViewModel
       compose.runOnIdle {
-         viewModel = PersonViewModel(id, repository, StringProvider(context), PersonValidator(context))
-         store.put("editor", viewModel)
+         viewModel = PersonViewModel(id, _repository, StringProvider(_context), PersonValidator(_context))
+         _store.put("editor", viewModel)
       }
       compose.setContent { MaterialTheme { PersonAdapter(viewModel) } }
    }
@@ -169,14 +169,14 @@ class MaterialCourseTest {
       firstName: String,
       lastName: String,
    ) {
-      compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput(firstName)
-      compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput(lastName)
+      compose.onNodeWithText(_context.getString(R.string.firstname)).performTextInput(firstName)
+      compose.onNodeWithText(_context.getString(R.string.lastname)).performTextInput(lastName)
       closeSoftKeyboard()
    }
 
    private fun save() {
       closeSoftKeyboard()
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true)
          .performScrollTo()
          .performClick()
    }

@@ -65,27 +65,27 @@ import org.koin.dsl.module
 class AppNavigationTest {
    @get:Rule val compose = createComposeRule()
    @get:Rule val testName = TestName()
-   private lateinit var rootView: View
-   private val peopleEffects = EffectDelegate<PeopleEffect>()
-   private val personEffects = mutableListOf<EffectDelegate<PersonEffect>>()
+   private lateinit var _rootView: View
+   private val _peopleEffects = EffectDelegate<PeopleEffect>()
+   private val _personEffects = mutableListOf<EffectDelegate<PersonEffect>>()
 
-   private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-   private val repository = RecordingRepository()
-   private val testModule = module {
-      single<IPersonRepository> { repository }
+   private val _context = ApplicationProvider.getApplicationContext<android.content.Context>()
+   private val _repository = RecordingRepository()
+   private val _testModule = module {
+      single<IPersonRepository> { _repository }
       single { AppTiming(delayRead = 10L, delayWrite = 10L,
          animationDuration = if (testName.methodName.contains("Transitions")) 600 else 10) }
-      factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) { peopleEffects }
+      factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) { _peopleEffects }
       factory<EffectDelegate<PersonEffect>>(personEffectQualifier) {
-         EffectDelegate<PersonEffect>().also { personEffects += it }
+         EffectDelegate<PersonEffect>().also { _personEffects += it }
       }
    }
 
    @org.junit.Before fun setUp() {
       // Override the repository and demonstration timing before creating the UI.
-      loadKoinModules(testModule)
+      loadKoinModules(_testModule)
       compose.setContent {
-         rootView = LocalView.current
+         _rootView = LocalView.current
          // Keep timeout tests independent of the device's recommended accessibility duration.
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme { AppNavigation() }
@@ -95,51 +95,51 @@ class AppNavigationTest {
    }
 
    @org.junit.After fun tearDown() {
-      unloadKoinModules(testModule)
+      unloadKoinModules(_testModule)
       loadKoinModules(appModule())
    }
 
    @Test fun successfulSaveReturnsToListAndSnackbarSurvivesDestinationChange() {
       openCreate()
-      compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
-      compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
+      compose.onNodeWithText(_context.getString(R.string.firstname)).performTextInput("Ada")
+      compose.onNodeWithText(_context.getString(R.string.lastname)).performTextInput("Lovelace")
       // Keep the IME open: the form must scroll its actions into the remaining viewport.
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true).performScrollTo().performClick()
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true).performScrollTo().performClick()
 
-      val message = context.getString(R.string.message_person_saved, "Ada Lovelace")
+      val message = _context.getString(R.string.message_person_saved, "Ada Lovelace")
       compose.waitUntil(15_000) {
-         compose.onAllNodesWithText(context.getString(R.string.people_list)).fetchSemanticsNodes().isNotEmpty() &&
+         compose.onAllNodesWithText(_context.getString(R.string.people_list)).fetchSemanticsNodes().isNotEmpty() &&
             compose.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty()
       }
-      compose.onNodeWithText(context.getString(R.string.people_list)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.people_list)).assertIsDisplayed()
       compose.onNodeWithText(message).assertIsDisplayed()
       compose.onNodeWithText("Ada Lovelace").assertIsDisplayed()
       assertSnackbarAboveListFab(message)
-      compose.runOnIdle { assertEquals("Ada Lovelace", repository.created.single().fullName) }
+      compose.runOnIdle { assertEquals("Ada Lovelace", _repository.created.single().fullName) }
    }
 
    @Test fun failedSaveKeepsTheEditorAndRetryCanSave() {
       val gate = CompletableDeferred<Result<Unit>>()
-      compose.runOnIdle { repository.createGate = gate }
+      compose.runOnIdle { _repository.createGate = gate }
       openCreate()
-      compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
-      compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
+      compose.onNodeWithText(_context.getString(R.string.firstname)).performTextInput("Ada")
+      compose.onNodeWithText(_context.getString(R.string.lastname)).performTextInput("Lovelace")
       Espresso.closeSoftKeyboard()
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true)
          .performScrollTo().performClick()
-      compose.waitUntil(15_000) { repository.createStarted }
+      compose.waitUntil(15_000) { _repository.createStarted }
       compose.runOnIdle { gate.complete(Result.failure(IllegalStateException("Controlled save failure"))) }
-      val message = context.getString(R.string.error_person_save)
+      val message = _context.getString(R.string.error_person_save)
       awaitMessage(message)
-      compose.onNodeWithText(context.getString(R.string.person_create)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.person_create)).assertIsDisplayed()
       compose.onNodeWithText("Ada", useUnmergedTree = true).assertExists()
-      compose.runOnIdle { assertTrue(repository.created.isEmpty()); repository.createGate = null }
+      compose.runOnIdle { assertTrue(_repository.created.isEmpty()); _repository.createGate = null }
       dismissMessage(message)
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true)
          .performScrollTo().performClick()
       awaitList()
       compose.onNodeWithText("Ada Lovelace").assertIsDisplayed()
-      compose.runOnIdle { assertEquals(1, repository.created.size) }
+      compose.runOnIdle { assertEquals(1, _repository.created.size) }
    }
 
    @Test fun systemBackReturnsFromPersonToList() {
@@ -147,14 +147,14 @@ class AppNavigationTest {
       Espresso.pressBack()
       awaitList()
       compose.onNodeWithText("Test Person").assertIsDisplayed()
-      compose.runOnIdle { assertEquals(0, repository.created.size) }
+      compose.runOnIdle { assertEquals(0, _repository.created.size) }
    }
 
    @Test fun loadingAndFailureStayBelowTheToolbar_andRetryRestoresTheForm() {
       val gate = CompletableDeferred<Result<Person?>>()
-      compose.runOnIdle { repository.findGate = gate }
+      compose.runOnIdle { _repository.findGate = gate }
       compose.onNodeWithText("Test Person").performClick()
-      val title = context.getString(R.string.person_update)
+      val title = _context.getString(R.string.person_update)
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
       }
@@ -164,38 +164,38 @@ class AppNavigationTest {
          compose.onNodeWithText(title).getUnclippedBoundsInRoot().bottom)
 
       compose.runOnIdle { gate.complete(Result.failure(IllegalStateException("Controlled load failure"))) }
-      val failure = context.getString(R.string.error_person_load)
+      val failure = _context.getString(R.string.error_person_load)
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(failure).fetchSemanticsNodes().isNotEmpty()
       }
       compose.onNodeWithText(failure).assertIsDisplayed()
       compose.onNodeWithText(title).assertIsDisplayed()
-      compose.runOnIdle { repository.findGate = null }
-      compose.onNodeWithText(context.getString(R.string.action_retry)).performClick()
+      compose.runOnIdle { _repository.findGate = null }
+      compose.onNodeWithText(_context.getString(R.string.action_retry)).performClick()
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText("Test", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
       }
       compose.onNodeWithText("Test", useUnmergedTree = true).assertIsDisplayed()
-      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_cancel), useUnmergedTree = true)
          .performScrollTo().performClick()
       awaitList()
    }
 
    @Test fun savingOverlayKeepsTheToolbarVisible_andBlocksCancelAndBack() {
       val gate = CompletableDeferred<Result<Unit>>()
-      compose.runOnIdle { repository.createGate = gate }
+      compose.runOnIdle { _repository.createGate = gate }
       openCreate()
-      compose.onNodeWithText(context.getString(R.string.firstname)).performTextInput("Ada")
-      compose.onNodeWithText(context.getString(R.string.lastname)).performTextInput("Lovelace")
+      compose.onNodeWithText(_context.getString(R.string.firstname)).performTextInput("Ada")
+      compose.onNodeWithText(_context.getString(R.string.lastname)).performTextInput("Lovelace")
       Espresso.closeSoftKeyboard()
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true)
          .performScrollTo().performClick()
-      compose.waitUntil(15_000) { repository.createStarted }
+      compose.waitUntil(15_000) { _repository.createStarted }
 
-      val title = context.getString(R.string.person_create)
+      val title = _context.getString(R.string.person_create)
       compose.onNodeWithText(title).assertIsDisplayed()
-      compose.onNodeWithContentDescription(context.getString(R.string.action_save)).assertIsNotEnabled()
-      compose.onNodeWithText(context.getString(R.string.action_cancel))
+      compose.onNodeWithContentDescription(_context.getString(R.string.action_save)).assertIsNotEnabled()
+      compose.onNodeWithText(_context.getString(R.string.action_cancel))
          .assertIsNotEnabled()
       val progress = compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
       assertTrue(progress.getUnclippedBoundsInRoot().top >=
@@ -204,7 +204,7 @@ class AppNavigationTest {
       compose.onNodeWithText(title).assertIsDisplayed()
       compose.runOnIdle { gate.complete(Result.success(Unit)) }
       awaitList()
-      compose.runOnIdle { assertEquals(1, repository.created.size) }
+      compose.runOnIdle { assertEquals(1, _repository.created.size) }
    }
 
    @Test fun toolbarBackSavesEditsToTheExistingPerson() {
@@ -212,39 +212,39 @@ class AppNavigationTest {
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText("Test", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
       }
-      compose.onNodeWithText(context.getString(R.string.firstname)).performTextReplacement("Edited")
-      compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
-      val message = context.getString(R.string.message_person_saved, "Edited Person")
+      compose.onNodeWithText(_context.getString(R.string.firstname)).performTextReplacement("Edited")
+      compose.onNodeWithContentDescription(_context.getString(R.string.action_save)).performClick()
+      val message = _context.getString(R.string.message_person_saved, "Edited Person")
       awaitMessage(message)
       compose.onNodeWithText("Edited Person").assertIsDisplayed()
-      compose.onNodeWithText(context.getString(R.string.people_list)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.people_list)).assertIsDisplayed()
       assertSnackbarAboveListFab(message)
       compose.runOnIdle {
-         assertEquals("test-person", repository.updated.single().id)
-         assertEquals("Edited Person", repository.updated.single().fullName)
-         assertTrue(repository.created.isEmpty())
+         assertEquals("test-person", _repository.updated.single().id)
+         assertEquals("Edited Person", _repository.updated.single().fullName)
+         assertTrue(_repository.created.isEmpty())
       }
    }
 
    @Test fun oldVisitCannotCloseReopenedPerson_duringOverlappingTransitions() {
       compose.onNodeWithText("Test Person").performClick()
-      compose.waitUntil(15_000) { personEffects.size == 1 }
+      compose.waitUntil(15_000) { _personEffects.size == 1 }
       compose.waitForIdle()
-      val old = personEffects.single()
+      val old = _personEffects.single()
       compose.mainClock.autoAdvance = false
       val started = compose.mainClock.currentTime
       runBlocking { old.emit(PersonEffect.Cancelled) }
       advanceUntil { compose.onAllNodesWithTag("peopleCreateFab").fetchSemanticsNodes().isNotEmpty() }
       emitPeople(PeopleEffect.NavigateTo("test-person"))
-      advanceUntil { personEffects.size == 2 }
+      advanceUntil { _personEffects.size == 2 }
       assertTrue("The old visit must still be transitioning", compose.mainClock.currentTime - started < 600)
       runBlocking { old.emit(PersonEffect.Cancelled) }
       checkTransition()
       compose.mainClock.autoAdvance = true
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
-      compose.onNodeWithText(context.getString(R.string.person_update)).assertIsDisplayed()
-      compose.runOnIdle { assertEquals(2, personEffects.size) }
-      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.person_update)).assertIsDisplayed()
+      compose.runOnIdle { assertEquals(2, _personEffects.size) }
+      compose.onNodeWithText(_context.getString(R.string.action_cancel), useUnmergedTree = true)
          .performScrollTo().performClick()
       awaitList()
    }
@@ -284,36 +284,36 @@ class AppNavigationTest {
    @Test fun editorSnackbarStaysAboveIme_andFieldsAndButtonsRemainReachable() {
       openCreate()
       listOf(R.string.firstname, R.string.lastname, R.string.email, R.string.phone).forEach {
-         compose.onNodeWithText(context.getString(it)).performScrollTo().performClick()
+         compose.onNodeWithText(_context.getString(it)).performScrollTo().performClick()
          assertEquals(1, hostCount())
       }
       emitPerson(PersonEffect.ShowError("Editor keyboard message"))
       awaitMessage("Editor keyboard message")
-      val ime = ViewCompat.getRootWindowInsets(rootView)
+      val ime = ViewCompat.getRootWindowInsets(_rootView)
          ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
       assertTrue("The keyboard must be visible", ime > 0)
       val bottom = compose.onNodeWithText("Editor keyboard message").fetchSemanticsNode().boundsInRoot.bottom
-      assertTrue("Snackbar must be above the keyboard", bottom <= rootView.height - ime + 2f)
+      assertTrue("Snackbar must be above the keyboard", bottom <= _rootView.height - ime + 2f)
       dismissMessage("Editor keyboard message")
-      compose.onNodeWithText(context.getString(R.string.action_save), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true)
          .performScrollTo().assertIsDisplayed()
-      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_cancel), useUnmergedTree = true)
          .performScrollTo().assertIsDisplayed()
       // The toolbar uses only Material 3's single status-bar inset.
-      val status = ViewCompat.getRootWindowInsets(rootView)
+      val status = ViewCompat.getRootWindowInsets(_rootView)
          ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
-      val titleTop = compose.onNodeWithText(context.getString(R.string.person_create))
+      val titleTop = compose.onNodeWithText(_context.getString(R.string.person_create))
          .fetchSemanticsNode().boundsInRoot.top
       assertTrue(titleTop >= status)
-      assertTrue(titleTop < status + 64 * context.resources.displayMetrics.density)
+      assertTrue(titleTop < status + 64 * _context.resources.displayMetrics.density)
       Espresso.closeSoftKeyboard()
-      compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
+      compose.onNodeWithText(_context.getString(R.string.action_cancel), useUnmergedTree = true)
          .performScrollTo().performClick()
       awaitList()
    }
 
    @Test fun predictiveBackKeepsOneHostOnCancelAndCompletion() {
-      val edge = ViewCompat.getRootWindowInsets(rootView)
+      val edge = ViewCompat.getRootWindowInsets(_rootView)
          ?.getInsets(WindowInsetsCompat.Type.systemGestures())?.left ?: 0
       org.junit.Assume.assumeTrue("Gesture navigation is required", edge > 0)
       openCreate()
@@ -330,11 +330,11 @@ class AppNavigationTest {
    }
 
    @Test fun deleteButtonRemovesThePersonWithoutOpeningAnEditor() {
-      compose.onNodeWithContentDescription(context.getString(R.string.action_delete)).performClick()
-      awaitMessage(context.getString(R.string.message_person_removed, "Test Person"))
+      compose.onNodeWithContentDescription(_context.getString(R.string.action_delete)).performClick()
+      awaitMessage(_context.getString(R.string.message_person_removed, "Test Person"))
       compose.onNodeWithText("Test Person").assertDoesNotExist()
-      compose.onNodeWithText(context.getString(R.string.people_list)).assertIsDisplayed()
-      compose.runOnIdle { assertEquals(listOf("test-person"), repository.removed) }
+      compose.onNodeWithText(_context.getString(R.string.people_list)).assertIsDisplayed()
+      compose.runOnIdle { assertEquals(listOf("test-person"), _repository.removed) }
    }
 
    private fun hostCount(): Int = compose.onAllNodes(
@@ -356,8 +356,8 @@ class AppNavigationTest {
       assertEquals(1, hostCount())
    }
 
-   private fun emitPeople(effect: PeopleEffect) = runBlocking { peopleEffects.emit(effect) }
-   private fun emitPerson(effect: PersonEffect) = runBlocking { personEffects.last().emit(effect) }
+   private fun emitPeople(effect: PeopleEffect) = runBlocking { _peopleEffects.emit(effect) }
+   private fun emitPerson(effect: PersonEffect) = runBlocking { _personEffects.last().emit(effect) }
    private fun awaitMessage(message: String) {
       compose.waitUntil(15_000) { compose.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty() }
       compose.onNodeWithText(message).assertIsDisplayed()
@@ -373,7 +373,7 @@ class AppNavigationTest {
    private fun edgeBack(cancel: Boolean) {
       val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
       val downTime = SystemClock.uptimeMillis()
-      val y = rootView.height * 0.4f
+      val y = _rootView.height * 0.4f
       fun send(action: Int, x: Float) {
          val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
          event.source = InputDevice.SOURCE_TOUCHSCREEN
@@ -384,7 +384,7 @@ class AppNavigationTest {
       try {
          for (step in 1..12) {
             SystemClock.sleep(16)
-            send(MotionEvent.ACTION_MOVE, rootView.width * 0.5f * step / 12)
+            send(MotionEvent.ACTION_MOVE, _rootView.width * 0.5f * step / 12)
             assertTrue(hostCount() <= 1)
          }
          // The gesture is still open: the list is already visible as a preview.
@@ -395,31 +395,31 @@ class AppNavigationTest {
          if (cancel) {
             for (step in 11 downTo 0) {
                SystemClock.sleep(16)
-               send(MotionEvent.ACTION_MOVE, 1f + rootView.width * 0.5f * step / 12)
+               send(MotionEvent.ACTION_MOVE, 1f + _rootView.width * 0.5f * step / 12)
             }
          }
       }
       finally {
          // A failed check must not leave a pressed pointer on the device.
-         send(MotionEvent.ACTION_UP, if (cancel) 1f else rootView.width * 0.5f)
+         send(MotionEvent.ACTION_UP, if (cancel) 1f else _rootView.width * 0.5f)
       }
       automation.waitForIdle(100, 3_000)
       compose.waitForIdle()
    }
 
    private fun openCreate() {
-      compose.onNodeWithText(context.getString(R.string.action_create), useUnmergedTree = true).performClick()
+      compose.onNodeWithText(_context.getString(R.string.action_create), useUnmergedTree = true).performClick()
       compose.waitUntil(15_000) {
-         compose.onAllNodesWithText(context.getString(R.string.person_create)).fetchSemanticsNodes().isNotEmpty()
+         compose.onAllNodesWithText(_context.getString(R.string.person_create)).fetchSemanticsNodes().isNotEmpty()
       }
-      compose.onNodeWithText(context.getString(R.string.person_create)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.person_create)).assertIsDisplayed()
    }
 
    private fun awaitList() {
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText("Test Person").fetchSemanticsNodes().isNotEmpty()
       }
-      compose.onNodeWithText(context.getString(R.string.people_list)).assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.people_list)).assertIsDisplayed()
    }
 
    private fun assertSnackbarAboveListFab(message: String) {
@@ -429,8 +429,8 @@ class AppNavigationTest {
    }
 
    private class RecordingRepository : IPersonRepository {
-      private val initial = Person(firstName = "Test", lastName = "Person", id = "test-person")
-      private val people = MutableStateFlow(Result.success(listOf(initial)))
+      private val _initial = Person(firstName = "Test", lastName = "Person", id = "test-person")
+      private val _people = MutableStateFlow(Result.success(listOf(_initial)))
       val created = mutableListOf<Person>()
       val updated = mutableListOf<Person>()
       val removed = mutableListOf<String>()
@@ -438,26 +438,26 @@ class AppNavigationTest {
       var createGate: CompletableDeferred<Result<Unit>>? = null
       @Volatile var createStarted = false
 
-      override fun observeAll(): Flow<Result<List<Person>>> = people
+      override fun observeAll(): Flow<Result<List<Person>>> = _people
       override suspend fun findById(id: String): Result<Person?> =
-         findGate?.await() ?: Result.success(people.value.getOrThrow().find { it.id == id })
+         findGate?.await() ?: Result.success(_people.value.getOrThrow().find { it.id == id })
       override suspend fun create(person: Person): Result<Unit> {
          createStarted = true
          val result = createGate?.await() ?: Result.success(Unit)
          result.onSuccess {
             created += person
-            people.value = Result.success(people.value.getOrThrow() + person)
+            _people.value = Result.success(_people.value.getOrThrow() + person)
          }
          return result
       }
       override suspend fun update(person: Person): Result<Unit> {
          updated += person
-         people.value = Result.success(people.value.getOrThrow().map { if (it.id == person.id) person else it })
+         _people.value = Result.success(_people.value.getOrThrow().map { if (it.id == person.id) person else it })
          return Result.success(Unit)
       }
       override suspend fun remove(id: String): Result<Unit> {
          removed += id
-         people.value = Result.success(people.value.getOrThrow().filterNot { it.id == id })
+         _people.value = Result.success(_people.value.getOrThrow().filterNot { it.id == id })
          return Result.success(Unit)
       }
    }

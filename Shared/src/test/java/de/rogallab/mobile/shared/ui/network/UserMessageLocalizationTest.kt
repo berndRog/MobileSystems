@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class UserMessageLocalizationTest {
-   private val failures = listOf(
+   private val _failures = listOf(
       NoNetworkConnectionException(),
       NoLocalNetworkException(),
       NoInternetConnectionException(),
@@ -33,7 +33,7 @@ class UserMessageLocalizationTest {
 
    private fun messages(): List<String> {
       val strings = StringProvider(ApplicationProvider.getApplicationContext<Context>())
-      return failures.map { it.userMessageOr("feature fallback", strings) }
+      return _failures.map { it.userMessageOr("feature fallback", strings) }
    }
 
    @Test @Config(qualifiers = "en")

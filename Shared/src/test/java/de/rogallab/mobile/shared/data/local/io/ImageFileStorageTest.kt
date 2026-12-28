@@ -21,14 +21,14 @@ import org.robolectric.annotation.Config
 )
 class ImageFileStorageTest {
 
-   private val context =
+   private val _context =
       ApplicationProvider.getApplicationContext<Application>()
 
    private fun newStorage(directoryName: String): ImageFileStorage =
       ImageFileStorage(
-         context = context,
-         directoryName = directoryName,
-         ioDispatcher = Dispatchers.Unconfined,
+         context = _context,
+         _directoryName = directoryName,
+         _ioDispatcher = Dispatchers.Unconfined,
       )
 
    private fun newDirectoryName(): String =
@@ -38,7 +38,7 @@ class ImageFileStorageTest {
    fun createPrivateImageFile_createsEmptyJpegInPrivateDirectory() = runTest {
       val directoryName = newDirectoryName()
       val storage = newStorage(directoryName)
-      val directory = File(context.filesDir, directoryName)
+      val directory = File(_context.filesDir, directoryName)
 
       try {
          val path = storage.createPrivateImageFile().getOrThrow()
@@ -58,7 +58,7 @@ class ImageFileStorageTest {
    @Test
    fun createPrivateImageFile_blockedDirectory_returnsFailure() = runTest {
       val directoryName = newDirectoryName()
-      val blocker = File(context.filesDir, directoryName).apply {
+      val blocker = File(_context.filesDir, directoryName).apply {
          writeBytes(byteArrayOf(1))
       }
 
@@ -79,7 +79,7 @@ class ImageFileStorageTest {
       runTest {
          val directoryName = newDirectoryName()
          val storage = newStorage(directoryName)
-         val directory = File(context.filesDir, directoryName).apply { mkdirs() }
+         val directory = File(_context.filesDir, directoryName).apply { mkdirs() }
          val imageFile = File(directory, "camera.jpg").apply {
             writeBytes(byteArrayOf(1, 2, 3))
          }
@@ -95,7 +95,7 @@ class ImageFileStorageTest {
       runTest {
          val directoryName = newDirectoryName()
          val storage = newStorage(directoryName)
-         val directory = File(context.filesDir, directoryName).apply { mkdirs() }
+         val directory = File(_context.filesDir, directoryName).apply { mkdirs() }
          val imageFile = File(directory, "camera.jpg").apply { createNewFile() }
 
          val result = storage.confirmCameraImageFile(imageFile.absolutePath)
@@ -109,7 +109,7 @@ class ImageFileStorageTest {
          val directoryName = newDirectoryName()
          val storage = newStorage(directoryName)
          val missingFile = File(
-            File(context.filesDir, directoryName),
+            File(_context.filesDir, directoryName),
             "missing.jpg"
          )
 
@@ -123,7 +123,7 @@ class ImageFileStorageTest {
       runTest {
          val directoryName = newDirectoryName()
          val storage = newStorage(directoryName)
-         val outsideFile = File(context.filesDir, "outside.jpg").apply {
+         val outsideFile = File(_context.filesDir, "outside.jpg").apply {
             writeBytes(byteArrayOf(1))
          }
 
@@ -143,7 +143,7 @@ class ImageFileStorageTest {
          assertTrue(storage.deleteImageFromAppStorage("   ").isSuccess)
          assertTrue(
             storage.deleteImageFromAppStorage(
-               File(context.filesDir, "does-not-exist.jpg").absolutePath
+               File(_context.filesDir, "does-not-exist.jpg").absolutePath
             ).isSuccess
          )
       }
@@ -152,7 +152,7 @@ class ImageFileStorageTest {
    fun deleteImageFromAppStorage_existingFile_deletesFile() =
       runTest {
          val storage = newStorage(newDirectoryName())
-         val imageFile = File(context.filesDir, "delete-me.jpg").apply {
+         val imageFile = File(_context.filesDir, "delete-me.jpg").apply {
             writeBytes(byteArrayOf(1, 2, 3))
          }
 

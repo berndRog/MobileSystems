@@ -50,15 +50,15 @@ class PeopleConfirmationStringTest {
             val context = application.createConfigurationContext(configuration)
             val repository = FakePersonRepository()
             val viewModel = PeopleViewModel(
-               readModel = object : IPersonReadModel {
+               _readModel = object : IPersonReadModel {
                   override fun observeListItems() = flowOf(
                      Result.success(listOf(PersonListItem(person.id, person.fullName, null, null, null))),
                   )
                },
-               repository = repository,
-               strings = StringProvider(context),
+               _repository = repository,
+               _strings = StringProvider(context),
                effectDelegate = EffectDelegate(),
-               timing = AppTiming(delayRead = 0, delayWrite = 0),
+               _timing = AppTiming(delayRead = 0, delayWrite = 0),
             )
             val store = ViewModelStore().also { it.put("people", viewModel) }
             try {

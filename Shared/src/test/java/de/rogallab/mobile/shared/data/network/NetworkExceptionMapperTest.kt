@@ -23,7 +23,7 @@ import retrofit2.HttpException
 import retrofit2.Response
 
 class NetworkExceptionMapperTest {
-   private val mapper = NetworkExceptionMapper()
+   private val _mapper = NetworkExceptionMapper()
 
    @Test fun classifiedFailures_preserveAllSevenInstancesAndTheirDetails() {
       val cause = IOException("original cause")
@@ -37,7 +37,7 @@ class NetworkExceptionMapperTest {
          NetworkRequestException("io detail", cause),
       )
       failures.forEach { failure ->
-         assertSame(failure, mapper.map(failure))
+         assertSame(failure, _mapper.map(failure))
          assertTrue(IOException::class.java.isAssignableFrom(failure.javaClass))
       }
       assertEquals(409, (failures[5] as HttpRequestException).code)
@@ -47,13 +47,13 @@ class NetworkExceptionMapperTest {
    @Test fun cancellation_isRethrownUnchanged() {
       val cancellation = CancellationException("cancel request")
       assertSame(cancellation, assertThrows(CancellationException::class.java) {
-         mapper.map(cancellation)
+         _mapper.map(cancellation)
       })
    }
 
    @Test fun socketTimeout_preservesCauseAndTechnicalDetails() {
       val cause = SocketTimeoutException("Read timed out at api.example")
-      val mapped = mapper.map(cause)
+      val mapped = _mapper.map(cause)
       assertTrue(mapped is NetworkTimeoutException)
       assertEquals("Network timeout", mapped.message)
       assertSame(cause, mapped.cause)
@@ -62,7 +62,7 @@ class NetworkExceptionMapperTest {
 
    @Test fun connectionAndDnsFailures_preserveCause() {
       listOf(ConnectException("connection refused"), UnknownHostException("api.example")).forEach { cause ->
-         val mapped = mapper.map(cause)
+         val mapped = _mapper.map(cause)
          assertTrue(mapped is ServerUnreachableException)
          assertEquals("Server unreachable", mapped.message)
          assertSame(cause, mapped.cause)
@@ -72,7 +72,7 @@ class NetworkExceptionMapperTest {
    @Test fun httpFailures_preserveStatusCodeAndCause() {
       listOf(400, 401, 403, 404, 409, 429, 500, 503, 599, 418).forEach { code ->
          val cause = HttpException(Response.error<Unit>(code, "server detail".toResponseBody()))
-         val mapped = mapper.map(cause) as HttpRequestException
+         val mapped = _mapper.map(cause) as HttpRequestException
          assertEquals(code, mapped.code)
          assertEquals("HTTP $code", mapped.message)
          assertSame(cause, mapped.cause)
@@ -81,7 +81,7 @@ class NetworkExceptionMapperTest {
 
    @Test fun ioFailure_preservesCause() {
       val cause = IOException("connection reset")
-      val mapped = mapper.map(cause)
+      val mapped = _mapper.map(cause)
       assertTrue(mapped is NetworkRequestException)
       assertEquals("Network request failed", mapped.message)
       assertSame(cause, mapped.cause)
@@ -91,7 +91,7 @@ class NetworkExceptionMapperTest {
       listOf(null, IOException("Socket closed")).forEach { original ->
          val cause = InterruptedIOException("timeout")
          if (original != null) cause.initCause(original)
-         val mapped = mapper.map(cause)
+         val mapped = _mapper.map(cause)
          assertTrue(mapped is NetworkTimeoutException)
          assertSame(cause, mapped.cause)
          assertSame(original, mapped.cause?.cause)
@@ -106,7 +106,7 @@ class NetworkExceptionMapperTest {
          IOException("timeout"),
          object : InterruptedIOException("timeout") {},
       ).forEach { cause ->
-         val mapped = mapper.map(cause)
+         val mapped = _mapper.map(cause)
          assertTrue(mapped is NetworkRequestException)
          assertSame(cause, mapped.cause)
       }
@@ -117,7 +117,7 @@ class NetworkExceptionMapperTest {
          SerializationException("invalid JSON"),
          IllegalArgumentException("invalid domain input"),
          IllegalStateException("invalid state"),
-      ).forEach { failure -> assertSame(failure, mapper.map(failure)) }
+      ).forEach { failure -> assertSame(failure, _mapper.map(failure)) }
    }
 
    @Test fun actualOkHttpCallTimeout_matchesTheVersionSpecificSignature() {
@@ -142,7 +142,7 @@ class NetworkExceptionMapperTest {
          }
          assertEquals(InterruptedIOException::class.java, failure.javaClass)
          assertEquals("timeout", failure.message)
-         assertTrue(mapper.map(failure) is NetworkTimeoutException)
+         assertTrue(_mapper.map(failure) is NetworkTimeoutException)
       }
       finally {
          client.dispatcher.executorService.shutdownNow()

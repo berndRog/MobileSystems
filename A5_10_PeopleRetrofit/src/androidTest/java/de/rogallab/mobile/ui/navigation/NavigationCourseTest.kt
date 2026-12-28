@@ -27,16 +27,16 @@ import org.koin.dsl.module
 @RunWith(AndroidJUnit4::class)
 class NavigationCourseTest {
    @get:Rule val compose = createComposeRule()
-   private val repository = RecordingRepository()
+   private val _repository = RecordingRepository()
 
    // The test replaces the REST access. It needs no running server.
-   private val testModule = module {
-      single<IPersonRepository> { repository }
-      single<IPersonReadModel> { repository }
+   private val _testModule = module {
+      single<IPersonRepository> { _repository }
+      single<IPersonReadModel> { _repository }
    }
 
-   @Before fun setUp() = loadKoinModules(testModule)
-   @After fun tearDown() = unloadKoinModules(testModule)
+   @Before fun setUp() = loadKoinModules(_testModule)
+   @After fun tearDown() = unloadKoinModules(_testModule)
 
    @Test fun createThenCancelReturnsToList() {
       val context = ApplicationProvider.getApplicationContext<Context>()
@@ -49,7 +49,7 @@ class NavigationCourseTest {
       compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true).performClick()
 
       compose.onNodeWithText(context.getString(R.string.people_list)).assertIsDisplayed()
-      compose.runOnIdle { assertTrue(repository.created.isEmpty()) }
+      compose.runOnIdle { assertTrue(_repository.created.isEmpty()) }
    }
 
    private class RecordingRepository : IPersonRepository, IPersonReadModel {

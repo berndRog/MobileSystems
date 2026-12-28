@@ -21,10 +21,10 @@ import retrofit2.HttpException
 import retrofit2.Response
 
 class PersonRepositoryTest {
-   private val web = FakePersonWebservice()
+   private val _web = FakePersonWebservice()
 
    private fun failingFind(failure: Throwable) = PersonRepository(
-      object : IPersonWebservice by web {
+      object : IPersonWebservice by _web {
          override suspend fun getById(id: String): PersonDto = throw failure
       },
       NetworkExceptionMapper(),
@@ -53,7 +53,7 @@ class PersonRepositoryTest {
    @Test fun create_networkFailureIsClassified() = runTest {
       val failure = UnknownHostException("controlled host")
       val repository = PersonRepository(
-         object : IPersonWebservice by web {
+         object : IPersonWebservice by _web {
             override suspend fun create(person: PersonDto): PersonDto = throw failure
          },
          NetworkExceptionMapper(),
@@ -67,12 +67,12 @@ class PersonRepositoryTest {
    }
 
    @Test fun remove_rejectedStatusBecomesAFailureForTheConcreteId() = runTest {
-      web.deleteResponse = Response.error(500, "server error".toResponseBody())
-      val repository = PersonRepository(web, NetworkExceptionMapper())
+      _web.deleteResponse = Response.error(500, "server error".toResponseBody())
+      val repository = PersonRepository(_web, NetworkExceptionMapper())
 
       val error = repository.remove("p1").exceptionOrNull() as HttpRequestException
 
       assertEquals(500, error.code)
-      assertEquals(listOf("delete:p1"), web.calls)
+      assertEquals(listOf("delete:p1"), _web.calls)
    }
 }

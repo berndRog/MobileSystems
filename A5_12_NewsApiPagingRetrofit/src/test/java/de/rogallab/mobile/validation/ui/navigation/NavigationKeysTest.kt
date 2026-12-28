@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class NavigationKeysTest {
 
-   private val article = Article(url = "https://example.test/article", title = "Same article")
+   private val _article = Article(url = "https://example.test/article", title = "Same article")
 
    @Test fun configuredLabelsAndIconsRemainDistinctAndUsable() {
       org.junit.Assert.assertEquals(topLevelKeys.size, topLevelKeys.map { it.labelRes }.toSet().size)
@@ -49,9 +49,9 @@ class NavigationKeysTest {
    }
 
    @Test fun repeatedVisitsAndDifferentListsHaveDifferentEntryIdentity() {
-      val first = ArticleKey(article = article, allowSave = true)
-      val second = ArticleKey(article = article, allowSave = true)
-      val saved = ArticleKey(article = article, allowSave = false)
+      val first = ArticleKey(article = _article, allowSave = true)
+      val second = ArticleKey(article = _article, allowSave = true)
+      val saved = ArticleKey(article = _article, allowSave = false)
 
       assertNotEquals(first, second)
       assertNotEquals(first.entryId, second.entryId)
@@ -61,7 +61,7 @@ class NavigationKeysTest {
    }
 
    @Test fun serializedVisitRestoresItsIdentity() {
-      val key = ArticleKey(article = article, allowSave = true)
+      val key = ArticleKey(article = _article, allowSave = true)
       val restored = Json.decodeFromString<ArticleKey>(Json.encodeToString(key))
 
       assertEquals(key, restored)

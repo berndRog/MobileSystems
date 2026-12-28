@@ -27,21 +27,21 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class PersonEditorValidationTest {
    @get:Rule val main = MainDispatcherRule()
-   private val fixture = EditorFixture()
+   private val _fixture = EditorFixture()
 
-   @After fun close() = fixture.close()
+   @After fun close() = _fixture.close()
 
    @Test fun repeatedSaveWritesTheOriginalSnapshotOnlyOnce() = runTest(main.testDispatcher) {
       val release = CompletableDeferred<Unit>()
       var calls = 0
-      val repository = object : IPersonRepository by fixture.repository {
+      val repository = object : IPersonRepository by _fixture.repository {
          override suspend fun create(person: Person): Result<Unit> {
             calls++
             release.await()
-            return fixture.repository.create(person)
+            return _fixture.repository.create(person)
          }
       }
-      val editor = fixture.open(repository = repository).withName()
+      val editor = _fixture.open(repository = repository).withName()
 
       editor.effects.test {
          editor.onIntent(PersonIntent.Save)
@@ -51,12 +51,12 @@ class PersonEditorValidationTest {
          editor.onIntent(PersonIntent.Cancel)
          runCurrent()
          assertEquals(1, calls)
-         assertTrue(fixture.repository.created.isEmpty())
+         assertTrue(_fixture.repository.created.isEmpty())
          expectNoEvents()
 
          release.complete(Unit)
          assertEquals(PersonEffect.Saved("Ada Lovelace"), awaitItem())
-         assertEquals("Ada", fixture.repository.created.single().firstName)
+         assertEquals("Ada", _fixture.repository.created.single().firstName)
          editor.onIntent(PersonIntent.Save)
          runCurrent()
          assertEquals(1, calls)
@@ -65,7 +65,7 @@ class PersonEditorValidationTest {
    }
 
    @Test fun cancelBlocksSaveBeforeAnyoneConsumesTheEffect() = runTest(main.testDispatcher) {
-      val editor = fixture.open().withName()
+      val editor = _fixture.open().withName()
       editor.onIntent(PersonIntent.Cancel)
       editor.onIntent(PersonIntent.Save)
       editor.onIntent(PersonIntent.Cancel)
@@ -73,24 +73,24 @@ class PersonEditorValidationTest {
 
       editor.effects.test {
          assertEquals(PersonEffect.Cancelled, awaitItem())
-         assertTrue(fixture.repository.created.isEmpty())
+         assertTrue(_fixture.repository.created.isEmpty())
          expectNoEvents()
       }
    }
 
    @Test fun blocksSaveUntilGalleryImportFinishes() = runTest(main.testDispatcher) {
       val release = CompletableDeferred<Result<String>>()
-      val storage = object : IImageFileStorage by fixture.storage {
+      val storage = object : IImageFileStorage by _fixture.storage {
          override suspend fun copyImageToAppStorage(sourceUri: Uri): Result<String> =
             release.await()
       }
-      val editor = fixture.open(storage = storage).withName()
+      val editor = _fixture.open(storage = storage).withName()
       editor.onIntent(PersonIntent.GalleryImageSelected(Uri.parse("content://gallery/ada")))
       assertEquals(EditorMode.ImportingImage, editor.stateFlow.value.mode)
 
       editor.onIntent(PersonIntent.Save)
       runCurrent()
-      assertTrue(fixture.repository.created.isEmpty())
+      assertTrue(_fixture.repository.created.isEmpty())
 
       release.complete(Result.success("/images/new.jpg"))
       runCurrent()
@@ -99,8 +99,8 @@ class PersonEditorValidationTest {
       editor.effects.test {
          editor.onIntent(PersonIntent.Save)
          assertEquals(PersonEffect.Saved("Ada Lovelace"), awaitItem())
-         assertEquals(listOf("/images/new.jpg"), fixture.images.uploaded)
-         assertEquals(FakeImageRepository.IMAGE_URL, fixture.repository.created.single().imagePath)
+         assertEquals(listOf("/images/new.jpg"), _fixture.images.uploaded)
+         assertEquals(FakeImageRepository.IMAGE_URL, _fixture.repository.created.single().imagePath)
       }
    }
 
@@ -108,9 +108,9 @@ class PersonEditorValidationTest {
       // The persisted reference is a server URL. Cancel must not touch it.
       val saved = Person(id = "p1", firstName = "Ada", lastName = "Lovelace",
          imagePath = "http://127.0.0.1:5081/peopleapi/v1/images/original.jpg")
-      fixture.repository.findResult = Result.success(saved)
-      fixture.storage.copyResult = Result.failure(IllegalStateException("copy failed"))
-      val editor = fixture.open(id = saved.id)
+      _fixture.repository.findResult = Result.success(saved)
+      _fixture.storage.copyResult = Result.failure(IllegalStateException("copy failed"))
+      val editor = _fixture.open(id = saved.id)
       runCurrent()
 
       editor.effects.test {
@@ -123,10 +123,10 @@ class PersonEditorValidationTest {
          assertNull(editor.stateFlow.value.form.imagePath)
          editor.onIntent(PersonIntent.Cancel)
          assertEquals(PersonEffect.Cancelled, awaitItem())
-         assertTrue(fixture.storage.deletedPaths.isEmpty())
-         assertTrue(fixture.images.uploaded.isEmpty())
-         assertTrue(fixture.repository.updated.isEmpty())
-         assertEquals(saved, fixture.repository.findById(saved.id).getOrThrow())
+         assertTrue(_fixture.storage.deletedPaths.isEmpty())
+         assertTrue(_fixture.images.uploaded.isEmpty())
+         assertTrue(_fixture.repository.updated.isEmpty())
+         assertEquals(saved, _fixture.repository.findById(saved.id).getOrThrow())
       }
    }
 

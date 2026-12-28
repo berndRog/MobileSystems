@@ -47,13 +47,13 @@ class PeopleConfirmationStringTest {
             val context = application.createConfigurationContext(configuration)
             val repository = FakePersonRepository()
             val viewModel = PeopleViewModel(
-               readModel = object : IPersonReadModel by EmptyPersonReadModel {
+               _readModel = object : IPersonReadModel by EmptyPersonReadModel {
                   override suspend fun selectListItems() = Result.success(listOf(
                      PersonListItem(person.id, person.fullName, null, null, null),
                   ))
                },
-               repository = repository,
-               strings = StringProvider(context),
+               _repository = repository,
+               _strings = StringProvider(context),
                effectDelegate = EffectDelegate(),
             )
             val store = ViewModelStore().also { it.put("people", viewModel) }

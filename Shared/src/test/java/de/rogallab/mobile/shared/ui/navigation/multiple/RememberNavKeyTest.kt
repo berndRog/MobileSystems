@@ -23,25 +23,25 @@ import org.robolectric.annotation.Config
 class RememberNavKeyTest {
    @get:Rule val compose = createComposeRule()
 
-   private val serializer = TopLevelKeyStateSerializer(topLevelKeys)
+   private val _serializer = TopLevelKeyStateSerializer(topLevelKeys)
 
    @Test fun allThreeTopLevelKeysRoundTripThroughTheProductionSavedStateSerializer() {
       for (key in topLevelKeys) {
-         val saved = encodeToSavedState(serializer, key)
-         assertSame(key, decodeFromSavedState(serializer, saved))
+         val saved = encodeToSavedState(_serializer, key)
+         assertSame(key, decodeFromSavedState(_serializer, saved))
          // The JSON contains the concrete class name. Then we check
          // the conversion back into the same key.
-         val json = Json.encodeToString(serializer, key)
+         val json = Json.encodeToString(_serializer, key)
          assertTrue(json.contains(key.javaClass.name))
          assertFalse(json.contains("index", ignoreCase = true))
-         assertSame(key, Json.decodeFromString(serializer, json))
+         assertSame(key, Json.decodeFromString(_serializer, json))
       }
    }
 
    @Test fun aRestoredDetailKeyFallsBackToTheStartDestination() {
       val detail = DetailKey(id = "car")
       val saved = encodeToSavedState(NavKeySerializer<NavKey>(), detail)
-      assertSame(topLevelKeys.first(), decodeFromSavedState(serializer, saved))
+      assertSame(topLevelKeys.first(), decodeFromSavedState(_serializer, saved))
    }
 
    @Test fun selectedPeopleKeySurvivesActualSaveableStateRestore() {

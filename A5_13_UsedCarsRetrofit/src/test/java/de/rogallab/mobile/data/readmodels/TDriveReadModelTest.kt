@@ -15,29 +15,29 @@ import retrofit2.Response
 import kotlin.time.Instant
 
 class TDriveReadModelTest {
-   private val start = Instant.parse("2026-10-20T15:00:00Z")
-   private var requests = 0
-   private var failure: HttpException? = null
-   private val webservice = object : ITDriveWebservice by FakeTDriveWebservice() {
+   private val _start = Instant.parse("2026-10-20T15:00:00Z")
+   private var _requests = 0
+   private var _failure: HttpException? = null
+   private val _webservice = object : ITDriveWebservice by FakeTDriveWebservice() {
       override suspend fun getListItems(): List<TDriveListItemDto> {
-         requests++
-         failure?.let { throw it }
-         return listOf(TDriveListItemDto("t1", "Ada Lovelace", "Fiat 500", start, false))
+         _requests++
+         _failure?.let { throw it }
+         return listOf(TDriveListItemDto("t1", "Ada Lovelace", "Fiat 500", _start, false))
       }
 
       override suspend fun getAll() = error("Unexpected tdrives request")
    }
-   private val readModel = TDriveReadModel(webservice, NetworkExceptionMapper())
+   private val _readModel = TDriveReadModel(_webservice, NetworkExceptionMapper())
 
    @Test fun listMapsTheServerProjectionWithOneRequest() = runTest {
-      assertEquals(listOf(TDriveListItem("t1", "Ada Lovelace", "Fiat 500", start, false)),
-         readModel.selectListItems().getOrThrow())
-      assertEquals(1, requests)
+      assertEquals(listOf(TDriveListItem("t1", "Ada Lovelace", "Fiat 500", _start, false)),
+         _readModel.selectListItems().getOrThrow())
+      assertEquals(1, _requests)
    }
 
    @Test fun httpFailureIsMappedWithoutAnotherRequest() = runTest {
-      failure = HttpException(Response.error<Unit>(503, "".toResponseBody()))
-      assertEquals(503, (readModel.selectListItems().exceptionOrNull() as HttpRequestException).code)
-      assertEquals(1, requests)
+      _failure = HttpException(Response.error<Unit>(503, "".toResponseBody()))
+      assertEquals(503, (_readModel.selectListItems().exceptionOrNull() as HttpRequestException).code)
+      assertEquals(1, _requests)
    }
 }
