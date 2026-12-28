@@ -42,10 +42,7 @@ fun PersonCard(
    Card(
       modifier = modifier.fillMaxWidth(),
       shape = RoundedCornerShape(percent = 10),
-      onClick = {
-         Alog.d(tag, "onDetail clicked")
-         onDetail()
-      }
+      onClick = { onDetail() }
    ) {
       Row(
          modifier = Modifier
@@ -66,10 +63,7 @@ fun PersonCard(
 
          IconButton(
             modifier = Modifier.weight(0.15f),
-            onClick = {
-               Alog.d(tag, "onRemove clicked")
-               onRemove()
-            }   // Event ↑
+            onClick = { onRemove() }   // Event ↑
          ) {
             Icon(
                modifier = Modifier

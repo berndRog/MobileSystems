@@ -7,7 +7,7 @@ import de.rogallab.mobile.shared.domain.utilities.newUuid
 data class PersonForm(
    val firstName: String = "",
    val lastName: String = "",
-   val id:String = newUuid()
+   val id: String = newUuid(),
 )
 
 /*

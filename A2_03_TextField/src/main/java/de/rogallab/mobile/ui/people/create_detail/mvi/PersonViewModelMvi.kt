@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.create_detail.PersonForm
 import de.rogallab.mobile.ui.people.create_detail.PersonUiState
+import de.rogallab.mobile.ui.people.create_detail.normalized
+import de.rogallab.mobile.ui.people.create_detail.toPerson
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

@@ -7,74 +7,62 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 // Das ViewModel der Liste nach dem MVI-Muster.
 class PeopleViewModel(
-   private val _repository: IPersonRepository
-): ViewModel() {
+   private val repository: IPersonRepository,
+) : ViewModel() {
 
    // Nur das ViewModel ändert den UiState.
-   private val _stateFlow: MutableStateFlow<PeopleUiState> = MutableStateFlow(PeopleUiState())
-   val stateFlow: StateFlow<PeopleUiState> = _stateFlow.asStateFlow()
-
+   private val state = MutableStateFlow(PeopleUiState())
+   val stateFlow = state.asStateFlow()
 
    // Der Job der laufenden Beobachtung.
-   private var _observeJob: Job? = null
+   private var observation: Job? = null
 
    // Die Beobachtung beginnt, sobald das ViewModel entsteht.
    init {
       observePeople()
    }
 
+   // Dispatcher onIntent ist der einzige öffentliche Einstieg.
+   fun onIntent(intent: PeopleIntent) {
+      Alog.d("<-PeopleViewModel", "onIntent: $intent")
+      when (intent) {
+         // Ohne Navigation hat Create/Detail noch keine Wirkung.
+         PeopleIntent.Create, is PeopleIntent.Detail -> Unit
+         is PeopleIntent.Remove -> remove(intent.personId)
+      }
+   }
+
    // Room sendet nach jedem Write eine neue Liste. Der UiState folgt ihr.
    private fun observePeople() {
 
       // Eine neue Beobachtung beendet zuerst die alte.
-      _observeJob?.cancel()
+      observation?.cancel()
 
-      _observeJob = viewModelScope.launch {
-
-         // Die Ladeanzeige bleibt, bis die erste Liste eintrifft.
-         _stateFlow.update { state: PeopleUiState -> state.copy(isLoading = true) }
-
-         _repository.observeAll().collect { result: Result<List<Person>> ->
+      // Die Ladeanzeige bleibt, bis die erste Liste eintrifft.
+      state.update { it.copy(isLoading = true) }
+      observation = viewModelScope.launch {
+         repository.observeAll().collect { result ->
 
             result
                // Erfolg: Die neue Liste ersetzt die alte.
                .onSuccess { people ->
-                  _stateFlow.update { state: PeopleUiState ->
-                     state.copy(people = people, isLoading = false)
-                  }
-                  Alog.d(TAG, "observePeople ${_stateFlow.value.people.size}")
+                  state.update { it.copy(people = people, isLoading = false) }
+                  Alog.d("<-PeopleViewModel", "observePeople ${state.value.people.size}")
                }
 
                // Fehler: Der Flow endet. Die Ladeanzeige verschwindet, der
                // Fehler steht nur im Log.
                .onFailure {
-                  _stateFlow.update { state: PeopleUiState ->
-                     state.copy(isLoading = false)
-                  }
-                  Alog.e(TAG, "observePeople failed")
+                  state.update { it.copy(isLoading = false) }
+                  Alog.e("<-PeopleViewModel", "observePeople failed")
                }
          }
-      }
-   }
-
-   // Dispatcher onIntent ist der einzige öffentliche Einstieg.
-   fun onIntent(intent: PeopleIntent) {
-      Alog.d(TAG, "onIntent: $intent")
-      when (intent) {
-         // Ohne Navigation hat Create/Detail noch keine Wirkung.
-         is PeopleIntent.Create ->
-            Alog.d(TAG, "Create: Navigate to PersonScreen(Create)")
-         is PeopleIntent.Detail ->
-            Alog.d(TAG, "Detail: Navigate to PersonScreen(Detail)")
-         is PeopleIntent.Remove ->
-            remove(intent.personId)
       }
    }
 
@@ -83,25 +71,19 @@ class PeopleViewModel(
    private fun remove(id: String) {
       findPerson(id) ?: return
       viewModelScope.launch {
-         _repository.remove(id)
+         repository.remove(id)
             .onSuccess {  }
             .onFailure {
-               Alog.e(TAG, it.message ?: "Error in remove")
+               Alog.e("<-PeopleViewModel", it.message ?: "Error in remove")
             }
       }
    }
 
    // Die Liste kann sich seit dem Klick geändert haben.
    private fun findPerson(id: String): Person? {
-      val item = _stateFlow.value.people.find { it.id == id }
+      val item = state.value.people.find { it.id == id }
       if (item == null) Alog.e("<-PeopleViewModel", "Person not found")
       return item
-   }
-
-
-
-   companion object {
-      private const val TAG = "<-PeopleViewModel"
    }
 }
 

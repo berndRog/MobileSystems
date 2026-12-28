@@ -6,8 +6,9 @@ data class Person(
    val firstName: String,
    val lastName: String,
    val id: String = newUuid(),
-){
+) {
    // fullName gehört nicht zum Konstruktor. equals vergleicht es deshalb
    // nicht.
-   val fullName:  String = "$firstName $lastName"
+   val fullName: String
+      get() = "$firstName $lastName".trim()
 }

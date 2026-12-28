@@ -15,12 +15,11 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
-import org.koin.compose.viewmodel.koinActivityViewModel
 
 // Der Adapter verbindet PeopleViewModel und PeopleScreen.
 @Composable
 fun PeopleAdapter(
-   viewModel: PeopleViewModel = koinActivityViewModel<PeopleViewModel>()
+   viewModel: PeopleViewModel,
 ) {
    val tag = "<-PeopleAdapter"
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.

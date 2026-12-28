@@ -88,7 +88,7 @@ class PersonViewModelsTest {
    }
    @Test fun personForm_trimsOnlyNameEdgesWhenConvertedToPerson() {
       val form = PersonForm(firstName = "  Anna  Lena ", lastName = "  Meyer  ")
-      val person = form.toPerson()
+      val person = form.normalized().toPerson()
 
       assertEquals("Anna  Lena", person.firstName)
       assertEquals("Meyer", person.lastName)
