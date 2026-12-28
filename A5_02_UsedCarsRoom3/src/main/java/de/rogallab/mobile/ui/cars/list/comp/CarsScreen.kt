@@ -49,7 +49,7 @@ fun CarsScreen(
       items(items = carsUiState.listItems, key = CarListItem::id) { car ->
          SwipeCard(
             onDetail = { onIntent(CarsIntent.Detail(car.id)) },
-            onDelete = { onIntent(CarsIntent.RequestRemove(car.id)) },
+            onRemove = { onIntent(CarsIntent.RequestRemove(car.id)) },
             detailContentDescription = detailContentDescription,
             deleteContentDescription = deleteContentDescription,
             modifier = Modifier.animateItem(),

@@ -68,7 +68,7 @@ private fun TDrivesList(
       items(items = tDrives, key = TDriveListItem::id) { tDrive ->
          SwipeCard(
             onDetail = { onIntent(TDrivesIntent.Detail(tDrive.id)) },
-            onDelete = { onIntent(TDrivesIntent.RequestRemove(tDrive.id)) },
+            onRemove = { onIntent(TDrivesIntent.RequestRemove(tDrive.id)) },
             detailContentDescription = detailContentDescription,
             deleteContentDescription = deleteContentDescription,
             modifier = Modifier.animateItem(),

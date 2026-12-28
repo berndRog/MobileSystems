@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SwipeCard(
    onDetail: () -> Unit,
-   onDelete: () -> Unit,
+   onRemove: () -> Unit,
    detailContentDescription: String,
    deleteContentDescription: String,
    modifier: Modifier = Modifier,
@@ -51,7 +51,7 @@ fun SwipeCard(
    // Der gemerkte Dismiss-Handler soll auch nach einer Recomposition
    // die aktuell übergebenen Callbacks aufrufen.
    val onDetailState = rememberUpdatedState(onDetail)
-   val onDeleteState = rememberUpdatedState(onDelete)
+   val onRemoveState = rememberUpdatedState(onRemove)
 
    // Der Handler bleibt stabil, solange Swipe-State und Scope dieselben sind.
    val onDismiss = remember<(SwipeToDismissBoxValue) -> Unit>(
@@ -73,7 +73,7 @@ fun SwipeCard(
                // Detailaktion
                SwipeToDismissBoxValue.StartToEnd -> onDetailState.value()
                // Löschaktion
-               SwipeToDismissBoxValue.EndToStart -> onDeleteState.value()
+               SwipeToDismissBoxValue.EndToStart -> onRemoveState.value()
                SwipeToDismissBoxValue.Settled -> Unit
             }
          }
@@ -170,9 +170,9 @@ fun SwipeCard(
  * Beginn der Geste und nicht erst am Ende.
  *
  * remember() hält onDismiss stabil. rememberUpdatedState liefert trotzdem
- * immer die aktuellen Callbacks onDetail und onDelete.
+ * immer die aktuellen Callbacks onDetail und onRemove.
  *
- * Vor onDetail() oder onDelete() setzt snapTo(Settled) die Karte zurück.
+ * Vor onDetail() oder onRemove() setzt snapTo(Settled) die Karte zurück.
  * Erst danach dürfen Navigation oder eine geänderte Liste die Composition
  * verändern.
  *

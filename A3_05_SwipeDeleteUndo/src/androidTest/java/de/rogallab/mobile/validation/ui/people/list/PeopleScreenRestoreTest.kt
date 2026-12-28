@@ -50,7 +50,7 @@ class PeopleScreenRestoreTest {
                   restoredPersonId.value = null
                },
                onDetail = {},
-               onDelete = {},
+               onRemove = {},
                modifier = Modifier
                   .height(180.dp)
                   .testTag("peopleList"),
@@ -99,7 +99,7 @@ class PeopleScreenRestoreTest {
                   restoredPersonId.value = null
                },
                onDetail = {},
-               onDelete = {},
+               onRemove = {},
                modifier = Modifier
                   .height(180.dp)
                   .testTag("peopleList"),

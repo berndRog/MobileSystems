@@ -34,7 +34,7 @@ class SwipeCardTest {
          MaterialTheme {
             SwipeCard(
                onDetail = { detailed = true },
-               onDelete = {},
+               onRemove = {},
                detailContentDescription = "Detail",
                deleteContentDescription = "Delete",
                modifier = Modifier
@@ -55,14 +55,14 @@ class SwipeCardTest {
    }
 
    @Test
-   fun swipeEndToStart_callsDelete() {
+   fun swipeEndToStart_callsRemove() {
       var deleted = false
 
       composeRule.setContent {
          MaterialTheme {
             SwipeCard(
                onDetail = {},
-               onDelete = { deleted = true },
+               onRemove = { deleted = true },
                detailContentDescription = "Detail",
                deleteContentDescription = "Delete",
                modifier = Modifier
@@ -96,7 +96,7 @@ class SwipeCardTest {
                ) { id ->
                   SwipeCard(
                      onDetail = {},
-                     onDelete = {
+                     onRemove = {
                         deleteCount++
                         visibleIds.value = visibleIds.value.filterNot { it == id }
                      },

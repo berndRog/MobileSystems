@@ -87,7 +87,7 @@ fun PeopleAdapter(
          state = state,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
          onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
-         onDelete = { viewModel.onIntent(PeopleIntent.Remove(it)) },
+         onRemove = { viewModel.onIntent(PeopleIntent.Remove(it)) },
          modifier = contentModifier,
       )
    }

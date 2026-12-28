@@ -28,7 +28,7 @@ fun PeopleScreen(
    state: PeopleUiState,
    onRetry: () -> Unit,
    onDetail: (String) -> Unit,
-   onDelete: (String) -> Unit,
+   onRemove: (String) -> Unit,
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleScreen"
@@ -79,7 +79,7 @@ fun PeopleScreen(
                phone = person.phone,
                imagePath = person.imagePath,
                onDetail = { onDetail(person.id) },
-               onDelete = { onDelete(person.id) },
+               onRemove = { onRemove(person.id) },
             )
          }
       }

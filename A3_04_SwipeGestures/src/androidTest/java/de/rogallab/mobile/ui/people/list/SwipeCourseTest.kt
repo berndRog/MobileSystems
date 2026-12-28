@@ -50,7 +50,7 @@ class SwipeCourseTest {
                state = PeopleUiState(people = listOf(person)),
                onRetry = {},
                onDetail = { intents += PeopleIntent.Detail(it) },
-               onDelete = { intents += PeopleIntent.RequestRemove(it) },
+               onRemove = { intents += PeopleIntent.RequestRemove(it) },
                modifier = Modifier.fillMaxSize(),
             )
          }

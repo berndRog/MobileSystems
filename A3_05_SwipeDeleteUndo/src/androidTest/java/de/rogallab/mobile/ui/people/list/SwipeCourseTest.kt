@@ -51,7 +51,7 @@ class SwipeCourseTest {
                onRetry = {},
                onRestoreHandled = {},
                onDetail = { intents += PeopleIntent.Detail(it) },
-               onDelete = { intents += PeopleIntent.Remove(it) },
+               onRemove = { intents += PeopleIntent.Remove(it) },
                modifier = Modifier.fillMaxSize(),
             )
          }

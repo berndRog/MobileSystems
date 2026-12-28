@@ -38,7 +38,7 @@ fun PersonCard(
    phone: String?,            // State ↓
    imagePath: String?,        // State ↓
    onDetail: () -> Unit,      // Event ↑
-   onDelete: () -> Unit,      // Event ↑
+   onRemove: () -> Unit,      // Event ↑
    modifier: Modifier = Modifier
 ) {
    val tag = "<-PersonCard"
@@ -87,7 +87,7 @@ fun PersonCard(
 
          IconButton(
             modifier = Modifier.weight(0.10f),
-            onClick = { onDelete() }   // Event ↑
+            onClick = { onRemove() }   // Event ↑
          ) {
             Icon(
                modifier = Modifier

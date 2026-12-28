@@ -29,7 +29,7 @@ fun PeopleScreen(
    state: PeopleUiState,
    onRetry: () -> Unit,
    onDetail: (String) -> Unit,
-   onDelete: (String) -> Unit,
+   onRemove: (String) -> Unit,
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleScreen"
@@ -69,7 +69,7 @@ fun PeopleScreen(
             // dem Löschen nach.
             SwipeCard(
                onDetail = { onDetail(person.id) },
-               onDelete = { onDelete(person.id) },
+               onRemove = { onRemove(person.id) },
                detailContentDescription = stringResource(R.string.person_detail),
                deleteContentDescription = stringResource(R.string.action_delete),
                modifier = Modifier.animateItem(),

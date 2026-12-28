@@ -177,7 +177,7 @@ fun PeopleAdapter(
             onDetail = { personId ->
                viewModel.onIntent(PeopleIntent.Detail(personId))
             },
-            onDelete = { personId ->
+            onRemove = { personId ->
                viewModel.onIntent(PeopleIntent.RequestRemove(personId))
             },
             modifier = contentModifier

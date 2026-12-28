@@ -19,7 +19,7 @@ import de.rogallab.mobile.shared.ui.components.SwipeCard
 fun PeopleScreen(
    people: List<PersonListItem>,
    onDetail: (String) -> Unit,
-   onDelete: (String) -> Unit,
+   onRemove: (String) -> Unit,
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleScreen"
@@ -42,7 +42,7 @@ fun PeopleScreen(
 
          SwipeCard(
             onDetail = { onDetail(person.id) },
-            onDelete = { onDelete(person.id) },
+            onRemove = { onRemove(person.id) },
             detailContentDescription = detailContentDescription,
             deleteContentDescription = deleteContentDescription,
             modifier = Modifier.animateItem(),

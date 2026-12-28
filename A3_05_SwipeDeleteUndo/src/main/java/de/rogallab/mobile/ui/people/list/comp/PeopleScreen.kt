@@ -31,7 +31,7 @@ fun PeopleScreen(
    state: PeopleUiState,
    onRetry: () -> Unit,
    onDetail: (String) -> Unit,
-   onDelete: (String) -> Unit,
+   onRemove: (String) -> Unit,
    onRestoreHandled: () -> Unit,
    modifier: Modifier = Modifier,
 ) {
@@ -84,7 +84,7 @@ fun PeopleScreen(
             // sie aus.
             SwipeCard(
                onDetail = { onDetail(person.id) },
-               onDelete = { onDelete(person.id) },
+               onRemove = { onRemove(person.id) },
                detailContentDescription = stringResource(R.string.person_detail),
                deleteContentDescription = stringResource(R.string.action_delete),
                modifier = Modifier.animateItem(),
