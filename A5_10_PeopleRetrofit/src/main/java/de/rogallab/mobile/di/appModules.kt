@@ -13,9 +13,9 @@ import de.rogallab.mobile.domain.repositories.IImageRepository
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.usecases.PersonUcSave
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.ui.people.create_detail.PersonEffect
-import de.rogallab.mobile.ui.people.create_detail.PersonValidator
-import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_update.PersonEffect
+import de.rogallab.mobile.ui.people.create_update.PersonValidator
+import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 import de.rogallab.mobile.ui.people.list.PeopleEffect
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import org.koin.android.ext.koin.androidContext

@@ -7,8 +7,8 @@ import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.ui.cars.input_detail.CarValidator
-import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
+import de.rogallab.mobile.ui.cars.create_update.CarValidator
+import de.rogallab.mobile.ui.cars.create_update.CarViewModel
 
 class CarEditorFixture {
    val repository = FakeCarRepository()

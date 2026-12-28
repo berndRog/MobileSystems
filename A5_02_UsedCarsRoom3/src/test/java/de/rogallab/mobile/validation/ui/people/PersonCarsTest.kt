@@ -8,9 +8,9 @@ import de.rogallab.mobile.domain.readmodels.SellerCarItem
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
 import de.rogallab.mobile.testing.PersonEditorFixture
-import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
-import de.rogallab.mobile.ui.people.create_detail.PersonEffect
-import de.rogallab.mobile.ui.people.create_detail.PersonIntent
+import de.rogallab.mobile.ui.people.create_update.PersonEditorMode
+import de.rogallab.mobile.ui.people.create_update.PersonEffect
+import de.rogallab.mobile.ui.people.create_update.PersonIntent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent

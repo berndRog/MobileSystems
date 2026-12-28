@@ -21,7 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import de.rogallab.mobile.di.peopleEffectQualifier
 import de.rogallab.mobile.di.personEffectQualifier
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.ui.people.create_detail.PersonEffect
+import de.rogallab.mobile.ui.people.create_update.PersonEffect
 import de.rogallab.mobile.ui.people.list.PeopleEffect
 import kotlinx.coroutines.runBlocking
 import org.junit.rules.TestName

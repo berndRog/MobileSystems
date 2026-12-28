@@ -1,0 +1,199 @@
+package de.rogallab.mobile.ui.people.create_update
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.shared.domain.IEffectSource
+import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import de.rogallab.mobile.shared.R as SharedR
+
+class PersonViewModel(
+   personId: String?,
+   private val _repository: IPersonRepository,
+   private val _storage: IImageFileStorage,
+   private val _strings: IStringProvider,
+   private val _validator: PersonValidator,
+   effectDelegate: EffectDelegate<PersonEffect>,
+   private val _timing: AppTiming,
+   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
+   // keinen eigenen Code.
+) : ViewModel(), IEffectSource<PersonEffect> by effectDelegate {
+
+   private val _id = personId?.toNullableInput()
+
+   private val _effects = EffectDispatcher(
+      _scope = viewModelScope,
+      _effectDelegate = effectDelegate,
+      _stringProvider = _strings,
+      _errorEffect = { PersonEffect.ShowError(it) },
+      _tag = "<-PersonViewModel",
+   )
+
+   // Ohne id legt der Editor eine neue Person an (Create).
+   // Mit id ändert er eine vorhandene Person (Update).
+   private val _stateFlow = MutableStateFlow(
+      PersonUiState(
+         form = if (_id == null) PersonForm() else PersonForm(id = _id),
+         isNew = _id == null,
+      ),
+   )
+   val stateFlow = _stateFlow.asStateFlow()
+
+   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen.
+   // Der Guard sperrt in dieser Zeit weitere Intents.
+   private var _isFinished = false
+
+   init {
+      // Nur beim Update lädt der Editor zuerst die Person aus Room.
+      if (_id != null) load(_id)
+   }
+
+   // onIntent ist der einzige Eingang für Aktionen der UI.
+   // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
+   fun onIntent(intent: PersonIntent) {
+      val current = _stateFlow.value
+      if (_isFinished || !current.mode.allows(intent)) return
+      when (intent) {
+         is PersonIntent.FirstNameChange -> updateForm { it.copy(firstName = intent.firstName) }
+         is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
+         is PersonIntent.EmailChange -> updateForm { it.copy(email = intent.email) }
+         is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
+         is PersonIntent.GalleryImageSelected -> importImage(intent.sourceUri)
+         // Der Picker hat die Datei schon gespeichert und geprüft.
+         is PersonIntent.CameraImageTaken ->
+            updateForm { it.copy(imagePath = intent.imagePath) }
+         is PersonIntent.ImageFailed -> _effects.launchShowError(intent.message)
+         PersonIntent.RemoveImage -> updateForm { it.copy(imagePath = null) }
+         PersonIntent.RetryLoad -> load(checkNotNull(_id))
+         PersonIntent.Save -> save(current)
+         PersonIntent.Cancel -> {
+            _isFinished = true
+            _effects.launchEmit(PersonEffect.Cancelled)
+         }
+      }
+   }
+
+   // load überträgt die gespeicherte Person in das Formular.
+   // Auch Retry verwendet diese Funktion.
+   private fun load(id: String) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      _stateFlow.update { it.copy(mode = EditorMode.Loading) }
+      viewModelScope.launch {
+         delay(_timing.delayRead)
+         _repository.findById(id).onSuccess { person ->
+            if (person == null) {
+               failLoad(PersonLoadFailure.NotFound(
+                  _strings.getString(R.string.error_person_not_found),
+               ))
+            } else {
+               _stateFlow.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
+            }
+         }.onFailure {
+            Alog.e("<-PersonViewModel", "Failed to load person", it)
+            failLoad(PersonLoadFailure.Failed(_strings.getString(R.string.error_person_load)))
+         }
+      }
+   }
+
+   // Die Galerie liefert nur eine Content-URI auf ein fremdes Bild.
+   // Der Storage kopiert es deshalb in das private Verzeichnis der App.
+   // Das Formular erhält den Pfad dieser Kopie.
+   private fun importImage(uri: Uri) {
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      setMode(EditorMode.ImportingImage)
+      viewModelScope.launch {
+         _storage.copyImageToAppStorage(uri)
+            .onSuccess { path -> updateForm { it.copy(imagePath = path) } }
+            .onFailure {
+               // Nach Cancel soll kein Fehler mehr auf der Liste erscheinen.
+               if (!_isFinished) _effects.showError(SharedR.string.error_image_save, it)
+            }
+         setMode(EditorMode.Ready)
+      }
+   }
+
+   // Create legt eine neue Person an. Update ändert die vorhandene Person.
+   private fun save(current: PersonUiState) {
+      val form = current.form.normalized()
+      updateForm { form }
+      _validator.validatePerson(form)?.let { error ->
+         _effects.launchShowError(error)
+         return
+      }
+      // Der Write verwendet genau diesen geprüften Snapshot.
+      val person = form.toPerson()
+      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      setMode(EditorMode.Saving)
+
+      viewModelScope.launch {
+         delay(_timing.delayWrite)
+         val result = if (current.isNew) _repository.create(person)
+            else _repository.update(person)
+         result.onSuccess {
+            _isFinished = true
+            // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
+            _effects.emit(PersonEffect.Saved(person.fullName))
+         }.onFailure {
+            setMode(EditorMode.Ready)
+            _effects.showError(R.string.error_person_save, it)
+         }
+      }
+   }
+
+   private fun updateForm(change: (PersonForm) -> PersonForm) {
+      _stateFlow.update { it.copy(form = change(it.form)) }
+   }
+
+   private fun setMode(mode: EditorMode) {
+      _stateFlow.update { it.copy(mode = mode) }
+   }
+
+   private fun failLoad(failure: PersonLoadFailure) {
+      _stateFlow.update { it.copy(mode = EditorMode.LoadFailed(failure)) }
+   }
+}
+
+/*
+ * Didaktik
+ * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen
+ * Intent. Der EditorMode prüft mit allows, ob der Intent erlaubt ist. Danach
+ * ändert das ViewModel den UiState, und Compose zeichnet den Screen neu.
+ *
+ * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,
+ * Modus und Ladefehler.
+ *
+ * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das
+ * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt
+ * eine Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
+ * erscheint dort die Erfolgsmeldung.
+ *
+ * Repository und Storage liefern ein Result. onSuccess und onFailure
+ * behandeln beide Fälle direkt am Aufruf. Cancellation ist kein Fehler. Sie
+ * beendet die Coroutine und erreicht keinen der beiden Zweige.
+ *
+ * Save läuft in einer festen Reihenfolge: aufbereiten, prüfen, sperren,
+ * schreiben. Nur ein Erfolg schließt den Editor. Nach einem Fehler bleibt das
+ * Formular erhalten.
+ *
+ * Das Formular hält nur den Bildpfad. Erst Save schreibt ihn in Room. Cancel
+ * ändert weder Room noch vorhandene Dateien. Nicht mehr verwendete
+ * Bilddateien bleiben liegen. Das nimmt dieses Projekt bewusst in Kauf.
+ *
+ * Lernziele
+ * - Sie können Intents, UiState, Effects und Result in einem ViewModel
+ *   verbinden.
+ * - Sie können erlaubte Aktionen aus einem Modus ableiten.
+ * - Sie können den gespeicherten Bildpfad vom Lebenslauf der Datei trennen.
+ */

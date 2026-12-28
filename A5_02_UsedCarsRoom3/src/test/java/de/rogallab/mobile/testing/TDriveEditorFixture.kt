@@ -9,8 +9,8 @@ import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.domain.usecases.TDriveUcSave
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.ui.tdrives.input_detail.TDriveValidator
-import de.rogallab.mobile.ui.tdrives.input_detail.TDriveViewModel
+import de.rogallab.mobile.ui.tdrives.create_update.TDriveValidator
+import de.rogallab.mobile.ui.tdrives.create_update.TDriveViewModel
 
 class TDriveEditorFixture {
    val repository = FakeTDriveRepository()

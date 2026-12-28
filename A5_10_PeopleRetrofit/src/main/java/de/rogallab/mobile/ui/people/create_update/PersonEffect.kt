@@ -1,0 +1,9 @@
+package de.rogallab.mobile.ui.people.create_update
+
+sealed interface PersonEffect {
+   data class ShowError(val message: String) : PersonEffect
+   // Saved und Cancelled beenden den Visit. AppNavigation wählt dazu den
+   // passenden PopReason.
+   data class Saved(val fullName: String) : PersonEffect
+   data object Cancelled : PersonEffect
+}

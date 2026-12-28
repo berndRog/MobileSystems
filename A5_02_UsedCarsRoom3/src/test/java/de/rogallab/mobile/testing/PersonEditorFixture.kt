@@ -7,8 +7,8 @@ import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.ui.people.create_detail.PersonValidator
-import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_update.PersonValidator
+import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 
 class PersonEditorFixture {
    val repository = FakePersonRepository()

@@ -9,11 +9,11 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import kotlinx.coroutines.CompletableDeferred
 import de.rogallab.mobile.domain.usecases.*
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.ui.cars.input_detail.CarEditorMode
+import de.rogallab.mobile.ui.cars.create_update.CarEditorMode
 import de.rogallab.mobile.testing.*
-import de.rogallab.mobile.ui.people.create_detail.*
-import de.rogallab.mobile.ui.cars.input_detail.*
-import de.rogallab.mobile.ui.tdrives.input_detail.*
+import de.rogallab.mobile.ui.people.create_update.*
+import de.rogallab.mobile.ui.cars.create_update.*
+import de.rogallab.mobile.ui.tdrives.create_update.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
 import kotlinx.datetime.TimeZone

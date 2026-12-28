@@ -1,0 +1,133 @@
+package de.rogallab.mobile.validation.ui.tdrives.create_update
+
+import de.rogallab.mobile.ui.tdrives.create_update.*
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.ViewModelStore
+import androidx.test.core.app.ApplicationProvider
+import app.cash.turbine.test
+import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.repositories.ITDriveRepository
+import de.rogallab.mobile.domain.entities.TDrive
+import de.rogallab.mobile.shared.R as SharedR
+import de.rogallab.mobile.shared.data.network.HttpRequestException
+import de.rogallab.mobile.shared.data.network.NetworkTimeoutException
+import de.rogallab.mobile.shared.domain.utilities.StringProvider
+import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.testing.FakeTDriveRepository
+import de.rogallab.mobile.testing.EmptyPersonReadModel
+import de.rogallab.mobile.testing.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import de.rogallab.mobile.testing.FakeCarRepository
+import de.rogallab.mobile.ui.tdrives.create_update.TDriveEditorMode
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class TDriveViewModelNetworkErrorTest {
+   @get:Rule val dispatcherRule = MainDispatcherRule()
+   private val _store = ViewModelStore()
+   private val _context = ApplicationProvider.getApplicationContext<Context>()
+   private val _strings = StringProvider(_context)
+   private val _entity = TDrive(id = "t1", personId = "p1", carId = "c1",
+      start = Instant.parse("2026-11-01T10:00:00Z"), isCompleted = false)
+
+   @After fun tearDown() { _store.clear() }
+
+   private fun failures(fallback: Int): List<Pair<Throwable, Int>> = listOf(
+      NetworkTimeoutException("technical socket detail") to SharedR.string.error_network_timeout,
+      HttpRequestException(409, "technical conflict detail") to SharedR.string.error_http_conflict,
+      SerializationException("technical JSON detail") to fallback,
+      IllegalStateException("technical domain detail") to fallback,
+   )
+
+   private fun repository(
+      readFailure: Throwable? = null,
+      writeFailure: Throwable? = null,
+      writes: MutableList<String> = mutableListOf(),
+   ): ITDriveRepository = object : ITDriveRepository by FakeTDriveRepository() {
+      override suspend fun findById(id: String): Result<TDrive?> =
+         if (readFailure == null) Result.success(_entity) else Result.failure(readFailure)
+      override suspend fun create(tDrive: TDrive): Result<Unit> {
+         writes += "create"
+         return writeFailure?.let { Result.failure(it) } ?: Result.success(Unit)
+      }
+      override suspend fun update(tDrive: TDrive): Result<Unit> {
+         writes += "update"
+         return writeFailure?.let { Result.failure(it) } ?: Result.success(Unit)
+      }
+   }
+
+   private fun create(repository: ITDriveRepository, id: String?): TDriveViewModel =
+      TDriveViewModel(id, repository, EmptyPersonReadModel, FakeCarRepository(), _strings,
+         TDriveValidator(_context), EffectDelegate()).also { _store.put("drive", it) }
+
+   @Test fun loadFailure_isPersistentLocalizedAndHasNoErrorEffect() =
+      runTest(dispatcherRule.testDispatcher) {
+         for ((failure, resource) in failures(R.string.error_test_drive_load)) {
+            val vm = create(repository(readFailure = failure), _entity.id)
+            vm.effects.test {
+               advanceUntilIdle()
+               val mode = vm.stateFlow.value.mode as TDriveEditorMode.LoadFailed
+               val failureState = mode.failure as TDriveLoadFailure.Failed
+               assertEquals(_strings.getString(resource), failureState.message)
+               assertFalse(failureState.message.contains(requireNotNull(failure.message)))
+               // A single failed request must not produce another error or navigation.
+               expectNoEvents()
+            }
+            _store.clear()
+         }
+      }
+
+   @Test fun failedCreate_emitsOneErrorWithoutSuccessNavigation() =
+      runTest(dispatcherRule.testDispatcher) { assertSaveFailures(isNew = true) }
+
+   @Test fun failedUpdate_emitsOneErrorWithoutSuccessNavigation() =
+      runTest(dispatcherRule.testDispatcher) { assertSaveFailures(isNew = false) }
+
+   private suspend fun TestScope.assertSaveFailures(isNew: Boolean) {
+      for ((failure, resource) in failures(R.string.error_test_drive_save)) {
+         val writes = mutableListOf<String>()
+         val vm = create(repository(writeFailure = failure, writes = writes),
+            if (isNew) null else _entity.id)
+         advanceUntilIdle()
+         if (isNew) {
+            vm.onIntent(TDriveIntent.PersonChanged("p1"))
+            vm.onIntent(TDriveIntent.CarChanged("c1"))
+         }
+         vm.effects.test {
+            vm.onIntent(TDriveIntent.Save)
+            advanceUntilIdle()
+            val effect = awaitItem() as TDriveEffect.ShowError
+            assertEquals(_strings.getString(resource), effect.message)
+            assertFalse(effect.message.contains(requireNotNull(failure.message)))
+            // This also rejects success messages, successful navigation, and duplicate errors.
+            expectNoEvents()
+         }
+         assertEquals(listOf(if (isNew) "create" else "update"), writes)
+         _store.clear()
+      }
+   }
+}
+
+/*
+ * Test notes
+ * - Each test checks one failing request in isolation. All other data
+ *   sources succeed and add no errors.
+ * - Network types and a representative HTTP status use Shared resources.
+ *   Serialization and other errors keep the feature fallback text.
+ * - A failed create or update reports neither success nor navigation.
+ * - The full classification of network types is tested in Shared only.
+ */

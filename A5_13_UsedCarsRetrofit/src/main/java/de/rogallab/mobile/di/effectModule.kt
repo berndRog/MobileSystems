@@ -1,11 +1,11 @@
 package de.rogallab.mobile.di
 
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.ui.cars.input_detail.CarEffect
+import de.rogallab.mobile.ui.cars.create_update.CarEffect
 import de.rogallab.mobile.ui.cars.list.CarsEffect
-import de.rogallab.mobile.ui.people.create_detail.PersonEffect
+import de.rogallab.mobile.ui.people.create_update.PersonEffect
 import de.rogallab.mobile.ui.people.list.PeopleEffect
-import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEffect
+import de.rogallab.mobile.ui.tdrives.create_update.TDriveEffect
 import de.rogallab.mobile.ui.tdrives.list.TDrivesEffect
 import org.koin.core.qualifier.named
 import org.koin.dsl.module

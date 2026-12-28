@@ -19,11 +19,11 @@ import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.EditorFixture
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.create_detail.EditorMode
-import de.rogallab.mobile.ui.people.create_detail.PersonEffect
-import de.rogallab.mobile.ui.people.create_detail.PersonIntent
-import de.rogallab.mobile.ui.people.create_detail.PersonLoadFailure
-import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_update.EditorMode
+import de.rogallab.mobile.ui.people.create_update.PersonEffect
+import de.rogallab.mobile.ui.people.create_update.PersonIntent
+import de.rogallab.mobile.ui.people.create_update.PersonLoadFailure
+import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 import de.rogallab.mobile.ui.people.list.PeopleEffect
 import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleViewModel

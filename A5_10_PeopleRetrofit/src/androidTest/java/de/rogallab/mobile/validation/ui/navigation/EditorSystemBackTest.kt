@@ -21,8 +21,8 @@ import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigator
 import de.rogallab.mobile.shared.ui.navigation.single.rememberSingleNavigationState
 import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
-import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
-import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
+import de.rogallab.mobile.ui.people.create_update.PersonViewModel
+import de.rogallab.mobile.ui.people.create_update.comp.PersonAdapter
 import de.rogallab.mobile.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

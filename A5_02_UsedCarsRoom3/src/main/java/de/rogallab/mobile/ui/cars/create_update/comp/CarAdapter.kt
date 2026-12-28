@@ -1,0 +1,174 @@
+package de.rogallab.mobile.ui.cars.create_update.comp
+
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import de.rogallab.mobile.R
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
+import de.rogallab.mobile.shared.domain.utilities.Alog
+import de.rogallab.mobile.shared.ui.effects.EffectHandler
+import de.rogallab.mobile.shared.ui.images.CameraPickerHandler
+import de.rogallab.mobile.shared.ui.images.GalleryPickerHandlerMultiple
+import de.rogallab.mobile.shared.ui.images.GalleryPickerHandlerSingle
+import de.rogallab.mobile.ui.cars.create_update.CarEffect
+import de.rogallab.mobile.ui.cars.create_update.CarEditorMode
+import de.rogallab.mobile.ui.cars.create_update.CarIntent
+import de.rogallab.mobile.ui.cars.create_update.CarViewModel
+import de.rogallab.mobile.ui.cars.create_update.MAX_CAR_IMAGE_COUNT
+import org.koin.compose.koinInject
+import de.rogallab.mobile.shared.R as SharedR
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CarAdapter(
+   viewModel: CarViewModel,
+   snackbarHostState: SnackbarHostState,
+   isActiveDestination: Boolean,
+   onSaved: (String) -> Unit,
+   onCancelled: () -> Unit,
+   onError: (String) -> Unit,
+   imageFileStorage: IImageFileStorage = koinInject(),
+) {
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
+   val nComp = remember { mutableIntStateOf(1) }
+   SideEffect { Alog.c("<-CarAdapter", "Composition #${nComp.intValue++}") }
+
+   val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+   val pickerError = stringResource(SharedR.string.error_image_save)
+
+   // Der Handler ist nur beim Speichern aktiv und verwirft Back. Sonst würde
+   // Back den Visit vor dem Ende des Write schließen. In allen anderen
+   // Zuständen übernimmt NavDisplay die Geste und zeigt die Vorschau.
+   NavigationBackHandler(
+      state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+      isBackEnabled = isActiveDestination && state.mode == CarEditorMode.Saving,
+      onBackCompleted = {},
+   )
+   EffectHandler(viewModel.effects) { effect ->
+      when (effect) {
+         is CarEffect.Saved -> onSaved(effect.displayName)
+         CarEffect.Cancelled -> onCancelled()
+         is CarEffect.ShowError -> onError(effect.message)
+      }
+   }
+
+   val freeSlots = MAX_CAR_IMAGE_COUNT - state.form.imagePaths.size
+
+   // Die Picker liegen außerhalb des CarScreen. So bleiben ihre Launcher
+   // bei jedem Moduswechsel registriert.
+   // Ein Ergebnis während Loading verwirft das ViewModel.
+   GalleryPickerHandlerSingle(
+      onImageSelected = { viewModel.onIntent(CarIntent.GalleryImagesSelected(listOf(it))) },
+   ) { singleGallery ->
+      // Der Android-Picker für mehrere Bilder braucht mindestens zwei Plätze.
+      GalleryPickerHandlerMultiple(
+         maxSelectionCount = freeSlots.coerceAtLeast(2),
+         onImagesSelected = { viewModel.onIntent(CarIntent.GalleryImagesSelected(it)) },
+      ) { multipleGallery ->
+         CameraPickerHandler(
+            imageFileStorage = imageFileStorage,
+            onPhotoStored = { viewModel.onIntent(CarIntent.CameraImageTaken(it)) },
+            onError = { viewModel.onIntent(CarIntent.ImageFailed(pickerError)) },
+         ) { camera ->
+            val actionsEnabled = isActiveDestination && state.mode == CarEditorMode.Ready &&
+               !camera.isBusy
+            val hasLoadFailed = state.mode is CarEditorMode.LoadFailed
+
+            Scaffold(
+               // imePadding: Die Tastatur verkleinert den Scaffold. Felder und
+               // Buttons bleiben darüber sichtbar.
+               modifier = Modifier.fillMaxSize().imePadding(),
+               containerColor = MaterialTheme.colorScheme.surface,
+               topBar = {
+                  TopAppBar(
+                     title = {
+                        val title = if (state.isNew) R.string.car_create_title
+                           else R.string.car_edit_title
+                        Text(stringResource(title))
+                     },
+                     navigationIcon = {
+                        IconButton(
+                           enabled = actionsEnabled || isActiveDestination && hasLoadFailed,
+                           onClick = {
+                              val intent = if (hasLoadFailed) CarIntent.Cancel else CarIntent.Save
+                              viewModel.onIntent(intent)
+                           },
+                        ) {
+                           val action = if (hasLoadFailed) R.string.action_back else R.string.action_save
+                           Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(action))
+                        }
+                     },
+                  )
+               },
+               snackbarHost = {
+                  if (isActiveDestination) {
+                     SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier.testTag("snackbarHost"),
+                     )
+                  }
+               },
+            ) { innerPadding ->
+               // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
+               // zweites Mal einrechnet.
+               val contentModifier = Modifier
+                  .fillMaxSize()
+                  .padding(innerPadding)
+                  .consumeWindowInsets(innerPadding)
+
+               CarScreen(
+                  state = state,
+                  isActiveDestination = isActiveDestination,
+                  cameraBusy = camera.isBusy,
+                  actionsEnabled = actionsEnabled,
+                  onIntent = viewModel::onIntent,
+                  onSelectImages = {
+                     if (freeSlots >= 2) multipleGallery.selectFromGallery()
+                     else singleGallery.selectFromGallery()
+                  },
+                  onTakePhoto = camera.takePhoto,
+                  modifier = contentModifier,
+               )
+            }
+         }
+      }
+   }
+}
+
+/*
+ * Didaktik
+ * Der Adapter verbindet CarViewModel, CarScreen und die Technik von Android.
+ * Aus den Ergebnissen von Galerie und Kamera macht er Intents.
+ *
+ * Es gibt zwei Picker für die Galerie. Der Picker für mehrere Bilder verlangt
+ * mindestens zwei freie Plätze. Ist nur noch einer frei, öffnet der Adapter den
+ * Picker für ein einzelnes Bild. Beide senden denselben Intent.
+ *
+ * Lernziele
+ * - Sie können Ergebnisse mehrerer Picker als einen Intent weitergeben.
+ * - Sie können eine Grenze von Android in der UI berücksichtigen.
+ */

@@ -49,7 +49,7 @@ Eine `LazyColumn` erzeugt nur die sichtbaren Elemente. `PeopleScreen` legt mit `
 | 2 | `PersonAdapter` + `PersonScreen` | Editor für Vor- und Nachname. Speichern legt die Person über das Repository an |
 | 3 | `PeopleAdapter` + `PeopleScreen` | Liste aus Room mit Löschen |
 
-Jede Ansicht legt ihren eigenen `Scaffold` an. Die Activity wählt nur aus. Der Editor arbeitet wie die MVI-Variante aus A2_03, hier mit `PersonViewModel`, `PersonIntent` und `PersonUiState` in `create_detail`.
+Jede Ansicht legt ihren eigenen `Scaffold` an. Die Activity wählt nur aus. Der Editor arbeitet wie die MVI-Variante aus A2_03, hier mit `PersonViewModel`, `PersonIntent` und `PersonUiState` in `create_update`.
 
 ## Start der App
 

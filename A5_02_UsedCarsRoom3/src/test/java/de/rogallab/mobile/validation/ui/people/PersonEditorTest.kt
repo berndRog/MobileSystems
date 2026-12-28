@@ -6,8 +6,8 @@ import app.cash.turbine.test
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.testing.PersonEditorFixture
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
-import de.rogallab.mobile.ui.people.create_detail.*
+import de.rogallab.mobile.ui.people.create_update.PersonEditorMode
+import de.rogallab.mobile.ui.people.create_update.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest

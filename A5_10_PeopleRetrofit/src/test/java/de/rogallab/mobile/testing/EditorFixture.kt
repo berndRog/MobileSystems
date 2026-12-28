@@ -9,8 +9,8 @@ import de.rogallab.mobile.domain.usecases.PersonUcSave
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.ui.people.create_detail.PersonValidator
-import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_update.PersonValidator
+import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 
 // The editor uses the real PersonUcSave with contract-conform fakes.
 class EditorFixture {

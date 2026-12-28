@@ -1,7 +1,7 @@
 package de.rogallab.mobile.di
 
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
-import de.rogallab.mobile.ui.people.create_detail.PersonEffect
+import de.rogallab.mobile.ui.people.create_update.PersonEffect
 import de.rogallab.mobile.ui.people.list.PeopleEffect
 import org.koin.core.qualifier.named
 import org.koin.dsl.module

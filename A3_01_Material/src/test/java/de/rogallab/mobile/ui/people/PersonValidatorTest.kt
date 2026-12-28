@@ -2,8 +2,8 @@ package de.rogallab.mobile.ui.people
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import de.rogallab.mobile.ui.people.create_detail.PersonForm
-import de.rogallab.mobile.ui.people.create_detail.PersonValidator
+import de.rogallab.mobile.ui.people.create_update.PersonForm
+import de.rogallab.mobile.ui.people.create_update.PersonValidator
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test

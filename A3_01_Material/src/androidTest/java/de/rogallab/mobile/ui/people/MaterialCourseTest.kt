@@ -27,9 +27,9 @@ import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
-import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
-import de.rogallab.mobile.ui.people.create_detail.PersonValidator
-import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
+import de.rogallab.mobile.ui.people.create_update.PersonViewModel
+import de.rogallab.mobile.ui.people.create_update.PersonValidator
+import de.rogallab.mobile.ui.people.create_update.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter
 import kotlinx.coroutines.flow.map

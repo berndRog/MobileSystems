@@ -18,7 +18,7 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.*
-import de.rogallab.mobile.ui.people.create_detail.*
+import de.rogallab.mobile.ui.people.create_update.*
 import de.rogallab.mobile.ui.people.list.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,7 +39,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
-import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
+import de.rogallab.mobile.ui.people.create_update.PersonEditorMode
 import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalCoroutinesApi::class)

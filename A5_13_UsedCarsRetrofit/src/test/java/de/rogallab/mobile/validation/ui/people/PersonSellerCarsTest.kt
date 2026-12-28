@@ -8,8 +8,8 @@ import de.rogallab.mobile.domain.readmodels.SellerCarItem
 import de.rogallab.mobile.testing.EditorFixture
 import de.rogallab.mobile.testing.FakeCarReadModel
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.create_detail.PersonEffect
-import de.rogallab.mobile.ui.people.create_detail.PersonIntent
+import de.rogallab.mobile.ui.people.create_update.PersonEffect
+import de.rogallab.mobile.ui.people.create_update.PersonIntent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent

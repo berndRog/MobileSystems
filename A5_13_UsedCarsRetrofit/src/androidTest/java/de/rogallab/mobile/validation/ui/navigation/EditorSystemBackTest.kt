@@ -32,8 +32,8 @@ import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigationState
 import de.rogallab.mobile.shared.ui.navigation.multiple.MultiNavigator
 import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import de.rogallab.mobile.shared.ui.navigation.multiple.rememberMultiNavigationState
-import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
-import de.rogallab.mobile.ui.cars.input_detail.comp.CarAdapter
+import de.rogallab.mobile.ui.cars.create_update.CarViewModel
+import de.rogallab.mobile.ui.cars.create_update.comp.CarAdapter
 import de.rogallab.mobile.ui.navigation.CarKey
 import de.rogallab.mobile.ui.navigation.CarsKey
 import de.rogallab.mobile.ui.navigation.PeopleKey
@@ -41,10 +41,10 @@ import de.rogallab.mobile.ui.navigation.PersonKey
 import de.rogallab.mobile.ui.navigation.TDriveKey
 import de.rogallab.mobile.ui.navigation.TDrivesKey
 import de.rogallab.mobile.ui.navigation.topLevelKeys
-import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
-import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
-import de.rogallab.mobile.ui.tdrives.input_detail.TDriveViewModel
-import de.rogallab.mobile.ui.tdrives.input_detail.comp.TDriveAdapter
+import de.rogallab.mobile.ui.people.create_update.PersonViewModel
+import de.rogallab.mobile.ui.people.create_update.comp.PersonAdapter
+import de.rogallab.mobile.ui.tdrives.create_update.TDriveViewModel
+import de.rogallab.mobile.ui.tdrives.create_update.comp.TDriveAdapter
 import de.rogallab.mobile.ui.theme.AppTheme
 import org.junit.After
 import org.junit.Assert.assertEquals

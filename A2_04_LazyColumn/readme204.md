@@ -49,7 +49,7 @@ A `LazyColumn` creates only the visible elements. `PeopleScreen` uses `items` to
 | 2 | `PersonAdapter` + `PersonScreen` | Editor for first and last name. Save creates the person through the repository |
 | 3 | `PeopleAdapter` + `PeopleScreen` | List from Room with delete |
 
-Each view creates its own `Scaffold`. The activity only chooses. The editor works like the MVI variant from A2_03, here with `PersonViewModel`, `PersonIntent` and `PersonUiState` in `create_detail`.
+Each view creates its own `Scaffold`. The activity only chooses. The editor works like the MVI variant from A2_03, here with `PersonViewModel`, `PersonIntent` and `PersonUiState` in `create_update`.
 
 ## Starting the app
 

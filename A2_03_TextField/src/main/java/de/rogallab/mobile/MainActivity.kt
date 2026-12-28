@@ -11,9 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.BaseActivity
-import de.rogallab.mobile.ui.people.create_detail.PersonAdapterSth
-import de.rogallab.mobile.ui.people.create_detail.mvi.comp.PersonAdapterMvi
-import de.rogallab.mobile.ui.people.create_detail.mvvm.comp.PersonAdapterMvvm
+import de.rogallab.mobile.ui.people.create_update.PersonAdapterSth
+import de.rogallab.mobile.ui.people.create_update.mvi.comp.PersonAdapterMvi
+import de.rogallab.mobile.ui.people.create_update.mvvm.comp.PersonAdapterMvvm
 import de.rogallab.mobile.ui.theme.AppTheme
 
 class MainActivity : BaseActivity(TAG) {

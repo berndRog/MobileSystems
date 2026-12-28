@@ -16,8 +16,8 @@ import de.rogallab.mobile.ui.navigation.PeopleKey
 import de.rogallab.mobile.ui.navigation.PersonKey
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.IStringProvider
-import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
-import de.rogallab.mobile.ui.people.create_detail.comp.PersonAdapter
+import de.rogallab.mobile.ui.people.create_update.PersonViewModel
+import de.rogallab.mobile.ui.people.create_update.comp.PersonAdapter
 import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import de.rogallab.mobile.ui.people.list.comp.PeopleAdapter

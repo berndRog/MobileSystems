@@ -4,8 +4,8 @@ import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.peopledata.data.local.IPersonDao
 import de.rogallab.mobile.shared.domain.utilities.Alog
-import de.rogallab.mobile.ui.people.create_detail.PersonValidator
-import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
+import de.rogallab.mobile.ui.people.create_update.PersonValidator
+import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module

@@ -9,8 +9,8 @@ import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.testing.EditorFixture
 import de.rogallab.mobile.testing.FakeImageRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
-import de.rogallab.mobile.ui.people.create_detail.*
+import de.rogallab.mobile.ui.people.create_update.PersonEditorMode
+import de.rogallab.mobile.ui.people.create_update.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
