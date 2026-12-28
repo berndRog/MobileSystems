@@ -55,7 +55,7 @@ Loading turns a `Person` into a `PersonForm`. Save goes the other way. While the
 
 | Gesture | Direction | Intent | Result |
 | --- | --- | --- | --- |
-| Swipe right | `StartToEnd` | `Detail(personId)` | The editor opens |
+| Swipe right | `StartToEnd` | `Update(personId)` | The editor opens |
 | Swipe left | `EndToStart` | `RequestRemove(personId)` | A Snackbar asks |
 
 Every gesture takes the same route:

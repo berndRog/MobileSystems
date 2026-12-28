@@ -89,7 +89,7 @@ Antworten kommen nicht immer in der Reihenfolge der Anfragen an. Ohne den Abbruc
 
 Die URL ist der Primary Key. Wer einen Artikel noch einmal speichert, ersetzt die vorhandene Zeile. Nach jedem Write sendet Room eine neue Liste.
 
-**Löschen:** Wischen → `RequestRemove` → Snackbar mit Aktion → `ConfirmRemove` → `repository.remove(url)`. Die Rückfrage nennt den Titel des Artikels.
+**Löschen:** Wischen → `RequestRemove` → Snackbar mit Aktion → `ConfirmRemove` → `_repository.remove(url)`. Die Rückfrage nennt den Titel des Artikels.
 
 ## Artikelansicht
 

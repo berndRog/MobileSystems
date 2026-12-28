@@ -5,8 +5,8 @@ import de.rogallab.mobile.shared.domain.IVisualRemoval
 /**
  * Hält vorgemerkte Entfernungen und blendet ihre IDs aus der aktuellen
  * Quellliste aus. Repository-Aufrufe und UI-Effects führt der Aufrufer aus.
- * @param _idOf Liefert die stabile ID, mit der Einträge aus aufeinanderfolgenden
- *    Listen abgeglichen werden.
+ * @param _idOf Liefert die stabile ID, mit der Einträge aus
+ *    aufeinanderfolgenden Listen abgeglichen werden.
  */
 class VisualRemovalDelegate<T>(
    private val _idOf: (T) -> String,

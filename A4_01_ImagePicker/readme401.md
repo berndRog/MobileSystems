@@ -101,7 +101,7 @@ The arrow in the TopAppBar saves. After a load failure it cancels.
 
 The read model observes the database as a Flow. After every write the list shows the change without another call. A read error ends the Flow. Retry starts a new observation.
 
-**Delete:** swipe → `RequestRemove` → Snackbar with action → `ConfirmRemove` → `repository.remove(id)`. If the Snackbar disappears without the action, the person remains.
+**Delete:** swipe → `RequestRemove` → Snackbar with action → `ConfirmRemove` → `_repository.remove(id)`. If the Snackbar disappears without the action, the person remains.
 
 | Editor effect | `AppNavigation` |
 | --- | --- |

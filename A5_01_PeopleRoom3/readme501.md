@@ -106,7 +106,7 @@ Room stores only the image path. The file lives in the private directory of the 
 
 The Flow from Room reaches the `PeopleViewModel` through the read model. After a write the list shows the change without another call. A read error ends the Flow. Retry cancels the old observation and starts a new one.
 
-**Delete:** swipe → `RequestRemove` → effect `ConfirmRemove` → Snackbar with action → intent `ConfirmRemove` → `repository.remove(id)`. If the Snackbar disappears without the action, the person remains. The row disappears only when Room emits the new list.
+**Delete:** swipe → `RequestRemove` → effect `ConfirmRemove` → Snackbar with action → intent `ConfirmRemove` → `_repository.remove(id)`. If the Snackbar disappears without the action, the person remains. The row disappears only when Room emits the new list.
 
 ## Effects and navigation
 

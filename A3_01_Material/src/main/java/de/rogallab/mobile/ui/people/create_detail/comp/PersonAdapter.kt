@@ -84,7 +84,8 @@ fun PersonAdapter(
  * ViewModel weiter. Der Screen kennt das ViewModel deshalb nicht.
  *
  * Das Scaffold ordnet TopAppBar und Inhalt an. Es berechnet den Abstand zu den
- * Systemleisten und zur TopAppBar. Der Adapter gibt ihn als padding weiter.
+ * Systemleisten und zur TopAppBar. Der Adapter gibt ihn als innerPadding
+ * weiter.
  *
  * Der Titel kommt aus den Ressourcen. Android wählt den Text passend zur
  * Sprache des Geräts.

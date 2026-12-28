@@ -63,7 +63,7 @@ The back stack is a list of keys. The top key decides what is visible.
 
 ## The way to the editor and back
 
-**Forward:** `PersonCard` → `Detail(personId)` → `PeopleViewModel` → effect `NavigateTo(personId)` → `PeopleAdapter` → `AppNavigation` → `navigateTo(…)`
+**Forward:** `PersonCard` → `Update(personId)` → `PeopleViewModel` → effect `NavigateTo(personId)` → `PeopleAdapter` → `AppNavigation` → `navigateTo(…)`
 
 **Back:** `PersonViewModel` → effect `Saved` or `Cancelled` → `PersonAdapter` → `AppNavigation` → `navigateBack(…)`
 

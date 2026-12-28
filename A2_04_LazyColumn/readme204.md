@@ -93,7 +93,7 @@ Each view creates its own `Scaffold`. The activity only chooses. The editor work
 
 ## Deliberately accepted limitations
 
-- **A click on the card has no effect.** `Detail` only appears in the log. Navigation follows in A3_03.
+- **A click on the card has no effect.** `Update` only appears in the log. Navigation follows in A3_03.
 - **Deleting happens at once,** without a question.
 - **Errors appear only in the log.**
 - **Every save in the editor creates a new person.** The form keeps the names afterwards. A second click creates the same names again.

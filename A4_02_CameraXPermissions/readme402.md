@@ -78,9 +78,9 @@ If the user rotates the device or leaves the app, the app releases the camera. C
 | Scope | Task |
 | --- | --- |
 | `viewModelScope` | Preparation. Ends with the ViewModel. |
-| `finishScope` | Finishing photos and videos. Keeps running after `onCleared()`. |
+| `_finishScope` | Finishing photos and videos. Keeps running after `onCleared()`. |
 
-Without `finishScope` a hidden video or a private file could be left behind. The `EffectDispatcher` sends the messages in the coroutine of `finishScope`.
+Without `_finishScope` a hidden video or a private file could be left behind. The `EffectDispatcher` sends the messages in the coroutine of `_finishScope`.
 
 ## Navigation and viewer
 
@@ -121,5 +121,5 @@ The unit tests need no camera. Only the hardware boundary is replaced.
 1. Follow the permission flow on the first start.
 2. Follow a photo from the private file to the gallery.
 3. Follow a video from the hidden entry to publication.
-4. Explain why finishing runs in `finishScope`.
+4. Explain why finishing runs in `_finishScope`.
 5. Rotate the device during a recording. Which error code arrives, and what happens to the video?

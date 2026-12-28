@@ -78,9 +78,9 @@ Dreht der Nutzer das Gerät oder verlässt er die App, gibt die App die Kamera f
 | Scope | Aufgabe |
 | --- | --- |
 | `viewModelScope` | Vorbereitung. Endet mit dem ViewModel. |
-| `finishScope` | Abschluss von Foto und Video. Läuft auch nach `onCleared()` weiter. |
+| `_finishScope` | Abschluss von Foto und Video. Läuft auch nach `onCleared()` weiter. |
 
-Ohne `finishScope` könnte ein verstecktes Video oder eine private Datei zurückbleiben. Die Meldungen sendet der `EffectDispatcher` in der Coroutine des `finishScope`.
+Ohne `_finishScope` könnte ein verstecktes Video oder eine private Datei zurückbleiben. Die Meldungen sendet der `EffectDispatcher` in der Coroutine des `_finishScope`.
 
 ## Navigation und Viewer
 
@@ -121,5 +121,5 @@ Die Unit-Tests brauchen keine Kamera. Nur die Grenze zur Hardware ist ersetzt.
 1. Verfolgen Sie den Ablauf der Berechtigungen beim ersten Start.
 2. Verfolgen Sie ein Foto von der privaten Datei bis zur Galerie.
 3. Verfolgen Sie ein Video vom versteckten Eintrag bis zur Veröffentlichung.
-4. Erklären Sie, warum der Abschluss in `finishScope` läuft.
+4. Erklären Sie, warum der Abschluss in `_finishScope` läuft.
 5. Drehen Sie das Gerät während einer Aufnahme. Welcher Fehlercode kommt, und was passiert mit dem Video?

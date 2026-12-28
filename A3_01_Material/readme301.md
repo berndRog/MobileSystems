@@ -65,7 +65,7 @@ Both files contain the same names. Android chooses the file by the language of t
 | --- | --- |
 | Composable | `stringResource(R.string.firstname)` |
 | `PersonValidator` | `context.getString(R.string.error_email)` |
-| ViewModel | `strings.getString(R.string.error_person_load)` through `IStringProvider` |
+| ViewModel | `_strings.getString(R.string.error_person_load)` through `IStringProvider` |
 
 `InputValueString` receives the finished label. The component does not know the language.
 

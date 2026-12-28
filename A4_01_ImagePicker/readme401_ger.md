@@ -101,7 +101,7 @@ Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
 
 Das ReadModel beobachtet die Datenbank als Flow. Nach jedem Write zeigt die Liste die Änderung ohne weiteren Aufruf. Bei einem Lesefehler endet der Flow. Retry startet eine neue Beobachtung.
 
-**Löschen:** Wischen → `RequestRemove` → Snackbar mit Aktion → `ConfirmRemove` → `repository.remove(id)`. Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten.
+**Löschen:** Wischen → `RequestRemove` → Snackbar mit Aktion → `ConfirmRemove` → `_repository.remove(id)`. Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten.
 
 | Effect des Editors | `AppNavigation` |
 | --- | --- |

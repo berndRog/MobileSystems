@@ -89,7 +89,7 @@ Responses do not always arrive in the order of the requests. Without the cancell
 
 The URL is the primary key. Saving an article again replaces the existing row. Room emits a new list after every write.
 
-**Delete:** swipe → `RequestRemove` → Snackbar with action → `ConfirmRemove` → `repository.remove(url)`. The question names the title of the article.
+**Delete:** swipe → `RequestRemove` → Snackbar with action → `ConfirmRemove` → `_repository.remove(url)`. The question names the title of the article.
 
 ## Article view
 

@@ -119,7 +119,7 @@ data class PersonUiState(
 
 | Neues Feld | Warum? |
 |---|---|
-| `isNew` | Derselbe Editor dient für Create und Update. Beim Speichern entscheidet `isNew`, ob `repository.create()` oder `repository.update()` aufgerufen wird. |
+| `isNew` | Derselbe Editor dient für Create und Update. Beim Speichern entscheidet `isNew`, ob `_repository.create()` oder `_repository.update()` aufgerufen wird. |
 | `mode` | Der Editor kann jetzt laden, speichern oder einen Fehler zeigen. `mode` sagt, in welchem Zustand er gerade ist. Scheitert das Laden, trägt der Modus auch den Fehler. Siehe Abschnitt 4. |
 
 ---
@@ -318,7 +318,7 @@ Die Liste kommt hier mit einem `String?` aus. Es gibt nur **eine** Art von Fehle
 ```kotlin
 sealed interface PeopleIntent {
    data object Create : PeopleIntent
-   data class Detail(val personId: String) : PeopleIntent
+   data class Update(val personId: String) : PeopleIntent
    data class Remove(val personId: String) : PeopleIntent
 }
 ```
@@ -328,7 +328,7 @@ sealed interface PeopleIntent {
 ```kotlin
 sealed interface PeopleIntent {
    data object Create : PeopleIntent
-   data class Detail(val personId: String) : PeopleIntent
+   data class Update(val personId: String) : PeopleIntent
    data class Remove(val personId: String) : PeopleIntent
    data object RetryLoad : PeopleIntent
 }
@@ -338,11 +338,11 @@ sealed interface PeopleIntent {
 |---|---|
 | `RetryLoad` neu | Der Button „Erneut versuchen“ nach einem Ladefehler. |
 
-Sonst bleibt alles gleich. Schon in A2_04 tragen `Detail` und `Remove` nur die ID und nicht die ganze Person. Das ViewModel sucht die aktuelle Person selbst in seiner Liste. So arbeitet es nie mit einer veralteten Kopie, die die Liste vor dem Klick hatte. Das Repository löscht ebenfalls per ID: `remove(id)`.
+Sonst bleibt alles gleich. Schon in A2_04 tragen `Update` und `Remove` nur die ID und nicht die ganze Person. Das ViewModel sucht die aktuelle Person selbst in seiner Liste. So arbeitet es nie mit einer veralteten Kopie, die die Liste vor dem Klick hatte. Das Repository löscht ebenfalls per ID: `remove(id)`.
 
-Auch die Callbacks heißen in beiden Apps gleich: `onDetail` und `onRemove`. Vom Klick bis zum Repository steht überall „Remove“. Nur das DAO sagt `delete`, weil das der Begriff von SQL und Room ist.
+Auch die Callbacks heißen in beiden Apps gleich: `onUpdate` und `onRemove`. Vom Klick bis zum Repository steht überall „Remove“. Nur das DAO sagt `delete`, weil das der Begriff von SQL und Room ist.
 
-`Create` (FAB „Neu“) und `Detail` gibt es schon in A2_04. Beide haben auch in A3_01 noch keine Wirkung, weil es noch keine Navigation gibt. Sie kommt in A3_03.
+`Create` (FAB „Neu“) und `Update` gibt es schon in A2_04. Beide haben auch in A3_01 noch keine Wirkung, weil es noch keine Navigation gibt. Sie kommt in A3_03.
 
 ---
 
@@ -381,7 +381,7 @@ fun PersonScreen(
 
 Das Prinzip bleibt gleich: State nach unten, Ereignisse nach oben. Nur die Form der Schnittstelle ändert sich.
 
-Der `PeopleScreen` behält einzelne Callbacks (`onDetail`, `onRemove`, `onRetry`). Er hat wenige Aktionen, und jede braucht nur eine ID.
+Der `PeopleScreen` behält einzelne Callbacks (`onUpdate`, `onRemove`, `onRetry`). Er hat wenige Aktionen, und jede braucht nur eine ID.
 
 ---
 

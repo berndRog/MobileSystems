@@ -55,7 +55,7 @@ Beim Laden wird aus `Person` ein `PersonForm`. Save geht den umgekehrten Weg. Be
 
 | Geste | Richtung | Intent | Folge |
 | --- | --- | --- | --- |
-| Wischen nach rechts | `StartToEnd` | `Detail(personId)` | Der Editor öffnet sich |
+| Wischen nach rechts | `StartToEnd` | `Update(personId)` | Der Editor öffnet sich |
 | Wischen nach links | `EndToStart` | `RequestRemove(personId)` | Eine Snackbar fragt nach |
 
 Der Weg einer Geste ist immer derselbe:

@@ -51,9 +51,9 @@ private fun confirmRemove(id: String) {
    val item = findPerson(id) ?: return
    viewModelScope.launch {
       delay(timing.delayWrite)
-      repository.remove(id)
-         .onSuccess { effectsOut.showMessage(R.string.message_person_removed, item.fullName) }
-         .onFailure { effectsOut.showError(R.string.error_person_remove, it) }
+      _repository.remove(id)
+         .onSuccess { _effects.showMessage(R.string.message_person_removed, item.fullName) }
+         .onFailure { _effects.showError(R.string.error_person_remove, it) }
    }
 }
 ```
@@ -161,11 +161,11 @@ stateDiagram-v2
 - Der Modus hat immer genau einen Wert.
 - `LoadFailed` ist eine `data class` und trägt den Fehler. Eine Enum könnte das nicht.
 - `allows()` steht beim Zustand. Das ViewModel prüft damit jeden Intent an einer Stelle. `EditorModeTest` prüft die Regeln ohne ViewModel.
-- Nach `Saved` oder `Cancelled` sperrt `isFinished` alle weiteren Intents.
+- Nach `Saved` oder `Cancelled` sperrt `_isFinished` alle weiteren Intents.
 
 > **Kernaussage:** Der Editor ist immer in genau einem Zustand. Der Zustand bestimmt die erlaubten Aktionen.
 
-**Sprechernotiz:** `isFinished` ist kein sechster Zustand. Der Screen zeigt bis zum Ende der Exit-Animation den letzten Modus.
+**Sprechernotiz:** `_isFinished` ist kein sechster Zustand. Der Screen zeigt bis zum Ende der Exit-Animation den letzten Modus.
 
 ---
 
@@ -176,20 +176,20 @@ stateDiagram-v2
 ```kotlin
 private fun load(id: String) {
    // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-   state.update { it.copy(mode = EditorMode.Loading) }
+   _stateFlow.update { it.copy(mode = EditorMode.Loading) }
    viewModelScope.launch {
       delay(timing.delayRead)
-      repository.findById(id).onSuccess { person ->
+      _repository.findById(id).onSuccess { person ->
          if (person == null) {
             failLoad(PersonLoadFailure.NotFound(
-               strings.getString(R.string.error_person_not_found),
+               _strings.getString(R.string.error_person_not_found),
             ))
          } else {
-            state.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
+            _stateFlow.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
          }
       }.onFailure {
          Alog.e("<-PersonViewModel", "Failed to load person", it)
-         failLoad(PersonLoadFailure.Failed(strings.getString(R.string.error_person_load)))
+         failLoad(PersonLoadFailure.Failed(_strings.getString(R.string.error_person_load)))
       }
    }
 }
@@ -215,7 +215,7 @@ private fun save(current: PersonUiState) {
    val form = current.form.normalized()
    updateForm { form }
    validator.validatePerson(form)?.let { error ->
-      effectsOut.launchShowError(error)
+      _effects.launchShowError(error)
       return
    }
    // Der Write verwendet genau diesen geprüften Snapshot.
@@ -224,15 +224,15 @@ private fun save(current: PersonUiState) {
    setMode(EditorMode.Saving)
    viewModelScope.launch {
       delay(timing.delayWrite)
-      val result = if (current.isNew) repository.create(person)
-         else repository.update(person)
+      val result = if (current.isNew) _repository.create(person)
+         else _repository.update(person)
       result.onSuccess {
-         isFinished = true
+         _isFinished = true
          // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
-         effectsOut.emit(PersonEffect.Saved(person.fullName))
+         _effects.emit(PersonEffect.Saved(person.fullName))
       }.onFailure {
          setMode(EditorMode.Ready)
-         effectsOut.showError(R.string.error_person_save, it)
+         _effects.showError(R.string.error_person_save, it)
       }
    }
 }
@@ -310,7 +310,7 @@ Die folgenden Folien zeigen noch einen früheren Stand. Dieser Entwurf ersetzt s
 | 28, 29, 37, 39, 41 | `remove(person)` und `delete(dto)` statt `remove(id)` und `deleteById(id)` |
 | 32–34 | Koin mit Use Cases und Bildsession |
 | 40 | `resultOf` fängt auf der Folie `Exception`, in Shared `Throwable`. |
-| 43–47, 51–55 | `observePeople()` mit `ensureActive`, `cancelAndJoin` oder `try`-`catch`. Der aktuelle Code nutzt `observation?.cancel()` und `onSuccess`/`onFailure`. |
+| 43–47, 51–55 | `observePeople()` mit `ensureActive`, `cancelAndJoin` oder `try`-`catch`. Der aktuelle Code nutzt `_observation?.cancel()` und `onSuccess`/`onFailure`. |
 | 57 | `confirmRemove()` mit Use Case. Passt nicht mehr zur neuen Folie 59. |
 
 Quellen: [EditorMode](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/create_detail/EditorMode.kt) · [PersonViewModel](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/create_detail/PersonViewModel.kt) · [PeopleViewModel](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/ui/people/list/PeopleViewModel.kt) · [IPersonRepository](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/domain/repositories/IPersonRepository.kt) · [PersonRepository](../../A5_01_PeopleRoom3/src/main/java/de/rogallab/mobile/data/repositories/PersonRepository.kt)

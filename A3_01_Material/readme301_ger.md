@@ -65,7 +65,7 @@ Beide Dateien enthalten dieselben Namen. Android wählt die Datei nach der Sprac
 | --- | --- |
 | Composable | `stringResource(R.string.firstname)` |
 | `PersonValidator` | `context.getString(R.string.error_email)` |
-| ViewModel | `strings.getString(R.string.error_person_load)` über `IStringProvider` |
+| ViewModel | `_strings.getString(R.string.error_person_load)` über `IStringProvider` |
 
 `InputValueString` erhält die fertige Beschriftung. Die Komponente kennt die Sprache nicht.
 

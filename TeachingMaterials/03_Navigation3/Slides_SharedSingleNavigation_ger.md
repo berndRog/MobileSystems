@@ -213,11 +213,11 @@ fun rememberSingleNavigationState(
 
 ```kotlin
 class SingleNavigator(
-   private val navigationState: SingleNavigationState,
+   private val _navigationState: SingleNavigationState,
 ) {
    fun navigateTo(from: NavKey, destination: NavKey): Boolean {
-      if (!navigationState.isActive(from)) return false
-      add(destination, navigationState.mutableBackStack)
+      if (!_navigationState.isActive(from)) return false
+      add(destination, _navigationState.mutableBackStack)
       return true
    }
 
@@ -225,15 +225,15 @@ class SingleNavigator(
       from: NavKey,
       reason: PopReason = PopReason.CANCEL,
    ): Boolean {
-      val stack = navigationState.mutableBackStack
-      if (!navigationState.isActive(from) || stack.size <= 1) return false
-      navigationState.popReason = reason
+      val stack = _navigationState.mutableBackStack
+      if (!_navigationState.isActive(from) || stack.size <= 1) return false
+      _navigationState.popReason = reason
       remove(stack)
       return true
    }
 
    fun onSystemBack(): Boolean {
-      val from = navigationState.backStack.lastOrNull() ?: return false
+      val from = _navigationState.backStack.lastOrNull() ?: return false
       return navigateBack(from = from, reason = PopReason.CANCEL)
    }
 }
@@ -305,7 +305,7 @@ data class PersonKey(
 - PeopleKey: Root des Backstacks, keine Parameter → data object
 - PersonKey: ein Ziel für zwei Fälle
   - personId = null → Create (neue Person)
-  - personId = "…" → Detail (vorhandene Person bearbeiten)
+  - personId = "…" → Update (vorhandene Person bearbeiten)
 - entryId: unterscheidet Besuche (Visits)
   - dieselbe Person zweimal geöffnet → zwei verschiedene Keys
   - Guard vergleicht den vollständigen Key inkl. entryId
@@ -579,7 +579,7 @@ onCancelled = {
 ```text
 PeopleScreen          Klick auf PersonCard (Event)
    ↓
-PeopleAdapter         PeopleIntent.Detail(personId)
+PeopleAdapter         PeopleIntent.Update(personId)
    ↓
 PeopleViewModel       PeopleEffect.NavigateTo(personId)
    ↓

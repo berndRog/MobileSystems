@@ -63,7 +63,7 @@ Der Backstack ist eine Liste von Keys. Der oberste Key bestimmt, was zu sehen is
 
 ## Der Weg zum Editor und zurück
 
-**Hin:** `PersonCard` → `Detail(personId)` → `PeopleViewModel` → Effect `NavigateTo(personId)` → `PeopleAdapter` → `AppNavigation` → `navigateTo(…)`
+**Hin:** `PersonCard` → `Update(personId)` → `PeopleViewModel` → Effect `NavigateTo(personId)` → `PeopleAdapter` → `AppNavigation` → `navigateTo(…)`
 
 **Zurück:** `PersonViewModel` → Effect `Saved` oder `Cancelled` → `PersonAdapter` → `AppNavigation` → `navigateBack(…)`
 

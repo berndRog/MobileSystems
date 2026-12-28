@@ -106,7 +106,7 @@ Room speichert nur den Bildpfad. Die Datei liegt im privaten Verzeichnis der App
 
 Der Flow aus Room läuft über das ReadModel zum `PeopleViewModel`. Nach einem Write zeigt die Liste die Änderung ohne weiteren Aufruf. Bei einem Lesefehler endet der Flow. Retry beendet die alte Beobachtung und startet eine neue.
 
-**Löschen:** Wischen → `RequestRemove` → Effect `ConfirmRemove` → Snackbar mit Aktion → Intent `ConfirmRemove` → `repository.remove(id)`. Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten. Die Zeile verschwindet erst, wenn Room die neue Liste sendet.
+**Löschen:** Wischen → `RequestRemove` → Effect `ConfirmRemove` → Snackbar mit Aktion → Intent `ConfirmRemove` → `_repository.remove(id)`. Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten. Die Zeile verschwindet erst, wenn Room die neue Liste sendet.
 
 ## Effects und Navigation
 

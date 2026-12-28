@@ -29,7 +29,7 @@ Prerequisites are A5_11 as well as `flatMapLatest` and `LazyColumn`.
 | `INewsReadModel` | `search()`, `suspend` with `Result` | `searchPaged()`, `Flow<PagingData<Article>>` |
 | Hits | In `NewsUiState` | Separate Flow `articles` in the ViewModel |
 | Progress and errors | `isLoading`, `loadFailure` | `LoadState` from Paging |
-| Ending the old search | `searchJob?.cancel()` | `flatMapLatest` |
+| Ending the old search | `_searchJob?.cancel()` | `flatMapLatest` |
 | Retry | Intent `RetryLoad`, searches again | `articles.retry()`, repeats only the failed page |
 | Duplicate articles | The read model removes them | Remain in the list, the key is the position |
 | Images | Coil defaults | Own `ImageLoader` with fixed limits |

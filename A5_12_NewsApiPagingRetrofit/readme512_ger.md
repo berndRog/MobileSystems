@@ -29,7 +29,7 @@ Vorausgesetzt werden A5_11 sowie `flatMapLatest` und `LazyColumn`.
 | `INewsReadModel` | `search()`, `suspend` mit `Result` | `searchPaged()`, `Flow<PagingData<Article>>` |
 | Treffer | Im `NewsUiState` | Eigener Flow `articles` im ViewModel |
 | Ladeanzeige und Fehler | `isLoading`, `loadFailure` | `LoadState` von Paging |
-| Alte Suche beenden | `searchJob?.cancel()` | `flatMapLatest` |
+| Alte Suche beenden | `_searchJob?.cancel()` | `flatMapLatest` |
 | Retry | Intent `RetryLoad`, sucht neu | `articles.retry()`, wiederholt nur die gescheiterte Seite |
 | Doppelte Artikel | Das ReadModel entfernt sie | Bleiben in der Liste, der Key ist die Position |
 | Bilder | Standard von Coil | Eigener `ImageLoader` mit festen Grenzen |
