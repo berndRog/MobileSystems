@@ -9,7 +9,6 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.usecases.PersonUcSave
-import de.rogallab.mobile.ui.common.EditorMode
 import de.rogallab.mobile.testing.readSelection
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.R as SharedR
@@ -40,6 +39,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
 import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -119,15 +119,16 @@ class NetworkErrorPresentationTest {
             val vm = createPerson(repository, "p1")
             vm.effects.test {
                advanceUntilIdle()
-               if (resource == null) assertNull(vm.stateFlow.value.loadFailure)
+               if (resource == null) assertEquals(PersonEditorMode.Loading, vm.stateFlow.value.mode)
                else {
-                  val loadFailure = vm.stateFlow.value.loadFailure as PersonLoadFailure.Failed
-                  assertEquals(expected(failure, resource), loadFailure.message)
-                  assertEquals(EditorMode.LoadFailed, vm.stateFlow.value.mode)
+                  assertEquals(
+                     PersonEditorMode.LoadFailed(PersonLoadFailure.Failed(expected(failure, resource))),
+                     vm.stateFlow.value.mode,
+                  )
                   repository.findResult = Result.success(person)
                   vm.onIntent(PersonIntent.RetryLoad)
                   advanceUntilIdle()
-                  assertNull(vm.stateFlow.value.loadFailure)
+                  assertEquals(PersonEditorMode.Ready, vm.stateFlow.value.mode)
                }
                expectNoEvents()
             }
@@ -232,7 +233,8 @@ class NetworkErrorPresentationTest {
          val vm = createPerson(FakePersonRepository(), "missing")
          vm.effects.test {
             advanceUntilIdle()
-            val failure = vm.stateFlow.value.loadFailure as PersonLoadFailure.NotFound
+            val mode = vm.stateFlow.value.mode as PersonEditorMode.LoadFailed
+            val failure = mode.failure as PersonLoadFailure.NotFound
             assertEquals(strings.getString(R.string.error_person_not_found), failure.message)
             expectNoEvents()
          }

@@ -9,7 +9,7 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.testing.CarEditorFixture
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.ui.cars.input_detail.CarEditorMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -42,17 +42,18 @@ class CarViewModelLoadTest {
       }
       val vm = fixture.open(id = "c1")
       runCurrent()
-      assertTrue(vm.stateFlow.value.loadFailure is CarLoadFailure.Failed)
+      val mode = vm.stateFlow.value.mode as CarEditorMode.LoadFailed
+      assertTrue(mode.failure is CarLoadFailure.Failed)
 
       repeat(3) { vm.onIntent(CarIntent.RetryLoad) }
       runCurrent()
       assertEquals(listOf("c1", "c1"), ids)
-      assertEquals(EditorMode.Loading, vm.stateFlow.value.mode)
+      assertEquals(CarEditorMode.Loading, vm.stateFlow.value.mode)
       retry.complete(Car(id = "c1", manufacturer = "VW", model = "Golf"))
       runCurrent()
       assertEquals("c1", vm.stateFlow.value.form.id)
       assertEquals("Golf", vm.stateFlow.value.form.model)
-      assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
+      assertEquals(CarEditorMode.Ready, vm.stateFlow.value.mode)
    }
 
    @Test fun clearingTheEditorCancelsItsPendingRead() = runTest(main.testDispatcher) {
@@ -66,7 +67,7 @@ class CarViewModelLoadTest {
       fixture.close()
       runCurrent()
       assertTrue(cancelled)
-      assertNull(vm.stateFlow.value.loadFailure)
+      assertEquals(CarEditorMode.Loading, vm.stateFlow.value.mode)
       assertTrue(fixture.repository.updated.isEmpty())
    }
 }

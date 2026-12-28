@@ -10,7 +10,6 @@ import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.repositories.IImageRepository
 import de.rogallab.mobile.domain.usecases.PersonUcSave
-import de.rogallab.mobile.ui.common.EditorMode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +17,7 @@ import kotlinx.coroutines.withContext
 import de.rogallab.mobile.shared.data.local.io.ImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -76,7 +76,7 @@ class GalleryImageIntegrationTest {
             viewModel.onIntent(PersonIntent.GalleryImageSelected(source.contentUri))
          }
          copiedPath = withTimeout(5_000) {
-            viewModel.stateFlow.first { it.mode == EditorMode.Ready && it.form.imagePath != null }.form.imagePath
+            viewModel.stateFlow.first { it.mode == PersonEditorMode.Ready && it.form.imagePath != null }.form.imagePath
          }
 
          val copied = File(requireNotNull(copiedPath))

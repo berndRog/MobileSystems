@@ -15,7 +15,6 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import de.rogallab.mobile.ui.common.DateTimeText
-import de.rogallab.mobile.ui.common.EditorMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,7 +87,9 @@ class TDriveViewModel(
    // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: TDriveIntent) {
       val current = state.value
-      if (isFinished || !allows(intent, current)) return
+      if (isFinished || !current.mode.allows(intent)) return
+      if (intent == TDriveIntent.RetryPeople && current.peopleLoadFailure == null) return
+      if (intent == TDriveIntent.RetryCars && current.carsLoadFailure == null) return
       when (intent) {
          is TDriveIntent.PersonChanged -> updateForm { it.copy(personId = intent.personId) }
          is TDriveIntent.CarChanged -> updateForm { it.copy(carId = intent.carId) }
@@ -105,24 +106,11 @@ class TDriveViewModel(
       }
    }
 
-   // Der EditorMode bestimmt, welche Intents erlaubt sind.
-   private fun allows(
-      intent: TDriveIntent,
-      current: TDriveUiState,
-   ): Boolean = when (intent) {
-      TDriveIntent.Cancel -> current.mode != EditorMode.Saving
-      TDriveIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
-         current.loadFailure is TDriveLoadFailure.Failed
-      TDriveIntent.RetryPeople -> current.peopleLoadFailure != null
-      TDriveIntent.RetryCars -> current.carsLoadFailure != null
-      else -> current.mode == EditorMode.Ready
-   }
-
    // load überträgt die gespeicherte Probefahrt in das Formular.
    // Auch Retry verwendet diese Funktion.
    private fun load(id: String) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
+      state.update { it.copy(mode = TDriveEditorMode.Loading) }
       viewModelScope.launch {
          delay(timing.delayRead)
          repository.findById(id).onSuccess { tDrive ->
@@ -132,7 +120,7 @@ class TDriveViewModel(
                ))
             } else {
                state.update {
-                  it.copy(form = tDrive.toTDriveForm(timeZone), mode = EditorMode.Ready)
+                  it.copy(form = tDrive.toTDriveForm(timeZone), mode = TDriveEditorMode.Ready)
                }
             }
          }.onFailure {
@@ -191,7 +179,7 @@ class TDriveViewModel(
       // Der Write verwendet genau diesen geprüften Snapshot.
       val tDrive = form.toTDrive(timeZone)
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      setMode(EditorMode.Saving)
+      setMode(TDriveEditorMode.Saving)
 
       viewModelScope.launch {
          delay(timing.delayWrite)
@@ -200,7 +188,7 @@ class TDriveViewModel(
             // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
             effectsOut.emit(TDriveEffect.Saved)
          }.onFailure {
-            setMode(EditorMode.Ready)
+            setMode(TDriveEditorMode.Ready)
             if (it is CarAlreadyBookedException) {
                // Der Use Case liefert einen Instant. Erst das ViewModel
                // zeigt ihn als lokale Zeit.
@@ -217,14 +205,12 @@ class TDriveViewModel(
       state.update { it.copy(form = change(it.form)) }
    }
 
-   private fun setMode(mode: EditorMode) {
+   private fun setMode(mode: TDriveEditorMode) {
       state.update { it.copy(mode = mode) }
    }
 
    private fun failLoad(failure: TDriveLoadFailure) {
-      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
-      // Zwischenstand.
-      state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
+      state.update { it.copy(mode = TDriveEditorMode.LoadFailed(failure)) }
    }
 }
 

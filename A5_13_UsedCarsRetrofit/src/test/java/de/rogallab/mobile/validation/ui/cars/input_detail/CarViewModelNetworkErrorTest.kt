@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import de.rogallab.mobile.shared.data.local.io.ImageFileStorage
+import de.rogallab.mobile.ui.cars.input_detail.CarEditorMode
 import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -93,10 +94,10 @@ class CarViewModelNetworkErrorTest {
             val vm = create(repository(readFailure = failure), entity.id)
             vm.effects.test {
                advanceUntilIdle()
-               val failureState = vm.stateFlow.value.loadFailure as CarLoadFailure.Failed
+               val mode = vm.stateFlow.value.mode as CarEditorMode.LoadFailed
+               val failureState = mode.failure as CarLoadFailure.Failed
                assertEquals(strings.getString(resource), failureState.message)
                assertFalse(failureState.message.contains(requireNotNull(failure.message)))
-               assertEquals(de.rogallab.mobile.ui.common.EditorMode.LoadFailed, vm.stateFlow.value.mode)
                // A single failed request must not produce another error or navigation.
                expectNoEvents()
             }

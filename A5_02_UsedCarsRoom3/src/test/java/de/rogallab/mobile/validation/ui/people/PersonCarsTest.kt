@@ -8,7 +8,7 @@ import de.rogallab.mobile.domain.readmodels.SellerCarItem
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
 import de.rogallab.mobile.testing.PersonEditorFixture
-import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
 import kotlinx.coroutines.CompletableDeferred
@@ -73,7 +73,7 @@ class PersonCarsTest {
          val error = awaitItem() as PersonEffect.ShowError
          assertEquals(fixture.strings.getString(R.string.error_cars_load), error.message)
          assertFalse(editor.stateFlow.value.isCarsLoading)
-         assertNull(editor.stateFlow.value.loadFailure)
+         assertEquals(PersonEditorMode.Ready, editor.stateFlow.value.mode)
 
          fixture.carReadModel.sellerCars = { Result.success(listOf(golf)) }
          editor.onIntent(PersonIntent.CarsRequested)
@@ -99,7 +99,7 @@ class PersonCarsTest {
             editor.onIntent(PersonIntent.CarsRequested)
             runCurrent()
             editor.onIntent(PersonIntent.Save)
-            assertEquals(EditorMode.Saving, editor.stateFlow.value.mode)
+            assertEquals(PersonEditorMode.Saving, editor.stateFlow.value.mode)
 
             // When: the cars arrive during Save, then Save fails.
             cars.complete(Result.success(listOf(golf)))
@@ -109,7 +109,7 @@ class PersonCarsTest {
 
             // Then: only the save error appears, no late ShowCars.
             assertTrue(awaitItem() is PersonEffect.ShowError)
-            assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+            assertEquals(PersonEditorMode.Ready, editor.stateFlow.value.mode)
             assertEquals(listOf(golf), editor.stateFlow.value.cars)
             expectNoEvents()
          }

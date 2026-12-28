@@ -35,8 +35,8 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
 import de.rogallab.mobile.shared.ui.images.CameraPickerHandler
 import de.rogallab.mobile.shared.ui.images.GalleryPickerHandlerSingle
-import de.rogallab.mobile.ui.common.EditorMode
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
+import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
 import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 import org.koin.compose.koinInject
@@ -69,7 +69,7 @@ fun PersonAdapter(
    // Zuständen übernimmt NavDisplay die Geste und zeigt die Vorschau.
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-      isBackEnabled = isActiveDestination && state.mode == EditorMode.Saving,
+      isBackEnabled = isActiveDestination && state.mode == PersonEditorMode.Saving,
       onBackCompleted = {},
    )
    EffectHandler(viewModel.effects) { effect ->
@@ -92,9 +92,9 @@ fun PersonAdapter(
          onPhotoStored = { viewModel.onIntent(PersonIntent.CameraImageTaken(it)) },
          onError = { viewModel.onIntent(PersonIntent.ImageFailed(pickerError)) },
       ) { camera ->
-         val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready &&
+         val actionsEnabled = isActiveDestination && state.mode == PersonEditorMode.Ready &&
             !camera.isBusy
-         val failure = state.loadFailure
+         val hasLoadFailed = state.mode is PersonEditorMode.LoadFailed
 
          Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
@@ -107,13 +107,13 @@ fun PersonAdapter(
                   },
                   navigationIcon = {
                      IconButton(
-                        enabled = actionsEnabled || isActiveDestination && failure != null,
+                        enabled = actionsEnabled || isActiveDestination && hasLoadFailed,
                         onClick = {
-                           val intent = if (failure == null) PersonIntent.Save else PersonIntent.Cancel
+                           val intent = if (hasLoadFailed) PersonIntent.Cancel else PersonIntent.Save
                            viewModel.onIntent(intent)
                         },
                      ) {
-                        val action = if (failure == null) R.string.action_save else R.string.action_back
+                        val action = if (hasLoadFailed) R.string.action_back else R.string.action_save
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(action))
                      }
                   },

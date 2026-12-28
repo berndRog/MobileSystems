@@ -9,6 +9,7 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import kotlinx.coroutines.CompletableDeferred
 import de.rogallab.mobile.domain.usecases.*
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.ui.cars.input_detail.CarEditorMode
 import de.rogallab.mobile.testing.*
 import de.rogallab.mobile.ui.people.create_detail.*
 import de.rogallab.mobile.ui.cars.input_detail.*
@@ -123,7 +124,7 @@ class FormInputContractsTest {
             vm.onIntent(CarIntent.PriceChanged(" 12000 "))
             assertEquals(" 12000 ", vm.stateFlow.value.form.priceInput)
             vm.onIntent(CarIntent.Save)
-            assertEquals(de.rogallab.mobile.ui.common.EditorMode.Saving, vm.stateFlow.value.mode)
+            assertEquals(CarEditorMode.Saving, vm.stateFlow.value.mode)
             assertEquals("12000", vm.stateFlow.value.form.priceInput)
             paths += "https://example.test/late.jpg"
             assertTrue(backing.updated.isEmpty())

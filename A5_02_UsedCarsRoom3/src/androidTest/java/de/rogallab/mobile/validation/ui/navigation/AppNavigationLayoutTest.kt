@@ -28,8 +28,9 @@ import de.rogallab.mobile.di.personEffectQualifier
 import de.rogallab.mobile.di.carsEffectQualifier
 import de.rogallab.mobile.di.carEffectQualifier
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
+import de.rogallab.mobile.ui.cars.input_detail.CarEditorMode
+import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
 import de.rogallab.mobile.ui.people.list.PeopleEffect
-import de.rogallab.mobile.ui.common.EditorMode
 import de.rogallab.mobile.ui.people.create_detail.PersonEffect
 import de.rogallab.mobile.ui.cars.list.CarsEffect
 import de.rogallab.mobile.ui.cars.input_detail.CarEffect
@@ -665,10 +666,10 @@ class AppNavigationLayoutTest {
             carVm.onIntent(CarIntent.CameraImageTaken(source.imagePath))
          }
          withTimeout(5_000) {
-            personVm.stateFlow.first { it.form.imagePath == source.imagePath && it.mode == EditorMode.Ready }
+            personVm.stateFlow.first { it.form.imagePath == source.imagePath && it.mode == PersonEditorMode.Ready }
          }
          withTimeout(5_000) {
-            carVm.stateFlow.first { source.imagePath in it.form.imagePaths && it.mode == EditorMode.Ready }
+            carVm.stateFlow.first { source.imagePath in it.form.imagePaths && it.mode == CarEditorMode.Ready }
          }
          compose.runOnIdle { personVm.onIntent(PersonIntent.Cancel); carVm.onIntent(CarIntent.Cancel) }
       }

@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import de.rogallab.mobile.testing.FakeCarRepository
+import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEditorMode
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -79,10 +80,10 @@ class TDriveViewModelNetworkErrorTest {
             val vm = create(repository(readFailure = failure), entity.id)
             vm.effects.test {
                advanceUntilIdle()
-               val failureState = vm.stateFlow.value.loadFailure as TDriveLoadFailure.Failed
+               val mode = vm.stateFlow.value.mode as TDriveEditorMode.LoadFailed
+               val failureState = mode.failure as TDriveLoadFailure.Failed
                assertEquals(strings.getString(resource), failureState.message)
                assertFalse(failureState.message.contains(requireNotNull(failure.message)))
-               assertEquals(de.rogallab.mobile.ui.common.EditorMode.LoadFailed, vm.stateFlow.value.mode)
                // A single failed request must not produce another error or navigation.
                expectNoEvents()
             }

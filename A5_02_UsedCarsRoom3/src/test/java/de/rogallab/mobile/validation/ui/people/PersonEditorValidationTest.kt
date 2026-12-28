@@ -8,7 +8,7 @@ import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.testing.PersonEditorFixture
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
 import de.rogallab.mobile.ui.people.create_detail.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,7 +45,7 @@ class PersonEditorValidationTest {
 
       editor.effects.test {
          editor.onIntent(PersonIntent.Save)
-         assertEquals(EditorMode.Saving, editor.stateFlow.value.mode)
+         assertEquals(PersonEditorMode.Saving, editor.stateFlow.value.mode)
          editor.onIntent(PersonIntent.Save)
          editor.onIntent(PersonIntent.FirstNameChange("Grace"))
          editor.onIntent(PersonIntent.Cancel)
@@ -86,7 +86,7 @@ class PersonEditorValidationTest {
       }
       val editor = fixture.open(storage = storage).withName()
       editor.onIntent(PersonIntent.GalleryImageSelected(Uri.parse("content://gallery/ada")))
-      assertEquals(EditorMode.ImportingImage, editor.stateFlow.value.mode)
+      assertEquals(PersonEditorMode.ImportingImage, editor.stateFlow.value.mode)
 
       editor.onIntent(PersonIntent.Save)
       runCurrent()
@@ -94,7 +94,7 @@ class PersonEditorValidationTest {
 
       release.complete(Result.success("/images/new.jpg"))
       runCurrent()
-      assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+      assertEquals(PersonEditorMode.Ready, editor.stateFlow.value.mode)
 
       editor.effects.test {
          editor.onIntent(PersonIntent.Save)

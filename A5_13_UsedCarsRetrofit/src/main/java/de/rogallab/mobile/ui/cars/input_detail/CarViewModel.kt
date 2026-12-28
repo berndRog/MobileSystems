@@ -14,7 +14,6 @@ import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
-import de.rogallab.mobile.ui.common.EditorMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -68,7 +67,8 @@ class CarViewModel(
    // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: CarIntent) {
       val current = state.value
-      if (isFinished || !allows(intent, current)) return
+      if (isFinished || !current.mode.allows(intent)) return
+      if (intent == CarIntent.RetryPeople && current.peopleLoadFailure == null) return
       when (intent) {
          is CarIntent.ManufacturerChanged -> updateForm { it.copy(manufacturer = intent.value) }
          is CarIntent.ModelChanged -> updateForm { it.copy(model = intent.value) }
@@ -91,28 +91,11 @@ class CarViewModel(
       }
    }
 
-   // Der EditorMode bestimmt, welche Intents erlaubt sind.
-   private fun allows(
-      intent: CarIntent,
-      current: CarUiState,
-   ): Boolean = when (intent) {
-      CarIntent.Cancel -> current.mode != EditorMode.Saving
-      CarIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
-         current.loadFailure is CarLoadFailure.Failed
-      CarIntent.RetryPeople -> current.peopleLoadFailure != null
-      is CarIntent.ManufacturerChanged,
-      is CarIntent.ModelChanged,
-      is CarIntent.PriceChanged,
-      is CarIntent.SellerChanged -> current.mode == EditorMode.Ready ||
-         current.mode == EditorMode.ImportingImage
-      else -> current.mode == EditorMode.Ready
-   }
-
    // load überträgt das gespeicherte Auto in das Formular.
    // Auch Retry verwendet diese Funktion.
    private fun load(id: String) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
+      state.update { it.copy(mode = CarEditorMode.Loading) }
       viewModelScope.launch {
          repository.findById(id).onSuccess { car ->
             if (car == null) {
@@ -120,7 +103,7 @@ class CarViewModel(
                   strings.getString(R.string.error_car_not_found),
                ))
             } else {
-               state.update { it.copy(form = car.toCarForm(), mode = EditorMode.Ready) }
+               state.update { it.copy(form = car.toCarForm(), mode = CarEditorMode.Ready) }
             }
          }.onFailure {
             Alog.e("<-CarViewModel", "Failed to load car", it)
@@ -148,7 +131,7 @@ class CarViewModel(
    // Der Storage kopiert jedes Bild in das private Verzeichnis der App.
    private fun importImages(uris: List<Uri>) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      setMode(EditorMode.ImportingImage)
+      setMode(CarEditorMode.ImportingImage)
       viewModelScope.launch {
          var failure: Throwable? = null
          val free = MAX_CAR_IMAGE_COUNT - state.value.form.imagePaths.size
@@ -162,7 +145,7 @@ class CarViewModel(
             // Nach Cancel soll kein Fehler mehr auf der Liste erscheinen.
             if (!isFinished) effectsOut.showError(SharedR.string.error_image_save, it)
          }
-         setMode(EditorMode.Ready)
+         setMode(CarEditorMode.Ready)
       }
    }
 
@@ -185,7 +168,7 @@ class CarViewModel(
       // Der Write verwendet genau diesen geprüften Snapshot.
       val car = form.toCar()
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      setMode(EditorMode.Saving)
+      setMode(CarEditorMode.Saving)
 
       viewModelScope.launch {
          // Der Use Case lädt neue Bilder hoch und speichert danach das Auto.
@@ -195,7 +178,7 @@ class CarViewModel(
             // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
             effectsOut.emit(CarEffect.Saved(car.displayName))
          }.onFailure {
-            setMode(EditorMode.Ready)
+            setMode(CarEditorMode.Ready)
             val fallback = strings.getString(R.string.error_car_save)
             effectsOut.showError(it.userMessageOr(fallback, strings), it)
          }
@@ -206,21 +189,19 @@ class CarViewModel(
       state.update { it.copy(form = change(it.form)) }
    }
 
-   private fun setMode(mode: EditorMode) {
+   private fun setMode(mode: CarEditorMode) {
       state.update { it.copy(mode = mode) }
    }
 
    private fun failLoad(failure: CarLoadFailure) {
-      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
-      // Zwischenstand.
-      state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
+      state.update { it.copy(mode = CarEditorMode.LoadFailed(failure)) }
    }
 }
 
 /*
  * Didaktik
- * Der Editor folgt demselben Muster wie der Editor der Person. allows prüft den
- * Modus, save schreibt einen geprüften Snapshot, Saved und Cancelled beenden
+ * Der Modus prüft die Intents mit allows. save schreibt einen geprüften
+ * Snapshot. Saved und Cancelled beenden
  * den Visit. Neu sind die Auswahl des Verkäufers und mehrere Bilder.
  *
  * Auto und Personen laden unabhängig voneinander. Scheitert nur die Liste der

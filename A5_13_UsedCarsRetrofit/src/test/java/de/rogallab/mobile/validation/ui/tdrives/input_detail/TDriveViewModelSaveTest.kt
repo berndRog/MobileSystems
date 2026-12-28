@@ -7,7 +7,7 @@ import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.testing.TDriveEditorFixture
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEditorMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -52,7 +52,7 @@ class TDriveViewModelSaveTest {
          vm.onIntent(TDriveIntent.Cancel)
          runCurrent()
          assertEquals(1, requests)
-         assertEquals(EditorMode.Saving, vm.stateFlow.value.mode)
+         assertEquals(TDriveEditorMode.Saving, vm.stateFlow.value.mode)
          assertFalse(vm.stateFlow.value.form.isCompleted)
          expectNoEvents()
 

@@ -35,10 +35,10 @@ import de.rogallab.mobile.shared.ui.images.CameraPickerHandler
 import de.rogallab.mobile.shared.ui.images.GalleryPickerHandlerMultiple
 import de.rogallab.mobile.shared.ui.images.GalleryPickerHandlerSingle
 import de.rogallab.mobile.ui.cars.input_detail.CarEffect
+import de.rogallab.mobile.ui.cars.input_detail.CarEditorMode
 import de.rogallab.mobile.ui.cars.input_detail.CarIntent
 import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
 import de.rogallab.mobile.ui.cars.input_detail.MAX_CAR_IMAGE_COUNT
-import de.rogallab.mobile.ui.common.EditorMode
 import org.koin.compose.koinInject
 import de.rogallab.mobile.shared.R as SharedR
 
@@ -65,7 +65,7 @@ fun CarAdapter(
    // Zuständen übernimmt NavDisplay die Geste und zeigt die Vorschau.
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-      isBackEnabled = isActiveDestination && state.mode == EditorMode.Saving,
+      isBackEnabled = isActiveDestination && state.mode == CarEditorMode.Saving,
       onBackCompleted = {},
    )
    EffectHandler(viewModel.effects) { effect ->
@@ -94,9 +94,9 @@ fun CarAdapter(
             onPhotoStored = { viewModel.onIntent(CarIntent.CameraImageTaken(it)) },
             onError = { viewModel.onIntent(CarIntent.ImageFailed(pickerError)) },
          ) { camera ->
-            val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready &&
+            val actionsEnabled = isActiveDestination && state.mode == CarEditorMode.Ready &&
                !camera.isBusy
-            val failure = state.loadFailure
+            val hasLoadFailed = state.mode is CarEditorMode.LoadFailed
 
             Scaffold(
                modifier = Modifier.fillMaxSize().imePadding(),
@@ -110,13 +110,13 @@ fun CarAdapter(
                      },
                      navigationIcon = {
                         IconButton(
-                           enabled = actionsEnabled || isActiveDestination && failure != null,
+                           enabled = actionsEnabled || isActiveDestination && hasLoadFailed,
                            onClick = {
-                              val intent = if (failure == null) CarIntent.Save else CarIntent.Cancel
+                              val intent = if (hasLoadFailed) CarIntent.Cancel else CarIntent.Save
                               viewModel.onIntent(intent)
                            },
                         ) {
-                           val action = if (failure == null) R.string.action_save else R.string.action_back
+                           val action = if (hasLoadFailed) R.string.action_back else R.string.action_save
                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(action))
                         }
                      },

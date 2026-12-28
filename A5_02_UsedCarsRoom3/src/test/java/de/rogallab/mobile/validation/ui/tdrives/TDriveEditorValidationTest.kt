@@ -7,7 +7,7 @@ import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
 import de.rogallab.mobile.testing.TDriveEditorFixture
-import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEditorMode
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEffect
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveIntent
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveLoadFailure
@@ -49,8 +49,8 @@ class TDriveEditorValidationTest {
       fixture.repository.find = { Result.failure(IllegalStateException("offline")) }
       val editor = fixture.open(id = drive.id)
       runCurrent()
-      assertEquals(EditorMode.LoadFailed, editor.stateFlow.value.mode)
-      assertTrue(editor.stateFlow.value.loadFailure is TDriveLoadFailure.Failed)
+      val mode = editor.stateFlow.value.mode as TDriveEditorMode.LoadFailed
+      assertTrue(mode.failure is TDriveLoadFailure.Failed)
       // Input is blocked while the test drive is missing.
       editor.onIntent(TDriveIntent.CompletedChanged(true))
       assertFalse(editor.stateFlow.value.form.isCompleted)
@@ -58,8 +58,7 @@ class TDriveEditorValidationTest {
       fixture.repository.find = { Result.success(drive) }
       editor.onIntent(TDriveIntent.RetryLoad)
       runCurrent()
-      assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
-      assertNull(editor.stateFlow.value.loadFailure)
+      assertEquals(TDriveEditorMode.Ready, editor.stateFlow.value.mode)
       assertEquals("c1", editor.stateFlow.value.form.carId)
    }
 
@@ -68,7 +67,8 @@ class TDriveEditorValidationTest {
       fixture.repository.find = { calls++; Result.success(null) }
       val editor = fixture.open(id = "missing")
       runCurrent()
-      assertTrue(editor.stateFlow.value.loadFailure is TDriveLoadFailure.NotFound)
+      val mode = editor.stateFlow.value.mode as TDriveEditorMode.LoadFailed
+      assertTrue(mode.failure is TDriveLoadFailure.NotFound)
 
       editor.onIntent(TDriveIntent.RetryLoad)
       runCurrent()
@@ -93,7 +93,7 @@ class TDriveEditorValidationTest {
 
       editor.effects.test {
          editor.onIntent(TDriveIntent.Save)
-         assertEquals(EditorMode.Saving, editor.stateFlow.value.mode)
+         assertEquals(TDriveEditorMode.Saving, editor.stateFlow.value.mode)
          editor.onIntent(TDriveIntent.Save)
          editor.onIntent(TDriveIntent.Cancel)
          editor.onIntent(TDriveIntent.CompletedChanged(true))
@@ -123,7 +123,7 @@ class TDriveEditorValidationTest {
          editor.onIntent(TDriveIntent.Save)
          val error = awaitItem() as TDriveEffect.ShowError
          assertEquals(fixture.strings.getString(R.string.error_test_drive_save), error.message)
-         assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+         assertEquals(TDriveEditorMode.Ready, editor.stateFlow.value.mode)
          assertEquals(form, editor.stateFlow.value.form)
          expectNoEvents()
       }
@@ -146,7 +146,7 @@ class TDriveEditorValidationTest {
             fixture.strings.getString(R.string.error_test_drive_car_booked, "04.08.2026 15:21"),
             error.message,
          )
-         assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+         assertEquals(TDriveEditorMode.Ready, editor.stateFlow.value.mode)
          assertEquals(form, editor.stateFlow.value.form)
          assertTrue(fixture.repository.created.isEmpty())
          expectNoEvents()
@@ -159,7 +159,7 @@ class TDriveEditorValidationTest {
 
       editor.effects.test {
          runCurrent()
-         assertNull(editor.stateFlow.value.loadFailure)
+         assertEquals(TDriveEditorMode.Loading, editor.stateFlow.value.mode)
          expectNoEvents()
       }
    }
@@ -179,6 +179,10 @@ class TDriveEditorValidationTest {
       assertEquals("p1", editor.stateFlow.value.people.single().id)
       assertEquals(2, fixture.people.observations)
       assertEquals(1, fixture.cars.observations)
+
+      editor.onIntent(TDriveIntent.RetryPeople)
+      runCurrent()
+      assertEquals(2, fixture.people.observations)
    }
 
    @Test fun failedCarsObservationOffersRetry() = runTest(main.testDispatcher) {
@@ -196,6 +200,10 @@ class TDriveEditorValidationTest {
       assertEquals("c1", editor.stateFlow.value.cars.single().id)
       assertEquals(2, fixture.cars.observations)
       assertEquals(1, fixture.people.observations)
+
+      editor.onIntent(TDriveIntent.RetryCars)
+      runCurrent()
+      assertEquals(2, fixture.cars.observations)
    }
 
    private fun TDriveViewModel.withValidInput(): TDriveViewModel = apply {

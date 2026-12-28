@@ -6,7 +6,6 @@ import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.testing.MainDispatcherRule
 import de.rogallab.mobile.testing.TDriveEditorFixture
 import de.rogallab.mobile.ui.common.DateTimeText
-import de.rogallab.mobile.ui.common.EditorMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -44,10 +43,10 @@ class TDriveEditorCourseTest {
       fixture.repository.find = { Result.success(drive) }
       val editor = fixture.open(id = drive.id)
 
-      assertEquals(EditorMode.Loading, editor.stateFlow.value.mode)
+      assertEquals(TDriveEditorMode.Loading, editor.stateFlow.value.mode)
       runCurrent()
       val state = editor.stateFlow.value
-      assertEquals(EditorMode.Ready, state.mode)
+      assertEquals(TDriveEditorMode.Ready, state.mode)
       assertEquals("04.08.2026 14:30", state.form.startInput)
       assertEquals("p1", state.people.single().id)
       assertEquals("c1", state.cars.single().id)

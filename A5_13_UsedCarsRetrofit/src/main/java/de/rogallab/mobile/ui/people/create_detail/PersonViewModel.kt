@@ -14,7 +14,6 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import de.rogallab.mobile.shared.ui.network.userMessageOr
-import de.rogallab.mobile.ui.common.EditorMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -67,7 +66,9 @@ class PersonViewModel(
    // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
       val current = state.value
-      if (isFinished || !allows(intent, current)) return
+      if (isFinished || !current.mode.allows(intent)) return
+      // Eine neue Person hat noch keine Autos.
+      if (intent == PersonIntent.CarsRequested && (current.isNew || current.isCarsLoading)) return
       when (intent) {
          is PersonIntent.FirstNameChange -> updateForm { it.copy(firstName = intent.firstName) }
          is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
@@ -89,30 +90,11 @@ class PersonViewModel(
       }
    }
 
-   // Der EditorMode bestimmt, welche Intents erlaubt sind.
-   private fun allows(
-      intent: PersonIntent,
-      current: PersonUiState,
-   ): Boolean = when (intent) {
-      PersonIntent.Cancel -> current.mode != EditorMode.Saving
-      PersonIntent.RetryLoad -> current.mode == EditorMode.LoadFailed &&
-         current.loadFailure is PersonLoadFailure.Failed
-      // Eine neue Person hat noch keine Autos.
-      PersonIntent.CarsRequested -> current.mode == EditorMode.Ready &&
-         !current.isNew && !current.isCarsLoading
-      is PersonIntent.FirstNameChange,
-      is PersonIntent.LastNameChange,
-      is PersonIntent.EmailChange,
-      is PersonIntent.PhoneChange -> current.mode == EditorMode.Ready ||
-         current.mode == EditorMode.ImportingImage
-      else -> current.mode == EditorMode.Ready
-   }
-
    // load überträgt die gespeicherte Person in das Formular.
    // Auch Retry verwendet diese Funktion.
    private fun load(id: String) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
+      state.update { it.copy(mode = PersonEditorMode.Loading) }
       viewModelScope.launch {
          repository.findById(id).onSuccess { person ->
             if (person == null) {
@@ -120,7 +102,7 @@ class PersonViewModel(
                   strings.getString(R.string.error_person_not_found),
                ))
             } else {
-               state.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
+               state.update { it.copy(form = person.toPersonForm(), mode = PersonEditorMode.Ready) }
             }
          }.onFailure {
             Alog.e("<-PersonViewModel", "Failed to load person", it)
@@ -140,7 +122,7 @@ class PersonViewModel(
             state.update { it.copy(cars = cars, isCarsLoading = false) }
             // Nach Cancel oder während Save öffnet sich kein BottomSheet.
             // Sonst erschiene es verspätet, wenn Save scheitert.
-            if (!isFinished && state.value.mode == EditorMode.Ready) {
+            if (!isFinished && state.value.mode == PersonEditorMode.Ready) {
                effectsOut.emit(PersonEffect.ShowCars)
             }
          }.onFailure {
@@ -158,7 +140,7 @@ class PersonViewModel(
    // Das Formular erhält den Pfad dieser Kopie.
    private fun importImage(uri: Uri) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      setMode(EditorMode.ImportingImage)
+      setMode(PersonEditorMode.ImportingImage)
       viewModelScope.launch {
          storage.copyImageToAppStorage(uri)
             .onSuccess { path -> updateForm { it.copy(imagePath = path) } }
@@ -166,7 +148,7 @@ class PersonViewModel(
                // Nach Cancel soll kein Fehler mehr auf der Liste erscheinen.
                if (!isFinished) effectsOut.showError(SharedR.string.error_image_save, it)
             }
-         setMode(EditorMode.Ready)
+         setMode(PersonEditorMode.Ready)
       }
    }
 
@@ -181,7 +163,7 @@ class PersonViewModel(
       // Der Write verwendet genau diesen geprüften Snapshot.
       val person = form.toPerson()
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      setMode(EditorMode.Saving)
+      setMode(PersonEditorMode.Saving)
 
       viewModelScope.launch {
          // Der Use Case lädt ein lokales Bild hoch und speichert danach
@@ -192,7 +174,7 @@ class PersonViewModel(
             // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
             effectsOut.emit(PersonEffect.Saved(person.fullName))
          }.onFailure {
-            setMode(EditorMode.Ready)
+            setMode(PersonEditorMode.Ready)
             val fallback = strings.getString(R.string.error_person_save)
             effectsOut.showError(it.userMessageOr(fallback, strings), it)
          }
@@ -203,25 +185,23 @@ class PersonViewModel(
       state.update { it.copy(form = change(it.form)) }
    }
 
-   private fun setMode(mode: EditorMode) {
+   private fun setMode(mode: PersonEditorMode) {
       state.update { it.copy(mode = mode) }
    }
 
    private fun failLoad(failure: PersonLoadFailure) {
-      // Modus und Fehler wechseln zusammen. Der Screen sieht keinen
-      // Zwischenstand.
-      state.update { it.copy(mode = EditorMode.LoadFailed, loadFailure = failure) }
+      state.update { it.copy(mode = PersonEditorMode.LoadFailed(failure)) }
    }
 }
 
 /*
  * Didaktik
  * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen
- * Intent. allows prüft an einer Stelle, ob der EditorMode ihn erlaubt. Danach
+ * Intent. Der Modus prüft mit allows, ob der Intent erlaubt ist. Danach
  * ändert das ViewModel den UiState, und Compose zeichnet den Screen neu.
  *
  * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,
- * Modus und Ladefehler.
+ * Modus. LoadFailed trägt den Ladefehler.
  *
  * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das
  * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt

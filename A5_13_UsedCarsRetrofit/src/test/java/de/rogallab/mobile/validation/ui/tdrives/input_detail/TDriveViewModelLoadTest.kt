@@ -7,7 +7,7 @@ import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.testing.TDriveEditorFixture
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEditorMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -40,17 +40,18 @@ class TDriveViewModelLoadTest {
       }
       val vm = fixture.open(id = "c1")
       runCurrent()
-      assertTrue(vm.stateFlow.value.loadFailure is TDriveLoadFailure.Failed)
+      val mode = vm.stateFlow.value.mode as TDriveEditorMode.LoadFailed
+      assertTrue(mode.failure is TDriveLoadFailure.Failed)
 
       repeat(3) { vm.onIntent(TDriveIntent.RetryLoad) }
       runCurrent()
       assertEquals(listOf("c1", "c1"), ids)
-      assertEquals(EditorMode.Loading, vm.stateFlow.value.mode)
+      assertEquals(TDriveEditorMode.Loading, vm.stateFlow.value.mode)
       retry.complete(TDrive("c1", "p1", "car", kotlin.time.Instant.parse("2026-10-20T15:00:00Z"), false))
       runCurrent()
       assertEquals("c1", vm.stateFlow.value.form.id)
       assertEquals("car", vm.stateFlow.value.form.carId)
-      assertEquals(EditorMode.Ready, vm.stateFlow.value.mode)
+      assertEquals(TDriveEditorMode.Ready, vm.stateFlow.value.mode)
    }
 
    @Test fun clearingTheEditorCancelsItsPendingRead() = runTest(main.testDispatcher) {
@@ -64,7 +65,7 @@ class TDriveViewModelLoadTest {
       fixture.close()
       runCurrent()
       assertTrue(cancelled)
-      assertNull(vm.stateFlow.value.loadFailure)
+      assertEquals(TDriveEditorMode.Loading, vm.stateFlow.value.mode)
       assertTrue(fixture.repository.updated.isEmpty())
    }
 }

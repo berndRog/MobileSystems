@@ -30,8 +30,8 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
-import de.rogallab.mobile.ui.common.EditorMode
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEffect
+import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEditorMode
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveIntent
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveViewModel
 
@@ -56,7 +56,7 @@ fun TDriveAdapter(
    // Zuständen übernimmt NavDisplay die Geste und zeigt die Vorschau.
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-      isBackEnabled = isActiveDestination && state.mode == EditorMode.Saving,
+      isBackEnabled = isActiveDestination && state.mode == TDriveEditorMode.Saving,
       onBackCompleted = {},
    )
    EffectHandler(viewModel.effects) { effect ->
@@ -67,8 +67,8 @@ fun TDriveAdapter(
       }
    }
 
-   val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready
-   val failure = state.loadFailure
+   val actionsEnabled = isActiveDestination && state.mode == TDriveEditorMode.Ready
+   val hasLoadFailed = state.mode is TDriveEditorMode.LoadFailed
 
    Scaffold(
       modifier = Modifier.fillMaxSize().imePadding(),
@@ -82,13 +82,13 @@ fun TDriveAdapter(
             },
             navigationIcon = {
                IconButton(
-                  enabled = actionsEnabled || isActiveDestination && failure != null,
+                  enabled = actionsEnabled || isActiveDestination && hasLoadFailed,
                   onClick = {
-                     val intent = if (failure == null) TDriveIntent.Save else TDriveIntent.Cancel
+                     val intent = if (hasLoadFailed) TDriveIntent.Cancel else TDriveIntent.Save
                      viewModel.onIntent(intent)
                   },
                ) {
-                  val action = if (failure == null) R.string.action_save else R.string.action_back
+                  val action = if (hasLoadFailed) R.string.action_back else R.string.action_save
                   Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(action))
                }
             },

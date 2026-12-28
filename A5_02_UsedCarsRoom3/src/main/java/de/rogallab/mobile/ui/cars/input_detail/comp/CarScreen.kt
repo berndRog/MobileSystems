@@ -47,12 +47,12 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.common.toImageModel
 import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.shared.ui.images.ImageSelectionButtons
+import de.rogallab.mobile.ui.cars.input_detail.CarEditorMode
 import de.rogallab.mobile.ui.cars.input_detail.CarIntent
 import de.rogallab.mobile.ui.cars.input_detail.CarLoadFailure
 import de.rogallab.mobile.ui.cars.input_detail.CarUiState
 import de.rogallab.mobile.ui.cars.input_detail.CarValidator
 import de.rogallab.mobile.ui.cars.input_detail.MAX_CAR_IMAGE_COUNT
-import de.rogallab.mobile.ui.common.EditorMode
 import de.rogallab.mobile.ui.common.PersonSelectionField
 import org.koin.compose.koinInject
 
@@ -71,25 +71,23 @@ fun CarScreen(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c("<-CarScreen", "Composition #${nComp.intValue++}") }
 
-   val failure = state.loadFailure
    Box(modifier = modifier) {
-      when (state.mode) {
-         EditorMode.Loading -> CircularProgressIndicator(
+      when (val mode = state.mode) {
+         CarEditorMode.Loading -> CircularProgressIndicator(
             modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
          )
-         EditorMode.LoadFailed -> {
-            checkNotNull(failure)
+         is CarEditorMode.LoadFailed -> {
             Column(
                modifier = Modifier.align(Alignment.Center).padding(24.dp),
                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                Text(
-                  text = failure.message,
+                  text = mode.failure.message,
                   style = MaterialTheme.typography.bodyLarge,
                   fontWeight = FontWeight.Bold,
                   modifier = Modifier.padding(bottom = 16.dp),
                )
-               val retry = failure is CarLoadFailure.Failed
+               val retry = mode.failure is CarLoadFailure.Failed
                Button(
                   enabled = isActiveDestination,
                   onClick = { onIntent(if (retry) CarIntent.RetryLoad else CarIntent.Cancel) },
@@ -103,15 +101,15 @@ fun CarScreen(
                state = state,
                isActiveDestination = isActiveDestination,
                actionsEnabled = actionsEnabled,
-               canCancel = isActiveDestination && state.mode != EditorMode.Saving,
-               importing = state.mode == EditorMode.ImportingImage || cameraBusy,
+               canCancel = isActiveDestination && state.mode != CarEditorMode.Saving,
+               importing = state.mode == CarEditorMode.ImportingImage || cameraBusy,
                onIntent = onIntent,
                onSelectImages = onSelectImages,
                onTakePhoto = onTakePhoto,
                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
                   .verticalScroll(rememberScrollState()),
             )
-            if (state.mode == EditorMode.Saving) {
+            if (state.mode == CarEditorMode.Saving) {
                Box(
                   // Das leere clickable fängt Berührungen während des
                   // Speicherns ab.

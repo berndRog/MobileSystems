@@ -9,7 +9,7 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.testing.CarEditorFixture
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.ui.cars.input_detail.CarEditorMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -56,7 +56,7 @@ class CarViewModelSaveTest {
          vm.onIntent(CarIntent.Cancel)
          runCurrent()
          assertEquals(1, requests)
-         assertEquals(EditorMode.Saving, vm.stateFlow.value.mode)
+         assertEquals(CarEditorMode.Saving, vm.stateFlow.value.mode)
          assertEquals("Golf", vm.stateFlow.value.form.model)
          expectNoEvents()
 

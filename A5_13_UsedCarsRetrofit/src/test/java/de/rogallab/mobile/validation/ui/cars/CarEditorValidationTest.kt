@@ -8,12 +8,12 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.testing.CarEditorFixture
 import de.rogallab.mobile.testing.MainDispatcherRule
+import de.rogallab.mobile.ui.cars.input_detail.CarEditorMode
 import de.rogallab.mobile.ui.cars.input_detail.CarEffect
 import de.rogallab.mobile.ui.cars.input_detail.CarIntent
 import de.rogallab.mobile.ui.cars.input_detail.CarLoadFailure
 import de.rogallab.mobile.ui.cars.input_detail.CarViewModel
 import de.rogallab.mobile.ui.cars.input_detail.MAX_CAR_IMAGE_COUNT
-import de.rogallab.mobile.ui.common.EditorMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -42,8 +42,8 @@ class CarEditorValidationTest {
       fixture.repository.find = { Result.failure(IllegalStateException("offline")) }
       val editor = fixture.open(id = golf.id)
       runCurrent()
-      assertEquals(EditorMode.LoadFailed, editor.stateFlow.value.mode)
-      assertTrue(editor.stateFlow.value.loadFailure is CarLoadFailure.Failed)
+      val mode = editor.stateFlow.value.mode as CarEditorMode.LoadFailed
+      assertTrue(mode.failure is CarLoadFailure.Failed)
       // Input is blocked while the car is missing.
       editor.onIntent(CarIntent.ManufacturerChanged("Audi"))
       assertEquals("", editor.stateFlow.value.form.manufacturer)
@@ -51,8 +51,7 @@ class CarEditorValidationTest {
       fixture.repository.find = { Result.success(golf) }
       editor.onIntent(CarIntent.RetryLoad)
       runCurrent()
-      assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
-      assertNull(editor.stateFlow.value.loadFailure)
+      assertEquals(CarEditorMode.Ready, editor.stateFlow.value.mode)
       assertEquals("VW", editor.stateFlow.value.form.manufacturer)
    }
 
@@ -61,7 +60,8 @@ class CarEditorValidationTest {
       fixture.repository.find = { calls++; Result.success(null) }
       val editor = fixture.open(id = "missing")
       runCurrent()
-      assertTrue(editor.stateFlow.value.loadFailure is CarLoadFailure.NotFound)
+      val mode = editor.stateFlow.value.mode as CarEditorMode.LoadFailed
+      assertTrue(mode.failure is CarLoadFailure.NotFound)
 
       editor.onIntent(CarIntent.RetryLoad)
       runCurrent()
@@ -86,7 +86,7 @@ class CarEditorValidationTest {
 
       editor.effects.test {
          editor.onIntent(CarIntent.Save)
-         assertEquals(EditorMode.Saving, editor.stateFlow.value.mode)
+         assertEquals(CarEditorMode.Saving, editor.stateFlow.value.mode)
          editor.onIntent(CarIntent.Save)
          editor.onIntent(CarIntent.Cancel)
          editor.onIntent(CarIntent.ModelChanged("Polo"))
@@ -112,7 +112,7 @@ class CarEditorValidationTest {
       editor.effects.test {
          editor.onIntent(CarIntent.Save)
          assertTrue(awaitItem() is CarEffect.ShowError)
-         assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+         assertEquals(CarEditorMode.Ready, editor.stateFlow.value.mode)
          assertEquals(form, editor.stateFlow.value.form)
          expectNoEvents()
       }
@@ -124,7 +124,7 @@ class CarEditorValidationTest {
 
       editor.effects.test {
          runCurrent()
-         assertNull(editor.stateFlow.value.loadFailure)
+         assertEquals(CarEditorMode.Loading, editor.stateFlow.value.mode)
          expectNoEvents()
       }
    }
@@ -136,12 +136,16 @@ class CarEditorValidationTest {
       assertNotNull(editor.stateFlow.value.peopleLoadFailure)
       assertFalse(editor.stateFlow.value.isPeopleLoading)
       // The editor itself stays usable.
-      assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+      assertEquals(CarEditorMode.Ready, editor.stateFlow.value.mode)
 
       editor.onIntent(CarIntent.RetryPeople)
       runCurrent()
       assertNull(editor.stateFlow.value.peopleLoadFailure)
       assertEquals("p1", editor.stateFlow.value.people.single().id)
+      assertEquals(2, fixture.people.observations)
+
+      editor.onIntent(CarIntent.RetryPeople)
+      runCurrent()
       assertEquals(2, fixture.people.observations)
    }
 
@@ -158,7 +162,7 @@ class CarEditorValidationTest {
          editor.onIntent(CarIntent.GalleryImagesSelected(uris))
          assertTrue(awaitItem() is CarEffect.ShowError)
          assertEquals(listOf("/images/1.jpg", "/images/3.jpg"), editor.stateFlow.value.form.imagePaths)
-         assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+         assertEquals(CarEditorMode.Ready, editor.stateFlow.value.mode)
          expectNoEvents()
       }
    }
@@ -191,7 +195,7 @@ class CarEditorValidationTest {
       }
       val editor = fixture.open(storage = storage).withValidInput()
       editor.onIntent(CarIntent.GalleryImagesSelected(listOf(Uri.parse("content://g/1"))))
-      assertEquals(EditorMode.ImportingImage, editor.stateFlow.value.mode)
+      assertEquals(CarEditorMode.ImportingImage, editor.stateFlow.value.mode)
 
       editor.onIntent(CarIntent.ModelChanged("Polo"))
       editor.onIntent(CarIntent.SellerChanged("p2"))
@@ -203,7 +207,7 @@ class CarEditorValidationTest {
 
       release.complete(Result.success("/images/new.jpg"))
       runCurrent()
-      assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+      assertEquals(CarEditorMode.Ready, editor.stateFlow.value.mode)
       assertEquals(listOf("/images/camera.jpg", "/images/new.jpg"),
          editor.stateFlow.value.form.imagePaths)
    }

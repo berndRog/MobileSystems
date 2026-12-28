@@ -1,6 +1,5 @@
 package de.rogallab.mobile.ui.people.create_detail
 
-import de.rogallab.mobile.ui.common.EditorMode
 import android.app.Application
 import android.net.Uri
 import app.cash.turbine.test
@@ -33,9 +32,9 @@ class PersonEditorCourseTest {
       fixture.repository.findResult = Result.success(person)
       val editor = fixture.open(id = person.id)
 
-      assertEquals(EditorMode.Loading, editor.stateFlow.value.mode)
+      assertEquals(PersonEditorMode.Loading, editor.stateFlow.value.mode)
       runCurrent()
-      assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+      assertEquals(PersonEditorMode.Ready, editor.stateFlow.value.mode)
       assertEquals(person.toPersonForm(), editor.stateFlow.value.form)
    }
 
@@ -47,7 +46,7 @@ class PersonEditorCourseTest {
          editor.onIntent(PersonIntent.Save)
          assertTrue(awaitItem() is PersonEffect.ShowError)
          assertTrue(fixture.repository.created.isEmpty())
-         assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+         assertEquals(PersonEditorMode.Ready, editor.stateFlow.value.mode)
       }
    }
 
@@ -60,7 +59,7 @@ class PersonEditorCourseTest {
       editor.effects.test {
          editor.onIntent(PersonIntent.Save)
          assertTrue(awaitItem() is PersonEffect.ShowError)
-         assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+         assertEquals(PersonEditorMode.Ready, editor.stateFlow.value.mode)
          assertEquals("Lovelace", editor.stateFlow.value.form.lastName)
          expectNoEvents()
       }

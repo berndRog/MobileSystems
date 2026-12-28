@@ -7,7 +7,6 @@ import de.rogallab.mobile.domain.entities.Car
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.testing.CarEditorFixture
 import de.rogallab.mobile.testing.MainDispatcherRule
-import de.rogallab.mobile.ui.common.EditorMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -34,9 +33,9 @@ class CarEditorCourseTest {
       fixture.repository.find = { Result.success(golf) }
       val editor = fixture.open(id = golf.id)
 
-      assertEquals(EditorMode.Loading, editor.stateFlow.value.mode)
+      assertEquals(CarEditorMode.Loading, editor.stateFlow.value.mode)
       runCurrent()
-      assertEquals(EditorMode.Ready, editor.stateFlow.value.mode)
+      assertEquals(CarEditorMode.Ready, editor.stateFlow.value.mode)
       assertEquals(golf.toCarForm(), editor.stateFlow.value.form)
       assertEquals("p1", editor.stateFlow.value.people.single().id)
    }

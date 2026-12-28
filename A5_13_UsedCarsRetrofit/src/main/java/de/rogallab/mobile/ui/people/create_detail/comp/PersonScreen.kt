@@ -54,7 +54,7 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.InputValueString
 import de.rogallab.mobile.shared.ui.images.ImageRenderer
 import de.rogallab.mobile.shared.ui.images.ImageSelection
-import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.ui.people.create_detail.PersonEditorMode
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
 import de.rogallab.mobile.ui.people.create_detail.PersonLoadFailure
 import de.rogallab.mobile.ui.people.create_detail.PersonUiState
@@ -81,7 +81,6 @@ fun PersonScreen(
    SideEffect { Alog.c("<-PersonScreen", "Composition #${nComp.intValue++}") }
 
    val form = state.form
-   val failure = state.loadFailure
    val focusManager = LocalFocusManager.current
 
    // Neues Formular (neue ID): Kein Feld behält den Fokus, die Tastatur
@@ -89,23 +88,22 @@ fun PersonScreen(
    LaunchedEffect(form.id) { focusManager.clearFocus() }
 
    Box(modifier = modifier) {
-      when (state.mode) {
-         EditorMode.Loading -> CircularProgressIndicator(
+      when (val mode = state.mode) {
+         PersonEditorMode.Loading -> CircularProgressIndicator(
             modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
          )
-         EditorMode.LoadFailed -> {
-            checkNotNull(failure)
+         is PersonEditorMode.LoadFailed -> {
             Column(
                modifier = Modifier.align(Alignment.Center).padding(24.dp),
                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                Text(
-                  text = failure.message,
+                  text = mode.failure.message,
                   style = MaterialTheme.typography.bodyLarge,
                   fontWeight = FontWeight.Bold,
                   modifier = Modifier.padding(bottom = 16.dp),
                )
-               val retry = failure is PersonLoadFailure.Failed
+               val retry = mode.failure is PersonLoadFailure.Failed
                Button(
                   enabled = isActiveDestination,
                   onClick = { onIntent(if (retry) PersonIntent.RetryLoad else PersonIntent.Cancel) },
@@ -121,7 +119,7 @@ fun PersonScreen(
                   modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
                      .verticalScroll(rememberScrollState()),
                ) {
-                  if (state.mode == EditorMode.ImportingImage || cameraBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                  if (state.mode == PersonEditorMode.ImportingImage || cameraBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                   InputValueString(
                      value = form.firstName,
                      onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
@@ -173,7 +171,7 @@ fun PersonScreen(
                   ) {
                      OutlinedButton(
                         onClick = { onIntent(PersonIntent.Cancel) },
-                        enabled = isActiveDestination && state.mode != EditorMode.Saving,
+                        enabled = isActiveDestination && state.mode != PersonEditorMode.Saving,
                      ) {
                         Text(stringResource(R.string.action_cancel))
                      }
@@ -207,7 +205,7 @@ fun PersonScreen(
                   }
                }
             }
-            if (state.mode == EditorMode.Saving) {
+            if (state.mode == PersonEditorMode.Saving) {
                Box(
                   // Das leere clickable fängt Berührungen während des
                   // Speicherns ab.
@@ -223,7 +221,7 @@ fun PersonScreen(
                   CircularProgressIndicator(modifier = Modifier.size(64.dp))
                }
             }
-            if (showCars && state.mode == EditorMode.Ready) {
+            if (showCars && state.mode == PersonEditorMode.Ready) {
                CarsBottomSheet(
                   cars = state.cars,
                   onDismiss = onDismissCars,
@@ -289,7 +287,7 @@ private fun CarsBottomSheet(
  * Eingaben meldet er als Intents. Eigene Formularwerte hält er nicht. Dieses
  * Muster heißt State Hoisting.
  *
- * Der EditorMode entscheidet, was sichtbar ist: Fortschritt, Fehlertext oder
+ * Der PersonEditorMode entscheidet, was sichtbar ist: Fortschritt, Fehlertext oder
  * Formular. Weil immer genau ein Modus gilt, genügt ein when.
  *
  * Deaktivierte Buttons helfen dem Nutzer. Sie ersetzen aber keine Prüfung.

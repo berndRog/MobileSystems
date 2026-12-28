@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.domain.utilities.Alog
-import de.rogallab.mobile.ui.common.EditorMode
+import de.rogallab.mobile.ui.tdrives.input_detail.TDriveEditorMode
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveIntent
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveLoadFailure
 import de.rogallab.mobile.ui.tdrives.input_detail.TDriveUiState
@@ -49,25 +49,23 @@ fun TDriveScreen(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c("<-TDriveScreen", "Composition #${nComp.intValue++}") }
 
-   val failure = state.loadFailure
    Box(modifier = modifier) {
-      when (state.mode) {
-         EditorMode.Loading -> CircularProgressIndicator(
+      when (val mode = state.mode) {
+         TDriveEditorMode.Loading -> CircularProgressIndicator(
             modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
          )
-         EditorMode.LoadFailed -> {
-            checkNotNull(failure)
+         is TDriveEditorMode.LoadFailed -> {
             Column(
                modifier = Modifier.align(Alignment.Center).padding(24.dp),
                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                Text(
-                  text = failure.message,
+                  text = mode.failure.message,
                   style = MaterialTheme.typography.bodyLarge,
                   fontWeight = FontWeight.Bold,
                   modifier = Modifier.padding(bottom = 16.dp),
                )
-               val retry = failure is TDriveLoadFailure.Failed
+               val retry = mode.failure is TDriveLoadFailure.Failed
                Button(
                   enabled = isActiveDestination,
                   onClick = { onIntent(if (retry) TDriveIntent.RetryLoad else TDriveIntent.Cancel) },
@@ -100,7 +98,7 @@ fun TDriveScreen(
                ) {
                   OutlinedButton(
                      onClick = { onIntent(TDriveIntent.Cancel) },
-                     enabled = isActiveDestination && state.mode != EditorMode.Saving,
+                     enabled = isActiveDestination && state.mode != TDriveEditorMode.Saving,
                   ) {
                      Text(stringResource(R.string.action_cancel))
                   }
@@ -112,7 +110,7 @@ fun TDriveScreen(
                   }
                }
             }
-            if (state.mode == EditorMode.Saving) {
+            if (state.mode == TDriveEditorMode.Saving) {
                Box(
                   // Das leere clickable fängt Berührungen während des
                   // Speicherns ab.
