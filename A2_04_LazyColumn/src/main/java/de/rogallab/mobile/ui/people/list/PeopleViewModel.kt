@@ -39,9 +39,7 @@ class PeopleViewModel(
       _observeJob = viewModelScope.launch {
 
          // Die Ladeanzeige bleibt, bis die erste Liste eintrifft.
-         _stateFlow.update { state: PeopleUiState ->
-            state.copy(isLoading = true)
-         }
+         _stateFlow.update { state: PeopleUiState -> state.copy(isLoading = true) }
 
          _repository.observeAll().collect { result: Result<List<Person>> ->
 
@@ -66,7 +64,7 @@ class PeopleViewModel(
       }
    }
 
-   // onIntent ist der einzige öffentliche Einstieg.
+   // Dispatcher onIntent ist der einzige öffentliche Einstieg.
    fun onIntent(intent: PeopleIntent) {
       Alog.d(TAG, "onIntent: $intent")
       when (intent) {

@@ -305,7 +305,7 @@ data class PeopleUiState(
 
 **Warum `loadFailure`?** In A2_04 verschwand bei einem Fehler nur die Ladeanzeige. Der Fehler stand im Log, der Nutzer sah eine leere Liste. In A3_01 zeigt der Screen die Meldung und einen Button „Erneut versuchen“.
 
-**Wer zeigt das Laden?** In A2_04 rief der Adapter den Screen während des Ladens gar nicht auf. Ab A3_01 ruft er ihn immer auf. Der Screen unterscheidet selbst drei Fälle: Laden (Fortschrittsanzeige), Fehler (Meldung und Retry) und Daten (Liste, auch leer).
+**Wer zeigt das Laden?** In beiden Apps ruft der Adapter den Screen immer auf, und der Screen entscheidet anhand des UiState. A2_04 kennt zwei Fälle: Laden (Fortschrittsanzeige) und Daten (Liste, auch leer). A3_01 fügt einen dritten Fall dazu: Fehler (Meldung und Retry). Aus `if`/`else` wird `if`/`else if`/`else`.
 
 Die Liste kommt hier mit einem `String?` aus. Es gibt nur **eine** Art von Fehler, und der Screen braucht nur den Text. Beim Editor gibt es zwei Fälle, deshalb dort das eigene `PersonLoadFailure`.
 
@@ -318,8 +318,8 @@ Die Liste kommt hier mit einem `String?` aus. Es gibt nur **eine** Art von Fehle
 ```kotlin
 sealed interface PeopleIntent {
    data object Create : PeopleIntent
-   data class Detail(val person: Person) : PeopleIntent
-   data class Remove(val person: Person) : PeopleIntent
+   data class Detail(val personId: String) : PeopleIntent
+   data class Remove(val personId: String) : PeopleIntent
 }
 ```
 
@@ -336,8 +336,11 @@ sealed interface PeopleIntent {
 
 | Änderung | Warum? |
 |---|---|
-| `person: Person` → `personId: String` | Der Intent trägt nur noch die ID. Das ViewModel sucht die aktuelle Person selbst. So arbeitet es nie mit einer veralteten Kopie, die die Liste vor dem Klick hatte. |
 | `RetryLoad` neu | Der Button „Erneut versuchen“ nach einem Ladefehler. |
+
+Sonst bleibt alles gleich. Schon in A2_04 tragen `Detail` und `Remove` nur die ID und nicht die ganze Person. Das ViewModel sucht die aktuelle Person selbst in seiner Liste. So arbeitet es nie mit einer veralteten Kopie, die die Liste vor dem Klick hatte. Das Repository löscht ebenfalls per ID: `remove(id)`.
+
+Auch die Callbacks heißen in beiden Apps gleich: `onDetail` und `onRemove`. Vom Klick bis zum Repository steht überall „Remove“. Nur das DAO sagt `delete`, weil das der Begriff von SQL und Room ist.
 
 `Create` (FAB „Neu“) und `Detail` gibt es schon in A2_04. Beide haben auch in A3_01 noch keine Wirkung, weil es noch keine Navigation gibt. Sie kommt in A3_03.
 
@@ -354,8 +357,8 @@ sealed interface PeopleIntent {
 | `PersonLoadFailure` | neu | Zwei Fehlerfälle beim Laden: nicht gefunden oder Lesefehler |
 | `PersonFormMapping` | erweitert | Übersetzt zusätzlich zwischen Formular (`""`) und Domain (`null`) |
 | `PersonIntent` | + `EmailChange`, `PhoneChange`, `RetryLoad` | Neue Felder und Retry |
-| `PeopleUiState` | + `loadFailure` | Ladefehler im Screen sichtbar; der Screen zeigt auch das Laden |
-| `PeopleIntent` | IDs statt Personen; + `RetryLoad` | Aktuelle Daten, Retry |
+| `PeopleUiState` | + `loadFailure` | Ladefehler im Screen sichtbar |
+| `PeopleIntent` | + `RetryLoad` | Retry nach einem Ladefehler |
 
 ## Wie geht es in Kapitel 3 weiter?
 
@@ -372,6 +375,6 @@ Die Typen des Editors bleiben von A3_01 bis A3_05 gleich. Es ändern sich einzel
 
 1. Warum ist `email` in `PersonForm` ein `String`, in `Person` aber ein `String?`?
 2. Welche sinnlose Kombination verhindert `EditorMode`, die mit `isLoading` und `isSaving` möglich wäre?
-3. Warum trägt `PeopleIntent.Remove` in A3_01 nur die ID und nicht mehr die ganze Person?
+3. Warum trägt `PeopleIntent.Remove` nur die ID und nicht die ganze Person?
 4. Was passiert bei `Cancel`, wenn eine vorhandene Person bearbeitet wird?
 5. Warum ruft Save `toPerson()` erst **nach** der Validierung auf?

@@ -62,7 +62,6 @@ fun PersonCard(
                text = "$firstName $lastName",
                style = MaterialTheme.typography.bodyLarge,
             )
-
          }
 
          IconButton(
@@ -73,7 +72,8 @@ fun PersonCard(
             }   // Event ↑
          ) {
             Icon(
-               modifier = Modifier.size(32.dp)
+               modifier = Modifier
+                  .size(32.dp)
                   .background(Color.White),
                imageVector = Icons.Filled.Close,
                contentDescription = "Card löschen"

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.ui.people.list.PeopleUiState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -18,7 +19,7 @@ class PeopleScreenTest {
       var removed: String? = null
       composeRule.setContent {
          PeopleScreen(
-            people = listOf(person),
+            state = PeopleUiState(people = listOf(person)),
             onDetail = { detailed = it },
             onRemove = { removed = it },
          )
@@ -28,5 +29,18 @@ class PeopleScreenTest {
       composeRule.runOnIdle { assertEquals("person-1", detailed) }
       composeRule.onNodeWithContentDescription("Card löschen").performClick()
       composeRule.runOnIdle { assertEquals("person-1", removed) }
+   }
+
+   @Test fun loadingShowsNoPersonCard() {
+      val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
+      composeRule.setContent {
+         PeopleScreen(
+            state = PeopleUiState(people = listOf(person), isLoading = true),
+            onDetail = {},
+            onRemove = {},
+         )
+      }
+
+      composeRule.onNodeWithText("Ada Lovelace").assertDoesNotExist()
    }
 }

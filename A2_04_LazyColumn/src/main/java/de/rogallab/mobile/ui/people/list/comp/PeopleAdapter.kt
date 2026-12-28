@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.people.list.comp
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -9,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.list.PeopleIntent
@@ -32,28 +32,18 @@ fun PeopleAdapter(
    val state: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-
-   // Der Scaffold liefert über innerPadding den Abstand zu den Systemleisten.
+   // Scaffold liefert über innerPadding den Abstand zu den Systemleisten.
    Scaffold { innerPadding ->
+      val contentModifier = Modifier
+         .fillMaxSize()
+         .padding(innerPadding)
+         .consumeWindowInsets(innerPadding)
 
-      // Während des Ladens zeigt der Adapter noch nichts an.
-      if (state.isLoading) {
-         SideEffect { Alog.d(tag, "Loading ...") }
-      }
-
-      else {
-         val people = state.people
-         Alog.d(tag, "observed: ${state.people.size} people")
-
-         PeopleScreen(
-            people = people,
-            onDetail = { it -> viewModel.onIntent(PeopleIntent.Detail(it)) },
-            onRemove = { it -> viewModel.onIntent(PeopleIntent.Remove(it)) },
-            modifier = Modifier
-            .padding(innerPadding)
-            .padding(horizontal = 16.dp)
-            .fillMaxSize()
-         )
-      }
+      PeopleScreen(
+         state = state,
+         onDetail = { id -> viewModel.onIntent(PeopleIntent.Detail(id)) },
+         onRemove = { id -> viewModel.onIntent(PeopleIntent.Remove(id)) },
+         modifier = contentModifier,
+      )
    }
 }

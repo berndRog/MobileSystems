@@ -33,7 +33,6 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
-   modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleAdapter"
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
@@ -48,7 +47,6 @@ fun PeopleAdapter(
    val activity = LocalActivity.current
 
    Scaffold(
-      modifier = modifier.fillMaxSize(),
       containerColor = colorScheme.surface,
       topBar = {
          TopAppBar(
@@ -83,6 +81,7 @@ fun PeopleAdapter(
          .fillMaxSize()
          .padding(innerPadding)
          .consumeWindowInsets(innerPadding)
+
       PeopleScreen(
          state = state,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
@@ -100,8 +99,7 @@ fun PeopleAdapter(
  *
  * Der Adapter ruft den Screen in jedem Zustand auf. Ob der Screen Laden,
  * Fehler oder Liste zeigt, entscheidet er selbst anhand des UiState. Die
- * ganze Darstellung liegt so an einer Stelle. In A2_04 zeigte der Adapter
- * beim Laden noch nichts an.
+ * ganze Darstellung liegt so an einer Stelle.
  *
  * Der UiState wird nur gesammelt, solange die App sichtbar ist. Das spart
  * Arbeit im Hintergrund. Das ViewModel beobachtet Room trotzdem weiter. Beim

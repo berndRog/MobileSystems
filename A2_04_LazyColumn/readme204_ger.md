@@ -25,7 +25,7 @@ Vorausgesetzt werden State Hoisting, `StateFlow` und Intents aus [A2_03_TextFiel
 
 `Room` → `PersonRepository.observeAll()` → `PeopleViewModel` → `PeopleUiState` → `PeopleAdapter` → `PeopleScreen`
 
-Ein Klick auf das Icon einer Karte geht den umgekehrten Weg: `PersonCard` → `PeopleIntent.Remove` → `PeopleViewModel` → `PersonRepository.remove()` → Room. Danach sendet Room die neue Liste. Das ViewModel ändert den UiState beim Löschen deshalb nicht selbst.
+Ein Klick auf das Icon einer Karte geht den umgekehrten Weg: `PersonCard` → `PeopleIntent.Remove` → `PeopleViewModel` → `PersonRepository.remove()` → Room. Die Karte meldet dabei nur die ID der Person. Das ViewModel prüft, ob die Person noch in der Liste steht, und das Repository löscht per ID. Danach sendet Room die neue Liste. Das ViewModel ändert den UiState beim Löschen deshalb nicht selbst.
 
 ## LazyColumn und key
 

@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.people.create_detail.comp
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -9,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.create_detail.PersonIntent
@@ -17,7 +17,7 @@ import de.rogallab.mobile.ui.people.create_detail.PersonViewModel
 
 @Composable
 fun PersonAdapter(
-   viewModel: PersonViewModel
+   viewModel: PersonViewModel,
 ) {
    val tag = "<-PersonAdapter"
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
@@ -29,6 +29,11 @@ fun PersonAdapter(
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    Scaffold { innerPadding ->
+      val contentModifier = Modifier
+         .fillMaxSize()
+         .padding(innerPadding)
+         .consumeWindowInsets(innerPadding)
+
 
       PersonScreen(
          firstName = personUiState.form.firstName,           // State ↓
@@ -41,10 +46,7 @@ fun PersonAdapter(
          },
          onSave = { viewModel.onIntent(PersonIntent.Save) },
          onCancel = { viewModel.onIntent(PersonIntent.Cancel) },
-         modifier = Modifier
-            .padding(innerPadding)
-            .padding(horizontal = 16.dp)
-            .fillMaxSize()
+         modifier = contentModifier,
       )
    }
 

@@ -25,7 +25,7 @@ Prerequisites are state hoisting, `StateFlow` and intents from [A2_03_TextField]
 
 `Room` → `PersonRepository.observeAll()` → `PeopleViewModel` → `PeopleUiState` → `PeopleAdapter` → `PeopleScreen`
 
-A click on the icon of a card goes the other way: `PersonCard` → `PeopleIntent.Remove` → `PeopleViewModel` → `PersonRepository.remove()` → Room. Afterwards Room sends the new list. The ViewModel therefore does not change the UiState itself when deleting.
+A click on the icon of a card goes the other way: `PersonCard` → `PeopleIntent.Remove` → `PeopleViewModel` → `PersonRepository.remove()` → Room. The card only reports the ID of the person. The ViewModel checks that the person is still in the list, and the repository removes it by ID. Afterwards Room sends the new list. The ViewModel therefore does not change the UiState itself when deleting.
 
 ## LazyColumn and key
 
