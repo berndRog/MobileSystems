@@ -305,6 +305,8 @@ data class PeopleUiState(
 
 **Warum `loadFailure`?** In A2_04 verschwand bei einem Fehler nur die Ladeanzeige. Der Fehler stand im Log, der Nutzer sah eine leere Liste. In A3_01 zeigt der Screen die Meldung und einen Button „Erneut versuchen“.
 
+**Wer zeigt das Laden?** In A2_04 rief der Adapter den Screen während des Ladens gar nicht auf. Ab A3_01 ruft er ihn immer auf. Der Screen unterscheidet selbst drei Fälle: Laden (Fortschrittsanzeige), Fehler (Meldung und Retry) und Daten (Liste, auch leer).
+
 Die Liste kommt hier mit einem `String?` aus. Es gibt nur **eine** Art von Fehler, und der Screen braucht nur den Text. Beim Editor gibt es zwei Fälle, deshalb dort das eigene `PersonLoadFailure`.
 
 ---
@@ -352,16 +354,17 @@ sealed interface PeopleIntent {
 | `PersonLoadFailure` | neu | Zwei Fehlerfälle beim Laden: nicht gefunden oder Lesefehler |
 | `PersonFormMapping` | erweitert | Übersetzt zusätzlich zwischen Formular (`""`) und Domain (`null`) |
 | `PersonIntent` | + `EmailChange`, `PhoneChange`, `RetryLoad` | Neue Felder und Retry |
-| `PeopleUiState` | + `loadFailure` | Ladefehler im Screen sichtbar |
+| `PeopleUiState` | + `loadFailure` | Ladefehler im Screen sichtbar; der Screen zeigt auch das Laden |
 | `PeopleIntent` | IDs statt Personen; + `RetryLoad` | Aktuelle Daten, Retry |
 
 ## Wie geht es in Kapitel 3 weiter?
 
-Die Typen des Editors bleiben von A3_01 bis A3_05 gleich. Nur die Liste wächst:
+Die Typen des Editors bleiben von A3_01 bis A3_05 gleich. Es ändern sich einzelne Regeln im Editor, vor allem wächst die Liste:
 
 | App | Änderung |
 |---|---|
 | A3_02 | Meldungen wie „Person gespeichert“ werden zu Effects (`PersonEffect`, `PeopleEffect`). Die UiStates bleiben gleich. |
+| A3_03 | Navigation: Save und Cancel schließen den Editor. `allows()` erlaubt Cancel in jedem Modus außer `Saving` und Retry nur bei `Failed`. Bei `NotFound` führt der Button zurück zur Liste. |
 | A3_04 | `Remove` wird zu `RequestRemove` und `ConfirmRemove`: Löschen mit Rückfrage. |
 | A3_05 | `Remove` blendet nur aus. Neu sind `UndoRemove`, `CommitRemove`, `RestoreHandled` und zwei Felder im `PeopleUiState`: Löschen mit Rückgängig. Die Rückfrage aus A3_04 entfällt. |
 

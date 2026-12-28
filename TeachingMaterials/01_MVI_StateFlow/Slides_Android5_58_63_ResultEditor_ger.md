@@ -114,12 +114,19 @@ override suspend fun update(person: Person): Result<Unit> =
 **Titel:** 5.1.2 Room – EditorMode: fünf Zustände  Label: A5_01_PeopleRoom3
 
 ```kotlin
-enum class EditorMode {
-   Loading,
-   LoadFailed,
-   Ready,
-   ImportingImage,
-   Saving,
+sealed interface EditorMode {
+   data object Loading : EditorMode
+   data class LoadFailed(val failure: PersonLoadFailure) : EditorMode
+   data object Ready : EditorMode
+   data object Saving : EditorMode
+   data object ImportingImage : EditorMode
+
+   fun allows(intent: PersonIntent): Boolean = when (intent) {
+      PersonIntent.Cancel -> this != Saving
+      PersonIntent.RetryLoad -> this is LoadFailed && failure is PersonLoadFailure.Failed
+      is PersonIntent.FirstNameChange, ... -> this == Ready || this == ImportingImage
+      else -> this == Ready
+   }
 }
 ```
 
@@ -151,8 +158,9 @@ stateDiagram-v2
 
 **Text:**
 - Drei Flags wie `isLoading`, `isSaving` und `isEditingImages` erlauben acht Kombinationen. Die meisten davon ergeben keinen Sinn.
-- Eine Enum hat immer genau einen Wert.
-- `allows()` prüft im ViewModel alle Intents an einer Stelle.
+- Der Modus hat immer genau einen Wert.
+- `LoadFailed` ist eine `data class` und trägt den Fehler. Eine Enum könnte das nicht.
+- `allows()` steht beim Zustand. Das ViewModel prüft damit jeden Intent an einer Stelle. `EditorModeTest` prüft die Regeln ohne ViewModel.
 - Nach `Saved` oder `Cancelled` sperrt `isFinished` alle weiteren Intents.
 
 > **Kernaussage:** Der Editor ist immer in genau einem Zustand. Der Zustand bestimmt die erlaubten Aktionen.
@@ -168,7 +176,7 @@ stateDiagram-v2
 ```kotlin
 private fun load(id: String) {
    // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-   state.update { it.copy(mode = EditorMode.Loading, loadFailure = null) }
+   state.update { it.copy(mode = EditorMode.Loading) }
    viewModelScope.launch {
       delay(timing.delayRead)
       repository.findById(id).onSuccess { person ->
@@ -190,8 +198,8 @@ private fun load(id: String) {
 **Text:**
 - Drei Ergebnisse: Person, `null`, Fehler
 - Formular und Modus wechseln in einem Update. Der Screen sieht keinen Zwischenstand.
-- `failLoad()` setzt `LoadFailed` und die Fehlerart gemeinsam.
-- Der Fehler bleibt im UiState sichtbar. Er ist kein Effect.
+- `failLoad()` setzt `LoadFailed(failure)`. Der Modus trägt den Fehler.
+- Der Fehler bleibt als State sichtbar. Er ist kein Effect.
 - Nur `Failed` erlaubt Retry. Bei `NotFound` hilft kein neuer Versuch.
 
 > **Kernaussage:** Jedes Ergebnis des Repository führt zu genau einem neuen Zustand.

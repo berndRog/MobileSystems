@@ -78,9 +78,9 @@ Der `EditorMode` beschreibt, was der Editor gerade tut.
 | `ImportingImage` | Ein Galeriebild wird kopiert | Texteingabe, Cancel |
 | `Saving` | Room speichert die Person | Keine |
 
-`allows()` prüft diese Regeln an einer Stelle. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
+`EditorMode` ist ein `sealed interface`. `LoadFailed` trägt den Ladefehler selbst, ein eigenes Fehlerfeld im UiState gibt es nicht. `allows()` prüft die Regeln der Tabelle an einer Stelle. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
 
-**Laden:** `load()` liest die Person über das Repository. Das Formular erscheint erst nach einem Erfolg. `NotFound` und `Failed` bleiben als Fehler im UiState sichtbar.
+**Laden:** `load()` liest die Person über das Repository. Das Formular erscheint erst nach einem Erfolg. `NotFound` und `Failed` bleiben im Modus `LoadFailed` sichtbar.
 
 **Eingabe:** Das Formular hält Rohwerte. Auch `"Anna "` bleibt während der Eingabe erhalten. Die Felder zeigen Hinweise, ändern den Text aber nicht.
 

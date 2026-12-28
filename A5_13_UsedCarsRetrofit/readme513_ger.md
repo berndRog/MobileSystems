@@ -112,7 +112,7 @@ Auch beim Löschen entscheidet der Server. Hat eine Person Autos oder Probefahrt
 
 ## Editoren und Navigation
 
-Die drei Editoren, `EditorMode`, die Tabs mit eigenen Backstacks und das Öffnen eines Autos aus der Person stimmen mit A5_02 überein. Die Erklärungen dazu stehen in der [Anleitung zu A5_02](../A5_02_UsedCarsRoom3/readme502_ger.md). Neu ist nur, dass während `Saving` Uploads und Requests laufen.
+Die drei Editoren mit ihren eigenen Modi, die Tabs mit eigenen Backstacks und das Öffnen eines Autos aus der Person stimmen mit A5_02 überein. Die Erklärungen dazu stehen in der [Anleitung zu A5_02](../A5_02_UsedCarsRoom3/readme502_ger.md). Neu ist nur, dass während `Saving` Uploads und Requests laufen.
 
 ## Starten
 

@@ -6,10 +6,13 @@ sealed interface EditorMode {
    data object Ready : EditorMode
    data object Saving : EditorMode
 
-   // Welche Intents in diesem Zustand gelten.
+   // Prüft, ob ein Intent im aktuellen Zustand erlaubt ist.
    fun allows(intent: PersonIntent): Boolean = when (intent) {
+      // Abbrechen: im Formular und nach einem Ladefehler.
       PersonIntent.Cancel -> this == Ready || this is LoadFailed
+      // Erneut laden: nur nach einem Ladefehler.
       PersonIntent.RetryLoad -> this is LoadFailed
+      // Alle anderen Intents: nur im Zustand Ready.
       else -> this == Ready
    }
 }

@@ -112,7 +112,7 @@ The server also decides about deletes. If a person has cars or test drives, or a
 
 ## Editors and navigation
 
-The three editors, `EditorMode`, the tabs with their own back stacks and opening a car from a person match A5_02. They are explained in the [guide to A5_02](../A5_02_UsedCarsRoom3/readme502.md). The only new part is that uploads and requests run during `Saving`.
+The three editors with their own modes, the tabs with their own back stacks and opening a car from a person match A5_02. They are explained in the [guide to A5_02](../A5_02_UsedCarsRoom3/readme502.md). The only new part is that uploads and requests run during `Saving`.
 
 ## Running the app
 

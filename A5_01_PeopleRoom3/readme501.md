@@ -78,9 +78,9 @@ The `EditorMode` describes what the editor is doing.
 | `ImportingImage` | A gallery image is being copied | Text input, Cancel |
 | `Saving` | Room is storing the person | None |
 
-`allows()` checks these rules in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
+`EditorMode` is a `sealed interface`. `LoadFailed` carries the load failure itself, so the UiState has no separate error field. `allows()` checks the rules of the table in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
 
-**Load:** `load()` reads the person through the repository. The form appears only after a success. `NotFound` and `Failed` stay visible as errors in the UiState.
+**Load:** `load()` reads the person through the repository. The form appears only after a success. `NotFound` and `Failed` stay visible in the mode `LoadFailed`.
 
 **Input:** The form holds raw values. Even `"Anna "` is kept while typing. The fields show hints but do not change the text.
 

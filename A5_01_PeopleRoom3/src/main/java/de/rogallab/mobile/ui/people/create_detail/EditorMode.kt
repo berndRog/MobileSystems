@@ -7,14 +7,18 @@ sealed interface EditorMode {
    data object Saving : EditorMode
    data object ImportingImage : EditorMode
 
-   // Welche Intents in diesem Zustand gelten.
+   // Prüft, ob ein Intent im aktuellen Zustand erlaubt ist.
    fun allows(intent: PersonIntent): Boolean = when (intent) {
+      // Abbrechen: in jedem Zustand außer beim Speichern.
       PersonIntent.Cancel -> this != Saving
+      // Erneut laden: nur nach einem Lesefehler, nicht bei NotFound.
       PersonIntent.RetryLoad -> this is LoadFailed && failure is PersonLoadFailure.Failed
+      // Texteingabe: auch während des Bildimports.
       is PersonIntent.FirstNameChange,
       is PersonIntent.LastNameChange,
       is PersonIntent.EmailChange,
       is PersonIntent.PhoneChange -> this == Ready || this == ImportingImage
+      // Alle anderen Intents: nur im Zustand Ready.
       else -> this == Ready
    }
 }

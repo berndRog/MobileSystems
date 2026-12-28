@@ -79,7 +79,7 @@ If the capture is canceled, the handler deletes the prepared file. Neither way n
 | `ImportingImage` | A gallery image is being copied | Text input, Cancel |
 | `Saving` | Room is storing the person | None |
 
-`allows()` checks these rules in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
+`EditorMode` is a `sealed interface`. `LoadFailed` carries the load failure itself, so the UiState has no separate error field. `allows()` checks the rules of the table in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
 
 **Save:** normalize the form → validate → build the person → repository → DAO. After a success the ViewModel sends `Saved`. After an error the form is kept.
 

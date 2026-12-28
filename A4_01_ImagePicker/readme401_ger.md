@@ -79,7 +79,7 @@ Bei einem Abbruch löscht der Handler die vorbereitete Datei. Für beide Wege br
 | `ImportingImage` | Ein Galeriebild wird kopiert | Texteingabe, Cancel |
 | `Saving` | Room speichert die Person | Keine |
 
-`allows()` prüft diese Regeln an einer Stelle. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
+`EditorMode` ist ein `sealed interface`. `LoadFailed` trägt den Ladefehler selbst, ein eigenes Fehlerfeld im UiState gibt es nicht. `allows()` prüft die Regeln der Tabelle an einer Stelle. Der Modus wechselt vor dem Start der Coroutine. Ein zweiter Klick auf Save bleibt deshalb ohne Wirkung.
 
 **Save:** Formular aufbereiten → prüfen → Person bilden → Repository → DAO. Nach einem Erfolg sendet das ViewModel `Saved`. Bei einem Fehler bleibt das Formular erhalten.
 

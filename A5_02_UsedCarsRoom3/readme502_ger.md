@@ -109,7 +109,7 @@ Der Use Case liefert einen `Instant`. Text und Zeitzone kommen erst im ViewModel
 
 ## Editoren
 
-`EditorMode`, `allows()`, Save und Cancel funktionieren wie in [A5_01](../A5_01_PeopleRoom3/readme501_ger.md#editor). Das ist neu:
+Modus, `allows()`, Save und Cancel funktionieren wie in [A5_01](../A5_01_PeopleRoom3/readme501_ger.md#editor). Jeder Editor hat aber einen eigenen Modus: `PersonEditorMode`, `CarEditorMode` und `TDriveEditorMode`. So trägt `LoadFailed` jeweils den passenden Fehlertyp. Das ist außerdem neu:
 
 | Editor | Neu gegenüber A5_01 |
 | --- | --- |
@@ -117,7 +117,7 @@ Der Use Case liefert einen `Instant`. Text und Zeitzone kommen erst im ViewModel
 | Auto | Auswahl des Verkäufers, bis zu acht Bilder |
 | Probefahrt | Auswahl von Fahrer und Auto, Startzeit, Use Case beim Speichern |
 
-**Auswahllisten:** Sie laden unabhängig vom Formular. Jede hat eine eigene Ladeanzeige, einen eigenen Fehler und einen eigenen Retry.
+**Auswahllisten:** Sie laden unabhängig vom Formular. Jede hat eine eigene Ladeanzeige, einen eigenen Fehler und einen eigenen Retry. Der Modus erlaubt `RetryPeople` und `RetryCars` deshalb immer. Ob es einen Ladefehler gibt, prüft das ViewModel.
 
 **Mehrere Bilder:** Das erste Bild ist das Hauptbild. Der Import kopiert die Bilder nacheinander. Scheitert eines, bleiben die übrigen, und es erscheint eine Meldung. Ist nur noch ein Platz frei, öffnet die App den Picker für ein einzelnes Bild.
 

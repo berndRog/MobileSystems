@@ -90,7 +90,7 @@ If the Snackbar disappears without the action, the person remains. The ViewModel
 | `Ready` | The form is ready | All except Retry |
 | `Saving` | Room is storing the person | None |
 
-`allows()` checks these rules in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
+`EditorMode` is a `sealed interface`. `LoadFailed` carries the load failure itself, so the UiState has no separate error field. `allows()` checks the rules of the table in one place. The mode changes before the coroutine starts, so a second click on Save has no effect.
 
 **Save:** normalize the form → validate → convert to `Person` → repository → DAO. After a success the ViewModel sends `Saved`. After an error the input is kept.
 

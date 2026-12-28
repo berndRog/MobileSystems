@@ -7,14 +7,18 @@ sealed interface PersonEditorMode {
    data object Saving : PersonEditorMode
    data object ImportingImage : PersonEditorMode
 
-   // Welche Intents in diesem Zustand gelten.
+   // Prüft, ob ein Intent im aktuellen Zustand erlaubt ist.
    fun allows(intent: PersonIntent): Boolean = when (intent) {
+      // Abbrechen: in jedem Zustand außer beim Speichern.
       PersonIntent.Cancel -> this != Saving
+      // Erneut laden: nur nach einem Lesefehler, nicht bei NotFound.
       PersonIntent.RetryLoad -> this is LoadFailed && failure is PersonLoadFailure.Failed
+      // Texteingabe: auch während des Bildimports.
       is PersonIntent.FirstNameChange,
       is PersonIntent.LastNameChange,
       is PersonIntent.EmailChange,
       is PersonIntent.PhoneChange -> this == Ready || this == ImportingImage
+      // Alle anderen Intents: nur im Zustand Ready.
       else -> this == Ready
    }
 }
@@ -29,7 +33,9 @@ sealed interface PersonEditorMode {
  * PersonEditorMode ist ein sealed interface. Loading, Ready, Saving und
  * ImportingImage sind data objects. LoadFailed ist eine data class und
  * trägt den Ladefehler. LoadFailed gibt es deshalb nur mit einer Meldung.
- * Jeder Editor hat einen eigenen Modus mit seinem eigenen Fehlertyp.
+ * Jeder Editor hat einen eigenen Modus. Hier trägt LoadFailed einen
+ * PersonLoadFailure. Ein gemeinsamer Modus für alle drei Editoren bräuchte
+ * einen Typparameter und wäre schwerer zu lesen.
  *
  * Der Screen wählt mit when die Darstellung. allows legt fest, welche
  * Intents in einem Zustand gelten. Die Regel steht damit beim Zustand. Ein
@@ -48,4 +54,5 @@ sealed interface PersonEditorMode {
  * - Sie können den Ablauf eines Editors als Zustandsautomat beschreiben.
  * - Sie können begründen, warum hier ein sealed interface besser passt als
  *   eine Enum.
+ * - Sie können begründen, warum jeder Editor einen eigenen Modus hat.
  */

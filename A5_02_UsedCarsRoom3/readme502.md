@@ -109,7 +109,7 @@ The use case returns an `Instant`. The ViewModel adds text and time zone. When y
 
 ## Editors
 
-`EditorMode`, `allows()`, Save and Cancel work as in [A5_01](../A5_01_PeopleRoom3/readme501.md#editor). This is new:
+Mode, `allows()`, Save and Cancel work as in [A5_01](../A5_01_PeopleRoom3/readme501.md#editor). Each editor has its own mode, though: `PersonEditorMode`, `CarEditorMode` and `TDriveEditorMode`. This way `LoadFailed` always carries the matching failure type. This is also new:
 
 | Editor | New compared with A5_01 |
 | --- | --- |
@@ -117,7 +117,7 @@ The use case returns an `Instant`. The ViewModel adds text and time zone. When y
 | Car | Selection of the seller, up to eight images |
 | Test drive | Selection of driver and car, start time, use case when saving |
 
-**Selections:** They load independently of the form. Each has its own progress, its own failure and its own Retry.
+**Selections:** They load independently of the form. Each has its own progress, its own failure and its own Retry. The mode therefore always allows `RetryPeople` and `RetryCars`. The ViewModel checks whether there is a load failure.
 
 **Several images:** The first image is the main image. The import copies the images one after the other. If one fails, the others remain and one message appears. If only one place is left, the app opens the picker for a single image.
 
