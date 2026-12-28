@@ -59,8 +59,8 @@ fun PeopleAdapter(
                      activity?.finish()
                   }
                ) {
-                     Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = "Exit")
+                  Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                     contentDescription = "Exit")
                }
             },
             title = { Text(text = stringResource(R.string.people_list)) }
@@ -79,31 +79,29 @@ fun PeopleAdapter(
    ) { innerPadding ->
       // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
       // Mal einrechnet.
-      val contentModifier = Modifier.fillMaxSize()
-         .padding(innerPadding).consumeWindowInsets(innerPadding)
-
-      // Während des Ladens zeigt der Adapter noch nichts an.
-      if (state.isLoading) {
-         SideEffect { Alog.d(tag, "Loading ...") }
-      }
-      else {
-
-         PeopleScreen(
-            state = state,
-            onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
-            onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
-            onDelete = { viewModel.onIntent(PeopleIntent.Remove(it)) },
-            modifier = contentModifier,
-         )
-      }
+      val contentModifier = Modifier
+         .fillMaxSize()
+         .padding(innerPadding)
+         .consumeWindowInsets(innerPadding)
+      PeopleScreen(
+         state = state,
+         onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
+         onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
+         onDelete = { viewModel.onIntent(PeopleIntent.Remove(it)) },
+         modifier = contentModifier,
+      )
    }
 }
-
 /*
  * Didaktik
  * Der Adapter verbindet PeopleViewModel und PeopleScreen. Er sammelt den
  * UiState und gibt ihn an den Screen weiter. Aus den Callbacks des Screens
  * macht er Intents. Ein Klick auf den Löschbutton wird so zu Remove.
+ *
+ * Der Adapter ruft den Screen in jedem Zustand auf. Ob der Screen Laden,
+ * Fehler oder Liste zeigt, entscheidet er selbst anhand des UiState. Die
+ * ganze Darstellung liegt so an einer Stelle. In A2_04 zeigte der Adapter
+ * beim Laden noch nichts an.
  *
  * Der UiState wird nur gesammelt, solange die App sichtbar ist. Das spart
  * Arbeit im Hintergrund. Das ViewModel beobachtet Room trotzdem weiter. Beim
@@ -115,4 +113,6 @@ fun PeopleAdapter(
  * Lernziele
  * - Sie können UiState und Scaffold in einem Adapter verbinden.
  * - Sie können erklären, wozu collectAsStateWithLifecycle dient.
+ * - Sie können begründen, warum der Screen und nicht der Adapter die
+ *   Zustände Laden, Fehler und Liste unterscheidet.
  */

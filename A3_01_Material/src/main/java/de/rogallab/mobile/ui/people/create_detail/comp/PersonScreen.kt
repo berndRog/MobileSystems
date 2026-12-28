@@ -66,11 +66,15 @@ fun PersonScreen(
    // schließt.
    LaunchedEffect(form.id) { focusManager.clearFocus() }
 
+   // Der Modus entscheidet, was der Screen zeigt. Es gilt immer genau einer.
    Box(modifier = modifier) {
       when (val mode = state.mode) {
+         // Laden: Das ViewModel liest die Person noch aus Room.
          EditorMode.Loading -> CircularProgressIndicator(
             modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
          )
+         // Ladefehler: Die Meldung ersetzt das Formular. LoadFailed trägt
+         // den Fehler, ein eigenes Feld im UiState gibt es nicht.
          is EditorMode.LoadFailed -> {
             Column(
                modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -82,6 +86,7 @@ fun PersonScreen(
                   fontWeight = FontWeight.Bold,
                   modifier = Modifier.padding(bottom = 16.dp),
                )
+               // Retry startet einen neuen Ladeversuch, egal welcher Fehler.
                Button(
                   onClick = { onIntent(PersonIntent.RetryLoad) },
                ) {
@@ -89,6 +94,8 @@ fun PersonScreen(
                }
             }
          }
+         // Ready und Saving zeigen das Formular. Saving legt zusätzlich ein
+         // Overlay darüber.
          else -> {
             // Die neue ID setzt den lokalen Zustand der Felder zurück.
             key(form.id) {
@@ -96,6 +103,8 @@ fun PersonScreen(
                   modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
                      .verticalScroll(rememberScrollState()),
                ) {
+                  // Jedes Feld meldet seine Eingabe als Intent. Den Wert hält
+                  // das ViewModel im UiState.
                   InputValueString(
                      value = form.firstName,
                      onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
@@ -123,6 +132,7 @@ fun PersonScreen(
                      keyboardType = KeyboardType.Email,
                      imeAction = ImeAction.Next,
                   )
+                  // Done beim letzten Feld schließt die Tastatur.
                   InputValueString(
                      value = form.phone,
                      onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
@@ -132,6 +142,7 @@ fun PersonScreen(
                      keyboardType = KeyboardType.Phone,
                      imeAction = ImeAction.Done,
                   )
+                  // Ohne Bild zeigt der Renderer das Icon.
                   ImageRenderer(
                      modifier = Modifier.padding(vertical = 16.dp).height(220.dp).fillMaxWidth(),
                      imageVector = Icons.Default.AccountCircle,
@@ -142,12 +153,14 @@ fun PersonScreen(
                      modifier = Modifier.fillMaxWidth(),
                      horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
                   ) {
+                     // Abbrechen geht immer, nur nicht während des Speicherns.
                      OutlinedButton(
                         onClick = { onIntent(PersonIntent.Cancel) },
                         enabled = state.mode != EditorMode.Saving,
                      ) {
                         Text(stringResource(R.string.action_cancel))
                      }
+                     // Save nur im Modus Ready und mit Vor- und Nachnamen.
                      Button(
                         onClick = { onIntent(PersonIntent.Save) },
                         enabled = state.mode == EditorMode.Ready &&
@@ -159,6 +172,7 @@ fun PersonScreen(
                }
             }
 
+            // Saving: Das Overlay zeigt den Fortschritt über dem Formular.
             if (state.mode == EditorMode.Saving) {
                Box(
                   // Das leere clickable fängt Berührungen während des
