@@ -38,8 +38,14 @@ class PersonRepository(
    override suspend fun update(person: Person): Result<Unit> =
       resultOf(block = { _personDao.update(person.toPersonDto()) })
 
-   override suspend fun remove(person: Person): Result<Unit> =
-      resultOf(block = { _personDao.delete(person.toPersonDto()) })
+   override suspend fun remove(id: String): Result<Unit> =
+      resultOf(block = {
+         // Das DAO aus PeopleData löscht nur ein ganzes DTO.
+         // Daher liest das Repository die Zeile zuerst.
+         val dto = _personDao.findById(id)
+            ?: throw NoSuchElementException("Person $id not found")
+         _personDao.delete(dto)
+      })
 }
 
 /*

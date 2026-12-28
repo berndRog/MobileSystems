@@ -16,8 +16,8 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 @Composable
 fun PeopleScreen(
    people: List<Person>,
-   onDetail: (Person) -> Unit,
-   onRemove: (Person) -> Unit,
+   onDetail: (String) -> Unit,
+   onRemove: (String) -> Unit,
    modifier: Modifier = Modifier
 ) {
    val tag = "<-PeopleScreen"
@@ -44,11 +44,11 @@ fun PeopleScreen(
             lastName = person.lastName,
             onDetail = {
                Alog.d(tag, "onDetail clicked")
-               onDetail(person)
+               onDetail(person.id)
             },
             onRemove = {
                Alog.d(tag, "onRemove clicked")
-               onRemove(person)
+               onRemove(person.id)
             }
          )
       }

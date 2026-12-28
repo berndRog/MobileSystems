@@ -14,8 +14,8 @@ class PeopleScreenTest {
 
    @Test fun personCardShowsNameAndForwardsDetailAndRemove() {
       val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
-      var detailed: Person? = null
-      var removed: Person? = null
+      var detailed: String? = null
+      var removed: String? = null
       composeRule.setContent {
          PeopleScreen(
             people = listOf(person),
@@ -25,8 +25,8 @@ class PeopleScreenTest {
       }
 
       composeRule.onNodeWithText("Ada Lovelace").assertExists().performClick()
-      composeRule.runOnIdle { assertEquals(person, detailed) }
+      composeRule.runOnIdle { assertEquals("person-1", detailed) }
       composeRule.onNodeWithContentDescription("Card löschen").performClick()
-      composeRule.runOnIdle { assertEquals(person, removed) }
+      composeRule.runOnIdle { assertEquals("person-1", removed) }
    }
 }

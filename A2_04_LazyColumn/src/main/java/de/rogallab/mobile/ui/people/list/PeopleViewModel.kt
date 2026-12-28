@@ -76,20 +76,28 @@ class PeopleViewModel(
          is PeopleIntent.Detail ->
             Alog.d(TAG, "Detail: Navigate to PersonScreen(Detail)")
          is PeopleIntent.Remove ->
-            remove(intent.person)
+            remove(intent.personId)
       }
    }
 
    // Nach dem Write sendet Room eine neue Liste. Deshalb ändert remove den
    // UiState nicht.
-   private fun remove(person: Person) {
+   private fun remove(id: String) {
+      findPerson(id) ?: return
       viewModelScope.launch {
-         _repository.remove(person)
+         _repository.remove(id)
             .onSuccess {  }
             .onFailure {
                Alog.e(TAG, it.message ?: "Error in remove")
             }
       }
+   }
+
+   // Die Liste kann sich seit dem Klick geändert haben.
+   private fun findPerson(id: String): Person? {
+      val item = _stateFlow.value.people.find { it.id == id }
+      if (item == null) Alog.e("<-PeopleViewModel", "Person not found")
+      return item
    }
 
 

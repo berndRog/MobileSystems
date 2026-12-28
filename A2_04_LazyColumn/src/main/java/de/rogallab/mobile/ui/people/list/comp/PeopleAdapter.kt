@@ -47,14 +47,8 @@ fun PeopleAdapter(
 
          PeopleScreen(
             people = people,
-            onDetail = { person ->
-               Alog.d(tag, "Details clicked: ${person.fullName}")
-               viewModel.onIntent(PeopleIntent.Detail(person))
-            },
-            onRemove = { person ->
-               Alog.d(tag, "Delete clicked: ${person.fullName}")
-               viewModel.onIntent(PeopleIntent.Remove(person))
-            },
+            onDetail = { it -> viewModel.onIntent(PeopleIntent.Detail(it)) },
+            onRemove = { it -> viewModel.onIntent(PeopleIntent.Remove(it)) },
             modifier = Modifier
             .padding(innerPadding)
             .padding(horizontal = 16.dp)
