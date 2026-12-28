@@ -56,6 +56,8 @@ fun PersonAdapter(
    val actionsEnabled = state.mode == EditorMode.Ready
 
    Scaffold(
+      // imePadding: Die Tastatur verkleinert den Scaffold. Felder und
+      // Buttons bleiben darüber sichtbar.
       modifier = Modifier.fillMaxSize().imePadding(),
       containerColor = MaterialTheme.colorScheme.surface,
       topBar = {

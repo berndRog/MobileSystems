@@ -72,12 +72,12 @@ data class PersonForm(
 ```kotlin
 @Immutable
 data class PersonForm(
-   val id: String = newUuid(),
    val firstName: String = "",
    val lastName: String = "",
    val email: String = "",
    val phone: String = "",
    val imagePath: String? = null,
+   val id: String = newUuid(),
 )
 ```
 
@@ -89,7 +89,7 @@ data class PersonForm(
 | `imagePath` | Das Bild der Person. Es wird nicht eingetippt, deshalb bleibt es `String?`. |
 | `@Immutable` | Compose darf sich darauf verlassen, dass sich ein `PersonForm`-Objekt nie ändert. Änderungen erzeugen mit `copy()` ein neues Objekt. |
 
-**Gleich geblieben:** Die `id` gibt es schon in A2_04. Jedes neue Formular bekommt eine neue ID, und `toPerson()` übernimmt sie. In A3_01 wird sie wichtiger: Beim Update sagt sie, **welche** Person das Formular bearbeitet. Die neue ID nach dem Speichern setzt im Screen außerdem Fokus und Fehleranzeige zurück.
+**Gleich geblieben:** Die `id` gibt es schon in A2_04, und sie steht in beiden Apps hinten, wie bei `Person`. Jedes neue Formular bekommt eine neue ID, und `toPerson()` übernimmt sie. In A3_01 wird sie wichtiger: Beim Update sagt sie, **welche** Person das Formular bearbeitet. Die neue ID nach dem Speichern setzt im Screen außerdem Fokus und Fehleranzeige zurück.
 
 **Merksatz:** `PersonForm` hält die Eingabe so, wie sie getippt wurde. Sie darf unfertig oder fehlerhaft sein und hat deshalb Defaults (`""`). `Person` muss gültig sein und hat für die Namen keine Defaults.
 
@@ -287,8 +287,8 @@ Auch `Cancel` macht jetzt mehr: Bei einer neuen Person leert es das Formular. Be
 ```kotlin
 @Immutable
 data class PeopleUiState(
-   val people: List<Person> = emptyList(),
    val isLoading: Boolean = false,
+   val people: List<Person> = emptyList(),
 )
 ```
 
@@ -346,6 +346,45 @@ Auch die Callbacks heißen in beiden Apps gleich: `onDetail` und `onRemove`. Vom
 
 ---
 
+## 10. PersonScreen: von Einzelwerten zu `state` und `onIntent`
+
+Hier ändert A3_01 bewusst etwas Bestehendes.
+
+**A2_04**
+
+```kotlin
+fun PersonScreen(
+   firstName: String,                     // State ↓
+   onFirstNameChange: (String) -> Unit,   // Event ↑
+   lastName: String,                      // State ↓
+   onLastNameChange: (String) -> Unit,    // Event ↑
+   onSave: () -> Unit,                    // Event ↑
+   onCancel: () -> Unit,                  // Event ↑
+   modifier: Modifier,
+)
+```
+
+**A3_01**
+
+```kotlin
+fun PersonScreen(
+   state: PersonUiState,
+   onIntent: (PersonIntent) -> Unit,
+   modifier: Modifier = Modifier,
+   validator: PersonValidator = koinInject(),
+)
+```
+
+**Warum in A2_04 Einzelwerte?** So sieht man State Hoisting am deutlichsten: Jeder Wert kommt von oben, jedes Ereignis geht als eigener Callback nach oben. Der Screen kennt weder `PersonUiState` noch `PersonIntent`. In A2_03 nutzen ihn deshalb drei verschiedene Stateholder.
+
+**Warum in A3_01 `state` und `onIntent`?** Der Editor hat jetzt vier Felder, ein Bild, Retry und einen Modus. Mit Einzelwerten bräuchte der Screen über zehn Parameter. Mit `state` und `onIntent` bleiben es zwei. Der Adapter gibt nur noch `viewModel::onIntent` weiter. Der Screen meldet jede Aktion als Intent, so wie es das ViewModel erwartet.
+
+Das Prinzip bleibt gleich: State nach unten, Ereignisse nach oben. Nur die Form der Schnittstelle ändert sich.
+
+Der `PeopleScreen` behält einzelne Callbacks (`onDetail`, `onRemove`, `onRetry`). Er hat wenige Aktionen, und jede braucht nur eine ID.
+
+---
+
 ## Zusammenfassung
 
 | Typ | A2_04 → A3_01 | Grund in einem Satz |
@@ -359,6 +398,7 @@ Auch die Callbacks heißen in beiden Apps gleich: `onDetail` und `onRemove`. Vom
 | `PersonIntent` | + `EmailChange`, `PhoneChange`, `RetryLoad` | Neue Felder und Retry |
 | `PeopleUiState` | + `loadFailure` | Ladefehler im Screen sichtbar |
 | `PeopleIntent` | + `RetryLoad` | Retry nach einem Ladefehler |
+| `PersonScreen` | Einzelwerte → `state` + `onIntent` | Mehr Felder und Aktionen, zwei Parameter statt über zehn |
 
 ## Wie geht es in Kapitel 3 weiter?
 

@@ -2,6 +2,7 @@ package de.rogallab.mobile.ui.people.create_detail.comp
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -28,12 +29,15 @@ fun PersonAdapter(
    // StateFlow nur, solange die App sichtbar ist.
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   Scaffold { innerPadding ->
+   Scaffold(
+      // imePadding: Die Tastatur verkleinert den Scaffold. Felder und
+      // Buttons bleiben darüber sichtbar.
+      modifier = Modifier.fillMaxSize().imePadding(),
+   ) { innerPadding ->
       val contentModifier = Modifier
          .fillMaxSize()
          .padding(innerPadding)
          .consumeWindowInsets(innerPadding)
-
 
       PersonScreen(
          firstName = personUiState.form.firstName,           // State ↓

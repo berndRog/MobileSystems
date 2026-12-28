@@ -99,6 +99,8 @@ fun CarAdapter(
             val hasLoadFailed = state.mode is CarEditorMode.LoadFailed
 
             Scaffold(
+               // imePadding: Die Tastatur verkleinert den Scaffold. Felder und
+               // Buttons bleiben darüber sichtbar.
                modifier = Modifier.fillMaxSize().imePadding(),
                containerColor = MaterialTheme.colorScheme.surface,
                topBar = {
