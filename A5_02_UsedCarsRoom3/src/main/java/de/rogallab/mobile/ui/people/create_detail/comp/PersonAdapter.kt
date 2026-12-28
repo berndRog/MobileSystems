@@ -129,9 +129,14 @@ fun PersonAdapter(
                   )
                }
             },
-         ) { padding ->
+         ) { innerPadding ->
             // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
             // zweites Mal einrechnet.
+            val contentModifier = Modifier
+               .fillMaxSize()
+               .padding(innerPadding)
+               .consumeWindowInsets(innerPadding)
+
             PersonScreen(
                state = state,
                isActiveDestination = isActiveDestination,
@@ -146,7 +151,7 @@ fun PersonAdapter(
                   showCars = false
                   onNavigateToCar(carId)
                },
-               modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+               modifier = contentModifier,
             )
          }
       }

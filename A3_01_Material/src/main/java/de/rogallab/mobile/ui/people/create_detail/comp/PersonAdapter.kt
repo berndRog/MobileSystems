@@ -61,17 +61,19 @@ fun PersonAdapter(
             },
          )
       },
-   ) { padding ->
+   ) { innerPadding ->
       // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
       // Mal einrechnet.
+      val contentModifier = Modifier
+         .fillMaxSize()
+         .padding(innerPadding)
+         .consumeWindowInsets(innerPadding)
 
-
-         PersonScreen(
-            state = state,
-            onIntent = viewModel::onIntent,
-            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
-         )
-
+      PersonScreen(
+         state = state,
+         onIntent = viewModel::onIntent,
+         modifier = contentModifier,
+      )
    }
 }
 

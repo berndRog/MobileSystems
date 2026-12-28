@@ -104,15 +104,20 @@ fun TDriveAdapter(
             )
          }
       },
-   ) { padding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
-      // zweites Mal einrechnet.
+   ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
+      val contentModifier = Modifier
+         .fillMaxSize()
+         .padding(innerPadding)
+         .consumeWindowInsets(innerPadding)
+
       TDriveScreen(
          state = state,
          isActiveDestination = isActiveDestination,
          actionsEnabled = actionsEnabled,
          onIntent = viewModel::onIntent,
-         modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+         modifier = contentModifier,
       )
    }
 }

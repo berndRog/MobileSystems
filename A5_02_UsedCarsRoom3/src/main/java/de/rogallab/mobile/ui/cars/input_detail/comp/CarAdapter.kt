@@ -132,9 +132,14 @@ fun CarAdapter(
                      )
                   }
                },
-            ) { padding ->
+            ) { innerPadding ->
                // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
                // zweites Mal einrechnet.
+               val contentModifier = Modifier
+                  .fillMaxSize()
+                  .padding(innerPadding)
+                  .consumeWindowInsets(innerPadding)
+
                CarScreen(
                   state = state,
                   isActiveDestination = isActiveDestination,
@@ -146,7 +151,7 @@ fun CarAdapter(
                      else singleGallery.selectFromGallery()
                   },
                   onTakePhoto = camera.takePhoto,
-                  modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+                  modifier = contentModifier,
                )
             }
          }
