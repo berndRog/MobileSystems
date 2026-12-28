@@ -63,7 +63,7 @@ fun PersonAdapter(
       topBar = {
          TopAppBar(
             title = {
-               val title = if (state.isNew) R.string.person_create else R.string.person_detail
+               val title = if (state.isNew) R.string.person_create else R.string.person_update
                Text(stringResource(title))
             },
             navigationIcon = {

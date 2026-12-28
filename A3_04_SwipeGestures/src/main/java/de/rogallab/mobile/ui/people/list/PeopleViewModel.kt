@@ -48,7 +48,7 @@ class PeopleViewModel(
       when (intent) {
          PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) observePeople()
          PeopleIntent.Create -> effectsOut.launchEmit(PeopleEffect.NavigateTo(null))
-         is PeopleIntent.Detail -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         is PeopleIntent.Update -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
          is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
       }
@@ -107,7 +107,7 @@ class PeopleViewModel(
  * Repository. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
  * Änderungen aus dem Editor.
  *
- * Eine Wischgeste kommt hier als Intent an. Detail öffnet die Person.
+ * Eine Wischgeste kommt hier als Intent an. Update öffnet die Person.
  * RequestRemove fragt über einen Effect nach. Erst ConfirmRemove löscht.
  * Dazwischen entscheidet der Nutzer in der Snackbar.
  *

@@ -27,7 +27,7 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 fun PeopleScreen(
    state: PeopleUiState,
    onRetry: () -> Unit,
-   onDetail: (String) -> Unit,
+   onUpdate: (String) -> Unit,
    onRemove: (String) -> Unit,
    modifier: Modifier = Modifier,
 ) {
@@ -70,7 +70,7 @@ fun PeopleScreen(
                email = person.email,
                phone = person.phone,
                imagePath = person.imagePath,
-               onDetail = { onDetail(person.id) },
+               onUpdate = { onUpdate(person.id) },
                onRemove = { onRemove(person.id) },
             )
          }

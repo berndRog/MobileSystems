@@ -111,7 +111,7 @@ class NetworkErrorPresentationTest {
       }
    }
 
-   @Test fun detailLoad_localizesPersistentFailure_withoutAnEffect_andRetryClearsIt() =
+   @Test fun editorLoad_localizesPersistentFailure_withoutAnEffect_andRetryClearsIt() =
       runTest(dispatcherRule.testDispatcher) {
          for ((failure, resource) in failures(R.string.error_person_load)) {
             ShadowLog.clear()

@@ -111,7 +111,7 @@ fun PeopleAdapter(
       PeopleScreen(
          state = peopleUiState,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
-         onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
+         onUpdate = { viewModel.onIntent(PeopleIntent.Update(it)) },
          onRemove = { viewModel.onIntent(PeopleIntent.Remove(it)) },
          modifier = contentModifier,
       )
@@ -122,7 +122,7 @@ fun PeopleAdapter(
  * Didaktik
  * Der Adapter verbindet PeopleViewModel und PeopleScreen. Er sammelt den
  * UiState und gibt ihn an den Screen weiter. Aus den Callbacks des Screens
- * macht er Intents. Ein Klick auf eine Karte wird so zu Detail.
+ * macht er Intents. Ein Klick auf eine Karte wird so zu Update.
  *
  * Den Effect NavigateTo gibt der Adapter über einen Callback weiter. Er kennt
  * weder Backstack noch Navigator.

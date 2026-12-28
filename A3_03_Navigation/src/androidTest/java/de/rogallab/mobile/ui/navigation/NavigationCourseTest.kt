@@ -77,7 +77,7 @@ class NavigationCourseTest {
          compose.setContent { AppTheme { AppNavigation() } }
          compose.waitUntilExactlyOneExists(hasText(original.fullName), timeoutMillis = 5_000)
          compose.onNodeWithText(original.fullName).performClick()
-         compose.onNodeWithText(context.getString(R.string.person_detail)).assertIsDisplayed()
+         compose.onNodeWithText(context.getString(R.string.person_update)).assertIsDisplayed()
 
          val lastName = context.getString(R.string.lastname)
          compose.waitUntilExactlyOneExists(hasText(lastName), timeoutMillis = 5_000)

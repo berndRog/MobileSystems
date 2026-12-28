@@ -54,7 +54,7 @@ class PeopleViewModel(
       when (intent) {
          PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) observePeople()
          PeopleIntent.Create -> effectsOut.launchEmit(PeopleEffect.NavigateTo(null))
-         is PeopleIntent.Detail -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         is PeopleIntent.Update -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.Remove -> removeVisually(intent.personId)
          is PeopleIntent.UndoRemove -> {
             closeUndo(intent.personId)

@@ -99,7 +99,7 @@ fun PeopleAdapter(
       PeopleScreen(
          state = peopleUiState,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
-         onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
+         onUpdate = { viewModel.onIntent(PeopleIntent.Update(it)) },
          onRemove = { viewModel.onIntent(PeopleIntent.Remove(it)) },
          modifier = contentModifier,
       )

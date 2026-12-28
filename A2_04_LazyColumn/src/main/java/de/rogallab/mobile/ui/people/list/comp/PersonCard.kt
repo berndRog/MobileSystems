@@ -24,13 +24,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Eine Karte für eine Person. Ein Klick auf die Karte meldet onDetail, das
+// Eine Karte für eine Person. Ein Klick auf die Karte meldet onUpdate, das
 // Icon meldet onRemove.
 @Composable
 fun PersonCard(
    firstName: String,                  // State ↓
    lastName: String,                   // State ↓
-   onDetail: () -> Unit,               // Event ↑
+   onUpdate: () -> Unit,               // Event ↑
    onRemove: () -> Unit,               // Event ↑
    modifier: Modifier = Modifier
 ) {
@@ -42,7 +42,7 @@ fun PersonCard(
    Card(
       modifier = modifier.fillMaxWidth(),
       shape = RoundedCornerShape(percent = 10),
-      onClick = { onDetail() }
+      onClick = { onUpdate() }
    ) {
       Row(
          modifier = Modifier

@@ -17,7 +17,7 @@
   <!-- Ressourcennamen für die aus A5_01 übernommene Personenverwaltung. -->
   <string name="people_list">Personen</string>
   <string name="person_create">Person hinzufügen</string>
-  <string name="person_detail">Person bearbeiten</string>
+  <string name="person_update">Person bearbeiten</string>
   <string name="firstname">Vorname</string>
   <string name="lastname">Nachname</string>
   <string name="email">E-Mail-Adresse</string>

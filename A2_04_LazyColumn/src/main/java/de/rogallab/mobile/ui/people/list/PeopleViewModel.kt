@@ -32,8 +32,8 @@ class PeopleViewModel(
    fun onIntent(intent: PeopleIntent) {
       Alog.d("<-PeopleViewModel", "onIntent: $intent")
       when (intent) {
-         // Ohne Navigation hat Create/Detail noch keine Wirkung.
-         PeopleIntent.Create, is PeopleIntent.Detail -> Unit
+         // Ohne Navigation hat Create/Update noch keine Wirkung.
+         PeopleIntent.Create, is PeopleIntent.Update -> Unit
          is PeopleIntent.Remove -> remove(intent.personId)
       }
    }

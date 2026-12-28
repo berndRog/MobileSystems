@@ -19,7 +19,7 @@ import de.rogallab.mobile.shared.ui.components.SwipeCard
 @Composable
 fun PeopleScreen(
    people: List<PersonListItem>,
-   onDetail: (String) -> Unit,
+   onUpdate: (String) -> Unit,
    onRemove: (String) -> Unit,
    modifier: Modifier = Modifier,
 ) {
@@ -28,7 +28,7 @@ fun PeopleScreen(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   val detailContentDescription = stringResource(R.string.person_detail)
+   val updateContentDescription = stringResource(R.string.person_update)
    val deleteContentDescription = stringResource(R.string.action_delete)
 
    LazyColumn(
@@ -42,9 +42,9 @@ fun PeopleScreen(
       ) { person ->
 
          SwipeCard(
-            onDetail = { onDetail(person.id) },
+            onOpen = { onUpdate(person.id) },
             onRemove = { onRemove(person.id) },
-            detailContentDescription = detailContentDescription,
+            openContentDescription = updateContentDescription,
             deleteContentDescription = deleteContentDescription,
             modifier = Modifier.animateItem(),
          ) {
@@ -53,7 +53,7 @@ fun PeopleScreen(
                email = person.email,
                phone = person.phone,
                imagePath = person.imagePath,
-               onDetail = { onDetail(person.id) },
+               onUpdate = { onUpdate(person.id) },
             )
          }
       }

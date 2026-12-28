@@ -105,7 +105,7 @@ class AppNavigationTest {
       val gate = CompletableDeferred<Result<Person?>>()
       compose.runOnIdle { repository.findGate = gate }
       compose.onNodeWithText("Test Person").performTouchInput { swipeRight() }
-      val title = context.getString(R.string.person_detail)
+      val title = context.getString(R.string.person_update)
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
       }

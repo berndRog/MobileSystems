@@ -154,7 +154,7 @@ class AppNavigationTest {
       val gate = CompletableDeferred<Result<Person?>>()
       compose.runOnIdle { repository.findGate = gate }
       compose.onNodeWithText("Test Person").performClick()
-      val title = context.getString(R.string.person_detail)
+      val title = context.getString(R.string.person_update)
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
       }
@@ -242,7 +242,7 @@ class AppNavigationTest {
       checkTransition()
       compose.mainClock.autoAdvance = true
       compose.onNodeWithTag("personSnackbarHost:test-person").assertExists()
-      compose.onNodeWithText(context.getString(R.string.person_detail)).assertIsDisplayed()
+      compose.onNodeWithText(context.getString(R.string.person_update)).assertIsDisplayed()
       compose.runOnIdle { assertEquals(2, personEffects.size) }
       compose.onNodeWithText(context.getString(R.string.action_cancel), useUnmergedTree = true)
          .performScrollTo().performClick()

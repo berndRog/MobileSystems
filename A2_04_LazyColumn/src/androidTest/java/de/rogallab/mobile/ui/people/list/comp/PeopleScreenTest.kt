@@ -13,20 +13,20 @@ import org.junit.Test
 class PeopleScreenTest {
    @get:Rule val composeRule = createComposeRule()
 
-   @Test fun personCardShowsNameAndForwardsDetailAndRemove() {
+   @Test fun personCardShowsNameAndForwardsUpdateAndRemove() {
       val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
-      var detailed: String? = null
+      var updated: String? = null
       var removed: String? = null
       composeRule.setContent {
          PeopleScreen(
             state = PeopleUiState(people = listOf(person)),
-            onDetail = { detailed = it },
+            onUpdate = { updated = it },
             onRemove = { removed = it },
          )
       }
 
       composeRule.onNodeWithText("Ada Lovelace").assertExists().performClick()
-      composeRule.runOnIdle { assertEquals("person-1", detailed) }
+      composeRule.runOnIdle { assertEquals("person-1", updated) }
       composeRule.onNodeWithContentDescription("Card löschen").performClick()
       composeRule.runOnIdle { assertEquals("person-1", removed) }
    }
@@ -36,7 +36,7 @@ class PeopleScreenTest {
       composeRule.setContent {
          PeopleScreen(
             state = PeopleUiState(people = listOf(person), isLoading = true),
-            onDetail = {},
+            onUpdate = {},
             onRemove = {},
          )
       }

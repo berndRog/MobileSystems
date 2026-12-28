@@ -30,7 +30,7 @@ fun PersonCard(
    email: String?,
    phone: String?,
    imagePath: String?,
-   onDetail: () -> Unit,
+   onUpdate: () -> Unit,
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PersonCard"
@@ -43,7 +43,7 @@ fun PersonCard(
          .height(80.dp)
          .fillMaxWidth(),
       shape = RoundedCornerShape(percent = 10),
-      onClick = onDetail,
+      onClick = onUpdate,
    ) {
       Row(
          modifier = Modifier

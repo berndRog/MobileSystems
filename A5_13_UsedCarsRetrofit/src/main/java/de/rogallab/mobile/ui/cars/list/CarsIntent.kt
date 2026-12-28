@@ -5,7 +5,7 @@ sealed interface CarsIntent {
    data object Read : CarsIntent
    data object RetryLoad : CarsIntent
    data object Create : CarsIntent
-   data class Detail(val carId: String) : CarsIntent
+   data class Update(val carId: String) : CarsIntent
    data class RequestRemove(val carId: String) : CarsIntent
    data class ConfirmRemove(val carId: String) : CarsIntent
 }

@@ -34,9 +34,9 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun SwipeCard(
-   onDetail: () -> Unit,
+   onOpen: () -> Unit,
    onRemove: () -> Unit,
-   detailContentDescription: String,
+   openContentDescription: String,
    deleteContentDescription: String,
    modifier: Modifier = Modifier,
    content: @Composable () -> Unit,
@@ -50,7 +50,7 @@ fun SwipeCard(
 
    // Der gemerkte Dismiss-Handler soll auch nach einer Recomposition
    // die aktuell übergebenen Callbacks aufrufen.
-   val onDetailState = rememberUpdatedState(onDetail)
+   val onOpenState = rememberUpdatedState(onOpen)
    val onRemoveState = rememberUpdatedState(onRemove)
 
    // Der Handler bleibt stabil, solange Swipe-State und Scope dieselben sind.
@@ -71,7 +71,7 @@ fun SwipeCard(
             // welchen Callback die Karte ausführt.
             when (direction) {
                // Detailaktion
-               SwipeToDismissBoxValue.StartToEnd -> onDetailState.value()
+               SwipeToDismissBoxValue.StartToEnd -> onOpenState.value()
                // Löschaktion
                SwipeToDismissBoxValue.EndToStart -> onRemoveState.value()
                SwipeToDismissBoxValue.Settled -> Unit
@@ -116,7 +116,7 @@ fun SwipeCard(
                SwipeToDismissBoxValue.StartToEnd ->
                   Icon(
                      imageVector = Icons.Default.Edit,
-                     contentDescription = detailContentDescription,
+                     contentDescription = openContentDescription,
                      modifier = Modifier
                         .fillMaxSize()
                         .wrapContentSize(Alignment.CenterStart)
@@ -164,15 +164,15 @@ fun SwipeCard(
  *    EndToStart -> Löschen anfordern
  *
  * Das Stift-Symbol zeigt, dass das Detail bearbeitbar ist. Die Aktion heißt
- * trotzdem onDetail.
+ * trotzdem onOpen.
  *
  * Farbe und Symbol folgen dismissDirection. So reagiert die Karte schon zu
  * Beginn der Geste und nicht erst am Ende.
  *
  * remember() hält onDismiss stabil. rememberUpdatedState liefert trotzdem
- * immer die aktuellen Callbacks onDetail und onRemove.
+ * immer die aktuellen Callbacks onOpen und onRemove.
  *
- * Vor onDetail() oder onRemove() setzt snapTo(Settled) die Karte zurück.
+ * Vor onOpen() oder onRemove() setzt snapTo(Settled) die Karte zurück.
  * Erst danach dürfen Navigation oder eine geänderte Liste die Composition
  * verändern.
  *

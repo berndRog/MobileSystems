@@ -30,7 +30,7 @@ import de.rogallab.mobile.shared.ui.undo.ScrollToItemIfNotVisible
 fun PeopleScreen(
    state: PeopleUiState,
    onRetry: () -> Unit,
-   onDetail: (String) -> Unit,
+   onUpdate: (String) -> Unit,
    onRemove: (String) -> Unit,
    onRestoreHandled: () -> Unit,
    modifier: Modifier = Modifier,
@@ -83,9 +83,9 @@ fun PeopleScreen(
             // Wischen nach rechts öffnet die Person. Wischen nach links blendet
             // sie aus.
             SwipeCard(
-               onDetail = { onDetail(person.id) },
+               onOpen = { onUpdate(person.id) },
                onRemove = { onRemove(person.id) },
-               detailContentDescription = stringResource(R.string.person_detail),
+               openContentDescription = stringResource(R.string.person_update),
                deleteContentDescription = stringResource(R.string.action_delete),
                modifier = Modifier.animateItem(),
             ) {

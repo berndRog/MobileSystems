@@ -48,7 +48,7 @@ class PeopleViewModel(
       when (intent) {
          PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) observePeople()
          PeopleIntent.Create -> effectsOut.launchEmit(PeopleEffect.NavigateTo(null))
-         is PeopleIntent.Detail -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         is PeopleIntent.Update -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.Remove -> remove(intent.personId)
       }
    }
@@ -95,7 +95,7 @@ class PeopleViewModel(
  * Repository. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
  * Änderungen aus dem Editor.
  *
- * Create und Detail ändern den UiState nicht. Sie senden den Effect NavigateTo.
+ * Create und Update ändern den UiState nicht. Sie senden den Effect NavigateTo.
  * Den Wechsel zum Editor führt AppNavigation aus.
  *
  * remove entfernt die Person nicht selbst aus dem UiState. Es löscht nur die

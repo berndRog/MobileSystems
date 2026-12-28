@@ -27,15 +27,15 @@ class SwipeCardTest {
    val composeRule = createComposeRule()
 
    @Test
-   fun swipeStartToEnd_callsDetail() {
-      var detailed = false
+   fun swipeStartToEnd_callsOpen() {
+      var opened = false
 
       composeRule.setContent {
          MaterialTheme {
             SwipeCard(
-               onDetail = { detailed = true },
+               onOpen = { opened = true },
                onRemove = {},
-               detailContentDescription = "Detail",
+               openContentDescription = "Detail",
                deleteContentDescription = "Delete",
                modifier = Modifier
                   .fillMaxWidth()
@@ -51,7 +51,7 @@ class SwipeCardTest {
          .performTouchInput { swipeRight() }
       composeRule.waitForIdle()
 
-      assertTrue(detailed)
+      assertTrue(opened)
    }
 
    @Test
@@ -61,9 +61,9 @@ class SwipeCardTest {
       composeRule.setContent {
          MaterialTheme {
             SwipeCard(
-               onDetail = {},
+               onOpen = {},
                onRemove = { deleted = true },
-               detailContentDescription = "Detail",
+               openContentDescription = "Detail",
                deleteContentDescription = "Delete",
                modifier = Modifier
                   .fillMaxWidth()
@@ -95,12 +95,12 @@ class SwipeCardTest {
                   key = { id -> id },
                ) { id ->
                   SwipeCard(
-                     onDetail = {},
+                     onOpen = {},
                      onRemove = {
                         deleteCount++
                         visibleIds.value = visibleIds.value.filterNot { it == id }
                      },
-                     detailContentDescription = "Detail",
+                     openContentDescription = "Detail",
                      deleteContentDescription = "Delete",
                      modifier = Modifier
                         .animateItem()

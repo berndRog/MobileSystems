@@ -22,7 +22,7 @@ import de.rogallab.mobile.ui.people.list.PeopleUiState
 @Composable
 fun PeopleScreen(
    state: PeopleUiState,
-   onDetail: (String) -> Unit,
+   onUpdate: (String) -> Unit,
    onRemove: (String) -> Unit,
    modifier: Modifier = Modifier,
 ) {
@@ -54,7 +54,7 @@ fun PeopleScreen(
             PersonCard(
                firstName = person.firstName,
                lastName = person.lastName,
-               onDetail = { onDetail(person.id) },
+               onUpdate = { onUpdate(person.id) },
                onRemove = { onRemove(person.id) },
             )
          }

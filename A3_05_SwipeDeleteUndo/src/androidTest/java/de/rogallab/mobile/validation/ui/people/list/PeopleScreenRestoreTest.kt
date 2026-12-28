@@ -49,7 +49,7 @@ class PeopleScreenRestoreTest {
                   handledCount++
                   restoredPersonId.value = null
                },
-               onDetail = {},
+               onUpdate = {},
                onRemove = {},
                modifier = Modifier
                   .height(180.dp)
@@ -98,7 +98,7 @@ class PeopleScreenRestoreTest {
                   handledCount++
                   restoredPersonId.value = null
                },
-               onDetail = {},
+               onUpdate = {},
                onRemove = {},
                modifier = Modifier
                   .height(180.dp)

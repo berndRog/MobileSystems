@@ -140,7 +140,7 @@ fun PeopleAdapter(
       } else {
          PeopleScreen(
             people = peopleUiState.listItems,
-            onDetail = { viewModel.onIntent(PeopleIntent.Detail(it)) },
+            onUpdate = { viewModel.onIntent(PeopleIntent.Update(it)) },
             onRemove = { viewModel.onIntent(PeopleIntent.RequestRemove(it)) },
             modifier = contentModifier.padding(horizontal = 16.dp),
          )

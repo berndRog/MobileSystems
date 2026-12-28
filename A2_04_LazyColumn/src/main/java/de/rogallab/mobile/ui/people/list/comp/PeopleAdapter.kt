@@ -40,7 +40,7 @@ fun PeopleAdapter(
 
       PeopleScreen(
          state = state,
-         onDetail = { id -> viewModel.onIntent(PeopleIntent.Detail(id)) },
+         onUpdate = { id -> viewModel.onIntent(PeopleIntent.Update(id)) },
          onRemove = { id -> viewModel.onIntent(PeopleIntent.Remove(id)) },
          modifier = contentModifier,
       )

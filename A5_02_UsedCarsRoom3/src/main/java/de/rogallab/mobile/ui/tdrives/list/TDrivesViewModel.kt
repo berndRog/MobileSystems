@@ -49,7 +49,7 @@ class TDrivesViewModel(
       when (intent) {
          TDrivesIntent.RetryLoad -> if (state.value.loadFailure != null) observeTDrives()
          TDrivesIntent.Create -> effectsOut.launchEmit(TDrivesEffect.NavigateTo(null))
-         is TDrivesIntent.Detail -> effectsOut.launchEmit(TDrivesEffect.NavigateTo(intent.tDriveId))
+         is TDrivesIntent.Update -> effectsOut.launchEmit(TDrivesEffect.NavigateTo(intent.tDriveId))
          is TDrivesIntent.RequestRemove -> requestRemove(intent.tDriveId)
          is TDrivesIntent.ConfirmRemove -> confirmRemove(intent.tDriveId)
       }

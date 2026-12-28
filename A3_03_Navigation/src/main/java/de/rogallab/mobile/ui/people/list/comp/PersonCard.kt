@@ -37,7 +37,7 @@ fun PersonCard(
    email: String?,            // State ↓
    phone: String?,            // State ↓
    imagePath: String?,        // State ↓
-   onDetail: () -> Unit,      // Event ↑
+   onUpdate: () -> Unit,      // Event ↑
    onRemove: () -> Unit,      // Event ↑
    modifier: Modifier = Modifier
 ) {
@@ -51,7 +51,7 @@ fun PersonCard(
          .height(80.dp)
          .fillMaxWidth(),
       shape = RoundedCornerShape(percent = 10),
-      onClick = { onDetail() }
+      onClick = { onUpdate() }
    ) {
       Row(
          modifier = Modifier.padding(all = 4.dp).fillMaxSize(),

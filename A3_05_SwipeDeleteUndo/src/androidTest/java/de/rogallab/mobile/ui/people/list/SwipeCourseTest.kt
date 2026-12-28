@@ -24,12 +24,12 @@ class SwipeCourseTest {
    private val intents = mutableListOf<PeopleIntent>()
 
    @Test
-   fun swipeRightRequestsDetailsForTheSelectedPerson() {
+   fun swipeRightRequestsUpdateForTheSelectedPerson() {
       showPeople()
       compose.onNodeWithText(person.fullName).performTouchInput { swipeRight() }
 
       compose.runOnIdle {
-         assertEquals(listOf(PeopleIntent.Detail(person.id)), intents)
+         assertEquals(listOf(PeopleIntent.Update(person.id)), intents)
       }
    }
 
@@ -50,7 +50,7 @@ class SwipeCourseTest {
                state = PeopleUiState(people = listOf(person)),
                onRetry = {},
                onRestoreHandled = {},
-               onDetail = { intents += PeopleIntent.Detail(it) },
+               onUpdate = { intents += PeopleIntent.Update(it) },
                onRemove = { intents += PeopleIntent.Remove(it) },
                modifier = Modifier.fillMaxSize(),
             )

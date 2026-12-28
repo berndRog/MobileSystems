@@ -46,7 +46,7 @@ class PeopleViewModel(
          // Ein Doppelklick auf Retry startet keinen zweiten Abruf.
          PeopleIntent.RetryLoad -> if (state.value.loadFailure != null && !state.value.isLoading) readPeople()
          PeopleIntent.Create -> effectsOut.launchEmit(PeopleEffect.NavigateTo(null))
-         is PeopleIntent.Detail -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         is PeopleIntent.Update -> effectsOut.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
          is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
       }

@@ -46,7 +46,7 @@ class CarsViewModel(
          // Ein Doppelklick auf Retry startet keinen zweiten Abruf.
          CarsIntent.RetryLoad -> if (state.value.loadFailure != null && !state.value.isLoading) readCars()
          CarsIntent.Create -> effectsOut.launchEmit(CarsEffect.NavigateTo(null))
-         is CarsIntent.Detail -> effectsOut.launchEmit(CarsEffect.NavigateTo(intent.carId))
+         is CarsIntent.Update -> effectsOut.launchEmit(CarsEffect.NavigateTo(intent.carId))
          is CarsIntent.RequestRemove -> requestRemove(intent.carId)
          is CarsIntent.ConfirmRemove -> confirmRemove(intent.carId)
       }

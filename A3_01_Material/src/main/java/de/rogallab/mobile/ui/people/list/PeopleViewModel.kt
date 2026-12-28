@@ -32,7 +32,7 @@ class PeopleViewModel(
       when (intent) {
          PeopleIntent.RetryLoad -> if (state.value.loadFailure != null) observePeople()
          // Ohne Navigation haben diese beiden Intents noch keine Wirkung.
-         PeopleIntent.Create, is PeopleIntent.Detail -> Unit
+         PeopleIntent.Create, is PeopleIntent.Update -> Unit
          is PeopleIntent.Remove -> remove(intent.personId)
       }
    }

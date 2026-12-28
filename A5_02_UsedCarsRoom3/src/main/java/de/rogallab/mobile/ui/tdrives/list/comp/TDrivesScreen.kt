@@ -48,7 +48,7 @@ private fun TDrivesList(
    onIntent: (TDrivesIntent) -> Unit,
    modifier: Modifier = Modifier,
 ) {
-   val detailContentDescription = stringResource(R.string.accessibility_edit_test_drive)
+   val updateContentDescription = stringResource(R.string.accessibility_edit_test_drive)
    val deleteContentDescription = stringResource(R.string.accessibility_delete_test_drive)
 
    LazyColumn(
@@ -64,9 +64,9 @@ private fun TDrivesList(
    ) {
       items(items = tDrives, key = TDriveListItem::id) { tDrive ->
          SwipeCard(
-            onDetail = { onIntent(TDrivesIntent.Detail(tDrive.id)) },
+            onOpen = { onIntent(TDrivesIntent.Update(tDrive.id)) },
             onRemove = { onIntent(TDrivesIntent.RequestRemove(tDrive.id)) },
-            detailContentDescription = detailContentDescription,
+            openContentDescription = updateContentDescription,
             deleteContentDescription = deleteContentDescription,
             modifier = Modifier.animateItem(),
          ) {

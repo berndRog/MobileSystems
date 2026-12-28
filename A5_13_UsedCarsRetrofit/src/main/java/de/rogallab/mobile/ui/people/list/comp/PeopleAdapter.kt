@@ -174,8 +174,8 @@ fun PeopleAdapter(
       } else {
          PeopleScreen(
             people = peopleUiState.listItems,
-            onDetail = { personId ->
-               viewModel.onIntent(PeopleIntent.Detail(personId))
+            onUpdate = { personId ->
+               viewModel.onIntent(PeopleIntent.Update(personId))
             },
             onRemove = { personId ->
                viewModel.onIntent(PeopleIntent.RequestRemove(personId))

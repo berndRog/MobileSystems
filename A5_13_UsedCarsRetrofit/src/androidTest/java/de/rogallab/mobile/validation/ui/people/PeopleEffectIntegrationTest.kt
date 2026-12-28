@@ -52,7 +52,7 @@ class PeopleEffectIntegrationTest {
          val vm = withContext(Dispatchers.Main) {
             PeopleViewModel(readModel, repository, StringProvider(context), EffectDelegate()).also {
                store.put("people", it)
-               it.onIntent(PeopleIntent.Detail("p1"))
+               it.onIntent(PeopleIntent.Update("p1"))
             }
          }
          withTimeout(5_000) {

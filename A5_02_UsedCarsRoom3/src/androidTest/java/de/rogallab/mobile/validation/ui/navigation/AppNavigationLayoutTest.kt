@@ -173,7 +173,7 @@ class AppNavigationLayoutTest {
 
    private val sections get() = listOf(
       Section(R.string.navigation_people, R.string.people_list, R.string.person_create,
-         R.string.person_detail, "Test Person", R.string.firstname,
+         R.string.person_update, "Test Person", R.string.firstname,
          R.string.error_person_load, "peopleCreateFab", "person"),
       Section(R.string.navigation_cars, R.string.cars_title, R.string.car_create_title,
          R.string.car_edit_title, "Test Car", R.string.car_field_manufacturer,
@@ -347,7 +347,7 @@ class AppNavigationLayoutTest {
 
    @Test fun personToCarAndBackKeepsThePersonDraftInItsOriginalHistory() = withLayoutDiagnostics {
       val people = sections.first()
-      openDetail(people)
+      openEditor(people)
       val firstName = field(people)
       firstName.performTextReplacement("Preserved draft")
       firstName.assertIsFocused()
@@ -375,7 +375,7 @@ class AppNavigationLayoutTest {
       field(sections[1]).assertIsDisplayed().assert(hasText("Test"))
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       Espresso.pressBack()
-      awaitText(text(R.string.person_detail))
+      awaitText(text(R.string.person_update))
       compose.onNodeWithText("Preserved draft", useUnmergedTree = true).assertIsDisplayed()
       assertEquals(1, personEffects.size)
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
@@ -393,7 +393,7 @@ class AppNavigationLayoutTest {
          peopleEffects.emit(PeopleEffect.ShowError("Second queued"))
       }
       awaitText("First queued")
-      openDetail(sections.first())
+      openEditor(sections.first())
       assertEquals(1, hostCount())
       cancel()
       select(sections[1])
@@ -416,7 +416,7 @@ class AppNavigationLayoutTest {
    }
 
    @Test fun oldPersonVisitCannotCloseReopenedVisit_duringOverlappingTransitions() {
-      openDetail(sections.first())
+      openEditor(sections.first())
       val old = personEffects.single()
       compose.mainClock.autoAdvance = false
       val started = compose.mainClock.currentTime
@@ -428,7 +428,7 @@ class AppNavigationLayoutTest {
       runBlocking { old.emit(PersonEffect.Cancelled) }
       checkHostFrames()
       compose.mainClock.autoAdvance = true
-      awaitText(text(R.string.person_detail))
+      awaitText(text(R.string.person_update))
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
       compose.runOnIdle { assertEquals(2, personEffects.size) }
       cancel()
@@ -436,7 +436,7 @@ class AppNavigationLayoutTest {
    }
 
    @Test fun lateCarClosingFromPeopleCannotPopTheSameCarInCarsHistory() {
-      openDetail(sections.first())
+      openEditor(sections.first())
       compose.onNodeWithText(text(R.string.person_offered_cars)).performScrollTo().performClick()
       awaitText("Test Car")
       compose.onNodeWithText("Test Car").performClick()
@@ -446,7 +446,7 @@ class AppNavigationLayoutTest {
       compose.mainClock.autoAdvance = false
       val started = compose.mainClock.currentTime
       runBlocking { oldCar.emit(CarEffect.Cancelled) }
-      advanceUntil { compose.onAllNodesWithText(text(R.string.person_detail)).fetchSemanticsNodes().isNotEmpty() }
+      advanceUntil { compose.onAllNodesWithText(text(R.string.person_update)).fetchSemanticsNodes().isNotEmpty() }
       runBlocking { oldPerson.emit(PersonEffect.Cancelled) }
       advanceUntil { compose.onAllNodesWithTag("bottomNavigationBar").fetchSemanticsNodes().isNotEmpty() }
       compose.onNode(hasText(text(R.string.navigation_cars)) and hasClickAction())
@@ -492,12 +492,12 @@ class AppNavigationLayoutTest {
       ).performSemanticsAction(SemanticsActions.Dismiss) { it() }
    }
 
-   @Test fun allDetailsSupportLoadingFailureAndRetryBelowTheirToolbar() {
+   @Test fun allEditorsSupportLoadingFailureAndRetryBelowTheirToolbar() {
       sections.forEach { section ->
          select(section)
          val gate = CompletableDeferred<Unit>()
          compose.runOnIdle { data.findGate = gate; data.findFailure = true }
-         openDetail(section, waitForForm = false)
+         openEditor(section, waitForForm = false)
          assertProgressBelowToolbar(section.editTitle)
          compose.runOnIdle { gate.complete(Unit) }
          awaitText(text(section.loadError))
@@ -514,11 +514,11 @@ class AppNavigationLayoutTest {
    }
 
    @Test
-   fun allDetailsSaveWithKeyboardOpen_andSnackbarSurvivesNavigationAboveFabAndBar() = withLayoutDiagnostics {
+   fun allEditorsSaveWithKeyboardOpen_andSnackbarSurvivesNavigationAboveFabAndBar() = withLayoutDiagnostics {
       val expectedWrites = mutableListOf<LayoutData.Write>()
       sections.forEachIndexed { index, section ->
          select(section)
-         openDetail(section)
+         openEditor(section)
          val input = field(section)
          input.performTextReplacement(if (index == 2) "07.12.2026 10:30" else "Test")
 
@@ -556,10 +556,10 @@ class AppNavigationLayoutTest {
       }
    }
 
-   @Test fun savingKeepsToolbarsVisible_withoutBottomBar_andBlocksBackInAllDetails() = withLayoutDiagnostics {
+   @Test fun savingKeepsToolbarsVisible_withoutBottomBar_andBlocksBackInAllEditors() = withLayoutDiagnostics {
       sections.forEachIndexed { index, section ->
          select(section)
-         openDetail(section)
+         openEditor(section)
          val gate = CompletableDeferred<Result<Unit>>()
          compose.runOnIdle { data.saveGate = gate }
          clickSave(imeVisible = false)
@@ -787,7 +787,7 @@ class AppNavigationLayoutTest {
    private fun select(section: Section) {
       compose.onNode(hasText(text(section.navigation)) and hasClickAction()).performClick()
    }
-   private fun openDetail(section: Section, waitForForm: Boolean = true) {
+   private fun openEditor(section: Section, waitForForm: Boolean = true) {
       awaitText(section.row)
       card(section).performTouchInput { swipeRight() }
       awaitText(text(section.editTitle))

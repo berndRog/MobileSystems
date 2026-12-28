@@ -82,9 +82,9 @@ fun ArticlesScreen(
                key = { article -> article.url },
             ) { article ->
                SwipeCard(
-                  onDetail = { onIntent(ArticlesIntent.Detail(article)) },
+                  onOpen = { onIntent(ArticlesIntent.Detail(article)) },
                   onRemove = { onIntent(ArticlesIntent.RequestRemove(article.url)) },
-                  detailContentDescription = detailDescription,
+                  openContentDescription = detailDescription,
                   deleteContentDescription = deleteDescription,
                ) {
                   ArticleCard(

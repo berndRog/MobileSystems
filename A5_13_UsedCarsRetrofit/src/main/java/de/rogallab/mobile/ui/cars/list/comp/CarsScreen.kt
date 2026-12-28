@@ -32,7 +32,7 @@ fun CarsScreen(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(TAG, "Composition #${nComp.intValue++}") }
 
-   val detailContentDescription = stringResource(R.string.accessibility_edit_car)
+   val updateContentDescription = stringResource(R.string.accessibility_edit_car)
    val deleteContentDescription = stringResource(R.string.accessibility_delete_car)
 
    LazyColumn(
@@ -48,9 +48,9 @@ fun CarsScreen(
    ) {
       items(items = carsUiState.listItems, key = CarListItem::id) { car ->
          SwipeCard(
-            onDetail = { onIntent(CarsIntent.Detail(car.id)) },
+            onOpen = { onIntent(CarsIntent.Update(car.id)) },
             onRemove = { onIntent(CarsIntent.RequestRemove(car.id)) },
-            detailContentDescription = detailContentDescription,
+            openContentDescription = updateContentDescription,
             deleteContentDescription = deleteContentDescription,
             modifier = Modifier.animateItem(),
          ) {
