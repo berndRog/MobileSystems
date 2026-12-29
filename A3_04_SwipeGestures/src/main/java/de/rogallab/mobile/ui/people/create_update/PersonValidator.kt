@@ -53,8 +53,8 @@ class PersonValidator(
    ): String? =
       validateFirstName(form.firstName)
          ?: validateLastName(form.lastName)
-         ?: validateEmail(form.email.orEmpty())
-         ?: validatePhone(form.phone.orEmpty())
+         ?: validateEmail(form.email)
+         ?: validatePhone(form.phone)
 
    fun validateFirstName(
       firstName: String,

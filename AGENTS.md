@@ -64,6 +64,8 @@ Bericht unter `Arbeitsauftraege/Berichte/` ab.
 - Drei Leerzeichen Einrückung.
 - `try`, `catch` und `finally` auf eigenen Zeilen beginnen. Bei `return try` die Bindung des Rückgabewerts erhalten. Catch-Parameter `cancelled` für `CancellationException`, `exception` für `Exception` und `throwable` für `Throwable` nennen. Einen Catch-Block, der ausschließlich die `CancellationException` unverändert weiterwirft, einzeilig schreiben. Andere Catch-Blöcke mehrzeilig schreiben.
 - Funktionsdeklarationen ab zwei Parametern mehrzeilig: ein Parameter pro Zeile, mit Trailing Comma. Mehrzeilige Argumentlisten ebenfalls mit Trailing Comma.
+- `resultOf(block = { … })` mit genau einem Ausdruck steht in einer Zeile. Mehrzeilig nur, wenn der Block mehrere Anweisungen hat.
+- Kein `.orEmpty()` und kein `?:` auf Werten, deren Typ nicht nullable ist.
 - Sinnvolle Named Arguments verwenden, besonders bei gleichartigen Parametertypen oder unklarer Bedeutung.
 - Keine unnötigen generischen Abstraktionen, Basisklassen, Frameworks oder DSLs.
 

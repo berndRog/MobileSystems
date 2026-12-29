@@ -39,15 +39,16 @@ class MainApplication : Application() {
       _appScope.launch {
          // Das frühe Öffnen legt bei einer neuen Datenbank die Beispieldaten
          // an. Der Main Thread bleibt dabei frei.
-         resultOf(
-            block = {
-               get<AppDatabase>().useReaderConnection { }
-            },
-         ).onFailure { throwable ->
-            // Die App läuft weiter. Ein späterer Zugriff kann die Datenbank
-            // erneut öffnen.
-            Alog.e("<-MainApplication", "Database initialization failed; opening can be retried", throwable)
-         }
+         resultOf(block = { get<AppDatabase>().useReaderConnection { } })
+            .onFailure { throwable ->
+               // Die App läuft weiter. Ein späterer Zugriff kann die Datenbank
+               // erneut öffnen.
+               Alog.e(
+                  "<-MainApplication",
+                  "Database initialization failed; opening can be retried",
+                  throwable,
+               )
+            }
       }
    }
 }

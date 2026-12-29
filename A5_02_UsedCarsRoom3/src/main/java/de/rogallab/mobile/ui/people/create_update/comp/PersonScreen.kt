@@ -139,7 +139,7 @@ fun PersonScreen(
                      imeAction = ImeAction.Next,
                   )
                   InputValueString(
-                     value = form.email.orEmpty(),
+                     value = form.email,
                      onValueChange = { onIntent(PersonIntent.EmailChange(it)) },
                      label = stringResource(R.string.email),
                      leadingIcon = Icons.Default.Email,
@@ -148,7 +148,7 @@ fun PersonScreen(
                      imeAction = ImeAction.Next,
                   )
                   InputValueString(
-                     value = form.phone.orEmpty(),
+                     value = form.phone,
                      onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
                      label = stringResource(R.string.phone),
                      leadingIcon = Icons.Default.Phone,
