@@ -49,6 +49,8 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -160,7 +162,7 @@ class AppNavigationLayoutTest {
       single<IPersonReadModel> { _data.personReadModel }
       single<ICarReadModel> { _data.carReadModel }
       single<ITDriveReadModel> { _data.tDriveReadModel }
-      single { AppTiming(delayRead = 10L, delayWrite = 10L,
+      single { AppTiming(delayRead = 0, delayWrite = 0,
          animationDuration = if (testName.methodName.startsWith("oldPerson") ||
             testName.methodName.startsWith("lateCar")) 600 else 10) }
    }
@@ -474,7 +476,12 @@ class AppNavigationLayoutTest {
       error("Expected navigation state within the controlled transition")
    }
 
-   private fun hostCount() = compose.onAllNodesWithTag("snackbarHost", useUnmergedTree = true)
+   private val _snackbarHost = hasTestTag("snackbarHost") or
+      hasTestTag("peopleSnackbarHost") or SemanticsMatcher("person editor snackbar host") {
+         it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("personSnackbarHost:") == true
+      }
+
+   private fun hostCount() = compose.onAllNodes(_snackbarHost, useUnmergedTree = true)
       .fetchSemanticsNodes().size
 
    private fun checkHostFrames() {
@@ -526,7 +533,7 @@ class AppNavigationLayoutTest {
          compose.runOnIdle { _data.saveGate = gate }
          expectedWrites += LayoutData.Write(section.navigation, section.entityId)
          val message = savedMessage(section)
-         val snackbar = compose.onNode(hasText(message) and hasAnyAncestor(hasTestTag("snackbarHost")))
+         val snackbar = compose.onNode(hasText(message) and hasAnyAncestor(_snackbarHost))
          val fab = compose.onNodeWithTag(section.fabTag)
          clickSave(imeVisible = true, focusedField = input)
          compose.waitUntil(
@@ -621,7 +628,7 @@ class AppNavigationLayoutTest {
       val imeBottom = ViewCompat.getRootWindowInsets(_rootView)
          ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
       assertTrue("The IME must still be visible", imeBottom > 0)
-      val snackbarBottom = compose.onNode(hasText(message) and hasAnyAncestor(hasTestTag("snackbarHost")))
+      val snackbarBottom = compose.onNode(hasText(message) and hasAnyAncestor(_snackbarHost))
          .fetchSemanticsNode().boundsInRoot.bottom
       assertTrue("Snackbar must stay above the IME", snackbarBottom <= _rootView.height - imeBottom + 2f)
       Espresso.closeSoftKeyboard()
@@ -657,7 +664,14 @@ class AppNavigationLayoutTest {
             carVm.stateFlow.first { it.form.imagePaths.isNotEmpty() }.form.imagePaths.single()
          }
          imported += listOf(personPath, carPath)
-         assertTrue(File(personPath).isFile)
+         val personImage = File(personPath)
+         assertTrue(personImage.isFile)
+         assertTrue(personImage.length() > 0)
+         assertTrue(File(source.imagePath).canonicalPath != personImage.canonicalPath)
+         val decoded = android.graphics.BitmapFactory.decodeFile(personImage.absolutePath)
+         assertEquals(3, decoded.width)
+         assertEquals(2, decoded.height)
+         decoded.recycle()
          assertTrue(File(carPath).isFile)
          // A controlled camera result checks that the path is used, without an
          // external camera app.

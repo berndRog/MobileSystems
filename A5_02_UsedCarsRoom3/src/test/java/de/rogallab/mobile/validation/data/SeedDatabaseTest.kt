@@ -8,7 +8,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.data.local.Seed
 import de.rogallab.mobile.data.local.database.AppDatabase
-import de.rogallab.mobile.data.local.database.SeedDatabase
+import de.rogallab.mobile.data.local.SeedDatabase
 import de.rogallab.mobile.testing.FakeImageFileStorage
 import kotlinx.coroutines.test.runTest
 import org.junit.After

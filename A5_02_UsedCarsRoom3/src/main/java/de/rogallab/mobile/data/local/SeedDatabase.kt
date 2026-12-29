@@ -1,15 +1,15 @@
-package de.rogallab.mobile.data.local.database
+package de.rogallab.mobile.data.local
 
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
-import de.rogallab.mobile.data.local.Seed
+import de.rogallab.mobile.data.local.database.StringListColumnConverter
 import de.rogallab.mobile.shared.data.local.database.InstantEpochConverters
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 
 class SeedDatabase(
-   private val _seed: Seed
+   private val _seed: Seed,
 ) : RoomDatabase.Callback() {
    // Room ruft onCreate nur beim Anlegen der Datenbank auf. Eine später
    // geleerte Tabelle bleibt deshalb leer.
@@ -18,7 +18,7 @@ class SeedDatabase(
       // Deshalb nutzt der Callback die vorhandene Verbindung.
       // Platzhalter trennen die Werte vom SQL-Text.
       connection.prepare(
-         "INSERT INTO Person (id, firstName, lastName, email, phone, imagePath) VALUES (?, ?, ?, ?, ?, ?)"
+         "INSERT INTO Person (id, firstName, lastName, email, phone, imagePath) VALUES (?, ?, ?, ?, ?, ?)",
       ).use { statement ->
          _seed.createPersonDtos().forEach { person ->
             // Die Schleife suspendiert nicht.
@@ -31,12 +31,13 @@ class SeedDatabase(
             statement.bindNullableText(5, person.phone)
             statement.bindNullableText(6, person.imagePath)
             statement.step()
+            // reset bereitet das Statement auf die nächste Person vor.
             statement.reset()
          }
       }
       connection.prepare(
          // Autos verweisen auf Personen. Deshalb kommen sie danach.
-         "INSERT INTO Car (id, manufacturer, model, price, imagePaths, personId) VALUES (?, ?, ?, ?, ?, ?)"
+         "INSERT INTO Car (id, manufacturer, model, price, imagePaths, personId) VALUES (?, ?, ?, ?, ?, ?)",
       ).use { statement ->
          _seed.createCarDtos().forEach { car ->
             coroutineContext.ensureActive()
@@ -52,7 +53,7 @@ class SeedDatabase(
          }
       }
       connection.prepare(
-         "INSERT INTO TDrive (id, personId, carId, start, isCompleted) VALUES (?, ?, ?, ?, ?)"
+         "INSERT INTO TDrive (id, personId, carId, start, isCompleted) VALUES (?, ?, ?, ?, ?)",
       ).use { statement ->
          _seed.createsTestDriveDtos().forEach { tDrive ->
             coroutineContext.ensureActive()

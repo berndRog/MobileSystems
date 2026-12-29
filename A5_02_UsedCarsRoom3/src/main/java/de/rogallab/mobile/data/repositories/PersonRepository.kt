@@ -19,19 +19,13 @@ class PersonRepository(
       resultOf(block = { _personDao.findById(id)?.toPerson() })
 
    override suspend fun create(person: Person): Result<Unit> =
-      resultOf(block = {
-         checkInserted(_personDao.insert(person.toPersonDto()))
-      })
+      resultOf(block = { checkInserted(_personDao.insert(person.toPersonDto())) })
 
    override suspend fun update(person: Person): Result<Unit> =
-      resultOf(block = {
-         checkUpdated(_personDao.update(person.toPersonDto()))
-      })
+      resultOf(block = { checkUpdated(_personDao.update(person.toPersonDto())) })
 
    override suspend fun remove(id: String): Result<Unit> =
-      resultOf(block = {
-         checkDeleted(_personDao.deleteById(id))
-      })
+      resultOf(block = { checkDeleted(_personDao.deleteById(id)) })
 }
 
 /*

@@ -34,7 +34,6 @@ fun PersonDto.toPersonListItem(): PersonListItem =
       imagePath = imagePath,
    )
 
-
 fun PersonDto.toPersonSelectItem(): PersonSelectItem =
    PersonSelectItem(
       id = id,
@@ -45,8 +44,13 @@ fun PersonDto.toPersonSelectItem(): PersonSelectItem =
 
 /*
  * Didaktik
- * Das Mapping trennt die Schichten. Nur Data kennt PersonDto. Die UI erhält
- * Person, PersonListItem oder PersonSelectItem.
+ * Jede Schicht verwendet ihr eigenes Modell. PersonDto passt zur Tabelle,
+ * Person zur Domain und PersonListItem zur Liste. Eine Änderung am Schema
+ * betrifft deshalb zuerst nur das DTO und dieses Mapping.
+ *
+ * Der Preis dafür ist etwas zusätzlicher Code. Extension Functions halten ihn
+ * klein und gut lesbar. Das Mapping kopiert nur Werte. Es prüft keine
+ * Eingaben und greift auf keine Dateien zu.
  *
  * Jede Ansicht bekommt genau die Werte, die sie zeigt. Die Liste braucht
  * Kontaktdaten und Bild. Die Auswahl des Verkäufers braucht nur einen Namen,

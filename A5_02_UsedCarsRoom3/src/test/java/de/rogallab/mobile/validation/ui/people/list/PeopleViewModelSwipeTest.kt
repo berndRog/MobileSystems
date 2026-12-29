@@ -150,7 +150,7 @@ class PeopleViewModelSwipeTest {
 
             val error = awaitItem() as PeopleEffect.ShowError
             assertEquals(
-               _stringProvider.getString(R.string.error_person_delete),
+               _stringProvider.getString(R.string.error_person_remove),
                error.message,
             )
             assertEquals(emptyList<String>(), repository.removed)

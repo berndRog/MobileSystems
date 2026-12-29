@@ -9,7 +9,7 @@ import de.rogallab.mobile.data.IPersonDao
 import de.rogallab.mobile.data.ITDriveDao
 import de.rogallab.mobile.data.local.Seed
 import de.rogallab.mobile.data.local.database.AppDatabase
-import de.rogallab.mobile.data.local.database.SeedDatabase
+import de.rogallab.mobile.data.local.SeedDatabase
 import de.rogallab.mobile.data.readmodels.CarReadModel
 import de.rogallab.mobile.data.readmodels.PersonReadModel
 import de.rogallab.mobile.data.readmodels.TDriveReadModel
@@ -55,8 +55,10 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    single<CoroutineDispatcher>(named("dispatcherIo")) {
       // Room erwartet einen CoroutineContext. Die ReadModels brauchen daraus
       // nur den Dispatcher.
-      requireNotNull(get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor]
-         as? CoroutineDispatcher)
+      requireNotNull(
+         get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor]
+            as? CoroutineDispatcher,
+      )
    }
    single { Seed(_imageFileStorage = get()) }
    single { SeedDatabase(_seed = get()) }

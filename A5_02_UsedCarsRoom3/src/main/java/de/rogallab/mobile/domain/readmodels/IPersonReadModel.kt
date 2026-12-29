@@ -16,9 +16,9 @@ interface IPersonReadModel {
  * PeopleViewModel kennt nur das Interface. Im Test ersetzt ein Fake die
  * Datenbank.
  *
- * Der Rückgabetyp verbindet zwei Ideen. Der Flow beschreibt mehrere Ergebnisse
- * über die Zeit. Das Result beschreibt Erfolg oder Fehler eines einzelnen
- * Ergebnisses.
+ * Der Rückgabetyp verbindet zwei Ideen. Der Flow beschreibt mehrere
+ * Ergebnisse über die Zeit. Das Result beschreibt Erfolg oder Fehler eines
+ * einzelnen Ergebnisses.
  *
  * Einzelabruf und Write gehören zum Repository.
  *

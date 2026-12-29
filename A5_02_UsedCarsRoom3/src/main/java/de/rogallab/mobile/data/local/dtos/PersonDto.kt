@@ -5,7 +5,8 @@ import androidx.room3.PrimaryKey
 
 @Entity(tableName = "Person")
 data class PersonDto(
-   @PrimaryKey val id: String,
+   @PrimaryKey
+   val id: String,
    val firstName: String,
    val lastName: String,
    val email: String?,
@@ -16,8 +17,8 @@ data class PersonDto(
 
 /*
  * Didaktik
- * PersonDto beschreibt eine Zeile der Tabelle Person. Die Annotationen von Room
- * bleiben so außerhalb der Entity Person.
+ * PersonDto beschreibt eine Zeile der Tabelle Person. Die Annotationen von
+ * Room bleiben so außerhalb der Entity Person.
  *
  * Die Autos einer Person stehen nicht in dieser Tabelle. Jedes Auto kennt
  * seinen Verkäufer. Die Liste entsteht erst durch eine Abfrage.

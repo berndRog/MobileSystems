@@ -20,13 +20,31 @@ val tDriveEffectQualifier = named("tDriveEffect")
 val tDrivesEffectQualifier = named("tDrivesEffect")
 
 fun effectModule() = module {
+
    // factory gibt jedem ViewModel einen eigenen Channel für seine Effects.
-   factory<EffectDelegate<PersonEffect>>(personEffectQualifier) { EffectDelegate() }
-   factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) { EffectDelegate() }
-   factory<EffectDelegate<CarEffect>>(carEffectQualifier) { EffectDelegate() }
-   factory<EffectDelegate<CarsEffect>>(carsEffectQualifier) { EffectDelegate() }
-   factory<EffectDelegate<TDriveEffect>>(tDriveEffectQualifier) { EffectDelegate() }
-   factory<EffectDelegate<TDrivesEffect>>(tDrivesEffectQualifier) { EffectDelegate() }
+   factory<EffectDelegate<PersonEffect>>(personEffectQualifier) {
+      EffectDelegate<PersonEffect>()
+   }
+
+   factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) {
+      EffectDelegate<PeopleEffect>()
+   }
+
+   factory<EffectDelegate<CarEffect>>(carEffectQualifier) {
+      EffectDelegate<CarEffect>()
+   }
+
+   factory<EffectDelegate<CarsEffect>>(carsEffectQualifier) {
+      EffectDelegate<CarsEffect>()
+   }
+
+   factory<EffectDelegate<TDriveEffect>>(tDriveEffectQualifier) {
+      EffectDelegate<TDriveEffect>()
+   }
+
+   factory<EffectDelegate<TDrivesEffect>>(tDrivesEffectQualifier) {
+      EffectDelegate<TDrivesEffect>()
+   }
 }
 
 /*

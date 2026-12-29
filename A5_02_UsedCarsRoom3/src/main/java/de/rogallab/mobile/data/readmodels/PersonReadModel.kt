@@ -31,6 +31,7 @@ class PersonReadModel(
             emit(Result.failure(throwable))
          }
 
+
    // Dieselbe Tabelle liefert hier kürzere Werte für die Auswahl.
    override fun observeSelectItems(): Flow<Result<List<PersonSelectItem>>> =
       _personDao.observeAll()
@@ -45,15 +46,15 @@ class PersonReadModel(
 /*
  * Didaktik
  * Lesen und Schreiben sind hier getrennt. Das Repository lädt und schreibt
- * einzelne Personen. Das ReadModel beobachtet die ganze Liste. Beide verwenden
- * dasselbe DAO.
+ * einzelne Personen. Das ReadModel beobachtet die ganze Liste. Beide
+ * verwenden dasselbe DAO.
  *
  * Der Flow endet nicht nach der ersten Liste. Room sendet nach jedem Write
  * weitere Werte. map bildet die Tabellenzeilen auf PersonListItem ab. flowOn
  * verlagert diese Arbeit auf den IO-Dispatcher.
  *
- * Ein Fehler würde den Flow mit einer Exception beenden. catch macht daraus ein
- * Fehler-Result. Das ViewModel kann es wie jedes andere Result behandeln.
+ * Ein Fehler würde den Flow mit einer Exception beenden. catch macht daraus
+ * ein Fehler-Result. Das ViewModel kann es wie jedes andere Result behandeln.
  *
  * Lernziele
  * - Sie können einen Flow aus Room abbilden und Fehler als Result liefern.
