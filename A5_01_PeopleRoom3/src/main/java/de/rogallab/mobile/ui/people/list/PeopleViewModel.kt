@@ -94,10 +94,11 @@ class PeopleViewModel(
             .onFailure { _effects.showError(R.string.error_person_remove, it) }
       }
    }
+
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findPerson(id: String): PersonListItem? {
       val item = _stateFlow.value.listItems.find { it.id == id }
-      if (item == null) _effects.launchShowMessage(R.string.error_person_not_found)
+      if (item == null) _effects.launchShowError(R.string.error_person_not_found)
       return item
    }
 }
@@ -108,20 +109,18 @@ class PeopleViewModel(
  * ReadModel. Nach jedem Write sendet Room eine neue Liste. Das gilt auch für
  * Änderungen aus dem Editor.
  *
- * Deshalb entfernt confirmRemove die Person nicht selbst aus dem UiState. Es
- * löscht nur die Zeile in Room. Room bleibt damit die einzige maßgebliche
- * Datenquelle.
+ * Eine Wischgeste kommt hier als Intent an. Update öffnet die Person.
+ * RequestRemove fragt über einen Effect nach. Erst ConfirmRemove löscht.
+ * Dazwischen entscheidet der Nutzer in der Snackbar.
  *
- * Löschen braucht zwei Intents. RequestRemove fragt über einen Effect nach.
- * Erst ConfirmRemove löscht. Dazwischen entscheidet der Nutzer in der
- * Snackbar.
+ * confirmRemove entfernt die Person nicht selbst aus dem UiState. Es löscht nur
+ * die Zeile in Room. Room bleibt damit die einzige maßgebliche Datenquelle.
  *
- * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar.
- * Retry startet eine neue Beobachtung.
+ * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar. Retry
+ * startet eine neue Beobachtung.
  *
  * Lernziele
- * - Sie können einen Flow aus Room mit einem UiState verbinden.
- * - Sie können begründen, warum die Liste nach einem Write nicht neu geladen
- *   wird.
+ * - Sie können eine Geste als Intent verarbeiten.
  * - Sie können eine Rückfrage vor dem Löschen umsetzen.
+ * - Sie können einen Flow aus Room mit einem UiState verbinden.
  */

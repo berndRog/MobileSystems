@@ -7,7 +7,7 @@ import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 
 class SeedDatabase(
-   private val _seed: Seed
+   private val _seed: Seed,
 ) : RoomDatabase.Callback() {
    // Room ruft onCreate nur beim Anlegen der Datenbank auf. Eine später
    // geleerte Tabelle bleibt deshalb leer.
@@ -16,7 +16,7 @@ class SeedDatabase(
       // Deshalb nutzt der Callback die vorhandene Verbindung.
       // Platzhalter trennen die Werte vom SQL-Text.
       connection.prepare(
-         "INSERT INTO Person (id, firstName, lastName, email, phone, imagePath) VALUES (?, ?, ?, ?, ?, ?)"
+         "INSERT INTO Person (id, firstName, lastName, email, phone, imagePath) VALUES (?, ?, ?, ?, ?, ?)",
       ).use { statement ->
          _seed.createPersonDtos().forEach { person ->
             // Die Schleife suspendiert nicht.

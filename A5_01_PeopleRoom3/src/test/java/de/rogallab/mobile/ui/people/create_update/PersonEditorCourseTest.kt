@@ -88,6 +88,30 @@ class PersonEditorCourseTest {
       }
    }
 
+   @Test fun savesRemovalOfTheImageReferenceWithoutDeletingTheFile() = runTest(main.testDispatcher) {
+      val ada = Person(
+         id = "p1",
+         firstName = "Ada",
+         lastName = "Lovelace",
+         email = "ada@example.org",
+         phone = "+44 12345",
+         imagePath = "/images/ada.jpg",
+      )
+      _fixture.repository.findResult = Result.success(ada)
+      val editor = _fixture.open(id = ada.id)
+      runCurrent()
+
+      editor.onIntent(PersonIntent.RemoveImage)
+      assertNull(editor.stateFlow.value.form.imagePath)
+
+      editor.effects.test {
+         editor.onIntent(PersonIntent.Save)
+         assertEquals(PersonEffect.Saved("Ada Lovelace"), awaitItem())
+         assertEquals(ada.copy(imagePath = null), _fixture.repository.updated.single())
+         assertTrue(_fixture.storage.deletedPaths.isEmpty())
+      }
+   }
+
    @Test fun cancelsWithoutPersisting() = runTest(main.testDispatcher) {
       val editor = _fixture.open()
       editor.effects.test {

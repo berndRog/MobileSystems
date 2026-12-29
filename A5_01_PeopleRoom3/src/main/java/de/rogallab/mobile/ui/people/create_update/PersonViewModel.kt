@@ -41,8 +41,8 @@ class PersonViewModel(
       _tag = "<-PersonViewModel",
    )
 
-   // Ohne id legt der Editor eine neue Person an (Create).
-   // Mit id ändert er eine vorhandene Person (Update).
+   // Ohne id legt der Editor eine neue Person an (Create). Mit id ändert er
+   // eine vorhandene Person (Update).
    private val _stateFlow = MutableStateFlow(
       PersonUiState(
          form = if (_id == null) PersonForm() else PersonForm(id = _id),
@@ -51,8 +51,8 @@ class PersonViewModel(
    )
    val stateFlow = _stateFlow.asStateFlow()
 
-   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen.
-   // Der Guard sperrt in dieser Zeit weitere Intents.
+   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen. Der Guard
+   // sperrt in dieser Zeit weitere Intents.
    private var _isFinished = false
 
    init {
@@ -60,8 +60,8 @@ class PersonViewModel(
       if (_id != null) load(_id)
    }
 
-   // onIntent ist der einzige Eingang für Aktionen der UI.
-   // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
+   // onIntent ist der einzige Eingang für Aktionen der UI. Jeder erlaubte
+   // Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
       val current = _stateFlow.value
       if (_isFinished || !current.mode.allows(intent)) return
@@ -85,8 +85,8 @@ class PersonViewModel(
       }
    }
 
-   // load überträgt die gespeicherte Person in das Formular.
-   // Auch Retry verwendet diese Funktion.
+   // load überträgt die gespeicherte Person in das Formular. Auch Retry
+   // verwendet diese Funktion.
    private fun load(id: String) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       _stateFlow.update { it.copy(mode = EditorMode.Loading) }
@@ -167,21 +167,21 @@ class PersonViewModel(
 
 /*
  * Didaktik
- * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen
- * Intent. Der EditorMode prüft mit allows, ob der Intent erlaubt ist. Danach
- * ändert das ViewModel den UiState, und Compose zeichnet den Screen neu.
+ * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen Intent.
+ * Der EditorMode prüft mit allows, ob der Intent erlaubt ist. Danach ändert
+ * das ViewModel den UiState, und Compose zeichnet den Screen neu.
  *
  * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,
  * Modus und Ladefehler.
  *
  * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das
- * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt
- * eine Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
+ * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt eine
+ * Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
  * erscheint dort die Erfolgsmeldung.
  *
- * Repository und Storage liefern ein Result. onSuccess und onFailure
- * behandeln beide Fälle direkt am Aufruf. Cancellation ist kein Fehler. Sie
- * beendet die Coroutine und erreicht keinen der beiden Zweige.
+ * Das Repository liefert ein Result. onSuccess und onFailure behandeln beide
+ * Fälle direkt am Aufruf. Cancellation ist kein Fehler. Sie beendet die
+ * Coroutine und erreicht keinen der beiden Zweige.
  *
  * Save läuft in einer festen Reihenfolge: aufbereiten, prüfen, sperren,
  * schreiben. Nur ein Erfolg schließt den Editor. Nach einem Fehler bleibt das

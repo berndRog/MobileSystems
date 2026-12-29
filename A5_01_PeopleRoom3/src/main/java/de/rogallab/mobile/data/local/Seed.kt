@@ -22,14 +22,18 @@ class Seed(
          "Arne", "Berta", "Cord", "Dagmar", "Ernst", "Frieda", "Günter", "Hanna",
          "Ingo", "Johanna", "Klaus", "Luise", "Martin", "Nadja", "Otto", "Patrizia",
          "Quirin", "Rebecca", "Stefan", "Tanja", "Uwe", "Veronika", "Walter", "Xenia",
-         "Yannick", "Zwantje")
+         "Yannick", "Zwantje",
+      )
       val lastNames = listOf(
          "Arndt", "Bauer", "Conrad", "Diehl", "Engel", "Fischer", "Graf", "Hoffmann",
          "Imhoff", "Jung", "Klein", "Lang", "Meier", "Neumann", "Olbrich", "Peters",
          "Quart", "Richter", "Schmidt", "Thormann", "Ulrich", "Vogel", "Wagner", "Xander",
-         "Yakov", "Zander")
-      val emailProvider = listOf("gmail.com", "icloud.com", "outlook.com",
-         "t-online.de", "gmx.de", "freenet.de", "mailbox.org", "posteo.de", "yahoo.com", "web.de")
+         "Yakov", "Zander",
+      )
+      val emailProvider = listOf(
+         "gmail.com", "icloud.com", "outlook.com",
+         "t-online.de", "gmx.de", "freenet.de", "mailbox.org", "posteo.de", "yahoo.com", "web.de",
+      )
       val random = Random(0)
 
       val drawables = listOf(
@@ -39,7 +43,7 @@ class Seed(
          R.drawable.man_07, R.drawable.woman_07, R.drawable.man_08, R.drawable.woman_08,
          R.drawable.man_09, R.drawable.woman_09, R.drawable.man_10, R.drawable.woman_10,
          R.drawable.man_11, R.drawable.woman_11, R.drawable.man_12, R.drawable.woman_12,
-         R.drawable.man_13, R.drawable.woman_13
+         R.drawable.man_13, R.drawable.woman_13,
       )
 
       drawables.forEachIndexed { index, drawableId ->
@@ -50,15 +54,18 @@ class Seed(
          val provider = emailProvider[index % emailProvider.size]
          val email = sanitizeEmailInput(
             "${firstName.lowercase(locale = Locale.ROOT)}." +
-               "${lastName.lowercase(locale = Locale.ROOT)}@$provider")
+               "${lastName.lowercase(locale = Locale.ROOT)}@$provider",
+         )
 
          val phone = sanitizePhoneInput(
             "0${random.nextInt(1234, 9999)} " +
                "${random.nextInt(100, 999)}-" +
-               "${random.nextInt(10, 9999)}")
+               "${random.nextInt(10, 9999)}",
+         )
 
          val uuidString = String.format(
-            Locale.ROOT, "%02d000000-0000-0000-0000-000000000000", index + 1)
+            Locale.ROOT, "%02d000000-0000-0000-0000-000000000000", index + 1,
+         )
 
          // Room speichert nur den Pfad. getOrThrow beendet den Seed bei einem
          // Fehler.
@@ -76,7 +83,7 @@ class Seed(
             lastName = lastName,
             email = email,
             phone = phone,
-            imagePath = imagePath
+            imagePath = imagePath,
          )
          personDtos.add(person)
       }

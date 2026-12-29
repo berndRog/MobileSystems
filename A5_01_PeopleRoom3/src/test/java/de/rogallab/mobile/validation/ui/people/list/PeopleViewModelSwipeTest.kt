@@ -17,8 +17,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -43,13 +41,7 @@ class PeopleViewModelSwipeTest {
 
    private class FakePersonReadModel(items: List<PersonListItem> = emptyList()) : IPersonReadModel {
       val itemsFlow = MutableStateFlow(Result.success(items))
-      var observations = 0
-         private set
-
-      override fun observeListItems(): Flow<Result<List<PersonListItem>>> {
-         observations++
-         return itemsFlow
-      }
+      override fun observeListItems(): Flow<Result<List<PersonListItem>>> = itemsFlow
    }
 
    private fun createViewModel(
@@ -66,9 +58,7 @@ class PeopleViewModelSwipeTest {
    @Test
    fun requestRemove_dismissedConfirmationKeepsPerson() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository().apply {
-            findResult = Result.success(_ada)
-         }
+         val repository = FakePersonRepository()
          val readModel = FakePersonReadModel(listOf(_adaItem, _graceItem))
          val viewModel = createViewModel(repository, readModel)
          advanceUntilIdle()
@@ -103,9 +93,7 @@ class PeopleViewModelSwipeTest {
    @Test
    fun confirmRemove_deletesPersonAndUpdatesState() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val repository = FakePersonRepository().apply {
-            findResult = Result.success(_ada)
-         }
+         val repository = FakePersonRepository()
          val readModel = FakePersonReadModel(listOf(_adaItem, _graceItem))
          val viewModel = createViewModel(repository, readModel)
          advanceUntilIdle()
@@ -134,7 +122,6 @@ class PeopleViewModelSwipeTest {
    fun failedConfirmRemove_emitsErrorAndKeepsPerson() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakePersonRepository().apply {
-            findResult = Result.success(_ada)
             removeResult = Result.failure(IllegalStateException("delete failed"))
          }
          val readModel = FakePersonReadModel(listOf(_adaItem, _graceItem))

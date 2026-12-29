@@ -1,17 +1,11 @@
 package de.rogallab.mobile.ui.people.list.comp
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -28,7 +22,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
@@ -63,7 +56,6 @@ fun PeopleAdapter(
    // ViewModel beobachtet Room unabhängig davon.
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
-   val loadFailure = peopleUiState.loadFailure
 
    // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
    // Effects über Callbacks weiter.
@@ -118,41 +110,25 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
-      // zweites Mal einrechnet.
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
-      if (peopleUiState.isLoading) {
-         Box(modifier = contentModifier, contentAlignment = Alignment.TopCenter) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp))
-         }
-      } else if (loadFailure != null) {
-         Column(
-            modifier = contentModifier.padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-         ) {
-            Text(text = loadFailure)
-            Button(onClick = { viewModel.onIntent(PeopleIntent.RetryLoad) }) {
-               Text(text = stringResource(R.string.action_retry))
-            }
-         }
-      } else {
-         PeopleScreen(
-            people = peopleUiState.listItems,
-            onUpdate = { viewModel.onIntent(PeopleIntent.Update(it)) },
-            onRemove = { viewModel.onIntent(PeopleIntent.RequestRemove(it)) },
-            modifier = contentModifier.padding(horizontal = 16.dp),
-         )
-      }
+      PeopleScreen(
+         state = peopleUiState,
+         onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
+         onUpdate = { viewModel.onIntent(PeopleIntent.Update(it)) },
+         onRemove = { viewModel.onIntent(PeopleIntent.RequestRemove(it)) },
+         modifier = contentModifier,
+      )
    }
 }
 
 /*
  * Didaktik
  * Der Adapter verbindet PeopleViewModel und PeopleScreen. Er sammelt den
- * UiState und wählt zwischen Ladeanzeige, Fehlertext und Liste. Aktionen des
- * Screens gibt er als Intents weiter.
+ * UiState und gibt ihn an den Screen weiter. Aus den Callbacks des Screens
+ * macht er Intents. Wischen zum Löschen wird so zu RequestRemove.
  *
  * Der UiState wird nur gesammelt, solange die App sichtbar ist. Das spart
  * Arbeit im Hintergrund. Das ViewModel beobachtet Room trotzdem weiter. Beim

@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.di.appModule
 import de.rogallab.mobile.di.effectModule
@@ -24,6 +25,7 @@ import de.rogallab.mobile.ui.navigation.PersonKey
 import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 import de.rogallab.mobile.ui.people.create_update.comp.PersonAdapter
 import de.rogallab.mobile.ui.theme.AppTheme
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -32,7 +34,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.context.loadKoinModules
+import org.koin.core.context.unloadKoinModules
 import org.koin.core.parameter.parametersOf
+import org.koin.dsl.module
 
 /**
  * Shows the real editor in a NavDisplay whose state the test can read.
@@ -47,8 +51,17 @@ class EditorSystemBackTest {
    private lateinit var _navigator: SingleNavigator
    private var _cancelledCount = 0
 
+   private val _timingModule = module {
+      single { AppTiming(0, 0) }
+   }
+
    // Other tests unload definitions. Load the production modules again.
-   @Before fun setUp() = loadKoinModules(listOf(appModule(), effectModule()))
+   @Before fun setUp() = loadKoinModules(listOf(appModule(), effectModule(), _timingModule))
+
+   @After fun tearDown() {
+      unloadKoinModules(_timingModule)
+      loadKoinModules(appModule())
+   }
 
    @Test fun systemBackInReadyPopsTheEditorWithCancel() {
       // Given: an earlier visit ended with SAVE, and a new editor is ready.

@@ -2,38 +2,41 @@ package de.rogallab.mobile.validation.ui.navigation
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.test.onNodeWithContentDescription
-import kotlinx.coroutines.CompletableDeferred
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.di.appModule
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.readmodels.PersonListItem
-import kotlinx.coroutines.flow.map
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.ui.navigation.comp.AppNavigation
 import de.rogallab.mobile.ui.theme.AppTheme
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,8 +55,7 @@ class AppNavigationTest {
    private val _testModule = module {
       single<IPersonRepository> { _repository }
       single<IPersonReadModel> { _repository }
-      single { AppTiming(delayRead = 0, delayWrite = 0,
-         animationDuration = 10) }
+      single { AppTiming(delayRead = 0, delayWrite = 0, animationDuration = 10) }
    }
 
    @org.junit.Before fun setUp() {
@@ -72,6 +74,7 @@ class AppNavigationTest {
 
    @org.junit.After fun tearDown() {
       unloadKoinModules(_testModule)
+      loadKoinModules(appModule())
    }
 
    @Test fun successfulSaveReturnsToListAndSnackbarSurvivesDestinationChange() {
@@ -105,7 +108,7 @@ class AppNavigationTest {
    @Test fun loadingAndFailureStayBelowTheToolbar_andRetryRestoresTheForm() {
       val gate = CompletableDeferred<Result<Person?>>()
       compose.runOnIdle { _repository.findGate = gate }
-      compose.onNodeWithText("Test Person").performClick()
+      compose.onNodeWithText("Test Person").performTouchInput { swipeRight() }
       val title = _context.getString(R.string.person_update)
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
@@ -173,7 +176,32 @@ class AppNavigationTest {
       compose.runOnIdle { assertTrue(_repository.removed.isEmpty()) }
       compose.onNodeWithText(_context.getString(R.string.action_confirm)).performClick()
       compose.waitUntil(15_000) { _repository.removed.size == 1 }
+      val list = _context.getString(R.string.people_list)
+      compose.onNodeWithText(list).assertIsDisplayed()
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText("Test Person").fetchSemanticsNodes().isEmpty()
+      }
+      compose.onNodeWithText("Test Person").assertDoesNotExist()
       compose.runOnIdle { assertEquals("test-person", _repository.removed.single()) }
+   }
+
+   @Test fun toolbarBackSavesEditsToTheExistingPerson() {
+      compose.onNodeWithText("Test Person").performTouchInput { swipeRight() }
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText("Test", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText(_context.getString(R.string.firstname)).performTextReplacement("Edited")
+      compose.onNodeWithContentDescription(_context.getString(R.string.action_save)).performClick()
+      val message = _context.getString(R.string.message_person_saved, "Edited Person")
+      awaitMessage(message)
+      compose.onNodeWithText("Edited Person").assertIsDisplayed()
+      compose.onNodeWithText(_context.getString(R.string.people_list)).assertIsDisplayed()
+      assertSnackbarAboveListFab(message)
+      compose.runOnIdle {
+         assertEquals("test-person", _repository.updated.single().id)
+         assertEquals("Edited Person", _repository.updated.single().fullName)
+         assertTrue(_repository.created.isEmpty())
+      }
    }
 
    private fun hostCount(): Int = compose.onAllNodes(
@@ -213,6 +241,7 @@ class AppNavigationTest {
       private val _initial = Person(firstName = "Test", lastName = "Person", id = "test-person")
       private val _people = MutableStateFlow(Result.success(listOf(_initial)))
       val created = mutableListOf<Person>()
+      val updated = mutableListOf<Person>()
       val removed = mutableListOf<String>()
       var findGate: CompletableDeferred<Result<Person?>>? = null
       var createGate: CompletableDeferred<Result<Unit>>? = null
@@ -235,7 +264,13 @@ class AppNavigationTest {
          }
          return result
       }
-      override suspend fun update(person: Person): Result<Unit> = Result.success(Unit)
+      override suspend fun update(person: Person): Result<Unit> {
+         updated += person
+         _people.value = _people.value.map { people ->
+            people.map { if (it.id == person.id) person else it }
+         }
+         return Result.success(Unit)
+      }
       override suspend fun remove(id: String): Result<Unit> {
          removed += id
          _people.value = Result.success(_people.value.getOrThrow().filterNot { it.id == id })

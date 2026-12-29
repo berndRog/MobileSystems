@@ -42,7 +42,7 @@ class MainApplication : Application() {
          resultOf(
             block = {
                get<AppDatabase>().useReaderConnection { }
-            }
+            },
          ).onFailure { throwable ->
             // Die App läuft weiter. Ein späterer Zugriff kann die Datenbank
             // erneut öffnen.

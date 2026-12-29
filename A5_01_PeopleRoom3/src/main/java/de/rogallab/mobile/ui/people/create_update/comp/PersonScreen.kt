@@ -26,8 +26,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -104,7 +104,9 @@ fun PersonScreen(
                   modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
                      .verticalScroll(rememberScrollState()),
                ) {
-                  if (state.mode == EditorMode.ImportingImage || cameraBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                  if (state.mode == EditorMode.ImportingImage || cameraBusy) {
+                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                  }
                   InputValueString(
                      value = form.firstName,
                      onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
@@ -124,7 +126,7 @@ fun PersonScreen(
                      imeAction = ImeAction.Next,
                   )
                   InputValueString(
-                     value = form.email.orEmpty(),
+                     value = form.email,
                      onValueChange = { onIntent(PersonIntent.EmailChange(it)) },
                      label = stringResource(R.string.email),
                      leadingIcon = Icons.Default.Email,
@@ -133,7 +135,7 @@ fun PersonScreen(
                      imeAction = ImeAction.Next,
                   )
                   InputValueString(
-                     value = form.phone.orEmpty(),
+                     value = form.phone,
                      onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
                      label = stringResource(R.string.phone),
                      leadingIcon = Icons.Default.Phone,
@@ -169,6 +171,7 @@ fun PersonScreen(
                   }
                }
             }
+
             if (state.mode == EditorMode.Saving) {
                Box(
                   // Das leere clickable fängt Berührungen während des
@@ -182,14 +185,13 @@ fun PersonScreen(
                      ),
                   contentAlignment = Alignment.TopCenter,
                ) {
-                  CircularProgressIndicator(modifier = Modifier.size(64.dp))
+                  CircularProgressIndicator(modifier = Modifier.padding(top = 24.dp).size(64.dp))
                }
             }
          }
       }
    }
 }
-
 
 /*
  * Didaktik
@@ -200,8 +202,8 @@ fun PersonScreen(
  * Der EditorMode entscheidet, was sichtbar ist: Fortschritt, Fehlertext oder
  * Formular. Weil immer genau ein Modus gilt, genügt ein when.
  *
- * Deaktivierte Buttons helfen dem Nutzer. Sie ersetzen aber keine Prüfung.
- * Über einen Intent entscheidet immer das ViewModel.
+ * Deaktivierte Buttons helfen dem Nutzer. Sie ersetzen aber keine Prüfung. Über
+ * einen Intent entscheidet immer das ViewModel.
  *
  * Hier führt Save zurück zur Liste. key(form.id) und LaunchedEffect(form.id)
  * stehen trotzdem da, wie in A3_01 und A3_02. Erhält der Screen ein Formular
@@ -209,6 +211,7 @@ fun PersonScreen(
  * Beides ist UI-Zustand, den das ViewModel nicht kennt.
  *
  * Lernziele
+ * - Sie können lokalen UI-Zustand mit key an die Identität der Daten binden.
  * - Sie können die Darstellung aus einem Modus ableiten.
  * - Sie können einen Screen ohne eigenen fachlichen Zustand aufbauen.
  */

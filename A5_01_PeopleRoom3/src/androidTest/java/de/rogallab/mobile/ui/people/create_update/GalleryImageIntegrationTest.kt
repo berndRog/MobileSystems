@@ -7,8 +7,8 @@ import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.shared.data.local.io.ImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -80,6 +80,7 @@ class GalleryImageIntegrationTest {
    }
 
    private class EmptyRepository : IPersonRepository {
+
       override suspend fun findById(id: String): Result<Person?> = Result.success(null)
       override suspend fun create(person: Person): Result<Unit> = Result.success(Unit)
       override suspend fun update(person: Person): Result<Unit> = Result.success(Unit)

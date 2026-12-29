@@ -11,7 +11,7 @@ sealed interface PersonIntent {
    data class CameraImageTaken(val imagePath: String) : PersonIntent
    data class ImageFailed(val message: String) : PersonIntent
    data object RemoveImage : PersonIntent
-   data object RetryLoad : PersonIntent
    data object Save : PersonIntent
    data object Cancel : PersonIntent
+   data object RetryLoad : PersonIntent
 }

@@ -34,8 +34,10 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    single<CoroutineDispatcher>(named("dispatcherIo")) {
       // Room erwartet einen CoroutineContext. Das ReadModel braucht daraus
       // nur den Dispatcher.
-      requireNotNull(get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor]
-         as? CoroutineDispatcher)
+      requireNotNull(
+         get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor]
+            as? CoroutineDispatcher,
+      )
    }
    single { Seed(_imageFileStorage = get()) }
    single { SeedDatabase(_seed = get()) }
