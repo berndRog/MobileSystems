@@ -104,3 +104,19 @@ class TDrivesViewModel(
       return item
    }
 }
+
+/*
+ * Didaktik
+ * Die Liste folgt dem Muster der Personenliste. Das ViewModel beobachtet ein
+ * ReadModel. Löschen braucht eine Rückfrage, danach einen Write.
+ *
+ * Neu ist die Quelle der Zeilen. TDriveListItem entsteht durch einen JOIN über
+ * drei Tabellen. Die Liste zeigt deshalb Namen statt IDs. Ändert jemand den
+ * Namen einer Person, sendet Room auch hier eine neue Liste.
+ *
+ * Eine Probefahrt hat keinen eigenen Namen. Rückfrage und Meldung nennen
+ * deshalb keinen.
+ *
+ * Lernziele
+ * - Sie können eine Liste aus einem JOIN über drei Tabellen beobachten.
+ */

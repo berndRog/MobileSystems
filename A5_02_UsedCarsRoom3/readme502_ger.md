@@ -107,6 +107,12 @@ Der Use Case liefert einen `Instant`. Text und Zeitzone kommen erst im ViewModel
 | `SelectionField` | Auswahl mit Suche für Verkäufer, Fahrer und Auto |
 | `AppNavigation` | Verbindet Tabs, ViewModels und Snackbar |
 
+## Listen
+
+Alle drei Listen arbeiten wie die [Liste in A5_01](../A5_01_PeopleRoom3/readme501_ger.md#liste). Ladeanzeige, Ladefehler und Retry zeigt der Screen. Wischen nach rechts öffnet den Editor. Tippen auf eine Karte öffnet nichts. Wischen nach links fragt vor dem Löschen nach. Unten lässt die Liste Platz frei, damit der FAB die letzte Zeile nicht verdeckt.
+
+Eine Person mit Autos oder Probefahrten und ein Auto mit Probefahrten lassen sich nicht löschen. Room lehnt ab, und die Liste zeigt eine Meldung.
+
 ## Editoren
 
 Modus, `allows()`, Save und Cancel funktionieren wie in [A5_01](../A5_01_PeopleRoom3/readme501_ger.md#editor). Jeder Editor hat aber einen eigenen Modus: `PersonEditorMode`, `CarEditorMode` und `TDriveEditorMode`. So trägt `LoadFailed` jeweils den passenden Fehlertyp. Das ist außerdem neu:
@@ -116,6 +122,8 @@ Modus, `allows()`, Save und Cancel funktionieren wie in [A5_01](../A5_01_PeopleR
 | Person | Button „Angebotene Fahrzeuge“ mit Bottom Sheet |
 | Auto | Auswahl des Verkäufers, bis zu acht Bilder |
 | Probefahrt | Auswahl von Fahrer und Auto, Startzeit, Use Case beim Speichern |
+
+Save ist gesperrt, solange ein Pflichtfeld mit Text leer ist. Das sind Vor- und Nachname, Hersteller und Modell sowie die Startzeit. Verkäufer, Bild, Fahrer und Auto meldet der Validator beim Speichern.
 
 **Auswahllisten:** Sie laden unabhängig vom Formular. Jede hat eine eigene Ladeanzeige, einen eigenen Fehler und einen eigenen Retry. Der Modus erlaubt `RetryPeople` und `RetryCars` deshalb immer. Ob es einen Ladefehler gibt, prüft das ViewModel.
 
@@ -157,7 +165,7 @@ Die BottomNavigation steht nur auf den drei Listen. Einen Editor verlässt man �
 | Bereich | Inhalt |
 | --- | --- |
 | Kurstests | Beziehungen, Fremdschlüssel, JOINs, Repository, Use Case, Formular und Auto umwandeln, Editoren für Auto und Probefahrt |
-| `validation`-Pakete | Personen-Editor, Fehlerfälle, Cancellation, Retry, Grenze von acht Bildern, Listen, Beispieldaten, Navigation und State Restoration |
+| `validation`-Pakete | Personen-Editor, Grenze der Namenslänge, Fehlerfälle, Cancellation, Retry, Grenze von acht Bildern, Listen, Beispieldaten, Navigation und State Restoration |
 
 Für den Einstieg eignen sich `UsedCarsRelationshipTest`, `ForeignKeyTest` und `TDriveUcSaveTest`. Die ersten beiden verwenden eine echte Room-Datenbank im Arbeitsspeicher. Der dritte braucht weder Android noch Room.
 

@@ -26,3 +26,17 @@ class TDriveValidator(
          validateStart(form.startInput)
       }
 }
+
+/*
+ * Didaktik
+ * Der Validator prüft nur das Formular: Fahrer, Auto und eine lesbare
+ * Startzeit. Dafür braucht er keine Daten aus Room.
+ *
+ * Den Abstand zu anderen Probefahrten kann er nicht prüfen. Dazu muss jemand
+ * die Probefahrten des Autos lesen. Das übernimmt TDriveUcSave beim Speichern.
+ * Die Regel steht damit dort, wo die nötigen Daten verfügbar sind.
+ *
+ * Lernziele
+ * - Sie können eine Regel für das Formular von einer fachlichen Regel mit
+ *   Zugriff auf Daten unterscheiden.
+ */

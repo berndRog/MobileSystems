@@ -38,8 +38,8 @@ Die Komponente entsteht in Schritten:
 
 | Feld | Prüfung | Tastatur | Aktion |
 | --- | --- | --- | --- |
-| Vorname | 2 bis 16 Zeichen | `Text` | `Next` |
-| Nachname | 2 bis 16 Zeichen | `Text` | `Next` |
+| Vorname | 2 bis 50 Zeichen | `Text` | `Next` |
+| Nachname | 2 bis 50 Zeichen | `Text` | `Next` |
 | E-Mail | Optional, gültige Adresse | `Email` | `Next` |
 | Telefon | Optional, 6 bis 15 Ziffern | `Phone` | `Done` |
 

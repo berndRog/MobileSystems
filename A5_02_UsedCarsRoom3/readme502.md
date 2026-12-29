@@ -107,6 +107,12 @@ The use case returns an `Instant`. The ViewModel adds text and time zone. When y
 | `SelectionField` | Selection with search for seller, driver and car |
 | `AppNavigation` | Connects tabs, ViewModels and Snackbar |
 
+## Lists
+
+All three lists work like the [list in A5_01](../A5_01_PeopleRoom3/readme501.md#list). The screen shows the loading indicator, the load failure and Retry. Swiping right opens the editor. Tapping a card opens nothing. Swiping left asks before deleting. The list leaves space at the bottom, so the FAB does not cover the last row.
+
+A person with cars or test drives and a car with test drives cannot be deleted. Room rejects the delete, and the list shows a message.
+
 ## Editors
 
 Mode, `allows()`, Save and Cancel work as in [A5_01](../A5_01_PeopleRoom3/readme501.md#editor). Each editor has its own mode, though: `PersonEditorMode`, `CarEditorMode` and `TDriveEditorMode`. This way `LoadFailed` always carries the matching failure type. This is also new:
@@ -116,6 +122,8 @@ Mode, `allows()`, Save and Cancel work as in [A5_01](../A5_01_PeopleRoom3/readme
 | Person | Button for the cars on offer with a bottom sheet |
 | Car | Selection of the seller, up to eight images |
 | Test drive | Selection of driver and car, start time, use case when saving |
+
+Save is disabled while a required text field is empty. These are first and last name, manufacturer and model, and the start time. The validator reports seller, image, driver and car when saving.
 
 **Selections:** They load independently of the form. Each has its own progress, its own failure and its own Retry. The mode therefore always allows `RetryPeople` and `RetryCars`. The ViewModel checks whether there is a load failure.
 
@@ -157,7 +165,7 @@ The bottom navigation appears only on the three lists. You leave an editor with 
 | Area | Content |
 | --- | --- |
 | Course tests | Relationships, foreign keys, JOINs, repository, use case, converting form and car, editors for car and test drive |
-| `validation` packages | Person editor, failures, cancellation, Retry, limit of eight images, lists, sample data, navigation and state restoration |
+| `validation` packages | Person editor, name length limit, failures, cancellation, Retry, limit of eight images, lists, sample data, navigation and state restoration |
 
 `UsedCarsRelationshipTest`, `ForeignKeyTest` and `TDriveUcSaveTest` are a good start. The first two use a real Room database in memory. The third needs neither Android nor Room.
 

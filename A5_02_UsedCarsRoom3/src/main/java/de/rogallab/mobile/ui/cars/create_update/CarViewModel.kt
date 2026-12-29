@@ -205,9 +205,10 @@ class CarViewModel(
 
 /*
  * Didaktik
- * Der Modus prüft die Intents mit allows. save schreibt einen geprüften
- * Snapshot. Saved und Cancelled beenden
- * den Visit. Neu sind die Auswahl des Verkäufers und mehrere Bilder.
+ * Der Editor folgt dem Muster des Personen-Editors. Der Modus prüft die
+ * Intents mit allows. save schreibt einen geprüften Snapshot. Saved und
+ * Cancelled beenden den Visit. Neu sind die Auswahl des Verkäufers und
+ * mehrere Bilder.
  *
  * Auto und Personen laden unabhängig voneinander. Scheitert nur die Liste der
  * Personen, bleibt das Formular bedienbar. Deshalb hat die Auswahl im UiState

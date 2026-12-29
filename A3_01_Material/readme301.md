@@ -38,8 +38,8 @@ The component is developed in steps:
 
 | Field | Validation | Keyboard | Action |
 | --- | --- | --- | --- |
-| First name | 2 to 16 characters | `Text` | `Next` |
-| Last name | 2 to 16 characters | `Text` | `Next` |
+| First name | 2 to 50 characters | `Text` | `Next` |
+| Last name | 2 to 50 characters | `Text` | `Next` |
 | Email | Optional, valid address | `Email` | `Next` |
 | Phone | Optional, 6 to 15 digits | `Phone` | `Done` |
 

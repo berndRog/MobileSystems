@@ -37,3 +37,18 @@ class CarValidator(
          }
          else null
 }
+
+/*
+ * Didaktik
+ * Der Validator prüft, was das Formular allein entscheiden kann: Pflichtfelder,
+ * das Format des Preises, Verkäufer und mindestens ein Bild. Ein leerer Preis
+ * ist erlaubt. Das Auto hat dann noch keinen Preis.
+ *
+ * Ob der gewählte Verkäufer noch existiert, prüft der Validator nicht. Das
+ * sichert der Fremdschlüssel in Room. Die Datenbank prüft auch dann, wenn eine
+ * Prüfung in der App fehlt.
+ *
+ * Lernziele
+ * - Sie können entscheiden, ob der Validator oder die Datenbank eine Regel
+ *   prüft.
+ */
