@@ -11,15 +11,9 @@ class PersonReadModel(
    private val _webservice: IPersonWebservice,
    private val _networkExceptionMapper: NetworkExceptionMapper,
 ) : IPersonReadModel {
+   // Der Server liefert die Liste bereits sortiert.
    override suspend fun selectListItems(): Result<List<PersonListItem>> =
-      resultOf(
-         block = {
-            // Der Server liefert die Liste bereits sortiert.
-            _webservice.getAll()
-               .map { it.toPersonListItem() }
-         },
-         mapException = _networkExceptionMapper::map,
-      )
+      resultOf(block = { _webservice.getAll().map { it.toPersonListItem() } }, mapException = _networkExceptionMapper::map)
 }
 
 /*

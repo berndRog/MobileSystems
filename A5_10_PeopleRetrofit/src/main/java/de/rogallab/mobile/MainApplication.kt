@@ -51,7 +51,7 @@ class MainApplication : Application() {
             networkModule(
                baseUrl = Globals.baseUrl,
                isDebug = BuildConfig.DEBUG,
-            )
+            ),
          )
 
          // Jedes ViewModel erhält seinen eigenen EffectDelegate.

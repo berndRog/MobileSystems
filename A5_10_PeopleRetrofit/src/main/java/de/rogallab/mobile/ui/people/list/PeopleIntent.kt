@@ -1,8 +1,6 @@
 package de.rogallab.mobile.ui.people.list
 
 sealed interface PeopleIntent {
-   // Der Adapter sendet Read, sobald die Liste aktiv wird.
-   data object Read : PeopleIntent
    data object Create : PeopleIntent
    data class Update(val personId: String) : PeopleIntent
 
@@ -11,4 +9,5 @@ sealed interface PeopleIntent {
 
    data class ConfirmRemove(val personId: String) : PeopleIntent
    data object RetryLoad : PeopleIntent
+   data object Read : PeopleIntent
 }

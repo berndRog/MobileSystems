@@ -1,6 +1,9 @@
 package de.rogallab.mobile
 
 object Globals {
+   // Hier liegen neue Bilder bis zum Upload an die PeopleApi.
+   const val imageDirectoryName = "people510"
+
    // adb devices -l zeigt die verbundenen Geräte.
 
    // adb reverse tcp:5081 tcp:5081 leitet den Loopback-Port
@@ -10,12 +13,11 @@ object Globals {
    // Direkter Zugriff vom AVD
    // const val baseUrl = "http://10.0.2.2:5081/"    // ConnectionPolicy.NONE
    // Zugriff über das lokale WLAN
-   // const val baseUrl = "http://192.168.178.57:5081/"  // ConnectionPolicy.LOCAL_NETWORK
+   // ConnectionPolicy.LOCAL_NETWORK
+   // const val baseUrl = "http://192.168.178.57:5081/"
    // Internet
-   // const val baseUrl = "http:www....:5081/"           // ConnectionPolicy.INTERNET
-
-   // Hier liegen neue Bilder bis zum Upload an die PeopleApi.
-   const val imageDirectoryName = "people510"
+   // ConnectionPolicy.INTERNET
+   // const val baseUrl = "http:www....:5081/"
 
    const val animationDuration = 1000
 }

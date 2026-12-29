@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
@@ -101,7 +102,7 @@ class AppNavigationTest {
    @Test fun loadingAndFailureStayBelowTheToolbar_andRetryRestoresTheForm() {
       val gate = CompletableDeferred<Result<Person?>>()
       compose.runOnIdle { _repository.findGate = gate }
-      compose.onNodeWithText("Test Person").performClick()
+      compose.onNodeWithText("Test Person").performTouchInput { swipeRight() }
       val title = _context.getString(R.string.person_update)
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
