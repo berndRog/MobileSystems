@@ -5,22 +5,22 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import kotlin.coroutines.cancellation.CancellationException
 
 class SeedDatabase(
-   private val personDao: IPersonDao,
-   private val database: RoomDatabase,
-   private val seed: Seed,
+   private val _personDao: IPersonDao,
+   private val _database: RoomDatabase,
+   private val _seed: Seed,
 ) {
    // Das Seeding läuft bei jedem Start. Nur eine leere Tabelle wird gefüllt.
    suspend fun seedPeople(withDetails: Boolean): Boolean {
       try {
-         if (personDao.count() > 0) {
+         if (_personDao.count() > 0) {
             Alog.d("<-SeedDatabase", "seed: Database already seeded")
             return false
          }
-         database.clearAllTables()
+         _database.clearAllTables()
 
-         val people = seed.createPeople(withDetails = withDetails)
+         val people = _seed.createPeople(withDetails = withDetails)
          for (person in people) {
-            personDao.insert(person)
+            _personDao.insert(person)
          }
          return true
       }

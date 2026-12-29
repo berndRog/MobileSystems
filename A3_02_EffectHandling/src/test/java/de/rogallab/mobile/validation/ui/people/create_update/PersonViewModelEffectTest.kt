@@ -1,5 +1,6 @@
 package de.rogallab.mobile.validation.ui.people.create_update
 
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 import de.rogallab.mobile.ui.people.create_update.PersonIntent
 import de.rogallab.mobile.ui.people.create_update.PersonEffect
@@ -57,7 +58,7 @@ class PersonViewModelEffectTest {
 
    @Test
    fun save_invalidPersonEmitsErrorString() = runTest(mainDispatcherRule.testDispatcher) {
-      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
 
       viewModel.effects.test {
          viewModel.onIntent(PersonIntent.FirstNameChange("A"))
@@ -75,7 +76,7 @@ class PersonViewModelEffectTest {
       _repository.createResult = Result.failure(IllegalStateException("write failed"))
       Alog.set(useAndroidLog = true)
       ShadowLog.clear()
-      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -96,7 +97,7 @@ class PersonViewModelEffectTest {
    fun successfulLoadStoresPersonWithoutTestMessage() = runTest(mainDispatcherRule.testDispatcher) {
       val person = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
       _repository.findResult = Result.success(person)
-      val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator, EffectDelegate())
+      val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
 
       viewModel.effects.test {
          advanceUntilIdle()
@@ -111,7 +112,7 @@ class PersonViewModelEffectTest {
    fun missingExistingPersonCannotBeSavedButCanRetry() = runTest(mainDispatcherRule.testDispatcher) {
       _repository.findResult = Result.success(null)
 
-      val viewModel = PersonViewModel("missing", _repository, _stringProvider, _validator, EffectDelegate())
+      val viewModel = PersonViewModel("missing", _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
 
       viewModel.effects.test {
          advanceUntilIdle()
@@ -136,7 +137,7 @@ class PersonViewModelEffectTest {
    @Test
    fun repositoryLoadFailureCanBeRetried() = runTest(mainDispatcherRule.testDispatcher) {
       _repository.findResult = Result.failure(IllegalStateException("offline"))
-      val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator, EffectDelegate())
+      val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
 
       assertEquals(PersonLoadFailure.Failed(_stringProvider.getString(R.string.error_person_load)),
@@ -160,7 +161,7 @@ class PersonViewModelEffectTest {
          findResult = Result.failure(IllegalStateException("load failed"))
       }
       val viewModel = PersonViewModel("person-1", repository,
-         _stringProvider, _validator, EffectDelegate())
+         _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
 
       assertEquals(PersonLoadFailure.Failed(_stringProvider.getString(R.string.error_person_load)),
@@ -180,7 +181,7 @@ class PersonViewModelEffectTest {
          }
       }
       val viewModel = PersonViewModel(null, waitingRepository,
-         _stringProvider, _validator, EffectDelegate())
+         _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -217,7 +218,7 @@ class PersonViewModelEffectTest {
          createResult = Result.failure(IllegalStateException("write failed"))
       }
       val viewModel = PersonViewModel(null, repository,
-         _stringProvider, _validator, EffectDelegate())
+         _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -237,7 +238,7 @@ class PersonViewModelEffectTest {
    fun clearedScope_doesNotWriteOrEmit() =
       runTest(mainDispatcherRule.testDispatcher) {
          for (clearBeforeSave in listOf(false, true)) {
-            val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
+            val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
             val store = ViewModelStore().also { it.put("person", viewModel) }
             viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
             viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
@@ -260,7 +261,7 @@ class PersonViewModelEffectTest {
                throw CancellationException("load cancelled")
             }
          }
-         val viewModel = PersonViewModel("p1", source, _stringProvider, _validator, EffectDelegate())
+         val viewModel = PersonViewModel("p1", source, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
          val store = ViewModelStore().also { it.put("person", viewModel) }
          val loading = viewModel.viewModelScope.coroutineContext[Job]!!.children.single()
          try {
@@ -286,7 +287,7 @@ class PersonViewModelEffectTest {
             imagePath = "ada.jpg",
          )
          _repository.findResult = Result.success(original)
-         val viewModel = PersonViewModel(original.id, _repository, _stringProvider, _validator, EffectDelegate())
+         val viewModel = PersonViewModel(original.id, _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
          advanceUntilIdle()
 
          viewModel.effects.test {

@@ -48,13 +48,9 @@ class MainApplication : Application() {
       val seedDatabase: SeedDatabase = get()
       // Eine leere Datenbank erhält die Beispieldaten. Der Main Thread bleibt
       // dabei frei.
-      val job = _appScope.launch {
+      _appScope.launch {
          seedDatabase.seedPeople(withDetails = true)
       }
-      _appScope.launch {
-         job.join()
-      }
-
    }
 
    companion object {

@@ -73,7 +73,7 @@ class AppNavigationTest {
    private val _repository = RecordingRepository()
    private val _testModule = module {
       single<IPersonRepository> { _repository }
-      single { AppTiming(delayRead = 10L, delayWrite = 10L,
+      single { AppTiming(delayRead = 0, delayWrite = 0,
          animationDuration = if (testName.methodName.contains("Transitions")) 600 else 10) }
       factory<EffectDelegate<PeopleEffect>>(peopleEffectQualifier) { _peopleEffects }
       factory<EffectDelegate<PersonEffect>>(personEffectQualifier) {

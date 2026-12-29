@@ -2,6 +2,7 @@ package de.rogallab.mobile.validation.ui.people.create_update
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
@@ -40,7 +41,7 @@ class PersonEditorValidationTest {
    private fun editor(
       id: String? = null,
       repository: IPersonRepository,
-   ) = PersonViewModel(id, repository, _strings, _validator)
+   ) = PersonViewModel(id, repository, _strings, _validator, AppTiming(0, 0))
 
    private fun enterNames(vm: PersonViewModel) {
       vm.onIntent(PersonIntent.FirstNameChange("Ada"))

@@ -2,6 +2,7 @@ package de.rogallab.mobile.ui.people.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 class PeopleViewModel(
    private val _repository: IPersonRepository,
    private val _strings: IStringProvider,
+   private val _timing: AppTiming,
 ) : ViewModel() {
    private val _stateFlow = MutableStateFlow(PeopleUiState())
    val stateFlow = _stateFlow.asStateFlow()
@@ -42,8 +44,7 @@ class PeopleViewModel(
       _observation?.cancel()
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
       _observation = viewModelScope.launch {
-         // Die Wartezeit macht das Laden sichtbar.
-         delay(1000)
+         delay(_timing.delayRead)
          _repository.observeAll().collect { result ->
             result.onSuccess { items ->
                _stateFlow.update { it.copy(people = items, isLoading = false) }
@@ -61,6 +62,7 @@ class PeopleViewModel(
       // Nach dem Write sendet Room eine neue Liste. Deshalb ändert remove den
       // UiState nicht.
       viewModelScope.launch {
+         delay(_timing.delayWrite)
          _repository.remove(id)
             .onSuccess { Alog.d("<-PeopleViewModel", _strings.getString(R.string.message_person_removed, item.fullName)) }
             .onFailure { Alog.e("<-PeopleViewModel", _strings.getString(R.string.error_person_remove), it) }

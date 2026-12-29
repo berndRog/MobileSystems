@@ -2,6 +2,7 @@ package de.rogallab.mobile.ui.people.create_update
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.testing.FakePersonRepository
@@ -37,7 +38,7 @@ class PersonViewModelTest {
 
    @Test
    fun firstNameChange_preservesRawWhitespaceAndUpdatesState() {
-      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
 
       for (input in listOf(" Ada", "Ada ", "Anna Lena", "  Anna  Lena  ", "  Ada  ")) {
          viewModel.onIntent(PersonIntent.FirstNameChange(input))
@@ -49,7 +50,7 @@ class PersonViewModelTest {
 
    @Test
    fun lastNameChange_preservesRawWhitespaceAndUpdatesState() {
-      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
 
       for (input in listOf(" Meyer", "Meyer ", "Meyer Schmidt", "  Meyer  Schmidt  ")) {
          viewModel.onIntent(PersonIntent.LastNameChange(input))
@@ -61,7 +62,7 @@ class PersonViewModelTest {
 
    @Test
    fun firstNameChange_acceptsEveryPrefixOfADoubleName() {
-      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
       val name = "Anna Lena"
 
       // Check every keystroke, including "Anna " before the next letter.
@@ -76,7 +77,7 @@ class PersonViewModelTest {
 
    @Test
    fun lastNameChange_acceptsEveryPrefixOfADoubleName() {
-      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
       val name = "Meyer Schmidt"
 
       // The space in "Meyer " must survive until the second name follows.
@@ -92,7 +93,7 @@ class PersonViewModelTest {
    @Test
    fun save_validatesAndMapsRawFormInputToANormalizedPerson() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
          viewModel.onIntent(PersonIntent.LastNameChange("  Lovelace  "))
          viewModel.onIntent(PersonIntent.EmailChange("   "))
@@ -124,7 +125,7 @@ class PersonViewModelTest {
       val person = Person(firstName = "Grace", lastName = "Hopper", id = "p1")
       _repository.findResult = Result.success(person)
 
-      val viewModel = PersonViewModel("p1", _repository, _stringProvider, _validator)
+      val viewModel = PersonViewModel("p1", _repository, _stringProvider, _validator, AppTiming(0, 0))
       advanceUntilIdle()
 
       assertEquals(person.toPersonForm(), viewModel.stateFlow.value.form)

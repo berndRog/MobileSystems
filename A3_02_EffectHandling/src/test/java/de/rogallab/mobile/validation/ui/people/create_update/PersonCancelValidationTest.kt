@@ -3,6 +3,7 @@ package de.rogallab.mobile.validation.ui.people.create_update
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
@@ -53,7 +54,7 @@ class PersonCancelValidationTest {
    fun cancelCreateClearsTheFormAndUsesANewIdWithoutWriting() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakePersonRepository()
-         val vm = PersonViewModel(null, repository, _strings, _validator, EffectDelegate())
+         val vm = PersonViewModel(null, repository, _strings, _validator, EffectDelegate(), AppTiming(0, 0))
          val firstId = vm.stateFlow.value.form.id
          vm.onIntent(PersonIntent.FirstNameChange("Ada"))
          vm.onIntent(PersonIntent.LastNameChange("Lovelace"))
@@ -86,7 +87,7 @@ class PersonCancelValidationTest {
                return source.findById(id)
             }
          }
-         val vm = PersonViewModel(_original.id, repository, _strings, _validator, EffectDelegate())
+         val vm = PersonViewModel(_original.id, repository, _strings, _validator, EffectDelegate(), AppTiming(0, 0))
          advanceUntilIdle()
          vm.onIntent(PersonIntent.FirstNameChange("Changed"))
          vm.onIntent(PersonIntent.EmailChange("unfinished"))
@@ -120,7 +121,7 @@ class PersonCancelValidationTest {
                return gate.await()
             }
          }
-         val vm = PersonViewModel(_original.id, repository, _strings, _validator, EffectDelegate())
+         val vm = PersonViewModel(_original.id, repository, _strings, _validator, EffectDelegate(), AppTiming(0, 0))
          advanceUntilIdle()
          val loading = vm.stateFlow.value
          assertEquals(EditorMode.Loading, loading.mode)
@@ -152,7 +153,7 @@ class PersonCancelValidationTest {
          val repository = FakePersonRepository().apply {
             findResult = Result.failure(IllegalStateException("load failed"))
          }
-         val vm = PersonViewModel(_original.id, repository, _strings, _validator, EffectDelegate())
+         val vm = PersonViewModel(_original.id, repository, _strings, _validator, EffectDelegate(), AppTiming(0, 0))
          advanceUntilIdle()
          assertTrue(vm.stateFlow.value.mode is EditorMode.LoadFailed)
          repository.findResult = Result.success(_original)

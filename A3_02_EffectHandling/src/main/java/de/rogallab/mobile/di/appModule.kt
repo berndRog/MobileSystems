@@ -1,5 +1,6 @@
 package de.rogallab.mobile.di
 
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.peopledata.data.local.IPersonDao
@@ -17,6 +18,9 @@ import org.koin.dsl.module
 
 fun appModule(): Module = module {
    val tag = "<-appModule"
+
+   Alog.i(tag, "single    -> AppTiming")
+   single { AppTiming() }
 
    Alog.i(tag, "single    -> PersonRepository: IPersonRepository")
    single<IPersonRepository> {
@@ -40,6 +44,7 @@ fun appModule(): Module = module {
          _strings = get(),
          _validator = get(),
          effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
+         _timing = get(),
       )
    }
    viewModel {
@@ -47,6 +52,7 @@ fun appModule(): Module = module {
          _repository = get(),
          _strings = get(),
          effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
+         _timing = get(),
       )
    }
 }

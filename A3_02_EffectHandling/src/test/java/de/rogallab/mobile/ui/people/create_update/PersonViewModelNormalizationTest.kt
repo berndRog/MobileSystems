@@ -2,6 +2,7 @@ package de.rogallab.mobile.ui.people.create_update
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.StringProvider
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -44,7 +45,7 @@ class PersonViewModelNormalizationTest {
             id = "person-1",
          )
          _repository.findResult = Result.success(original)
-         val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator, EffectDelegate())
+         val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
          advanceUntilIdle()
 
          viewModel.onIntent(PersonIntent.Save)
@@ -64,7 +65,7 @@ class PersonViewModelNormalizationTest {
    @Test
    fun validSave_persistsTheNormalizedSnapshotShownInUi() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
          viewModel.onIntent(PersonIntent.LastNameChange("  Lovelace  "))
          viewModel.onIntent(PersonIntent.EmailChange(" müller@example.de! "))
@@ -84,7 +85,7 @@ class PersonViewModelNormalizationTest {
 
    @Test
    fun inputChanges_keepRawText() {
-      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
 
       // Typed character by character: "Anna " and "0511 " keep their space.
       for (name in listOf("Anna Lena", "Meyer Schmidt")) {
@@ -111,7 +112,7 @@ class PersonViewModelNormalizationTest {
    @Test
    fun save_mapsBlankOptionalInputToNull() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
          viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
          viewModel.onIntent(PersonIntent.EmailChange("  "))

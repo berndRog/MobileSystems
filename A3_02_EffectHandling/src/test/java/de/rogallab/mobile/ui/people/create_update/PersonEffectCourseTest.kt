@@ -3,6 +3,7 @@ package de.rogallab.mobile.ui.people.create_update
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
@@ -39,7 +40,7 @@ class PersonEffectCourseTest {
 
    @Test
    fun save_successEmitsMessageOnly() = runTest(mainDispatcherRule.testDispatcher) {
-      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
       viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
       viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
 
@@ -63,7 +64,7 @@ class PersonEffectCourseTest {
    @Test
    fun save_createsTwoPeopleWithDifferentIdsAndSuccessMessages() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate())
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, EffectDelegate(), AppTiming(0, 0))
 
          viewModel.effects.test {
             for ((firstName, lastName) in listOf("Ada" to "Lovelace", "Grace" to "Hopper")) {

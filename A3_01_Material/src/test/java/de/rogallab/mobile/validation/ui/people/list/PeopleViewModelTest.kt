@@ -1,5 +1,6 @@
 package de.rogallab.mobile.validation.ui.people.list
 
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.MainDispatcherRule
@@ -24,7 +25,7 @@ class PeopleViewModelTest {
    @Test fun listKeepsObservingNewRepositoryValues() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakePersonRepository(listOf(_ada))
-         val vm = PeopleViewModel(repository, _strings)
+         val vm = PeopleViewModel(repository, _strings, AppTiming(0, 0))
          advanceUntilIdle()
          assertEquals(listOf(_ada), vm.stateFlow.value.people)
          repository.peopleFlow.value = Result.success(listOf(_ada.copy(phone = "123")))
@@ -35,7 +36,7 @@ class PeopleViewModelTest {
    @Test fun deleteUpdatesTheObservedList() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakePersonRepository(listOf(_ada))
-         val vm = PeopleViewModel(repository, _strings)
+         val vm = PeopleViewModel(repository, _strings, AppTiming(0, 0))
          advanceUntilIdle()
          vm.onIntent(PeopleIntent.Remove(_ada.id))
          advanceUntilIdle()
@@ -48,7 +49,7 @@ class PeopleViewModelTest {
          val repository = FakePersonRepository(listOf(_ada)).apply {
             removeResult = Result.failure(IllegalStateException("delete failed"))
          }
-         val vm = PeopleViewModel(repository, _strings)
+         val vm = PeopleViewModel(repository, _strings, AppTiming(0, 0))
          advanceUntilIdle()
          vm.onIntent(PeopleIntent.Remove(_ada.id))
          advanceUntilIdle()
@@ -61,7 +62,7 @@ class PeopleViewModelTest {
          val repository = FakePersonRepository().apply {
             peopleFlow.value = Result.failure(IllegalStateException("read failed"))
          }
-         val vm = PeopleViewModel(repository, _strings)
+         val vm = PeopleViewModel(repository, _strings, AppTiming(0, 0))
          advanceUntilIdle()
          assertNotNull(vm.stateFlow.value.loadFailure)
          assertFalse(vm.stateFlow.value.isLoading)

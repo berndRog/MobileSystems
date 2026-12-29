@@ -23,6 +23,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
@@ -141,7 +142,7 @@ class MaterialCourseTest {
       _repository.people.value = listOf(person)
       lateinit var viewModel: PeopleViewModel
       compose.runOnIdle {
-         viewModel = PeopleViewModel(_repository, StringProvider(_context))
+         viewModel = PeopleViewModel(_repository, StringProvider(_context), AppTiming(0, 0))
          _store.put("list", viewModel)
       }
       compose.setContent { MaterialTheme { PeopleAdapter(viewModel) } }
@@ -159,7 +160,7 @@ class MaterialCourseTest {
    private fun showEditor(id: String? = null) {
       lateinit var viewModel: PersonViewModel
       compose.runOnIdle {
-         viewModel = PersonViewModel(id, _repository, StringProvider(_context), PersonValidator(_context))
+         viewModel = PersonViewModel(id, _repository, StringProvider(_context), PersonValidator(_context), AppTiming(0, 0))
          _store.put("editor", viewModel)
       }
       compose.setContent { MaterialTheme { PersonAdapter(viewModel) } }

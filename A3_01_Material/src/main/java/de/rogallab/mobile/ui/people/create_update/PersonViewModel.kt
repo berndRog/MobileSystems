@@ -2,6 +2,7 @@ package de.rogallab.mobile.ui.people.create_update
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.shared.domain.IStringProvider
@@ -17,6 +18,7 @@ class PersonViewModel(
    private val _repository: IPersonRepository,
    private val _strings: IStringProvider,
    private val _validator: PersonValidator,
+   private val _timing: AppTiming,
 ) : ViewModel() {
 
    private val _id = personId?.toNullableInput()
@@ -66,8 +68,7 @@ class PersonViewModel(
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       _stateFlow.update { it.copy(mode = EditorMode.Loading) }
       viewModelScope.launch {
-         // Die Wartezeit macht das Laden sichtbar.
-         delay(1000)
+         delay(_timing.delayRead)
          _repository.findById(id).onSuccess { person ->
             if (person == null) {
                failLoad(PersonLoadFailure.NotFound(
@@ -99,6 +100,7 @@ class PersonViewModel(
       setMode(EditorMode.Saving)
 
       viewModelScope.launch {
+         delay(_timing.delayWrite)
          val result = if (current.isNew) _repository.create(person)
             else _repository.update(person)
          result.onSuccess {

@@ -11,7 +11,7 @@ import java.util.Locale
 import kotlin.random.Random
 
 class Seed(
-   private val imageFileStorage: IImageFileStorage? = null,
+   private val _imageFileStorage: IImageFileStorage? = null,
 ) {
    suspend fun createPeople(withDetails: Boolean): List<PersonDto> {
       val firstNames = listOf(
@@ -35,7 +35,7 @@ class Seed(
       }
       if (!withDetails) return people
 
-      val storage = checkNotNull(imageFileStorage)
+      val storage = checkNotNull(_imageFileStorage)
       val emailProviders = listOf(
          "gmail.com", "icloud.com", "outlook.com", "t-online.de", "gmx.de",
          "freenet.de", "mailbox.org", "posteo.de", "yahoo.com", "web.de",

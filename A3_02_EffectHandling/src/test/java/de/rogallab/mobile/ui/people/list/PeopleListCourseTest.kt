@@ -1,5 +1,6 @@
 package de.rogallab.mobile.ui.people.list
 
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakePersonRepository
@@ -27,7 +28,7 @@ class PeopleListCourseTest {
       val grace = Person(firstName = "Grace", lastName = "Hopper", id = "person-2")
       val repository = FakePersonRepository(listOf(ada))
       val stringProvider = FakeStringProvider()
-      val viewModel = PeopleViewModel(repository, stringProvider, EffectDelegate())
+      val viewModel = PeopleViewModel(repository, stringProvider, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
 
       assertEquals(listOf(ada), viewModel.stateFlow.value.people)
@@ -41,7 +42,7 @@ class PeopleListCourseTest {
 
    @Test
    fun emptyListIsSuccessfulObservation() = runTest(mainDispatcherRule.testDispatcher) {
-      val viewModel = PeopleViewModel(FakePersonRepository(), FakeStringProvider(), EffectDelegate())
+      val viewModel = PeopleViewModel(FakePersonRepository(), FakeStringProvider(), EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
 
       assertTrue(viewModel.stateFlow.value.people.isEmpty())

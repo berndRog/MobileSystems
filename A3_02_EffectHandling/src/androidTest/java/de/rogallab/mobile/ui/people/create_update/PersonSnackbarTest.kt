@@ -22,6 +22,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
@@ -120,7 +121,8 @@ class PersonSnackbarTest {
 
    private fun showCreateScreen() {
       val viewModel = PersonViewModel(
-         null, _repository, StringProvider(_context), PersonValidator(_context), EffectDelegate()
+         null, _repository, StringProvider(_context), PersonValidator(_context), EffectDelegate(),
+         AppTiming(0, 0),
       )
       compose.setContent {
          val host = remember { SnackbarHostState() }

@@ -1,5 +1,6 @@
 package de.rogallab.mobile.validation.ui.people.list
 
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleEffect
@@ -47,7 +48,7 @@ class PeopleViewModelEffectTest {
          }
       }
       val stringProvider = FakeStringProvider()
-      val viewModel = PeopleViewModel(repository, stringProvider, EffectDelegate())
+      val viewModel = PeopleViewModel(repository, stringProvider, EffectDelegate(), AppTiming(0, 0))
       advanceUntilIdle()
 
       assertEquals(stringProvider.getString(R.string.error_people_observe),
@@ -79,7 +80,7 @@ class PeopleViewModelEffectTest {
          peopleFlow.value = Result.failure(IllegalStateException("read failed"))
       }
       val stringProvider = FakeStringProvider()
-      val viewModel = PeopleViewModel(repository, stringProvider, EffectDelegate())
+      val viewModel = PeopleViewModel(repository, stringProvider, EffectDelegate(), AppTiming(0, 0))
       viewModel.effects.test {
          advanceUntilIdle()
          assertEquals(stringProvider.getString(R.string.error_people_observe),
@@ -96,7 +97,7 @@ class PeopleViewModelEffectTest {
          val repository = FakePersonRepository(listOf(ada)).apply {
             if (!succeeds) removeResult = Result.failure(IllegalStateException("delete failed"))
          }
-         val viewModel = PeopleViewModel(repository, strings, EffectDelegate())
+         val viewModel = PeopleViewModel(repository, strings, EffectDelegate(), AppTiming(0, 0))
          val store = ViewModelStore().also { it.put("people", viewModel) }
          try {
             advanceUntilIdle()
@@ -126,7 +127,7 @@ class PeopleViewModelEffectTest {
                throw CancellationException("delete cancelled")
             }
          }
-         val viewModel = PeopleViewModel(repository, FakeStringProvider(), EffectDelegate())
+         val viewModel = PeopleViewModel(repository, FakeStringProvider(), EffectDelegate(), AppTiming(0, 0))
          val store = ViewModelStore().also { it.put("people", viewModel) }
          try {
             advanceUntilIdle()
@@ -150,7 +151,7 @@ class PeopleViewModelEffectTest {
                throw CancellationException("observation cancelled")
             }
          }
-         val viewModel = PeopleViewModel(repository, FakeStringProvider(), EffectDelegate())
+         val viewModel = PeopleViewModel(repository, FakeStringProvider(), EffectDelegate(), AppTiming(0, 0))
          val store = ViewModelStore().also { it.put("people", viewModel) }
          val observing = viewModel.viewModelScope.coroutineContext[Job]!!.children.single()
          try {

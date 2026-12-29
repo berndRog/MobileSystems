@@ -1,5 +1,6 @@
 package de.rogallab.mobile.validation.ui.people.create_update
 
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.ui.people.create_update.*
 
 import android.app.Application
@@ -45,7 +46,7 @@ class PersonViewModelNormalizationTest {
             id = "person-1",
          )
          _repository.findResult = Result.success(original)
-         val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator)
+         val viewModel = PersonViewModel("person-1", _repository, _stringProvider, _validator, AppTiming(0, 0))
          advanceUntilIdle()
 
          viewModel.onIntent(PersonIntent.Save)
@@ -65,7 +66,7 @@ class PersonViewModelNormalizationTest {
    @Test
    fun validSave_persistsTheNormalizedSnapshotShownInUi() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("  Ada  "))
          viewModel.onIntent(PersonIntent.LastNameChange("  Lovelace  "))
          viewModel.onIntent(PersonIntent.EmailChange(" müller@example.de! "))
@@ -86,7 +87,7 @@ class PersonViewModelNormalizationTest {
    @Test
    fun save_trimsNameEdgesAndPreservesInternalWhitespaceInStateAndRepository() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("  Anna  Lena  "))
          viewModel.onIntent(PersonIntent.LastNameChange("  Meyer  Schmidt  "))
          val raw = viewModel.stateFlow.value.form
@@ -112,7 +113,7 @@ class PersonViewModelNormalizationTest {
 
    @Test
    fun inputChanges_keepRawText() {
-      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
+      val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
 
       // Typed character by character: "Anna " and "0511 " keep their space.
       for (name in listOf("Anna Lena", "Meyer Schmidt")) {
@@ -139,7 +140,7 @@ class PersonViewModelNormalizationTest {
    @Test
    fun save_mapsBlankOptionalInputToNull() =
       runTest(mainDispatcherRule.testDispatcher) {
-         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator)
+         val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
          viewModel.onIntent(PersonIntent.FirstNameChange("Ada"))
          viewModel.onIntent(PersonIntent.LastNameChange("Lovelace"))
          viewModel.onIntent(PersonIntent.EmailChange("  "))
