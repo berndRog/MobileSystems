@@ -4,7 +4,7 @@ import de.rogallab.mobile.domain.entities.Car
 import org.junit.Assert.*
 import org.junit.Test
 
-class CarFormMappingTest {
+class CarInputMappingTest {
    @Test fun emptyPriceBecomesNull() {
       val form = CarForm(manufacturer = "VW", model = "Golf", priceInput = "")
       assertNull(form.toCar().price)

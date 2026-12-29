@@ -12,7 +12,7 @@
   <string name="image">Photo of the person</string>
 
   <integer name="char_min">2</integer>
-  <integer name="char_max">16</integer>
+  <integer name="char_max">50</integer>
 
   <string name="action_create">New</string>
   <string name="action_send">Send</string>

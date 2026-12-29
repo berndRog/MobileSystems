@@ -6,7 +6,7 @@ import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.readmodels.TDriveListItem
 
 // Das Repository übersetzt zwischen TDriveDto und der Entity TDrive.
-fun TDriveDto.toTestDrive(): TDrive =
+fun TDriveDto.toTDrive(): TDrive =
    TDrive(
       id = id,
       personId = personId,
@@ -15,7 +15,7 @@ fun TDriveDto.toTestDrive(): TDrive =
       isCompleted = isCompleted,
    )
 
-fun TDrive.toTestDriveDto(): TDriveDto =
+fun TDrive.toTDriveDto(): TDriveDto =
    TDriveDto(
       id = id,
       personId = personId,

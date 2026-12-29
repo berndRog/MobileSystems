@@ -7,10 +7,10 @@ import de.rogallab.mobile.shared.domain.utilities.newUuid
 // Text.
 @Immutable
 data class CarForm(
-   val id: String = newUuid(),
    val manufacturer: String = "",
    val model: String = "",
    val priceInput: String = "",
    val imagePaths: List<String> = emptyList(),
    val personId: String? = null,          // Verkäufer
+   val id: String = newUuid(),
 )

@@ -3,6 +3,7 @@ package de.rogallab.mobile.ui.people.list.comp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,9 +21,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.components.SwipeCard
+import de.rogallab.mobile.ui.people.list.PeopleUiState
 
 @Composable
 fun PeopleScreen(
@@ -57,6 +58,8 @@ fun PeopleScreen(
    else {
       LazyColumn(
          modifier = modifier.padding(horizontal = 16.dp),
+         // Der Abstand hält die letzte Zeile über dem FAB frei.
+         contentPadding = PaddingValues(bottom = 96.dp),
          verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
          items(

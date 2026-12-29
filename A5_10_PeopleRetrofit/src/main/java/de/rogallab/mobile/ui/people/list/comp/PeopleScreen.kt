@@ -1,6 +1,7 @@
 package de.rogallab.mobile.ui.people.list.comp
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -32,6 +33,8 @@ fun PeopleScreen(
 
    LazyColumn(
       modifier = modifier,
+      // Der Abstand hält die letzte Zeile über dem FAB frei.
+      contentPadding = PaddingValues(bottom = 96.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
    ) {
       items(
