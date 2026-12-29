@@ -19,11 +19,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,6 +51,13 @@ fun TDriveScreen(
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c("<-TDriveScreen", "Composition #${nComp.intValue++}") }
+
+   val form = state.form
+   val focusManager = LocalFocusManager.current
+
+   // Neues Formular (neue ID): Kein Feld behält den Fokus, die Tastatur
+   // schließt.
+   LaunchedEffect(form.id) { focusManager.clearFocus() }
 
    Box(modifier = modifier) {
       when (val mode = state.mode) {
@@ -75,41 +85,44 @@ fun TDriveScreen(
             }
          }
          else -> {
-            Column(
-               modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
-                  .verticalScroll(rememberScrollState()),
-               verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-               TDriveContent(
-                  form = state.form,
-                  people = state.people,
-                  cars = state.cars,
-                  validator = validator,
-                  onIntent = onIntent,
-                  isPeopleLoading = state.isPeopleLoading,
-                  peopleLoadFailure = state.peopleLoadFailure,
-                  isCarsLoading = state.isCarsLoading,
-                  carsLoadFailure = state.carsLoadFailure,
-                  modifier = Modifier.fillMaxWidth(),
-               )
-               Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
+            // Die neue ID setzt den lokalen Zustand der Felder zurück.
+            key(form.id) {
+               Column(
+                  modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+                     .verticalScroll(rememberScrollState()),
                ) {
-                  OutlinedButton(
-                     onClick = { onIntent(TDriveIntent.Cancel) },
-                     enabled = isActiveDestination && state.mode != TDriveEditorMode.Saving,
+                  TDriveContent(
+                     form = form,
+                     people = state.people,
+                     cars = state.cars,
+                     validator = validator,
+                     onIntent = onIntent,
+                     isPeopleLoading = state.isPeopleLoading,
+                     peopleLoadFailure = state.peopleLoadFailure,
+                     isCarsLoading = state.isCarsLoading,
+                     carsLoadFailure = state.carsLoadFailure,
+                     modifier = Modifier.fillMaxWidth(),
+                  )
+                  Row(
+                     modifier = Modifier.fillMaxWidth(),
+                     horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
                   ) {
-                     Text(stringResource(R.string.action_cancel))
-                  }
-                  Button(
-                     onClick = { onIntent(TDriveIntent.Save) },
-                     enabled = actionsEnabled,
-                  ) {
-                     Text(stringResource(R.string.action_save))
+                     OutlinedButton(
+                        onClick = { onIntent(TDriveIntent.Cancel) },
+                        enabled = isActiveDestination && state.mode != TDriveEditorMode.Saving,
+                     ) {
+                        Text(stringResource(R.string.action_cancel))
+                     }
+                     Button(
+                        onClick = { onIntent(TDriveIntent.Save) },
+                        enabled = actionsEnabled && form.startInput.isNotEmpty(),
+                     ) {
+                        Text(stringResource(R.string.action_save))
+                     }
                   }
                }
             }
+
             if (state.mode == TDriveEditorMode.Saving) {
                Box(
                   // Das leere clickable fängt Berührungen während des
@@ -123,7 +136,7 @@ fun TDriveScreen(
                      ),
                   contentAlignment = Alignment.TopCenter,
                ) {
-                  CircularProgressIndicator(modifier = Modifier.size(64.dp))
+                  CircularProgressIndicator(modifier = Modifier.padding(top = 24.dp).size(64.dp))
                }
             }
          }

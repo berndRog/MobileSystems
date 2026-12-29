@@ -91,10 +91,10 @@ class TDriveViewModel(
       if (intent == TDriveIntent.RetryPeople && current.peopleLoadFailure == null) return
       if (intent == TDriveIntent.RetryCars && current.carsLoadFailure == null) return
       when (intent) {
-         is TDriveIntent.PersonChanged -> updateForm { it.copy(personId = intent.personId) }
-         is TDriveIntent.CarChanged -> updateForm { it.copy(carId = intent.carId) }
-         is TDriveIntent.StartChanged -> updateForm { it.copy(startInput = intent.value) }
-         is TDriveIntent.CompletedChanged -> updateForm { it.copy(isCompleted = intent.value) }
+         is TDriveIntent.PersonChange -> updateForm { it.copy(personId = intent.personId) }
+         is TDriveIntent.CarChange -> updateForm { it.copy(carId = intent.carId) }
+         is TDriveIntent.StartChange -> updateForm { it.copy(startInput = intent.start) }
+         is TDriveIntent.CompletedChange -> updateForm { it.copy(isCompleted = intent.isCompleted) }
          TDriveIntent.RetryLoad -> load(checkNotNull(_id))
          TDriveIntent.RetryPeople -> observePeople()
          TDriveIntent.RetryCars -> observeCars()
@@ -116,7 +116,7 @@ class TDriveViewModel(
          _repository.findById(id).onSuccess { tDrive ->
             if (tDrive == null) {
                failLoad(TDriveLoadFailure.NotFound(
-                  _strings.getString(R.string.error_test_drive_not_found),
+                  _strings.getString(R.string.error_tdrive_not_found),
                ))
             } else {
                _stateFlow.update {
@@ -125,7 +125,7 @@ class TDriveViewModel(
             }
          }.onFailure {
             Alog.e("<-TDriveViewModel", "Failed to load test drive", it)
-            failLoad(TDriveLoadFailure.Failed(_strings.getString(R.string.error_test_drive_load)))
+            failLoad(TDriveLoadFailure.Failed(_strings.getString(R.string.error_tdrive_load)))
          }
       }
    }
@@ -193,9 +193,9 @@ class TDriveViewModel(
                // Der Use Case liefert einen Instant. Erst das ViewModel
                // zeigt ihn als lokale Zeit.
                val freeFrom = DateTimeText.format(it.freeFrom.toLocalDateTime(_timeZone))
-               _effects.showError(R.string.error_test_drive_car_booked, it, freeFrom)
+               _effects.showError(R.string.error_tdrive_car_booked, it, freeFrom)
             } else {
-               _effects.showError(R.string.error_test_drive_save, it)
+               _effects.showError(R.string.error_tdrive_save, it)
             }
          }
       }

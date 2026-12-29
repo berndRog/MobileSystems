@@ -32,7 +32,8 @@ import kotlin.time.Instant
    ],
 )
 data class TDriveDto(
-   @PrimaryKey val id: String,
+   @PrimaryKey
+   val id: String,
    val personId: String,
    val carId: String,
    val start: Instant,

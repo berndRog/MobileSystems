@@ -13,53 +13,59 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.readmodels.CarListItem
+import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.images.ImageRenderer
 
 @Composable
 fun CarCard(
-   car: CarListItem
+   displayName: String,
+   sellerFullName: String?,
+   imagePath: String?,
+   modifier: Modifier = Modifier,
 ) {
-   val notAvailable = stringResource(R.string.value_not_available)
-   val price = car.price?.toString() ?: notAvailable
+   val tag = "<-CarCard"
+   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
+   val nComp = remember { mutableIntStateOf(1) }
+   SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    Card(
-      modifier = Modifier
-         .fillMaxWidth()
-         .height(90.dp),
-      shape = RoundedCornerShape(12.dp),
+      modifier = modifier
+         .height(80.dp)
+         .fillMaxWidth(),
+      shape = RoundedCornerShape(percent = 10),
    ) {
       Row(
-         modifier = Modifier.fillMaxSize(),
+         modifier = Modifier
+            .padding(all = 4.dp)
+            .fillMaxSize(),
          verticalAlignment = Alignment.CenterVertically,
       ) {
          ImageRenderer(
-            modifier = Modifier
-               .weight(0.35f)
-               .padding(4.dp),
+            modifier = Modifier.weight(0.35f),
             imageVector = Icons.Default.DirectionsCar,
-            imagePath = car.primaryImagePath,
-            contentDescription = car.displayName,
+            imagePath = imagePath,
+            contentDescription = displayName,
          )
 
          Column(
             modifier = Modifier
                .weight(0.65f)
-               .padding(horizontal = 4.dp),
+               .padding(start = 8.dp),
          ) {
             Text(
-               text = car.displayName,
-               style = MaterialTheme.typography.titleMedium,
+               text = displayName,
+               style = MaterialTheme.typography.bodyLarge,
             )
-            car.sellerFullName?.let { sellerFullName ->
+            sellerFullName?.let { value ->
                Text(
-                  text = sellerFullName,
-                  style = MaterialTheme.typography.bodyMedium,
+                  text = value,
+                  style = MaterialTheme.typography.bodySmall,
                )
             }
          }

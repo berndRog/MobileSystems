@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.readmodels.CarSelectItem
@@ -65,7 +66,7 @@ fun TDriveContent(
             label = stringResource(R.string.person_selection_label),
             allowNone = false,
             onPersonSelected = { personId ->
-               onIntent(TDriveIntent.PersonChanged(personId))
+               onIntent(TDriveIntent.PersonChange(personId))
             },
          )
       }
@@ -82,7 +83,7 @@ fun TDriveContent(
             cars = cars,
             selectedCarId = form.carId,
             onCarSelected = { carId ->
-               onIntent(TDriveIntent.CarChanged(carId))
+               onIntent(TDriveIntent.CarChange(carId))
             },
          )
       }
@@ -90,14 +91,15 @@ fun TDriveContent(
       InputValueString(
          value = form.startInput,
          onValueChange = { start ->
-            onIntent(TDriveIntent.StartChanged(start))
+            onIntent(TDriveIntent.StartChange(start))
          },
          label = stringResource(
-            R.string.test_drive_field_start,
+            R.string.start,
             DateTimeText.pattern,
          ),
          leadingIcon = Icons.Default.DateRange,
          validate = validator::validateStart,
+         keyboardType = KeyboardType.Text,
          imeAction = ImeAction.Next,
       )
 
@@ -108,11 +110,11 @@ fun TDriveContent(
          Checkbox(
             checked = form.isCompleted,
             onCheckedChange = { isCompleted ->
-               onIntent(TDriveIntent.CompletedChanged(isCompleted))
+               onIntent(TDriveIntent.CompletedChange(isCompleted))
             },
          )
          Text(
-            text = stringResource(R.string.test_drive_completed),
+            text = stringResource(R.string.tdrive_completed),
          )
       }
    }

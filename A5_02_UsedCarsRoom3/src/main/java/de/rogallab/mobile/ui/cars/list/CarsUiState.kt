@@ -5,7 +5,7 @@ import de.rogallab.mobile.domain.readmodels.CarListItem
 
 @Immutable
 data class CarsUiState(
-   val listItems: List<CarListItem> = emptyList(),
    val isLoading: Boolean = false,
+   val listItems: List<CarListItem> = emptyList(),
    val loadFailure: String? = null,
 )

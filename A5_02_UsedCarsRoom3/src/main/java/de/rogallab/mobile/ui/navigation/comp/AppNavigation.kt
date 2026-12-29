@@ -218,7 +218,7 @@ fun AppNavigation() {
                   // false. Dann erscheint auch keine Meldung.
                   if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
                      snackbarController.showMessage(
-                        strings.getString(R.string.message_test_drive_saved),
+                        strings.getString(R.string.message_tdrive_saved),
                      )
                   }
                },

@@ -7,7 +7,7 @@ import de.rogallab.mobile.domain.readmodels.TDriveListItem
 // deshalb keine eigenen Listen für Personen und Autos.
 @Immutable
 data class TDrivesUiState(
-   val listItems: List<TDriveListItem> = emptyList(),
    val isLoading: Boolean = false,
+   val listItems: List<TDriveListItem> = emptyList(),
    val loadFailure: String? = null,
 )

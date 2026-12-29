@@ -43,9 +43,7 @@ class CarReadModel(
 
    // Das Bottom Sheet ist nur kurz sichtbar. Ein einzelnes Ergebnis genügt.
    override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> =
-      resultOf(
-         block = { _carDao.findByPersonId(sellerId).map(CarDto::toSellerCarItem) }
-      )
+      resultOf(block = { _carDao.findByPersonId(sellerId).map(CarDto::toSellerCarItem) })
 }
 
 /*

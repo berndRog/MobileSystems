@@ -57,9 +57,9 @@ class TDriveEditorCourseTest {
       runCurrent()
       // A new test drive suggests the current time.
       assertNotNull(DateTimeText.parseOrNull(editor.stateFlow.value.form.startInput))
-      editor.onIntent(TDriveIntent.PersonChanged("p1"))
-      editor.onIntent(TDriveIntent.CarChanged("c1"))
-      editor.onIntent(TDriveIntent.StartChanged(" 04.08.2026 14:30 "))
+      editor.onIntent(TDriveIntent.PersonChange("p1"))
+      editor.onIntent(TDriveIntent.CarChange("c1"))
+      editor.onIntent(TDriveIntent.StartChange(" 04.08.2026 14:30 "))
 
       editor.effects.test {
          editor.onIntent(TDriveIntent.Save)
@@ -75,7 +75,7 @@ class TDriveEditorCourseTest {
       _fixture.repository.find = { Result.success(_drive) }
       val editor = _fixture.open(id = _drive.id)
       runCurrent()
-      editor.onIntent(TDriveIntent.CompletedChanged(true))
+      editor.onIntent(TDriveIntent.CompletedChange(true))
 
       editor.effects.test {
          editor.onIntent(TDriveIntent.Save)

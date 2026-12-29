@@ -177,13 +177,13 @@ class AppNavigationLayoutTest {
       Section(R.string.navigation_people, R.string.people_list, R.string.person_create,
          R.string.person_update, "Test Person", R.string.firstname,
          R.string.error_person_load, "peopleCreateFab", "person"),
-      Section(R.string.navigation_cars, R.string.cars_title, R.string.car_create_title,
-         R.string.car_edit_title, "Test Car", R.string.car_field_manufacturer,
+      Section(R.string.navigation_cars, R.string.cars_list, R.string.car_create,
+         R.string.car_update, "Test Car", R.string.manufacturer,
          R.string.error_car_load, "carsCreateFab", "car"),
-      Section(R.string.navigation_test_drives, R.string.test_drives_title, R.string.test_drive_create_title,
-         R.string.test_drive_edit_title,
-         _context.getString(R.string.test_drive_card_title, "Test Person", "Test Car"),
-         R.string.test_drive_field_start, R.string.error_test_drive_load, "tDrivesCreateFab", "drive"),
+      Section(R.string.navigation_tdrives, R.string.tdrives_list, R.string.tdrive_create,
+         R.string.tdrive_update,
+         _context.getString(R.string.tdrive_card_title, "Test Person", "Test Car"),
+         R.string.start, R.string.error_tdrive_load, "tDrivesCreateFab", "drive"),
    )
 
    @Before fun setUp() {
@@ -371,8 +371,8 @@ class AppNavigationLayoutTest {
       }
       offeredCar.assertIsDisplayed().assertIsEnabled().performTouchInput { click() }
 
-      awaitText(text(R.string.car_edit_title))
-      awaitText(text(R.string.car_field_manufacturer))
+      awaitText(text(R.string.car_update))
+      awaitText(text(R.string.manufacturer))
       assertEquals(listOf("car"), _data.carLookups.toList())
       field(_sections[1]).assertIsDisplayed().assert(hasText("Test"))
       compose.onNodeWithTag("bottomNavigationBar").assertDoesNotExist()
@@ -442,7 +442,7 @@ class AppNavigationLayoutTest {
       compose.onNodeWithText(text(R.string.person_offered_cars)).performScrollTo().performClick()
       awaitText("Test Car")
       compose.onNodeWithText("Test Car").performClick()
-      awaitText(text(R.string.car_edit_title))
+      awaitText(text(R.string.car_update))
       val oldCar = _carEffects.single()
       val oldPerson = _personEffects.single()
       compose.mainClock.autoAdvance = false
@@ -453,14 +453,14 @@ class AppNavigationLayoutTest {
       advanceUntil { compose.onAllNodesWithTag("bottomNavigationBar").fetchSemanticsNodes().isNotEmpty() }
       compose.onNode(hasText(text(R.string.navigation_cars)) and hasClickAction())
          .performSemanticsAction(SemanticsActions.OnClick) { it() }
-      advanceUntil { compose.onAllNodesWithText(text(R.string.cars_title)).fetchSemanticsNodes().isNotEmpty() }
+      advanceUntil { compose.onAllNodesWithText(text(R.string.cars_list)).fetchSemanticsNodes().isNotEmpty() }
       runBlocking { _carsEffects.emit(CarsEffect.NavigateTo("car")) }
       advanceUntil { _carEffects.size == 2 }
       assertTrue("The old owner's visit must still be transitioning", compose.mainClock.currentTime - started < 600)
       runBlocking { oldCar.emit(CarEffect.Cancelled) }
       checkHostFrames()
       compose.mainClock.autoAdvance = true
-      awaitText(text(R.string.car_edit_title))
+      awaitText(text(R.string.car_update))
       compose.runOnIdle { assertEquals(2, _carEffects.size) }
       Espresso.pressBack()
       assertListGeometry(_sections[1])
@@ -476,9 +476,14 @@ class AppNavigationLayoutTest {
       error("Expected navigation state within the controlled transition")
    }
 
-   private val _snackbarHost = hasTestTag("snackbarHost") or
-      hasTestTag("peopleSnackbarHost") or SemanticsMatcher("person editor snackbar host") {
-         it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("personSnackbarHost:") == true
+   private val _snackbarHost = hasTestTag("peopleSnackbarHost") or
+      hasTestTag("carsSnackbarHost") or
+      hasTestTag("tDrivesSnackbarHost") or
+      SemanticsMatcher("editor snackbar host") {
+         val tag = it.config.getOrNull(SemanticsProperties.TestTag)
+         tag != null && (tag.startsWith("personSnackbarHost:") ||
+            tag.startsWith("carSnackbarHost:") ||
+            tag.startsWith("tDriveSnackbarHost:"))
       }
 
    private fun hostCount() = compose.onAllNodes(_snackbarHost, useUnmergedTree = true)
@@ -595,7 +600,7 @@ class AppNavigationLayoutTest {
          val message = when (index) {
             0 -> _context.getString(R.string.message_person_remove_confirm, "Test Person")
             1 -> _context.getString(R.string.message_car_remove_confirm, "Test Car")
-            else -> text(R.string.message_test_drive_remove_confirm)
+            else -> text(R.string.message_tdrive_remove_confirm)
          }
          awaitText(message)
          assertSnackbarGeometry(message, section)
@@ -697,7 +702,7 @@ class AppNavigationLayoutTest {
    private fun savedMessage(section: Section): String = when (section.navigation) {
       R.string.navigation_people -> _context.getString(R.string.message_person_saved, "Test Person")
       R.string.navigation_cars -> _context.getString(R.string.message_car_saved, "Test Car")
-      else -> text(R.string.message_test_drive_saved)
+      else -> text(R.string.message_tdrive_saved)
    }
 
    private fun awaitSnackbarGone(message: String) {
@@ -783,7 +788,7 @@ class AppNavigationLayoutTest {
 
    private fun text(id: Int) = _context.getString(id)
    private fun fieldLabel(section: Section) =
-      if (section.field == R.string.test_drive_field_start)
+      if (section.field == R.string.start)
          _context.getString(section.field, DateTimeText.pattern) else text(section.field)
    private fun field(section: Section) = compose.onNodeWithText(fieldLabel(section))
    private fun row(section: Section) = compose.onNodeWithText(section.row)
@@ -910,9 +915,9 @@ class AppNavigationLayoutTest {
          override suspend fun findByCarId(carId: String): Result<List<TDrive>> =
             Result.success(_drives.value.filter { it.carId == carId })
          override suspend fun create(tDrive: TDrive) =
-            save(Write(R.string.navigation_test_drives, tDrive.id)) { _drives.value += tDrive }
+            save(Write(R.string.navigation_tdrives, tDrive.id)) { _drives.value += tDrive }
          override suspend fun update(tDrive: TDrive) =
-            save(Write(R.string.navigation_test_drives, tDrive.id)) {
+            save(Write(R.string.navigation_tdrives, tDrive.id)) {
                _drives.value = _drives.value.map { if (it.id == tDrive.id) tDrive else it }
             }
          override suspend fun remove(id: String): Result<Unit> {

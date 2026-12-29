@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -68,7 +69,7 @@ class TDrivesViewModel(
                _stateFlow.update { it.copy(listItems = items, isLoading = false) }
             }.onFailure {
                Alog.e("<-TDrivesViewModel", "Failed to observe test drives", it)
-               val message = _strings.getString(R.string.error_test_drives_load)
+               val message = _strings.getString(R.string.error_tdrives_observe)
                _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
             }
          }
@@ -79,7 +80,7 @@ class TDrivesViewModel(
       val item = findTDrive(id) ?: return
       _effects.launchEmit(
          TDrivesEffect.ConfirmRemove(
-            message = _strings.getString(R.string.message_test_drive_remove_confirm),
+            message = _strings.getString(R.string.message_tdrive_remove_confirm),
             actionLabel = _strings.getString(R.string.action_confirm),
             tDriveId = item.id,
          ),
@@ -91,15 +92,15 @@ class TDrivesViewModel(
       viewModelScope.launch {
          delay(_timing.delayWrite)
          _repository.remove(id)
-            .onSuccess { _effects.showMessage(R.string.message_test_drive_removed) }
-            .onFailure { _effects.showError(R.string.error_test_drive_delete, it) }
+            .onSuccess { _effects.showMessage(R.string.message_tdrive_removed) }
+            .onFailure { _effects.showError(R.string.error_tdrive_remove, it) }
       }
    }
 
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findTDrive(id: String): TDriveListItem? {
       val item = _stateFlow.value.listItems.find { it.id == id }
-      if (item == null) _effects.launchShowMessage(R.string.error_test_drive_not_found)
+      if (item == null) _effects.launchShowError(R.string.error_tdrive_not_found)
       return item
    }
 }

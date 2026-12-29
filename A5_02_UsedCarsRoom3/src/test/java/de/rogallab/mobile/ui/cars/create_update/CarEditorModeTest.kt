@@ -5,17 +5,17 @@ import org.junit.Test
 
 class CarEditorModeTest {
    private val _fieldChanges = listOf(
-      CarIntent.ManufacturerChanged("VW"),
-      CarIntent.ModelChanged("Golf"),
-      CarIntent.PriceChanged("12000"),
-      CarIntent.SellerChanged("p1"),
+      CarIntent.ManufacturerChange("VW"),
+      CarIntent.ModelChange("Golf"),
+      CarIntent.PriceChange("12000"),
+      CarIntent.SellerChange("p1"),
    )
 
    private val _editingIntents = _fieldChanges + listOf(
       CarIntent.Save,
       CarIntent.GalleryImagesSelected(emptyList()),
       CarIntent.CameraImageTaken("photo.jpg"),
-      CarIntent.ImageRemoved("photo.jpg"),
+      CarIntent.RemoveImage("photo.jpg"),
       CarIntent.ImageFailed("Could not import image"),
    )
 

@@ -72,17 +72,17 @@ class CarViewModel(
       if (_isFinished || !current.mode.allows(intent)) return
       if (intent == CarIntent.RetryPeople && current.peopleLoadFailure == null) return
       when (intent) {
-         is CarIntent.ManufacturerChanged -> updateForm { it.copy(manufacturer = intent.value) }
-         is CarIntent.ModelChanged -> updateForm { it.copy(model = intent.value) }
-         is CarIntent.PriceChanged -> updateForm { it.copy(priceInput = intent.value) }
-         is CarIntent.SellerChanged -> updateForm { it.copy(personId = intent.personId) }
+         is CarIntent.ManufacturerChange -> updateForm { it.copy(manufacturer = intent.manufacturer) }
+         is CarIntent.ModelChange -> updateForm { it.copy(model = intent.model) }
+         is CarIntent.PriceChange -> updateForm { it.copy(priceInput = intent.price) }
+         is CarIntent.SellerChange -> updateForm { it.copy(personId = intent.personId) }
          is CarIntent.GalleryImagesSelected -> importImages(intent.sourceUris)
          // Der Picker hat die Datei schon gespeichert und geprüft.
          is CarIntent.CameraImageTaken -> addImage(intent.imagePath)
-         // Die Datei bleibt liegen. Erst Save ändert die Liste in Room.
-         is CarIntent.ImageRemoved ->
-            updateForm { it.copy(imagePaths = it.imagePaths - intent.imagePath) }
          is CarIntent.ImageFailed -> _effects.launchShowError(intent.message)
+         // Die Datei bleibt liegen. Erst Save ändert die Liste in Room.
+         is CarIntent.RemoveImage ->
+            updateForm { it.copy(imagePaths = it.imagePaths - intent.imagePath) }
          CarIntent.RetryLoad -> load(checkNotNull(_id))
          CarIntent.RetryPeople -> observePeople()
          CarIntent.Save -> save(current)

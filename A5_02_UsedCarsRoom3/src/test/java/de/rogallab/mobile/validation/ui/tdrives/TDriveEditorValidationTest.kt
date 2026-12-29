@@ -52,7 +52,7 @@ class TDriveEditorValidationTest {
       val mode = editor.stateFlow.value.mode as TDriveEditorMode.LoadFailed
       assertTrue(mode.failure is TDriveLoadFailure.Failed)
       // Input is blocked while the test drive is missing.
-      editor.onIntent(TDriveIntent.CompletedChanged(true))
+      editor.onIntent(TDriveIntent.CompletedChange(true))
       assertFalse(editor.stateFlow.value.form.isCompleted)
 
       _fixture.repository.find = { Result.success(_drive) }
@@ -96,7 +96,7 @@ class TDriveEditorValidationTest {
          assertEquals(TDriveEditorMode.Saving, editor.stateFlow.value.mode)
          editor.onIntent(TDriveIntent.Save)
          editor.onIntent(TDriveIntent.Cancel)
-         editor.onIntent(TDriveIntent.CompletedChanged(true))
+         editor.onIntent(TDriveIntent.CompletedChange(true))
          runCurrent()
          assertEquals(1, calls)
          expectNoEvents()
@@ -122,7 +122,7 @@ class TDriveEditorValidationTest {
       editor.effects.test {
          editor.onIntent(TDriveIntent.Save)
          val error = awaitItem() as TDriveEffect.ShowError
-         assertEquals(_fixture.strings.getString(R.string.error_test_drive_save), error.message)
+         assertEquals(_fixture.strings.getString(R.string.error_tdrive_save), error.message)
          assertEquals(TDriveEditorMode.Ready, editor.stateFlow.value.mode)
          assertEquals(form, editor.stateFlow.value.form)
          expectNoEvents()
@@ -143,7 +143,7 @@ class TDriveEditorValidationTest {
          val error = awaitItem() as TDriveEffect.ShowError
          // 14:50 is booked, so the car is free from 15:21 local time.
          assertEquals(
-            _fixture.strings.getString(R.string.error_test_drive_car_booked, "04.08.2026 15:21"),
+            _fixture.strings.getString(R.string.error_tdrive_car_booked, "04.08.2026 15:21"),
             error.message,
          )
          assertEquals(TDriveEditorMode.Ready, editor.stateFlow.value.mode)
@@ -207,8 +207,8 @@ class TDriveEditorValidationTest {
    }
 
    private fun TDriveViewModel.withValidInput(): TDriveViewModel = apply {
-      onIntent(TDriveIntent.PersonChanged("p1"))
-      onIntent(TDriveIntent.CarChanged("c1"))
-      onIntent(TDriveIntent.StartChanged("04.08.2026 14:30"))
+      onIntent(TDriveIntent.PersonChange("p1"))
+      onIntent(TDriveIntent.CarChange("c1"))
+      onIntent(TDriveIntent.StartChange("04.08.2026 14:30"))
    }
 }

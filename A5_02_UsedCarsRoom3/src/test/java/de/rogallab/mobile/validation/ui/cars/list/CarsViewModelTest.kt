@@ -96,7 +96,7 @@ class CarsViewModelTest {
       list.effects.test {
          list.onIntent(CarsIntent.ConfirmRemove(_golf.id))
          val error = awaitItem() as CarsEffect.ShowError
-         assertEquals(_strings.getString(R.string.error_car_delete), error.message)
+         assertEquals(_strings.getString(R.string.error_car_remove), error.message)
          assertTrue(_repository.removed.isEmpty())
          assertEquals(listOf(_golf), list.stateFlow.value.listItems)
       }

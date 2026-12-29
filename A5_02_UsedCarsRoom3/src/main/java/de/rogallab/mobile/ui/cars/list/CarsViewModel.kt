@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.readmodels.CarListItem
 import de.rogallab.mobile.domain.readmodels.ICarReadModel
+import de.rogallab.mobile.domain.readmodels.CarListItem
 import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -66,7 +67,7 @@ class CarsViewModel(
                _stateFlow.update { it.copy(listItems = items, isLoading = false) }
             }.onFailure {
                Alog.e("<-CarsViewModel", "Failed to observe cars", it)
-               val message = _strings.getString(R.string.error_cars_load)
+               val message = _strings.getString(R.string.error_cars_observe)
                _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
             }
          }
@@ -92,14 +93,14 @@ class CarsViewModel(
          delay(_timing.delayWrite)
          _repository.remove(id)
             .onSuccess { _effects.showMessage(R.string.message_car_removed, item.displayName) }
-            .onFailure { _effects.showError(R.string.error_car_delete, it) }
+            .onFailure { _effects.showError(R.string.error_car_remove, it) }
       }
    }
 
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findCar(id: String): CarListItem? {
       val item = _stateFlow.value.listItems.find { it.id == id }
-      if (item == null) _effects.launchShowMessage(R.string.error_car_not_found)
+      if (item == null) _effects.launchShowError(R.string.error_car_not_found)
       return item
    }
 }

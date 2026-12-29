@@ -81,7 +81,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    single { PersonValidator(context = androidContext()) }
 
    single<ICarDao> { get<AppDatabase>().carDao() }
-   single<ICarRepository> { CarRepository(_dao = get()) }
+   single<ICarRepository> { CarRepository(_carDao = get()) }
    single<ICarReadModel> {
       CarReadModel(
          _carDao = get(),
@@ -91,7 +91,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    single { CarValidator(_context = androidContext()) }
 
    single<ITDriveDao> { get<AppDatabase>().tDriveDao() }
-   single<ITDriveRepository> { TDriveRepository(_dao = get()) }
+   single<ITDriveRepository> { TDriveRepository(_tDriveDao = get()) }
    single<ITDriveReadModel> {
       TDriveReadModel(
          _tDriveDao = get(),

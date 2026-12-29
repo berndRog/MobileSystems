@@ -79,7 +79,7 @@ class TDrivesViewModelTest {
          list.onIntent(TDrivesIntent.RequestRemove(_drive.id))
          val effect = awaitItem() as TDrivesEffect.ConfirmRemove
          assertEquals(_drive.id, effect.tDriveId)
-         assertEquals(_strings.getString(R.string.message_test_drive_remove_confirm), effect.message)
+         assertEquals(_strings.getString(R.string.message_tdrive_remove_confirm), effect.message)
          assertTrue(_repository.removed.isEmpty())
       }
    }
@@ -90,7 +90,7 @@ class TDrivesViewModelTest {
       list.effects.test {
          list.onIntent(TDrivesIntent.ConfirmRemove(_drive.id))
          val message = awaitItem() as TDrivesEffect.ShowMessage
-         assertEquals(_strings.getString(R.string.message_test_drive_removed), message.message)
+         assertEquals(_strings.getString(R.string.message_tdrive_removed), message.message)
          assertEquals(listOf(_drive.id), _repository.removed)
       }
    }
@@ -102,7 +102,7 @@ class TDrivesViewModelTest {
       list.effects.test {
          list.onIntent(TDrivesIntent.ConfirmRemove(_drive.id))
          val error = awaitItem() as TDrivesEffect.ShowError
-         assertEquals(_strings.getString(R.string.error_test_drive_delete), error.message)
+         assertEquals(_strings.getString(R.string.error_tdrive_remove), error.message)
          assertTrue(_repository.removed.isEmpty())
          assertEquals(listOf(_drive), list.stateFlow.value.listItems)
       }

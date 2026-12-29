@@ -30,12 +30,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -63,13 +66,21 @@ fun CarScreen(
    cameraBusy: Boolean,
    actionsEnabled: Boolean,
    onIntent: (CarIntent) -> Unit,
-   onSelectImages: () -> Unit,
+   onSelectPhoto: () -> Unit,
    onTakePhoto: () -> Unit,
    modifier: Modifier = Modifier,
+   validator: CarValidator = koinInject(),
 ) {
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c("<-CarScreen", "Composition #${nComp.intValue++}") }
+
+   val form = state.form
+   val focusManager = LocalFocusManager.current
+
+   // Neues Formular (neue ID): Kein Feld behält den Fokus, die Tastatur
+   // schließt.
+   LaunchedEffect(form.id) { focusManager.clearFocus() }
 
    Box(modifier = modifier) {
       when (val mode = state.mode) {
@@ -97,18 +108,112 @@ fun CarScreen(
             }
          }
          else -> {
-            CarFields(
-               state = state,
-               isActiveDestination = isActiveDestination,
-               actionsEnabled = actionsEnabled,
-               canCancel = isActiveDestination && state.mode != CarEditorMode.Saving,
-               importing = state.mode == CarEditorMode.ImportingImage || cameraBusy,
-               onIntent = onIntent,
-               onSelectImages = onSelectImages,
-               onTakePhoto = onTakePhoto,
-               modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
-                  .verticalScroll(rememberScrollState()),
-            )
+            // Die neue ID setzt den lokalen Zustand der Felder zurück.
+            key(form.id) {
+               Column(
+                  modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+                     .verticalScroll(rememberScrollState()),
+               ) {
+                  if (state.mode == CarEditorMode.ImportingImage || cameraBusy) {
+                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                  }
+                  InputValueString(
+                     value = form.manufacturer,
+                     onValueChange = { onIntent(CarIntent.ManufacturerChange(it)) },
+                     label = stringResource(R.string.manufacturer),
+                     leadingIcon = Icons.Default.DirectionsCar,
+                     validate = validator::validateManufacturer,
+                     keyboardType = KeyboardType.Text,
+                     imeAction = ImeAction.Next,
+                  )
+                  InputValueString(
+                     value = form.model,
+                     onValueChange = { onIntent(CarIntent.ModelChange(it)) },
+                     label = stringResource(R.string.model),
+                     leadingIcon = Icons.Default.DirectionsCar,
+                     validate = validator::validateModel,
+                     keyboardType = KeyboardType.Text,
+                     imeAction = ImeAction.Next,
+                  )
+                  InputValueString(
+                     value = form.priceInput,
+                     onValueChange = { onIntent(CarIntent.PriceChange(it)) },
+                     label = stringResource(R.string.price),
+                     leadingIcon = Icons.Default.Euro,
+                     validate = validator::validatePrice,
+                     keyboardType = KeyboardType.Number,
+                     imeAction = ImeAction.Done,
+                  )
+                  val peopleLoadFailure = state.peopleLoadFailure
+                  if (state.isPeopleLoading) {
+                     CircularProgressIndicator()
+                  } else if (peopleLoadFailure != null) {
+                     Text(text = peopleLoadFailure)
+                     Button(
+                        onClick = { onIntent(CarIntent.RetryPeople) },
+                        enabled = isActiveDestination,
+                     ) {
+                        Text(stringResource(R.string.action_retry))
+                     }
+                  } else {
+                     PersonSelectionField(
+                        people = state.people,
+                        selectedPersonId = form.personId,
+                        label = stringResource(R.string.seller),
+                        allowNone = false,
+                        onPersonSelected = { onIntent(CarIntent.SellerChange(it)) },
+                        modifier = Modifier.padding(top = 4.dp),
+                     )
+                  }
+                  // Bei acht Bildern sind Galerie und Kamera gesperrt.
+                  ImageSelectionButtons(
+                     imagePath = null,
+                     enabled = actionsEnabled && form.imagePaths.size < MAX_CAR_IMAGE_COUNT,
+                     onSelectPhoto = onSelectPhoto,
+                     onTakePhoto = onTakePhoto,
+                     onRemovePhoto = {},
+                     modifier = Modifier.padding(top = 8.dp),
+                  )
+                  Text(
+                     text = stringResource(R.string.action_manage_car_images, form.imagePaths.size),
+                     style = MaterialTheme.typography.bodyMedium,
+                  )
+                  Text(
+                     text = stringResource(R.string.car_images_limit, MAX_CAR_IMAGE_COUNT),
+                     style = MaterialTheme.typography.bodySmall,
+                  )
+                  if (form.imagePaths.isEmpty()) {
+                     Text(
+                        text = stringResource(R.string.car_images_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                     )
+                  } else {
+                     CarImagePreviewList(
+                        imagePaths = form.imagePaths,
+                        enabled = actionsEnabled,
+                        onRemoveImage = { onIntent(CarIntent.RemoveImage(it)) },
+                     )
+                  }
+                  Row(
+                     modifier = Modifier.fillMaxWidth(),
+                     horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
+                  ) {
+                     OutlinedButton(
+                        onClick = { onIntent(CarIntent.Cancel) },
+                        enabled = isActiveDestination && state.mode != CarEditorMode.Saving,
+                     ) {
+                        Text(stringResource(R.string.action_cancel))
+                     }
+                     Button(
+                        onClick = { onIntent(CarIntent.Save) },
+                        enabled = actionsEnabled && form.manufacturer.isNotEmpty() && form.model.isNotEmpty(),
+                     ) {
+                        Text(stringResource(R.string.action_save))
+                     }
+                  }
+               }
+            }
+
             if (state.mode == CarEditorMode.Saving) {
                Box(
                   // Das leere clickable fängt Berührungen während des
@@ -122,123 +227,9 @@ fun CarScreen(
                      ),
                   contentAlignment = Alignment.TopCenter,
                ) {
-                  CircularProgressIndicator(modifier = Modifier.size(64.dp))
+                  CircularProgressIndicator(modifier = Modifier.padding(top = 24.dp).size(64.dp))
                }
             }
-         }
-      }
-   }
-}
-
-@Composable
-private fun CarFields(
-   state: CarUiState,
-   isActiveDestination: Boolean,
-   actionsEnabled: Boolean,
-   canCancel: Boolean,
-   importing: Boolean,
-   onIntent: (CarIntent) -> Unit,
-   onSelectImages: () -> Unit,
-   onTakePhoto: () -> Unit,
-   modifier: Modifier,
-   validator: CarValidator = koinInject(),
-) {
-   val form = state.form
-   Column(modifier = modifier) {
-      if (importing) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-      InputValueString(
-         value = form.manufacturer,
-         onValueChange = { onIntent(CarIntent.ManufacturerChanged(it)) },
-         label = stringResource(R.string.car_field_manufacturer),
-         leadingIcon = Icons.Default.DirectionsCar,
-         validate = validator::validateManufacturer,
-         imeAction = ImeAction.Next,
-      )
-      InputValueString(
-         value = form.model,
-         onValueChange = { onIntent(CarIntent.ModelChanged(it)) },
-         label = stringResource(R.string.car_field_model),
-         leadingIcon = Icons.Default.DirectionsCar,
-         validate = validator::validateModel,
-         imeAction = ImeAction.Next,
-      )
-      InputValueString(
-         value = form.priceInput,
-         onValueChange = { onIntent(CarIntent.PriceChanged(it)) },
-         label = stringResource(R.string.car_field_price),
-         leadingIcon = Icons.Default.Euro,
-         validate = validator::validatePrice,
-         keyboardType = KeyboardType.Number,
-         imeAction = ImeAction.Done,
-      )
-
-      val peopleFailure = state.peopleLoadFailure
-      if (state.isPeopleLoading) {
-         CircularProgressIndicator()
-      } else if (peopleFailure != null) {
-         Text(peopleFailure)
-         Button(
-            enabled = isActiveDestination,
-            onClick = { onIntent(CarIntent.RetryPeople) },
-         ) {
-            Text(stringResource(R.string.action_retry))
-         }
-      } else {
-         PersonSelectionField(
-            people = state.people,
-            selectedPersonId = form.personId,
-            label = stringResource(R.string.car_field_seller),
-            allowNone = false,
-            onPersonSelected = { onIntent(CarIntent.SellerChanged(it)) },
-            modifier = Modifier.padding(top = 4.dp),
-         )
-      }
-
-      // Bei acht Bildern sind Galerie und Kamera gesperrt.
-      ImageSelectionButtons(
-         imagePath = null,
-         enabled = actionsEnabled && form.imagePaths.size < MAX_CAR_IMAGE_COUNT,
-         onSelectPhoto = onSelectImages,
-         onTakePhoto = onTakePhoto,
-         onRemovePhoto = {},
-         modifier = Modifier.padding(top = 8.dp),
-      )
-      Text(
-         text = stringResource(R.string.action_manage_car_images, form.imagePaths.size),
-         style = MaterialTheme.typography.bodyMedium,
-      )
-      Text(
-         text = stringResource(R.string.car_images_limit, MAX_CAR_IMAGE_COUNT),
-         style = MaterialTheme.typography.bodySmall,
-      )
-      if (form.imagePaths.isEmpty()) {
-         Text(
-            text = stringResource(R.string.car_images_empty),
-            style = MaterialTheme.typography.bodyMedium,
-         )
-      } else {
-         CarImagePreviewList(
-            imagePaths = form.imagePaths,
-            enabled = actionsEnabled,
-            onRemoveImage = { onIntent(CarIntent.ImageRemoved(it)) },
-         )
-      }
-
-      Row(
-         modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
-         horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
-      ) {
-         OutlinedButton(
-            onClick = { onIntent(CarIntent.Cancel) },
-            enabled = canCancel,
-         ) {
-            Text(stringResource(R.string.action_cancel))
-         }
-         Button(
-            onClick = { onIntent(CarIntent.Save) },
-            enabled = actionsEnabled,
-         ) {
-            Text(stringResource(R.string.action_save))
          }
       }
    }

@@ -45,7 +45,7 @@ class CarEditorValidationTest {
       val mode = editor.stateFlow.value.mode as CarEditorMode.LoadFailed
       assertTrue(mode.failure is CarLoadFailure.Failed)
       // Input is blocked while the car is missing.
-      editor.onIntent(CarIntent.ManufacturerChanged("Audi"))
+      editor.onIntent(CarIntent.ManufacturerChange("Audi"))
       assertEquals("", editor.stateFlow.value.form.manufacturer)
 
       _fixture.repository.find = { Result.success(_golf) }
@@ -89,7 +89,7 @@ class CarEditorValidationTest {
          assertEquals(CarEditorMode.Saving, editor.stateFlow.value.mode)
          editor.onIntent(CarIntent.Save)
          editor.onIntent(CarIntent.Cancel)
-         editor.onIntent(CarIntent.ModelChanged("Polo"))
+         editor.onIntent(CarIntent.ModelChange("Polo"))
          runCurrent()
          assertEquals(1, calls)
          expectNoEvents()
@@ -197,8 +197,8 @@ class CarEditorValidationTest {
       editor.onIntent(CarIntent.GalleryImagesSelected(listOf(Uri.parse("content://g/1"))))
       assertEquals(CarEditorMode.ImportingImage, editor.stateFlow.value.mode)
 
-      editor.onIntent(CarIntent.ModelChanged("Polo"))
-      editor.onIntent(CarIntent.SellerChanged("p2"))
+      editor.onIntent(CarIntent.ModelChange("Polo"))
+      editor.onIntent(CarIntent.SellerChange("p2"))
       editor.onIntent(CarIntent.Save)
       runCurrent()
       assertEquals("Polo", editor.stateFlow.value.form.model)
@@ -213,9 +213,9 @@ class CarEditorValidationTest {
    }
 
    private fun CarViewModel.withValidInput(): CarViewModel = apply {
-      onIntent(CarIntent.ManufacturerChanged("VW"))
-      onIntent(CarIntent.ModelChanged("Golf"))
-      onIntent(CarIntent.SellerChanged("p1"))
+      onIntent(CarIntent.ManufacturerChange("VW"))
+      onIntent(CarIntent.ModelChange("Golf"))
+      onIntent(CarIntent.SellerChange("p1"))
       onIntent(CarIntent.CameraImageTaken("/images/camera.jpg"))
    }
 }

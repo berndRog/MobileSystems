@@ -16,13 +16,14 @@ import androidx.room3.PrimaryKey
          parentColumns = ["id"],
          childColumns = ["personId"],
          onDelete = ForeignKey.RESTRICT,
-      )
+      ),
    ],
    // Der Index beschleunigt die Suche nach den Autos eines Verkäufers.
    indices = [Index(value = ["personId"])],
 )
 data class CarDto(
-   @PrimaryKey val id: String,
+   @PrimaryKey
+   val id: String,
    val manufacturer: String,
    val model: String,
    val price: Int?,

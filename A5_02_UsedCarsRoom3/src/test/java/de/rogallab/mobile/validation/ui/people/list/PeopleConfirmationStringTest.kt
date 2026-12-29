@@ -42,7 +42,7 @@ class PeopleConfirmationStringTest {
          val person = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
          for ((language, expected) in listOf(
             "en" to "Really delete Ada Lovelace?",
-            "de-DE" to "Wirklich Ada Lovelace löschen?",
+            "de-DE" to "Ada Lovelace wirklich löschen?",
          )) {
             val configuration = Configuration(application.resources.configuration).apply {
                setLocale(Locale.forLanguageTag(language))

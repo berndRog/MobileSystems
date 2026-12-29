@@ -9,7 +9,7 @@ class TDriveValidator(
 ) {
    fun validateStart(value: String): String? =
       if (DateTimeText.parseOrNull(value) == null) {
-         _context.getString(R.string.error_date_time_format)
+         _context.getString(R.string.error_start)
       }
       else null
 
@@ -17,10 +17,10 @@ class TDriveValidator(
    // null heißt: Das Formular ist gültig.
    fun validateTDrive(form: TDriveForm): String? =
       if (form.personId == null) {
-         _context.getString(R.string.error_test_drive_person_required)
+         _context.getString(R.string.error_driver_required)
       }
       else if (form.carId == null) {
-         _context.getString(R.string.error_test_drive_car_required)
+         _context.getString(R.string.error_car_required)
       }
       else {
          validateStart(form.startInput)

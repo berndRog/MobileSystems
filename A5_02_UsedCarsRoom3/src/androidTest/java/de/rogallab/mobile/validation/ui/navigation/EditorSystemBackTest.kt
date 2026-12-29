@@ -71,14 +71,14 @@ class EditorSystemBackTest {
    @Test fun systemBackInReadyPopsTheCarEditorWithCancel() =
       assertSystemBackPopsWithCancel(
          owner = CarsKey,
-         title = R.string.car_create_title,
+         title = R.string.car_create,
          createKey = { CarKey() },
       )
 
    @Test fun systemBackInReadyPopsTheTestDriveEditorWithCancel() =
       assertSystemBackPopsWithCancel(
          owner = TDrivesKey,
-         title = R.string.test_drive_create_title,
+         title = R.string.tdrive_create,
          createKey = { TDriveKey() },
       )
 
