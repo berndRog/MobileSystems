@@ -29,7 +29,8 @@ Prerequisites are A4_01, MVI with UiState and effects, and coroutines.
 | `CameraViewModel` | Binds CameraX, takes photos and records videos |
 | `PhotoUcSave` | Checks the private photo, exports it and deletes the private copy |
 | `VideoUcFinish` | Publishes a video or discards an unusable recording |
-| `VideoViewerAdapter`, `VideoViewerViewModel` | Select a video and play it |
+| `VideoViewerAdapter`, `VideoViewerViewModel` | Connect picker, state and screen of the viewer |
+| `VideoViewerScreen` | Shows the selection or the player |
 | `IImageFileStorage` (Shared) | Creates the private file for the photo |
 | `IImageMediaStore`, `IVideoMediaStore` (Shared) | Write photos and videos to the gallery |
 | `VideoPickerHandlerSingle`, `VideoPlayer` (Shared) | Video selection and playback with ExoPlayer |
@@ -87,6 +88,8 @@ Without `_finishScope` a hidden video or a private file could be left behind. Th
 A4_02 uses the single navigation from Shared, like [A4_01](../A4_01_ImagePicker/readme401.md). The navigator checks with `from` whether the visit is still on top. A double click on "Back to camera" therefore has no effect.
 
 The viewer starts with the last recording or with the selection. System Back first closes the video and then the viewer.
+
+As in A3_04, `AppNavigation` holds the `SnackbarHostState`. Each adapter has its own `Scaffold`. Only the active visit shows the host. A message from the camera therefore stays visible in the viewer. In the camera the snackbar sits above the button bar. The animation duration comes from `AppTiming` via Koin.
 
 ## Accepted limitations
 

@@ -43,6 +43,8 @@ fun CameraAdapter(
 
    Scaffold(
       modifier = modifier,
+      // Nur der aktive Visit zeigt den Host. Während der Animation erscheint
+      // eine Meldung so nicht doppelt.
       snackbarHost = {
          if (isActiveDestination) {
             // Die Snackbar lässt die Kamerabuttons für den Wechsel frei.
@@ -53,6 +55,8 @@ fun CameraAdapter(
          }
       },
    ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
       val contentModifier = Modifier
          .fillMaxSize()
          .padding(innerPadding)
@@ -81,3 +85,20 @@ fun CameraAdapter(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Der Adapter verbindet CameraViewModel, Lifecycle und Berechtigungen mit dem
+ * CameraScreen. Aus den Callbacks des Screens macht er Intents.
+ *
+ * bindToCamera ist keine Nutzeraktion und deshalb kein Intent. Der
+ * LaunchedEffect startet die Bindung, sobald die Kamera erlaubt ist. Verlässt
+ * der Visit die Composition, bricht der Effect ab. Die Kamera wird frei.
+ *
+ * Das Scaffold zeigt die Snackbar. Sie liegt über der Buttonleiste. So bleiben
+ * die Knöpfe bedienbar, auch während eine Meldung sichtbar ist.
+ *
+ * Lernziele
+ * - Sie können CameraX über einen LaunchedEffect an die Composition binden.
+ * - Sie können UiState, Effects und Scaffold in einem Adapter verbinden.
+ */

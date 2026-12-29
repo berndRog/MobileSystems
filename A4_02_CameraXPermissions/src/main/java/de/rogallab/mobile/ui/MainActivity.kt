@@ -11,7 +11,8 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
-      // Inhalte dürfen hinter den Systemleisten liegen.
+      // Inhalte dürfen hinter den Systemleisten liegen. Die Scaffolds halten
+      // über Insets den nötigen Abstand.
       enableEdgeToEdge()
 
       setContent {
@@ -24,3 +25,11 @@ class MainActivity : BaseActivity(TAG) {
    }
 }
 
+/*
+ * Didaktik
+ * Die Activity startet Theme und Navigation. Zustand und Kamerazugriff liegen
+ * in den ViewModels.
+ *
+ * Lernziele
+ * - Sie können den Einstieg einer Compose-App vom Code der Features trennen.
+ */

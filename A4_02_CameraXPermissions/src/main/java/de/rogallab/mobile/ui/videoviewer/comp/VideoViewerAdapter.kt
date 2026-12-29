@@ -34,12 +34,16 @@ fun VideoViewerAdapter(
 
    Scaffold(
       modifier = modifier,
+      // Nur der aktive Visit zeigt den Host. Während der Animation erscheint
+      // eine Meldung so nicht doppelt.
       snackbarHost = {
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState)
          }
       },
    ) { innerPadding ->
+      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
+      // Mal einrechnet.
       val contentModifier = Modifier
          .fillMaxSize()
          .padding(innerPadding)
@@ -61,11 +65,14 @@ fun VideoViewerAdapter(
 
 /*
  * Didaktik
+ * Der Adapter verbindet VideoViewerViewModel, Picker und Screen. Er sammelt
+ * den UiState und macht aus den Callbacks des Screens Intents.
+ *
  * Der Viewer hat zwei Zustände in einem Screen. Der BackHandler sorgt für
  * die erwartete Reihenfolge: erst das Video schließen, dann den Screen.
  *
- * Picker und Player kommen aus Shared. Der Adapter verbindet sie nur mit dem
- * ViewModel.
+ * Der Picker aus Shared liegt im Adapter. Sein Launcher bleibt deshalb
+ * registriert, wenn der Screen zwischen Auswahl und Player wechselt.
  *
  * Lernziele
  * - Sie können System Back innerhalb eines Screens mit BackHandler steuern.

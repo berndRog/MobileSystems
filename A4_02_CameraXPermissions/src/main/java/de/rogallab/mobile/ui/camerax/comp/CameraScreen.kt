@@ -122,3 +122,17 @@ fun CameraScreen(
       }
    }
 }
+
+/*
+ * Didaktik
+ * Der Screen kennt kein ViewModel. Er erhält den SurfaceRequest, den Zustand
+ * der Aufnahme und Callbacks. CameraXViewfinder zeichnet das Livebild der
+ * Preview. Die Knöpfe liegen in einer Box über dem Sucher.
+ *
+ * Während einer Aufnahme sind Foto und Viewer gesperrt. Der mittlere Knopf
+ * wechselt zwischen Start und Stopp.
+ *
+ * Lernziele
+ * - Sie können das Livebild von CameraX mit CameraXViewfinder anzeigen.
+ * - Sie können einen Screen nur aus Werten und Callbacks aufbauen.
+ */

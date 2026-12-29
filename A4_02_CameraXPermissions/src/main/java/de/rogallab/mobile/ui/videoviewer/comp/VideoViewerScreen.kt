@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.ui.images.VideoPlayer
 
+// Zeigt ohne Video die Auswahl und mit Video den Player.
 @Composable
 fun VideoViewerScreen(
    videoUri: Uri?,
@@ -51,3 +52,15 @@ fun VideoViewerScreen(
       )
    }
 }
+
+/*
+ * Didaktik
+ * Der Screen leitet seine Anzeige nur aus videoUri ab. Ohne URI zeigt er die
+ * Auswahl. Mit URI zeigt er den VideoPlayer aus Shared.
+ *
+ * Der Screen kennt weder ViewModel noch Picker. Er erhält die URI und
+ * Callbacks vom Adapter. Das entspricht dem PeopleScreen in A3_04.
+ *
+ * Lernziele
+ * - Sie können einen Screen mit zwei Zuständen aus einem Wert ableiten.
+ */

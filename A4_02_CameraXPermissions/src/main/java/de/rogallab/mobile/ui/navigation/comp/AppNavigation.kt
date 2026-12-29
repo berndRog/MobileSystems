@@ -81,6 +81,9 @@ fun AppNavigation() {
  * AppNavigation hält denselben SnackbarHostState für Kamera und Viewer.
  * So bleiben Meldungen der Kamera auch beim Wechsel sichtbar.
  *
+ * Die Animationsdauer kommt über AppTiming aus Koin. Tests setzen eine kurze
+ * Dauer ein.
+ *
  * Lernziele
  * - Sie können die Navigation aus Shared in einer neuen App einsetzen.
  */

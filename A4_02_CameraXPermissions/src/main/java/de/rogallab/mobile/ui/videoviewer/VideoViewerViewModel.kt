@@ -34,3 +34,15 @@ class VideoViewerViewModel(
       private const val TAG = "<-VideoViewerViewModel"
    }
 }
+
+/*
+ * Didaktik
+ * Das ViewModel hält nur die URI des Videos. Der Startwert kommt aus dem
+ * VideoViewerKey. Jeder Visit erhält über Koin ein eigenes ViewModel.
+ *
+ * Es gibt kein Repository und keine Effects. VideoSelected und ClearVideo
+ * ändern nur den UiState.
+ *
+ * Lernziele
+ * - Sie können einem ViewModel über parametersOf einen Startwert übergeben.
+ */
