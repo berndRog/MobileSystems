@@ -20,6 +20,9 @@ data class PeopleUiState(
  * würde sie nach der Drehung noch einmal erscheinen. Sie ist deshalb ein
  * Effect.
  *
+ * Die Liste enthält PersonListItems und keine Entities. Der Screen erhält nur
+ * die Werte, die er anzeigt.
+ *
  * Lernziele
  * - Sie können zwischen UiState und Effect wählen.
  */

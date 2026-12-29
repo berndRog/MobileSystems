@@ -96,6 +96,10 @@ Ein neuer Abruf bricht den laufenden ab. Beim Neuladen bleibt die bisherige List
 
 Änderungen durch ein anderes Gerät sieht die App erst beim nächsten Abruf.
 
+Ladeanzeige, Ladefehler und Retry zeigt der `PeopleScreen` wie in A5_01. Während eines Abrufs ist „Erneut versuchen“ gesperrt und zeigt einen kleinen Spinner. Der Fehlertext bleibt dabei stehen.
+
+**Öffnen:** Wischen nach rechts öffnet den Editor. Tippen auf eine Karte öffnet nichts. **Löschen:** Wischen nach links fragt in der Snackbar nach. Erst die Aktion sendet `DELETE`.
+
 ## Fehler
 
 | Ergebnis | Bedeutung |
@@ -148,7 +152,7 @@ Für einen neuen Anfang stoppen Sie die API. Löschen Sie dann `PeopleApi.db` sa
 | Bereich | Inhalt |
 | --- | --- |
 | Kurstests | Formular, `PersonUcSave`, Editor, Liste, Compose, Bildimport und Navigation |
-| `validation`-Pakete | Reihenfolge und Fehler beim Speichern, Cancellation, Seeding, Netzwerkmeldungen, Navigation und State Restoration |
+| `validation`-Pakete | Mapping, Löschfrage auf Deutsch und Englisch, Grenze der Namenslänge, Ladeanzeige und Retry im `PeopleScreen`, Reihenfolge und Fehler beim Speichern, Cancellation, Seeding, Netzwerkmeldungen, Navigation und State Restoration |
 | `WebserviceContractTest` | Prüft mit einem MockWebServer, welche Requests die App wirklich sendet |
 
 Kein Test braucht die laufende API. Stoppen Sie die API trotzdem vor den Android-Tests. Diese starten die App und damit auch das Seeding.

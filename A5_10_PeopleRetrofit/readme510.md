@@ -96,6 +96,10 @@ A new read cancels the running one. During a reload the previous list stays visi
 
 The app sees changes made by another device only with the next read.
 
+The `PeopleScreen` shows the loading indicator, the load failure and Retry as in A5_01. While a read is running, "Try again" is disabled and shows a small spinner. The failure text stays visible.
+
+**Open:** swiping right opens the editor. Tapping a card opens nothing. **Delete:** swiping left asks in the Snackbar. Only its action sends `DELETE`.
+
 ## Errors
 
 | Result | Meaning |
@@ -148,7 +152,7 @@ To start over, stop the API. Then delete `PeopleApi.db` including its `-wal` and
 | Area | Content |
 | --- | --- |
 | Course tests | Form, `PersonUcSave`, editor, list, Compose, image import and navigation |
-| `validation` packages | Order and failures while saving, cancellation, seeding, network messages, navigation and state restoration |
+| `validation` packages | Mapping, delete question in German and English, name length limit, loading indicator and Retry in the `PeopleScreen`, order and failures while saving, cancellation, seeding, network messages, navigation and state restoration |
 | `WebserviceContractTest` | Uses a MockWebServer to check which requests the app really sends |
 
 No test needs the running API. Stop the API before the Android tests anyway. They start the app and with it the seeding.
