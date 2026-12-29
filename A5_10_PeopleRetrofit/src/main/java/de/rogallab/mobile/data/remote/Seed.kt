@@ -96,8 +96,9 @@ class Seed(
 
 /*
  * Didaktik
- * Feste IDs und Namen machen die Beispieldaten reproduzierbar. Sie entsprechen
- * den 26 Personen aus A5_01. So lassen sich beide Apps direkt vergleichen.
+ * Feste IDs und Namen machen die Beispieldaten reproduzierbar. IDs und Namen
+ * entsprechen den 26 Personen aus A5_01. So lassen sich beide Apps direkt
+ * vergleichen. Die E-Mail-Adressen unterscheiden sich.
  *
  * Die Daten entstehen in der App und nicht auf dem Server. Die Bilder liegen
  * als Drawables bereit. Seed schreibt daraus lokale JPEG-Dateien. SeedApi lädt

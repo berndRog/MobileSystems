@@ -35,7 +35,7 @@ open class BaseActivity(
       Alog.i(_tag, "onStart()")
    }
 
-   // Activity ist sichtbar und bedienbar
+   // Activity ist sichtbar und bedienbar.
    override fun onResume() {
       super.onResume()
       Alog.i(_tag, "onResume()")

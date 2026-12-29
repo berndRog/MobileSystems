@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-   <!-- Der FileProvider gibt filesDir frei, weil das Bildverzeichnis konfigurierbar ist.
-        ImageFileStorage legt Bilddateien ausschließlich im konfigurierten
-        Verzeichnis an und prüft dort ihre Pfade. -->
+   <!-- Der FileProvider gibt filesDir frei, weil das Bildverzeichnis
+        konfigurierbar ist. ImageFileStorage legt Bilddateien ausschließlich
+        im konfigurierten Verzeichnis an und prüft dort ihre Pfade. -->
    <files-path
       name="app_images"
       path="." />

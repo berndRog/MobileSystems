@@ -33,9 +33,9 @@ class NavigationAnimations(private val _animationDuration: Int) {
       )
    }
 
-   // Beim Pop unterscheiden sich die Animationen für Save und Cancel.
    /**
     * Liefert die Rückwärtsanimation für den beim Pop gesetzten [PopReason].
+    * Save und Cancel animieren unterschiedlich.
     */
    fun popTransitionSpec(
       popReason: PopReason,

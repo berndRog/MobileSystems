@@ -164,156 +164,36 @@ fun InputValueString(
    )
 }
 /*
- * ============================================================================
- * LERNZIELE UND DIDAKTISCHE HINWEISE
- * ============================================================================
+ * Didaktik
+ * InputValueString zeigt State Hoisting. Der Wert liegt im UiState des
+ * Aufrufers. Das Composable bekommt ihn über value und meldet Änderungen
+ * über onValueChange. Der Weg ist immer gleich: UiState -> Composable ->
+ * Ereignis -> Intent -> ViewModel.
+ *
+ * Nur zwei Werte bleiben lokal: hasBeenFocused und showValidation. Sie
+ * steuern, wann die Fehlermeldung erscheint. Den Eingabewert ändern sie
+ * nicht.
+ *
+ * onValueChange kommt nur, wenn sich der Text wirklich ändert. Verliert das
+ * Feld den Fokus, zeigt es nur die Prüfung an. Es sendet keinen Intent.
+ *
+ * validate ist eine reine Funktion (String) -> String?. null heißt gültig,
+ * ein Text ist die Meldung. Bereinigen kann der Aufrufer in onValueChange,
+ * etwa Leerzeichen am Anfang entfernen. Die Komponente ändert die Eingabe
+ * nicht.
+ *
+ * ImeAction.Next springt zum nächsten Feld. ImeAction.Done beendet die
+ * Eingabe und nimmt den Fokus weg.
+ *
+ * Die Komponente nutzt bewusst die TextField-API mit value und
+ * onValueChange. Sie zeigt den Datenfluss am deutlichsten. Die neuere API
+ * mit TextFieldState bringt mehr Konzepte auf einmal.
+ *
+ * Die Prüfung in der UI gibt früh Rückmeldung. Vor dem Speichern prüft das
+ * ViewModel die Regeln noch einmal.
  *
  * Lernziele
- * ----------
- *
- * Die Studierenden können nach der Bearbeitung dieses Beispiels:
- *
- * 1. State Hoisting erklären und anwenden.
- *
- *    Der fachlich relevante Eingabewert wird nicht im Composable
- *    gespeichert. Er wird über `value` übergeben und über `onValueChange`
- *    verändert.
- *
- *    Datenfluss:
- *
- *       UiState
- *          |
- *          v
- *       InputValueString
- *          |
- *          v
- *       UI-Ereignis
- *          |
- *          v
- *       Intent
- *          |
- *          v
- *       ViewModel
- *
- *
- * 2. fachlichen Zustand und lokalen UI-Zustand unterscheiden.
- *
- *    Fachlicher beziehungsweise formularbezogener Zustand:
- *
- *       value
- *
- *    Lokaler Darstellungszustand:
- *
- *       hasBeenFocused
- *       showValidation
- *
- *    Der lokale Zustand steuert ausschließlich, wann eine Fehlermeldung
- *    angezeigt wird. Er verändert nicht den fachlichen Eingabewert.
- *
- *
- * 3. Wertänderung und Validierung als getrennte Vorgänge behandeln.
- *
- *    `onValueChange` wird nur aufgerufen, wenn sich die Eingabe tatsächlich
- *    geändert hat.
- *
- *    Die Validierung bei Fokusverlust löst keine künstliche Wertänderung und
- *    damit auch keinen unnötigen Intent an das ViewModel aus.
- *
- *
- * 4. eine reine Validierungsfunktion formulieren.
- *
- *    Die Funktion
- *
- *       (String) -> String?
- *
- *    liefert:
- *
- *       null                 -> Eingabe ist gültig
- *       "Error message"      -> Eingabe ist ungültig
- *
- *    Die Validierungsfunktion verändert selbst keinen Zustand und verursacht
- *    keine Seiteneffekte.
- *
- *
- * 5. Eingabebereinigung und Validierung unterscheiden.
- *
- *    Diese Komponente führt keine Eingabetransformation aus. Der Aufrufer kann
- *    den neuen Wert in `onValueChange` vor dem Speichern bereinigen. Beispiele:
- *
- *       - nicht erlaubte Zeichen entfernen,
- *       - Telefonnummern auf erlaubte Zeichen begrenzen,
- *       - Leerzeichen am Anfang entfernen.
- *
- *    `validate` beurteilt den aktuell über `value` übergebenen Wert. Ob dieser
- *    zuvor bereinigt wurde, entscheidet der Aufrufer.
- *
- *
- * 6. Tastaturaktionen und Fokussteuerung einsetzen.
- *
- *    `ImeAction.Next` verschiebt den Fokus zum logisch nächsten Eingabefeld.
- *    `ImeAction.Done` beendet die Eingabe und entfernt den Fokus.
- *
- *
- * Didaktische Reduktion
- * ---------------------
- *
- * Die Komponente verwendet weiterhin die value-basierte TextField-API:
- *
- *       value: String
- *       onValueChange: (String) -> Unit
- *
- * Diese Variante zeigt den unidirektionalen Datenfluss besonders deutlich und
- * lässt sich direkt mit UiState, Intent und ViewModel verbinden.
- *
- * Neuere state-based TextField-APIs bieten zusätzliche Möglichkeiten für
- * komplexe Eingabetransformationen. Für die Einführung in State Hoisting,
- * UDF/UDI und formularbezogene Validierung würde diese zusätzliche Abstraktion
- * jedoch zunächst mehr Konzepte gleichzeitig einführen.
- *
- *
- * Didaktische Reihenfolge
- * -----------------------
- *
- * Empfohlene Einführung in mehreren Schritten:
- *
- *    1. einfaches OutlinedTextField,
- *    2. State Hoisting mit value und onValueChange,
- *    3. KeyboardType und ImeAction,
- *    4. Validierung und Fehlermeldung,
- *    5. Validierung bei Fokusverlust,
- *    6. Eingabebereinigung im aufrufenden ViewModel,
- *    7. Wiederverwendung für Name, E-Mail und Telefonnummer.
- *
- *
- * Verantwortlichkeiten
- * ---------------------
- *
- * Das Composable übernimmt:
- *
- *    - Darstellung,
- *    - lokale Sichtbarkeit der Fehlermeldung,
- *    - Tastaturkonfiguration,
- *    - Fokussteuerung,
- *    - Weitergabe geänderter Eingaben an den Aufrufer.
- *
- * Das ViewModel übernimmt:
- *
- *    - den dauerhaften Formularzustand,
- *    - die Verarbeitung von Intents,
- *    - formularübergreifende Regeln,
- *    - die Entscheidung, ob gespeichert werden darf.
- *
- * Die abschließende Prüfung vor dem Speichern liegt beim aufrufenden
- * ViewModel beziehungsweise bei einer dafür vorgesehenen Domain-Komponente:
- *
- *    - fachliche Invarianten,
- *    - Normalisierung fachlicher Werte, sofern erforderlich.
- *
- *
- * Wichtige Erkenntnis
- * -------------------
- *
- * Eine Validierung in der UI gibt früh Rückmeldung. Vor dem Speichern prüft
- * das aufrufende ViewModel die fachlichen Regeln abschließend.
- * ============================================================================
+ * - Sie können State Hoisting an einem Eingabefeld erklären.
+ * - Sie können lokalen UI-Zustand vom Zustand im UiState unterscheiden.
+ * - Sie können Änderung, Bereinigung und Prüfung einer Eingabe trennen.
  */

@@ -149,8 +149,8 @@ class ImageFileStorage(
             val storageDirectory = createStorageDirectory().canonicalFile
             val imageFile = File(imagePath).canonicalFile
 
-            // Der abschließende Pfadtrenner grenzt gleichnamige
-            // Nachbarverzeichnisse aus.
+            // Der abschließende Pfadtrenner schließt Nachbarverzeichnisse mit
+            // gleichem Namensanfang aus, etwa images2 neben images.
             check(
                imageFile.path.startsWith(
                   "${storageDirectory.path}${File.separator}",

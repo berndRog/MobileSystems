@@ -10,15 +10,15 @@ import android.net.Uri
  */
 interface IImageMediaStore {
 
-    /**
-     * Exportiert eine private Bilddatei in den gemeinsamen
-     * MediaStore unter Pictures.
-     * @param imagePath Absoluter Pfad der privaten Quelle.
-     * @param groupName Relatives Unterverzeichnis, etwa `PeopleRoom3`.
-     * @param fileName Optionaler Anzeigename.
-     *    Die Endung stammt aus der Quelldatei.
-     * @return Bei Erfolg die Content-URI des Exports.
-     */
+   /**
+    * Exportiert eine private Bilddatei in den gemeinsamen
+    * MediaStore unter Pictures.
+    * @param imagePath Absoluter Pfad der privaten Quelle.
+    * @param groupName Relatives Unterverzeichnis, etwa `PeopleRoom3`.
+    * @param fileName Optionaler Anzeigename.
+    *    Die Endung stammt aus der Quelldatei.
+    * @return Bei Erfolg die Content-URI des Exports.
+    */
    suspend fun exportImageToMediaStore(
       imagePath: String,
       groupName: String,

@@ -48,9 +48,9 @@ class BearerTokenInterceptor(
  * so, woher das aktuelle Token kommt. Der Client bleibt über mehrere
  * Anmeldungen hinweg nutzbar.
  *
- * Anmeldung und Logging gehören zusammen eingerichtet. Der Client ist nur
- * für diese API gedacht. Der Authorization-Header geht über HTTPS mit dem
- * Request und ist im Log maskiert.
+ * Interceptor und Logger richtet die App zusammen ein. Der Logger maskiert
+ * den Authorization-Header. Der Client ist nur für diese API gedacht. Der
+ * Header geht über HTTPS mit dem Request.
  *
  * Lernziele
  * - Sie können ein wechselndes Token über eine Funktion bereitstellen.

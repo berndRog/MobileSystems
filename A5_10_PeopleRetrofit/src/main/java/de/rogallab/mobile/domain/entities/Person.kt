@@ -21,8 +21,8 @@ data class Person(
  * Compose. Die Domain bleibt dadurch unabhängig von der Technik.
  *
  * Eine Person erscheint in vier Formen. PersonForm hält die Eingaben. Person
- * beschreibt den geprüften Datensatz. PersonDto ist eine Zeile der Tabelle.
- * PersonListItem enthält die Werte der Liste.
+ * beschreibt den geprüften Datensatz. PersonDto ist das JSON-Objekt der
+ * PeopleApi. PersonListItem enthält die Werte der Liste.
  *
  * Vor- und Nachname haben keinen Default. Eine Person ohne Namen ist
  * ungültig, deshalb verlangt der Compiler beide Werte. E-Mail und Telefon

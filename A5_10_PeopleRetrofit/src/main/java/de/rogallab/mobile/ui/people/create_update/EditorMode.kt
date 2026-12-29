@@ -46,7 +46,7 @@ sealed interface EditorMode {
  *
  * Einen Modus für das Schließen gibt es nicht. Der Screen zeigt bis zum
  * Ende der Animation den letzten Modus. Weitere Intents sperrt das
- * ViewModel mit isFinished.
+ * ViewModel mit _isFinished.
  *
  * Lernziele
  * - Sie können den Ablauf eines Editors als Zustandsautomat beschreiben.

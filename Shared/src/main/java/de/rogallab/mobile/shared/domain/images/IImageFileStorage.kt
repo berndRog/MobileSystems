@@ -30,11 +30,11 @@ interface IImageFileStorage {
     */
    suspend fun createPrivateImageFile(): Result<String>
 
-    /**
-     * Prüft, ob [imagePath] eine vorhandene,
-     * nicht leere Datei im konfigurierten Bildverzeichnis bezeichnet.
-     * Liefert bei Erfolg den bestätigten absoluten Pfad.
-     */
+   /**
+    * Prüft, ob [imagePath] eine vorhandene,
+    * nicht leere Datei im konfigurierten Bildverzeichnis bezeichnet.
+    * Liefert bei Erfolg den bestätigten absoluten Pfad.
+    */
    suspend fun confirmCameraImageFile(imagePath: String): Result<String>
 
    /**

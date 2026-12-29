@@ -91,8 +91,7 @@ fun AppNavigation() {
             isActiveDestination = navigationState.isActive(key),
             onSaved = { fullName ->
                // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
-               // false.
-               // Dann erscheint auch keine Meldung.
+               // false. Dann erscheint auch keine Meldung.
                if (navigator.navigateBack(from = key, reason = PopReason.SAVE)) {
                   snackbarController.showMessage(
                      strings.getString(R.string.message_person_saved, fullName),
