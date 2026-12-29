@@ -46,7 +46,7 @@ fun CameraScreen(
       surfaceRequest?.let {
          CameraXViewfinder(
             surfaceRequest = it,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
          )
       }
 
@@ -58,7 +58,7 @@ fun CameraScreen(
                .align(Alignment.TopStart)
                .clip(RoundedCornerShape(50))
                .background(Color.White.copy(alpha = 0.4f))
-               .padding(16.dp)
+               .padding(16.dp),
          )
       }
 
@@ -82,38 +82,40 @@ fun CameraScreen(
             modifier = Modifier
                .clip(RoundedCornerShape(50))
                .background(Color.Gray.copy(alpha = 0.4f))
-               .padding(horizontal = 12.dp, vertical = 4.dp)
+               .padding(horizontal = 12.dp, vertical = 4.dp),
          ) {
             IconButton(
                onClick = onTakePhoto,
-               enabled = !isRecording
+               enabled = !isRecording,
             ) {
                Icon(
                   imageVector = Icons.Filled.PhotoCamera,
                   contentDescription = stringResource(R.string.action_take_photo),
                   tint = Color.White,
-                  modifier = Modifier.size(36.dp)
+                  modifier = Modifier.size(36.dp),
                )
             }
             IconButton(onClick = onToggleRecording) {
                Icon(
-                  imageVector = if (isRecording) Icons.Filled.Stop else Icons.Filled.FiberManualRecord,
+                  imageVector = if (isRecording) Icons.Filled.Stop
+                     else Icons.Filled.FiberManualRecord,
                   contentDescription = stringResource(
-                     if (isRecording) R.string.action_stop_video else R.string.action_start_video),
-                  tint = if (isRecording) MaterialTheme.colorScheme.error else Color.White ,
-                  modifier = Modifier.size(36.dp)
+                     if (isRecording) R.string.action_stop_video else R.string.action_start_video,
+                  ),
+                  tint = if (isRecording) MaterialTheme.colorScheme.error else Color.White,
+                  modifier = Modifier.size(36.dp),
                )
             }
 
             IconButton(
                onClick = onOpenViewer,
-               enabled = !isRecording
+               enabled = !isRecording,
             ) {
                Icon(
                   imageVector = Icons.Filled.PlayCircle,
                   contentDescription = stringResource(R.string.action_open_videos),
                   tint = Color.White,
-                  modifier = Modifier.size(36.dp)
+                  modifier = Modifier.size(36.dp),
                )
             }
          }

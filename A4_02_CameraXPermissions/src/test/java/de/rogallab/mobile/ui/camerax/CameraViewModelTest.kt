@@ -97,7 +97,7 @@ class CameraViewModelTest {
          _viewModel.onIntent(CameraIntent.TakePhoto)
          runCurrent()
          requireNotNull(CaptureShadow.request).callback.onImageSaved(
-            ImageCapture.OutputFileResults(null)
+            ImageCapture.OutputFileResults(null),
          )
          runCurrent()
 
@@ -149,7 +149,7 @@ class CameraViewModelTest {
          _viewModel.onIntent(CameraIntent.TakePhoto)
          runCurrent()
          requireNotNull(CaptureShadow.request).callback.onImageSaved(
-            ImageCapture.OutputFileResults(null)
+            ImageCapture.OutputFileResults(null),
          )
          runCurrent()
 
@@ -167,7 +167,7 @@ class CameraViewModelTest {
          _viewModel.onIntent(CameraIntent.TakePhoto)
          runCurrent()
          requireNotNull(CaptureShadow.request).callback.onError(
-            ImageCaptureException(ImageCapture.ERROR_CAPTURE_FAILED, "capture failed", null)
+            ImageCaptureException(ImageCapture.ERROR_CAPTURE_FAILED, "capture failed", null),
          )
          runCurrent()
 
@@ -201,7 +201,7 @@ class CameraViewModelTest {
          _viewModel.onIntent(CameraIntent.TakePhoto)
          runCurrent()
          requireNotNull(CaptureShadow.request).callback.onImageSaved(
-            ImageCapture.OutputFileResults(null)
+            ImageCapture.OutputFileResults(null),
          )
          runCurrent()
 

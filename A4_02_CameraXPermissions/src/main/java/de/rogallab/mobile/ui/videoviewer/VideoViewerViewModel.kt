@@ -14,7 +14,7 @@ class VideoViewerViewModel(
 
    // Die URI aus dem Key ist der Startwert des Zustands.
    private val _stateFlow = MutableStateFlow(
-      VideoViewerUiState(videoUri = initialVideoUri?.toUri())
+      VideoViewerUiState(videoUri = initialVideoUri?.toUri()),
    )
    val stateFlow: StateFlow<VideoViewerUiState> = _stateFlow.asStateFlow()
 
@@ -31,6 +31,6 @@ class VideoViewerViewModel(
    }
 
    companion object {
-      private const val TAG = "<-VideoViewerVm"
+      private const val TAG = "<-VideoViewerViewModel"
    }
 }

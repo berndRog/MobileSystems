@@ -19,7 +19,7 @@ fun AppTheme(
    darkTheme: Boolean = isSystemInDarkTheme(),
    // Dynamic Color gibt es erst ab Android 12.
    dynamicColor: Boolean = true,
-   content: @Composable () -> Unit
+   content: @Composable () -> Unit,
 ) {
    val colorScheme = when {
       dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
@@ -33,6 +33,6 @@ fun AppTheme(
    MaterialTheme(
       colorScheme = colorScheme,
       //typography = AppTypography,
-      content = content
+      content = content,
    )
 }

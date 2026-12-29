@@ -1,11 +1,12 @@
 package de.rogallab.mobile.ui.navigation.comp
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import de.rogallab.mobile.Globals
-import de.rogallab.mobile.shared.ui.effects.SnackbarController
+import de.rogallab.mobile.AppTiming
+import de.rogallab.mobile.shared.ui.effects.rememberSnackbarController
 import de.rogallab.mobile.shared.ui.navigation.PopReason
 import de.rogallab.mobile.shared.ui.navigation.single.SingleNavDisplay
 import de.rogallab.mobile.shared.ui.navigation.single.SingleNavigator
@@ -16,13 +17,19 @@ import de.rogallab.mobile.ui.navigation.CameraKey
 import de.rogallab.mobile.ui.navigation.VideoViewerKey
 import de.rogallab.mobile.ui.videoviewer.VideoViewerViewModel
 import de.rogallab.mobile.ui.videoviewer.comp.VideoViewerAdapter
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun AppNavigation(snackbarController: SnackbarController) {
+fun AppNavigation() {
+   val timing = koinInject<AppTiming>()
    val navigationState = rememberSingleNavigationState(startKey = CameraKey)
    val navigator = remember(navigationState) { SingleNavigator(navigationState) }
+
+   // Beide Entries teilen dieselbe Snackbar. So bleibt die Meldung sichtbar.
+   val snackbarHostState = remember { SnackbarHostState() }
+   val snackbarController = rememberSnackbarController(snackbarHostState)
 
    // Jeder Entry kennt seinen Key. from = key verhindert, dass ein alter
    // Visit den Backstack ändert, etwa bei einem doppelten Klick.
@@ -30,6 +37,8 @@ fun AppNavigation(snackbarController: SnackbarController) {
       entry<CameraKey> { key ->
          CameraAdapter(
             viewModel = koinViewModel<CameraViewModel>(),
+            snackbarHostState = snackbarHostState,
+            isActiveDestination = navigationState.isActive(key),
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
             onOpenViewer = { videoUri ->
@@ -45,6 +54,8 @@ fun AppNavigation(snackbarController: SnackbarController) {
          VideoViewerAdapter(
             // Der Key übergibt die URI an das ViewModel dieses Visits.
             viewModel = koinViewModel<VideoViewerViewModel> { parametersOf(key.videoUri) },
+            snackbarHostState = snackbarHostState,
+            isActiveDestination = navigationState.isActive(key),
             onNavigateBack = {
                navigator.navigateBack(from = key, reason = PopReason.CANCEL)
             },
@@ -55,7 +66,7 @@ fun AppNavigation(snackbarController: SnackbarController) {
    SingleNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
-      animationDuration = Globals.animationDuration,
+      animationDuration = timing.animationDuration,
       entryProvider = provider,
    )
 }
@@ -67,8 +78,8 @@ fun AppNavigation(snackbarController: SnackbarController) {
  * Ein zweiter Klick auf „Zurück zur Kamera“ während der Animation bleibt so
  * ohne Wirkung. Ein leerer Backstack kann nicht entstehen.
  *
- * Die Snackbar liegt in MainActivity über der Navigation. Meldungen der
- * Kamera bleiben deshalb auch im Viewer sichtbar.
+ * AppNavigation hält denselben SnackbarHostState für Kamera und Viewer.
+ * So bleiben Meldungen der Kamera auch beim Wechsel sichtbar.
  *
  * Lernziele
  * - Sie können die Navigation aus Shared in einer neuen App einsetzen.

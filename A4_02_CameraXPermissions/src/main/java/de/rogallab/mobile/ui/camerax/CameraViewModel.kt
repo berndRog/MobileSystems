@@ -108,8 +108,8 @@ class CameraViewModel(
       .setQualitySelector(
          QualitySelector.from(
             Quality.HD,
-            FallbackStrategy.lowerQualityOrHigherThan(Quality.HD)
-         )
+            FallbackStrategy.lowerQualityOrHigherThan(Quality.HD),
+         ),
       )
       .build()
 
@@ -198,7 +198,7 @@ class CameraViewModel(
                         _effects.showError(R.string.camera_photo_failed, exception)
                      }
                   }
-               }
+               },
             )
          }
          catch (exception: Exception) {

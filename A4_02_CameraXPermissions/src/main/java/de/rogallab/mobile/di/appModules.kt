@@ -1,5 +1,6 @@
 package de.rogallab.mobile.di
 
+import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.domain.usecases.PhotoUcSave
 import de.rogallab.mobile.domain.usecases.VideoUcFinish
 import de.rogallab.mobile.shared.domain.IStringProvider
@@ -21,6 +22,9 @@ fun appModule(): Module = module {
 
    val tag = "<-appModule"
 
+   Alog.i(tag, "single    -> AppTiming")
+   single { AppTiming() }
+
    // factory gibt dem ViewModel einen eigenen Channel für seine Effects.
    // Der Qualifier unterscheidet die Typargumente, die zur Laufzeit fehlen.
    Alog.i(tag, "factory -> EffectDelegate<CameraEffect>")
@@ -31,14 +35,14 @@ fun appModule(): Module = module {
    factory<PhotoUcSave> {
       PhotoUcSave(
          _imageFileStorage = get<IImageFileStorage>(),
-         _imageMediaStore = get<IImageMediaStore>()
+         _imageMediaStore = get<IImageMediaStore>(),
       )
    }
 
    Alog.i(tag, "factory   -> VideoUcFinish")
    factory<VideoUcFinish> {
       VideoUcFinish(
-         _videoMediaStore = get<IVideoMediaStore>()
+         _videoMediaStore = get<IVideoMediaStore>(),
       )
    }
 

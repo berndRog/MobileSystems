@@ -22,7 +22,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import de.rogallab.mobile.ui.findActivity
+import de.rogallab.mobile.shared.ui.permissions.findActivity
 import de.rogallab.mobile.R
 
 // Fragt Kamera und Mikrofon an. Der Inhalt erscheint erst mit Kamerarecht.
@@ -53,13 +53,15 @@ fun CameraAndAudioPermissionsHandler(
    val permissions = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
 
    val launcher = rememberLauncherForActivityResult(
-      contract = ActivityResultContracts.RequestMultiplePermissions()
+      contract = ActivityResultContracts.RequestMultiplePermissions(),
    ) {
       refresh()
       if (!cameraGranted) {
          canAskAgain = context.findActivity()?.let {
             ActivityCompat.shouldShowRequestPermissionRationale(
-               it, Manifest.permission.CAMERA)
+               it,
+               Manifest.permission.CAMERA,
+            )
          } ?: false
       }
    }
@@ -79,7 +81,7 @@ fun CameraAndAudioPermissionsHandler(
 
    // Der Modifier gilt einmal für den Container um beide Zweige.
    Box(
-      modifier = modifier.fillMaxSize()
+      modifier = modifier.fillMaxSize(),
    ) {
       // Kamera erlaubt
       if (cameraGranted) {
@@ -101,19 +103,23 @@ fun CameraAndAudioPermissionsHandler(
                Button(
                   onClick = {
                      launcher.launch(permissions)
-                  }
+                  },
                ) {
                   Text(stringResource(R.string.action_grant_permission))
                }
             } else {
-               Button(onClick = {
-                  context.startActivity(
-                     Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", context.packageName, null)
+               Button(
+                  onClick = {
+                     context.startActivity(
+                        Intent(
+                           Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                           Uri.fromParts("package", context.packageName, null),
+                        ),
                      )
-                  )
-               }) { Text(stringResource(R.string.action_open_settings)) }
+                  },
+               ) {
+                  Text(stringResource(R.string.action_open_settings))
+               }
             }
          }
       }

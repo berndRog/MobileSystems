@@ -9,5 +9,5 @@ data class CameraUiState(
    val surfaceRequest: SurfaceRequest? = null,
    val isRecording: Boolean = false,
    // zuletzt veröffentlichtes Video
-   val lastVideoUri: Uri? = null
+   val lastVideoUri: Uri? = null,
 )
