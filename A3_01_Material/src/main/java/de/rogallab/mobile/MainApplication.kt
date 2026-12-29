@@ -31,7 +31,7 @@ class MainApplication : Application() {
          isVerbose = true,
          isDebug = true,
          isInfo = true,
-         isComp = false
+         isComp = false,
       )
 
       Alog.i(TAG, "onCreate(): startKoin{...}")

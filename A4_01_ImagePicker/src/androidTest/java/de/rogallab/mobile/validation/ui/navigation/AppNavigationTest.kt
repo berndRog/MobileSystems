@@ -20,17 +20,16 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.domain.IPersonRepository
+import de.rogallab.mobile.di.appModule
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.readmodels.IPersonReadModel
-import de.rogallab.mobile.domain.readmodels.PersonListItem
-import kotlinx.coroutines.flow.map
 import de.rogallab.mobile.ui.navigation.comp.AppNavigation
 import de.rogallab.mobile.ui.theme.AppTheme
 import kotlinx.coroutines.flow.Flow
@@ -52,9 +51,7 @@ class AppNavigationTest {
    private val _repository = RecordingRepository()
    private val _testModule = module {
       single<IPersonRepository> { _repository }
-      single<IPersonReadModel> { _repository }
-      single { AppTiming(delayRead = 0, delayWrite = 0,
-         animationDuration = 10) }
+      single { AppTiming(delayRead = 0, delayWrite = 0, animationDuration = 10) }
    }
 
    @org.junit.Before fun setUp() {
@@ -73,6 +70,7 @@ class AppNavigationTest {
 
    @org.junit.After fun tearDown() {
       unloadKoinModules(_testModule)
+      loadKoinModules(appModule())
    }
 
    @Test fun successfulSaveReturnsToListAndSnackbarSurvivesDestinationChange() {
@@ -106,7 +104,7 @@ class AppNavigationTest {
    @Test fun loadingAndFailureStayBelowTheToolbar_andRetryRestoresTheForm() {
       val gate = CompletableDeferred<Result<Person?>>()
       compose.runOnIdle { _repository.findGate = gate }
-      compose.onNodeWithText("Test Person").performClick()
+      compose.onNodeWithText("Test Person").performTouchInput { swipeRight() }
       val title = _context.getString(R.string.person_update)
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
@@ -162,7 +160,7 @@ class AppNavigationTest {
 
    @Test fun actionSnackbarSurvivesPushAndPop_andConfirmsOnlyOnce() {
       compose.onNodeWithText("Test Person").performTouchInput { swipeLeft() }
-      val message = _context.getString(R.string.message_person_remove_confirm, "Test Person")
+      val message = _context.getString(R.string.message_person_remove_confirm, "Test", "Person")
       awaitMessage(message)
       openCreate()
       awaitMessage(message)
@@ -174,11 +172,17 @@ class AppNavigationTest {
       compose.runOnIdle { assertTrue(_repository.removed.isEmpty()) }
       compose.onNodeWithText(_context.getString(R.string.action_confirm)).performClick()
       compose.waitUntil(15_000) { _repository.removed.size == 1 }
+      val list = _context.getString(R.string.people_list)
+      compose.onNodeWithText(list).assertIsDisplayed()
+      compose.waitUntil(15_000) {
+         compose.onAllNodesWithText("Test Person").fetchSemanticsNodes().isEmpty()
+      }
+      compose.onNodeWithText("Test Person").assertDoesNotExist()
       compose.runOnIdle { assertEquals("test-person", _repository.removed.single()) }
    }
 
    @Test fun toolbarBackSavesEditsToTheExistingPerson() {
-      compose.onNodeWithText("Test Person").performClick()
+      compose.onNodeWithText("Test Person").performTouchInput { swipeRight() }
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText("Test", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
       }
@@ -229,7 +233,7 @@ class AppNavigationTest {
       assertTrue("Snackbar must remain above the list FAB", snackbarBottom < fabTop)
    }
 
-   private class RecordingRepository : IPersonRepository, IPersonReadModel {
+   private class RecordingRepository : IPersonRepository {
       private val _initial = Person(firstName = "Test", lastName = "Person", id = "test-person")
       private val _people = MutableStateFlow(Result.success(listOf(_initial)))
       val created = mutableListOf<Person>()
@@ -239,12 +243,7 @@ class AppNavigationTest {
       var createGate: CompletableDeferred<Result<Unit>>? = null
       @Volatile var createStarted = false
 
-      override fun observeListItems(): Flow<Result<List<PersonListItem>>> =
-         _people.map { result ->
-            result.map { persons ->
-               persons.map { PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath) }
-            }
-         }
+      override fun observeAll(): Flow<Result<List<Person>>> = _people
       override suspend fun findById(id: String): Result<Person?> =
          findGate?.await() ?: Result.success(_people.value.getOrThrow().find { it.id == id })
       override suspend fun create(person: Person): Result<Unit> {

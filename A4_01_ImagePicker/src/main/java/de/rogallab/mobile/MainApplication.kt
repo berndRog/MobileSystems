@@ -70,9 +70,8 @@ class MainApplication : Application() {
  * Bildspeicher. Die App legt den Namen der Datenbank und das Bildverzeichnis
  * fest und wählt, wie ausführlich die Beispieldaten sind.
  *
- * Die Beispieldaten entstehen beim Start im Hintergrund. Beim ersten Start
- * ist die Liste zuerst leer. Sie füllt sich, sobald Room die neuen Personen
- * meldet.
+ * Die Beispieldaten entstehen beim Start im Hintergrund. Beim ersten Start ist
+ * die Liste zuerst leer. Sie füllt sich, sobald Room die neuen Personen meldet.
  *
  * Der Scope der Application lebt so lange wie der Prozess. Ein viewModelScope
  * endet mit seinem ViewModel. Arbeit für die ganze App gehört deshalb in den

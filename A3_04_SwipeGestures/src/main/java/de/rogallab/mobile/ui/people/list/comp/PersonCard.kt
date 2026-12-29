@@ -42,7 +42,7 @@ fun PersonCard(
       modifier = modifier
          .height(80.dp)
          .fillMaxWidth(),
-      shape = RoundedCornerShape(percent = 10)
+      shape = RoundedCornerShape(percent = 10),
    ) {
       Row(
          modifier = Modifier

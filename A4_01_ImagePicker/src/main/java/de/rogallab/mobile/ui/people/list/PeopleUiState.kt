@@ -1,12 +1,12 @@
 package de.rogallab.mobile.ui.people.list
 
 import androidx.compose.runtime.Immutable
-import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.domain.entities.Person
 
 @Immutable
 data class PeopleUiState(
    val isLoading: Boolean = false,
-   val listItems: List<PersonListItem> = emptyList(),
+   val people: List<Person> = emptyList(),
    val loadFailure: String? = null,
 )
 
@@ -19,9 +19,6 @@ data class PeopleUiState(
  * Eine Rückfrage oder eine Meldung erscheint dagegen nur einmal. Im UiState
  * würde sie nach der Drehung noch einmal erscheinen. Sie ist deshalb ein
  * Effect.
- *
- * Die Liste enthält PersonListItems und keine Entities. Der Screen erhält nur
- * die Werte, die er anzeigt.
  *
  * Lernziele
  * - Sie können zwischen UiState und Effect wählen.

@@ -26,11 +26,11 @@ import de.rogallab.mobile.shared.ui.images.ImageRenderer
 
 @Composable
 fun PersonCard(
-   fullName: String,
+   firstName: String,
+   lastName: String,
    email: String?,
    phone: String?,
    imagePath: String?,
-   onUpdate: () -> Unit,
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PersonCard"
@@ -43,7 +43,6 @@ fun PersonCard(
          .height(80.dp)
          .fillMaxWidth(),
       shape = RoundedCornerShape(percent = 10),
-      onClick = onUpdate,
    ) {
       Row(
          modifier = Modifier
@@ -64,7 +63,7 @@ fun PersonCard(
                .padding(start = 8.dp),
          ) {
             Text(
-               text = fullName,
+               text = "$firstName $lastName",
                style = MaterialTheme.typography.bodyLarge,
             )
             email?.let { value ->

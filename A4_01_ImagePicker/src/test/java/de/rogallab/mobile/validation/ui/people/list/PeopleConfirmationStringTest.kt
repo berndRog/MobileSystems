@@ -1,11 +1,8 @@
 package de.rogallab.mobile.validation.ui.people.list
 
-import de.rogallab.mobile.domain.readmodels.IPersonReadModel
-import de.rogallab.mobile.domain.readmodels.PersonListItem
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 import de.rogallab.mobile.ui.people.list.PeopleEffect
 import de.rogallab.mobile.ui.people.list.PeopleIntent
-import kotlinx.coroutines.flow.flowOf
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
@@ -35,26 +32,23 @@ import java.util.Locale
 class PeopleConfirmationStringTest {
    @get:Rule val dispatcherRule = MainDispatcherRule()
 
-   @Test fun confirmation_formatsOneFullName_inEnglishAndGerman() =
+   @Test fun confirmation_formatsFirstAndLastNames_inEnglishAndGerman() =
       runTest(dispatcherRule.testDispatcher) {
          val application = ApplicationProvider.getApplicationContext<Context>()
          val person = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
          for ((language, expected) in listOf(
             "en" to "Really delete Ada Lovelace?",
-            "de-DE" to "Ada Lovelace wirklich löschen?",
+            "de-DE" to "Wirklich Ada Lovelace löschen?",
          )) {
             val configuration = Configuration(application.resources.configuration).apply {
                setLocale(Locale.forLanguageTag(language))
             }
             // Use Android resources and the real provider, not a formatting fake.
             val context = application.createConfigurationContext(configuration)
-            val repository = FakePersonRepository()
+            val repository = FakePersonRepository().apply {
+               people.value = Result.success(listOf(person))
+            }
             val viewModel = PeopleViewModel(
-               _readModel = object : IPersonReadModel {
-                  override fun observeListItems() = flowOf(
-                     Result.success(listOf(PersonListItem(person.id, person.fullName, null, null, null))),
-                  )
-               },
                _repository = repository,
                _strings = StringProvider(context),
                effectDelegate = EffectDelegate(),

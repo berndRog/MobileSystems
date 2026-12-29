@@ -1,9 +1,9 @@
 package de.rogallab.mobile.validation.ui.people
 
 import androidx.lifecycle.ViewModelStore
+import de.rogallab.mobile.domain.IPersonRepository
+import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.domain.readmodels.IPersonReadModel
-import de.rogallab.mobile.domain.readmodels.PersonListItem
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.testing.FakePersonRepository
 import de.rogallab.mobile.testing.FakeStringProvider
@@ -27,17 +27,16 @@ class PeopleRetryTest {
    @After fun close() = _store.clear()
 
    @Test fun retryStartsACollectionThatContinuesToObserveUpdates() = runTest(main.testDispatcher) {
-      val updates = MutableStateFlow(Result.success(emptyList<PersonListItem>()))
+      val updates = MutableStateFlow(Result.success(emptyList<Person>()))
       var collections = 0
-      val readModel = object : IPersonReadModel {
-         override fun observeListItems(): Flow<Result<List<PersonListItem>>> = flow {
+      val repository = object : IPersonRepository by FakePersonRepository() {
+         override fun observeAll(): Flow<Result<List<Person>>> = flow {
             if (++collections == 1) emit(Result.failure(IllegalStateException("offline")))
             else emitAll(updates)
          }
       }
       val list = PeopleViewModel(
-         _readModel = readModel,
-         _repository = FakePersonRepository(),
+         _repository = repository,
          _strings = FakeStringProvider(),
          effectDelegate = EffectDelegate(),
          _timing = AppTiming(delayRead = 0, delayWrite = 0),
@@ -49,10 +48,10 @@ class PeopleRetryTest {
       runCurrent()
       assertNull(list.stateFlow.value.loadFailure)
 
-      val item = PersonListItem("p1", "Ada Lovelace", null, null, null)
+      val item = Person(firstName = "Ada", lastName = "Lovelace", id = "p1")
       updates.value = Result.success(listOf(item))
       runCurrent()
-      assertEquals(listOf(item), list.stateFlow.value.listItems)
+      assertEquals(listOf(item), list.stateFlow.value.people)
       assertEquals(2, collections)
    }
 }

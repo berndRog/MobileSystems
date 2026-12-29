@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.AppTiming
-import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.people.create_update.PersonValidator

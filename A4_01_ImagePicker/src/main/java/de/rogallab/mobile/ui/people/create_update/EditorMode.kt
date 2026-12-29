@@ -30,9 +30,9 @@ sealed interface EditorMode {
  * sinnlose Kombinationen. Der Editor könnte dann gleichzeitig laden und
  * speichern.
  *
- * EditorMode ist ein sealed interface. Loading, Ready, Saving und
- * ImportingImage sind data objects. LoadFailed ist eine data class und
- * trägt den Ladefehler. LoadFailed gibt es deshalb nur mit einer Meldung.
+ * EditorMode ist ein sealed interface. Loading, Ready und Saving sind data
+ * objects ohne Daten. LoadFailed ist eine data class und trägt den
+ * Ladefehler. Einen Zustand LoadFailed ohne Meldung gibt es deshalb nicht.
  * Eine einfache Enum könnte den Fehler nicht tragen.
  *
  * Der Screen wählt mit when die Darstellung. allows legt fest, welche
@@ -42,11 +42,11 @@ sealed interface EditorMode {
  * RetryLoad gilt nur bei Failed. Bei NotFound hilft ein neuer Versuch
  * nicht.
  *
- * Beim Bildimport darf der Nutzer weiter tippen, aber nicht speichern.
- *
  * Einen Modus für das Schließen gibt es nicht. Der Screen zeigt bis zum
  * Ende der Animation den letzten Modus. Weitere Intents sperrt das
  * ViewModel mit _isFinished.
+ *
+ * Beim Bildimport darf der Nutzer weiter tippen, aber nicht speichern.
  *
  * Lernziele
  * - Sie können den Ablauf eines Editors als Zustandsautomat beschreiben.

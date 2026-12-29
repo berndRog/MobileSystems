@@ -4,7 +4,7 @@ import android.app.Application
 import android.net.Uri
 import app.cash.turbine.test
 import de.rogallab.mobile.domain.entities.Person
-import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.testing.EditorFixture
 import de.rogallab.mobile.testing.MainDispatcherRule

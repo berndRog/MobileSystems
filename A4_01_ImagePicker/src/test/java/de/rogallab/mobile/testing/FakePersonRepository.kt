@@ -1,9 +1,15 @@
 package de.rogallab.mobile.testing
 
-import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.domain.entities.Person
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakePersonRepository : IPersonRepository {
+   val people = MutableStateFlow(Result.success(emptyList<Person>()))
+
+   override fun observeAll(): Flow<Result<List<Person>>> = people
+
    var findResult: Result<Person?> = Result.success(null)
    var createResult: Result<Unit> = Result.success(Unit)
    var updateResult: Result<Unit> = Result.success(Unit)

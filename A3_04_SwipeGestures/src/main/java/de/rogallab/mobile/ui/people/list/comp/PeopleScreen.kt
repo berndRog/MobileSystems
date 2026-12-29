@@ -79,7 +79,7 @@ fun PeopleScreen(
                   lastName = person.lastName,
                   email = person.email,
                   phone = person.phone,
-                  imagePath = person.imagePath
+                  imagePath = person.imagePath,
                )
             }
          }
