@@ -50,7 +50,7 @@ Format je Folie: Titel · Label · Text · Code/Grafik · Kernaussage · ggf. Sp
 private fun confirmRemove(id: String) {
    val item = findPerson(id) ?: return
    viewModelScope.launch {
-      delay(timing.delayWrite)
+      delay(_timing.delayWrite)
       _repository.remove(id)
          .onSuccess { _effects.showMessage(R.string.message_person_removed, item.fullName) }
          .onFailure { _effects.showError(R.string.error_person_remove, it) }
@@ -178,7 +178,7 @@ private fun load(id: String) {
    // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
    _stateFlow.update { it.copy(mode = EditorMode.Loading) }
    viewModelScope.launch {
-      delay(timing.delayRead)
+      delay(_timing.delayRead)
       _repository.findById(id).onSuccess { person ->
          if (person == null) {
             failLoad(PersonLoadFailure.NotFound(
@@ -223,7 +223,7 @@ private fun save(current: PersonUiState) {
    // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
    setMode(EditorMode.Saving)
    viewModelScope.launch {
-      delay(timing.delayWrite)
+      delay(_timing.delayWrite)
       val result = if (current.isNew) _repository.create(person)
          else _repository.update(person)
       result.onSuccess {

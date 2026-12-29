@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 /**
  * Ergänzt den Karteninhalt um zwei Wischaktionen. Nach einer abgeschlossenen
  * Geste setzt die Karte ihren Zustand zurück und ruft
- * die Detail- oder Löschaktion des Aufrufers auf.
+ * die Öffnen- oder Löschaktion des Aufrufers auf.
  * @param content Karteninhalt als Slot. Der Aufrufer
  *    verarbeitet seine Fachlogik.
  */
@@ -70,7 +70,7 @@ fun SwipeCard(
             // Die abgeschlossene Wischrichtung bestimmt,
             // welchen Callback die Karte ausführt.
             when (direction) {
-               // Detailaktion
+               // Öffnen-Aktion
                SwipeToDismissBoxValue.StartToEnd -> onOpenState.value()
                // Löschaktion
                SwipeToDismissBoxValue.EndToStart -> onRemoveState.value()
@@ -112,7 +112,7 @@ fun SwipeCard(
             // Das Icon erscheint auf der durch die Geste freigelegten Seite.
             when (swipeState.dismissDirection) {
 
-               // StartToEnd zeigt die Detailaktion an.
+               // StartToEnd zeigt die Öffnen-Aktion an.
                SwipeToDismissBoxValue.StartToEnd ->
                   Icon(
                      imageVector = Icons.Default.Edit,
@@ -160,11 +160,11 @@ fun SwipeCard(
  *
  * Die beiden Richtungen haben im Kurs eine feste Bedeutung:
  *
- *    StartToEnd -> Detail einer Entität öffnen
+ *    StartToEnd -> Entität im Editor öffnen
  *    EndToStart -> Löschen anfordern
  *
- * Das Stift-Symbol zeigt, dass das Detail bearbeitbar ist. Die Aktion heißt
- * trotzdem onOpen.
+ * Das Stift-Symbol zeigt, dass der Editor die Entität bearbeitet. Die Aktion
+ * heißt allgemein onOpen. Was sie öffnet, entscheidet der Aufrufer.
  *
  * Farbe und Symbol folgen dismissDirection. So reagiert die Karte schon zu
  * Beginn der Geste und nicht erst am Ende.

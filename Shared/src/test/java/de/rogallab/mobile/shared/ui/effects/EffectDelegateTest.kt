@@ -56,9 +56,9 @@ class EffectDelegateTest {
  * Test notes
  *
  * - The tests check only the technical task of the EffectDelegate.
- * - A sent Effect must arrive through the provided Flow.
- * - Several buffered Effects must arrive in the order they were sent.
+ * - A sent effect must arrive through the provided Flow.
+ * - Several buffered effects must arrive in the order they were sent.
  * - The Kotlin delegation `IEffectSource<E> by EffectDelegate<E>` exposes
- *   the same read-only Effect Flow.
- * - Feature-specific Effects are tested in their own modules on purpose.
+ *   the same read-only effect Flow.
+ * - Feature-specific effects are tested in their own modules on purpose.
  */

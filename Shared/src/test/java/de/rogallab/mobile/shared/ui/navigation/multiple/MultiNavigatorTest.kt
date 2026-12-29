@@ -96,9 +96,9 @@ class MultiNavigatorTest {
       navigator.navigateTo(owner = _home, from = _home, destination = visit)
 
       assertTrue(state.isActive(owner = _home, key = visit))
-      // Entry verdeckt
+      // covered entry
       assertFalse(state.isActive(owner = _home, key = _home))
-      // Falscher Owner
+      // wrong owner
       assertFalse(state.isActive(owner = _other, key = visit))
 
       navigator.selectTab(_other)

@@ -164,7 +164,7 @@ The arrow in the TopAppBar also saves.
 - **The delete button deletes at once,** without asking.
 - **Image files remain** when you delete a person.
 - **Sample data returns.** If you delete all people, the next start fills the database again.
-- **Artificial delays** make loading visible.
+- **Artificial delays** make loading and saving visible. `AppTiming` defines them, and unit tests set them to zero.
 
 ## Tests
 

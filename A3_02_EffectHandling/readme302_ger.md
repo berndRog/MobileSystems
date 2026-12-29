@@ -143,7 +143,7 @@ Der Pfeil in der TopAppBar speichert ebenfalls.
 - **Der Löschbutton löscht sofort,** ohne Rückfrage.
 - **Bilddateien bleiben liegen,** wenn Sie eine Person löschen.
 - **Beispieldaten kommen wieder.** Löschen Sie alle Personen, füllt der nächste Start die Datenbank neu.
-- **Künstliche Wartezeiten** machen das Laden sichtbar.
+- **Künstliche Wartezeiten** machen Laden und Speichern sichtbar. `AppTiming` legt sie fest, Unit-Tests setzen sie auf null.
 
 ## Tests
 

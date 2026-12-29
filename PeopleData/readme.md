@@ -63,13 +63,13 @@ With `withDetails = true`, `Seed` copies the images into the private image direc
 // databaseModulePerson() in PeopleData
 single<Seed> {
    // Without imageStorageModule (A2_04) the image storage stays null.
-   Seed(imageFileStorage = getOrNull<IImageFileStorage>())
+   Seed(_imageFileStorage = getOrNull<IImageFileStorage>())
 }
 single<SeedDatabase> {
    SeedDatabase(
-      personDao = get<IPersonDao>(),
-      database = get<AppDatabasePerson>(),
-      seed = get<Seed>(),
+      _personDao = get<IPersonDao>(),
+      _database = get<AppDatabasePerson>(),
+      _seed = get<Seed>(),
    )
 }
 ~~~

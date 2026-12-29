@@ -84,6 +84,13 @@ Bericht unter `Arbeitsauftraege/Berichte/` ab.
 - Im App-Code der Lehrprojekte ist Deutsch die Quelle. Eine englische Fassung
   wird daraus automatisch erzeugt und nicht von Hand gepflegt. Shared und
   Tests gehören nicht dazu.
+- Englische Kommentare (Tests und erzeugte Fassung): Typnamen wie im Code
+  und damit groß (`ViewModel`, `UiState`, `Flow`, `NavKey`,
+  `Result`). Allgemeine Begriffe klein (intent, effect, entry, visit,
+  back stack, screen, adapter, repository, use case, coroutine, snackbar).
+  „intent“ meint immer den MVI-Intent, ein Android-Intent heißt
+  „Android intent“. Didaktik wird zu „Teaching Notes“, Lernziele zu
+  „Learning Objectives“ mit „- You can …“.
 
 ## Zuständigkeit für Kommentare und Dokumentation
 

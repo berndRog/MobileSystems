@@ -362,6 +362,6 @@ class EffectDispatcherTest {
  *
  * The unit tests separate preparation from the hand-off to the Channel.
  * With a test dispatcher they check job completion, order and cancellation.
- * With a full buffer, Effects that were already sent stay available after
+ * With a full buffer, effects that were already sent stay available after
  * the sender is cancelled. The tests touch neither SnackbarHostState nor UI.
  */
