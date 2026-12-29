@@ -4,6 +4,8 @@
 
 Das Projekt speichert Personen lokal mit Room 3. Eine Liste zeigt alle Personen. Ein Editor legt Personen an und ändert sie. Beide Screens folgen dem Muster MVI mit unidirektionalem Datenfluss.
 
+UI, ViewModels und Navigation sind dieselben wie in [A4_01_ImagePicker](../A4_01_ImagePicker/readme401_ger.md). Neu sind die eigene Data-Schicht mit Room und das ReadModel für die Liste.
+
 Die Persistenz liegt vollständig in diesem Projekt. Shared stellt fertige Infrastruktur bereit: Bildspeicher, Picker, Effect-Versand, `resultOf` und Navigation.
 
 Vorausgesetzt werden Data Classes und Nullability in Kotlin, Grundlagen in SQL, Coroutines und Flow, State Hoisting in Compose sowie Constructor Injection mit Koin.
@@ -104,9 +106,11 @@ Room speichert nur den Bildpfad. Die Datei liegt im privaten Verzeichnis der App
 
 ## Liste
 
-Der Flow aus Room läuft über das ReadModel zum `PeopleViewModel`. Nach einem Write zeigt die Liste die Änderung ohne weiteren Aufruf. Bei einem Lesefehler endet der Flow. Retry beendet die alte Beobachtung und startet eine neue.
+Der Flow aus Room läuft über das ReadModel zum `PeopleViewModel`. Nach einem Write zeigt die Liste die Änderung ohne weiteren Aufruf. Bei einem Lesefehler endet der Flow. Retry beendet die alte Beobachtung und startet eine neue. Ladeanzeige, Ladefehler und Retry zeigt der `PeopleScreen`.
 
-**Löschen:** Wischen → `RequestRemove` → Effect `ConfirmRemove` → Snackbar mit Aktion → Intent `ConfirmRemove` → `_repository.remove(id)`. Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten. Die Zeile verschwindet erst, wenn Room die neue Liste sendet.
+**Öffnen:** Wischen nach rechts → `Update` → Effect `NavigateTo` → Editor. Tippen auf eine Karte öffnet nichts.
+
+**Löschen:** Wischen nach links → `RequestRemove` → Effect `ConfirmRemove` → Snackbar mit Aktion → Intent `ConfirmRemove` → `_repository.remove(id)`. Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten. Die Zeile verschwindet erst, wenn Room die neue Liste sendet.
 
 ## Effects und Navigation
 

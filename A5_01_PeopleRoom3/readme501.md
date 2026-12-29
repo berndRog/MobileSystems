@@ -4,6 +4,8 @@
 
 This project stores people locally with Room 3. A list shows all people. An editor creates and updates them. Both screens follow the MVI pattern with unidirectional data flow.
 
+UI, ViewModels and navigation are the same as in [A4_01_ImagePicker](../A4_01_ImagePicker/readme401.md). New are the own data layer with Room and the read model for the list.
+
 All persistence code lives in this project. Shared provides ready-made infrastructure: image storage, pickers, effect transport, `resultOf` and navigation.
 
 Prerequisites are Kotlin data classes and nullability, basic SQL, coroutines and Flow, state hoisting in Compose, and constructor injection with Koin.
@@ -104,9 +106,11 @@ Room stores only the image path. The file lives in the private directory of the 
 
 ## List
 
-The Flow from Room reaches the `PeopleViewModel` through the read model. After a write the list shows the change without another call. A read error ends the Flow. Retry cancels the old observation and starts a new one.
+The Flow from Room reaches the `PeopleViewModel` through the read model. After a write the list shows the change without another call. A read error ends the Flow. Retry cancels the old observation and starts a new one. The `PeopleScreen` shows the loading indicator, the load failure and Retry.
 
-**Delete:** swipe → `RequestRemove` → effect `ConfirmRemove` → Snackbar with action → intent `ConfirmRemove` → `_repository.remove(id)`. If the Snackbar disappears without the action, the person remains. The row disappears only when Room emits the new list.
+**Open:** swipe right → `Update` → effect `NavigateTo` → editor. Tapping a card opens nothing.
+
+**Delete:** swipe left → `RequestRemove` → effect `ConfirmRemove` → Snackbar with action → intent `ConfirmRemove` → `_repository.remove(id)`. If the Snackbar disappears without the action, the person remains. The row disappears only when Room emits the new list.
 
 ## Effects and navigation
 

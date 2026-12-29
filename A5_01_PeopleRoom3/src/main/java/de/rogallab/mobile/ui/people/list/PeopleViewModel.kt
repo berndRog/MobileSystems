@@ -119,8 +119,11 @@ class PeopleViewModel(
  * Ein Lesefehler beendet den Flow. Der Fehler bleibt im UiState sichtbar. Retry
  * startet eine neue Beobachtung.
  *
+ * Lesen und Schreiben sind getrennt. Die Liste liest PersonListItem aus dem
+ * ReadModel. Löschen läuft weiter über das Repository.
+ *
  * Lernziele
  * - Sie können eine Geste als Intent verarbeiten.
  * - Sie können eine Rückfrage vor dem Löschen umsetzen.
- * - Sie können einen Flow aus Room mit einem UiState verbinden.
+ * - Sie können einen Flow aus einem ReadModel mit einem UiState verbinden.
  */
