@@ -1,17 +1,17 @@
 package de.rogallab.mobile.data.repositories
 
-import de.rogallab.mobile.data.mapping.toTestDrive
-import de.rogallab.mobile.data.mapping.toTestDriveDto
+import de.rogallab.mobile.data.mapping.toTDrive
+import de.rogallab.mobile.data.mapping.toTDriveDto
 import de.rogallab.mobile.data.remote.ITDriveWebservice
 import de.rogallab.mobile.data.remote.dtos.TDriveErrorDto
 import de.rogallab.mobile.domain.CarAlreadyBookedException
 import de.rogallab.mobile.domain.StartInPastException
-import kotlinx.serialization.json.Json
 import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
+import kotlinx.serialization.json.Json
 import retrofit2.HttpException
 
 // Jede Operation sendet genau einen Request.
@@ -21,12 +21,11 @@ class TDriveRepository(
    private val _json: Json,
 ) : ITDriveRepository {
 
-
    override suspend fun findById(id: String): Result<TDrive?> =
       resultOf(
          block = {
             try {
-               val tDrive = _webservice.getById(id).toTestDrive()
+               val tDrive = _webservice.getById(id).toTDrive()
                Alog.d(TAG, "findById: $tDrive")
                tDrive
             }
@@ -41,10 +40,10 @@ class TDriveRepository(
       )
 
    override suspend fun create(tDrive: TDrive): Result<Unit> =
-      save { _webservice.create(tDrive.toTestDriveDto()) }
+      save { _webservice.create(tDrive.toTDriveDto()) }
 
    override suspend fun update(tDrive: TDrive): Result<Unit> =
-      save { _webservice.update(id = tDrive.id, tDrive = tDrive.toTestDriveDto()) }
+      save { _webservice.update(id = tDrive.id, tDrive = tDrive.toTDriveDto()) }
 
    private suspend fun save(write: suspend () -> Unit): Result<Unit> =
       resultOf(
@@ -74,11 +73,8 @@ class TDriveRepository(
 
    // Ist der Inhalt nicht lesbar, bleibt es ein normaler Fehler.
    private suspend fun readError(exception: HttpException): TDriveErrorDto? =
-      resultOf(block = {
-         exception.response()?.errorBody()?.use { body ->
-            _json.decodeFromString<TDriveErrorDto>(body.string())
-         }
-      }).getOrNull()
+      resultOf(block = { exception.response()?.errorBody()?.use { _json.decodeFromString<TDriveErrorDto>(it.string()) } })
+         .getOrNull()
 
    override suspend fun remove(id: String): Result<Unit> =
       resultOf(

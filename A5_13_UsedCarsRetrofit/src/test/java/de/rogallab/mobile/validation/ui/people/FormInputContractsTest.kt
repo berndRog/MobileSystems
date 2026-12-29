@@ -116,12 +116,12 @@ class FormInputContractsTest {
             _strings = FakeStringProvider(),
             _validator = CarValidator(_context),
             effectDelegate = EffectDelegate(),
-            _saveCar = CarUcSave(repository, FakeImageRepository(), storage),
+            _carUcSave = CarUcSave(repository, FakeImageRepository(), storage),
          )
          val store = ViewModelStore().also { it.put("car", vm) }
          try {
             advanceUntilIdle()
-            vm.onIntent(CarIntent.PriceChanged(" 12000 "))
+            vm.onIntent(CarIntent.PriceChange(" 12000 "))
             assertEquals(" 12000 ", vm.stateFlow.value.form.priceInput)
             vm.onIntent(CarIntent.Save)
             assertEquals(CarEditorMode.Saving, vm.stateFlow.value.mode)

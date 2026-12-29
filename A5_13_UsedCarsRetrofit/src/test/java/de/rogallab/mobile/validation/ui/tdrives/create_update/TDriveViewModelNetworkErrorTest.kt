@@ -76,7 +76,7 @@ class TDriveViewModelNetworkErrorTest {
 
    @Test fun loadFailure_isPersistentLocalizedAndHasNoErrorEffect() =
       runTest(dispatcherRule.testDispatcher) {
-         for ((failure, resource) in failures(R.string.error_test_drive_load)) {
+         for ((failure, resource) in failures(R.string.error_tdrive_load)) {
             val vm = create(repository(readFailure = failure), _entity.id)
             vm.effects.test {
                advanceUntilIdle()
@@ -98,14 +98,14 @@ class TDriveViewModelNetworkErrorTest {
       runTest(dispatcherRule.testDispatcher) { assertSaveFailures(isNew = false) }
 
    private suspend fun TestScope.assertSaveFailures(isNew: Boolean) {
-      for ((failure, resource) in failures(R.string.error_test_drive_save)) {
+      for ((failure, resource) in failures(R.string.error_tdrive_save)) {
          val writes = mutableListOf<String>()
          val vm = create(repository(writeFailure = failure, writes = writes),
             if (isNew) null else _entity.id)
          advanceUntilIdle()
          if (isNew) {
-            vm.onIntent(TDriveIntent.PersonChanged("p1"))
-            vm.onIntent(TDriveIntent.CarChanged("c1"))
+            vm.onIntent(TDriveIntent.PersonChange("p1"))
+            vm.onIntent(TDriveIntent.CarChange("c1"))
          }
          vm.effects.test {
             vm.onIntent(TDriveIntent.Save)

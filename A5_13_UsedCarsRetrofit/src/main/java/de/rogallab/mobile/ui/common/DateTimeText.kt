@@ -25,17 +25,14 @@ object DateTimeText {
    fun parse(value: String): LocalDateTime =
       LocalDateTime.parse(value.trim(), _formatter)
 
+   // Während der Eingabe ist der Text oft unvollständig. null ist dann kein
+   // Fehler, sondern das normale Ergebnis.
    fun parseOrNull(value: String): LocalDateTime? {
       val normalizedValue = value.trim()
       if (normalizedValue.isBlank()) return null
 
-      // Während der Eingabe ist der Text oft unvollständig. null ist dann kein
-      // Fehler, sondern das normale Ergebnis.
-      return try {
+      return runCatching {
          LocalDateTime.parse(normalizedValue, _formatter)
-      }
-      catch (exception: IllegalArgumentException) {
-         null
-      }
+      }.getOrNull()
    }
 }

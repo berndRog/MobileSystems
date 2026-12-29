@@ -17,8 +17,6 @@ class CarRepository(
    private val _networkExceptionMapper: NetworkExceptionMapper,
 ) : ICarRepository {
 
-
-
    override suspend fun findById(id: String): Result<Car?> =
       resultOf(
          block = {

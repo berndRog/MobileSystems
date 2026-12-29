@@ -42,12 +42,12 @@ class TDriveViewModelSaveTest {
       }
       val vm = _fixture.open(repository = repository)
       runCurrent()
-      vm.onIntent(TDriveIntent.PersonChanged("p1"))
-      vm.onIntent(TDriveIntent.CarChanged("c1"))
+      vm.onIntent(TDriveIntent.PersonChange("p1"))
+      vm.onIntent(TDriveIntent.CarChange("c1"))
 
       vm.effects.test {
          vm.onIntent(TDriveIntent.Save)
-         vm.onIntent(TDriveIntent.CompletedChanged(true))
+         vm.onIntent(TDriveIntent.CompletedChange(true))
          vm.onIntent(TDriveIntent.Save)
          vm.onIntent(TDriveIntent.Cancel)
          runCurrent()

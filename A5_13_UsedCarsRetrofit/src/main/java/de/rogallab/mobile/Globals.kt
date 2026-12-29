@@ -1,6 +1,9 @@
 package de.rogallab.mobile
 
 object Globals {
+   // Hier liegen neue Bilder bis zum Upload an die UsedCarsApi.
+   const val imageDirectoryName = "usedcars513"
+
    // adb devices -l zeigt die verbundenen Geräte.
 
    // adb reverse tcp:5082 tcp:5082 leitet den Loopback-Port
@@ -10,12 +13,11 @@ object Globals {
    // Direkter Zugriff vom AVD
    // const val baseUrl = "http://10.0.2.2:5082/"    // ConnectionPolicy.NONE
    // Zugriff über das lokale WLAN
-   // const val baseUrl = "http://192.168.178.57:5082/"  // ConnectionPolicy.LOCAL_NETWORK
+   // ConnectionPolicy.LOCAL_NETWORK
+   // const val baseUrl = "http://192.168.178.57:5082/"
    // Internet
-   // const val baseUrl = "http:www....:5082/"           // ConnectionPolicy.INTERNET
-
-   // Hier liegen neue Bilder bis zum Upload an die UsedCarsApi.
-   const val imageDirectoryName = "usedcars513"
+   // ConnectionPolicy.INTERNET
+   // const val baseUrl = "http:www....:5082/"
 
    const val animationDuration = 1000
 }

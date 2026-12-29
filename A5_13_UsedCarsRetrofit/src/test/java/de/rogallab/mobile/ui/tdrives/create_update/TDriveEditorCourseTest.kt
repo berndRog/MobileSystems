@@ -59,9 +59,9 @@ class TDriveEditorCourseTest {
       runCurrent()
       // A new test drive suggests the next full hour.
       assertNotNull(DateTimeText.parseOrNull(editor.stateFlow.value.form.startInput))
-      editor.onIntent(TDriveIntent.PersonChanged("p1"))
-      editor.onIntent(TDriveIntent.CarChanged("c1"))
-      editor.onIntent(TDriveIntent.StartChanged(" 04.08.2026 14:30 "))
+      editor.onIntent(TDriveIntent.PersonChange("p1"))
+      editor.onIntent(TDriveIntent.CarChange("c1"))
+      editor.onIntent(TDriveIntent.StartChange(" 04.08.2026 14:30 "))
 
       editor.effects.test {
          editor.onIntent(TDriveIntent.Save)
@@ -77,7 +77,7 @@ class TDriveEditorCourseTest {
       _fixture.repository.find = { Result.success(_drive) }
       val editor = _fixture.open(id = _drive.id)
       runCurrent()
-      editor.onIntent(TDriveIntent.CompletedChanged(true))
+      editor.onIntent(TDriveIntent.CompletedChange(true))
 
       editor.effects.test {
          editor.onIntent(TDriveIntent.Save)
@@ -90,9 +90,9 @@ class TDriveEditorCourseTest {
    @Test fun startInPastShowsTheMessageAndKeepsTheForm() = runTest(main.testDispatcher) {
       val editor = _fixture.open()
       runCurrent()
-      editor.onIntent(TDriveIntent.PersonChanged("p1"))
-      editor.onIntent(TDriveIntent.CarChanged("c1"))
-      editor.onIntent(TDriveIntent.StartChanged("04.08.2026 14:30"))
+      editor.onIntent(TDriveIntent.PersonChange("p1"))
+      editor.onIntent(TDriveIntent.CarChange("c1"))
+      editor.onIntent(TDriveIntent.StartChange("04.08.2026 14:30"))
       val form = editor.stateFlow.value.form
       _fixture.repository.createResult = Result.failure(StartInPastException())
 
@@ -100,7 +100,7 @@ class TDriveEditorCourseTest {
          editor.onIntent(TDriveIntent.Save)
          val error = awaitItem() as TDriveEffect.ShowError
          assertEquals(
-            _fixture.strings.getString(R.string.error_test_drive_start_in_past),
+            _fixture.strings.getString(R.string.error_tdrive_start_in_past),
             error.message,
          )
          assertEquals(TDriveEditorMode.Ready, editor.stateFlow.value.mode)
@@ -112,8 +112,8 @@ class TDriveEditorCourseTest {
    @Test fun bookingRejectionShowsTheFreeLocalTimeAndKeepsTheForm() = runTest(main.testDispatcher) {
       val editor = _fixture.open()
       runCurrent()
-      editor.onIntent(TDriveIntent.PersonChanged("p1"))
-      editor.onIntent(TDriveIntent.CarChanged("c1"))
+      editor.onIntent(TDriveIntent.PersonChange("p1"))
+      editor.onIntent(TDriveIntent.CarChange("c1"))
       val form = editor.stateFlow.value.form
       val freeFrom = LocalDateTime(2026, 8, 4, 15, 21).toInstant(TimeZone.currentSystemDefault())
       _fixture.repository.createResult =
@@ -123,7 +123,7 @@ class TDriveEditorCourseTest {
          editor.onIntent(TDriveIntent.Save)
          val error = awaitItem() as TDriveEffect.ShowError
          assertEquals(
-            _fixture.strings.getString(de.rogallab.mobile.R.string.error_test_drive_car_booked, "04.08.2026 15:21"),
+            _fixture.strings.getString(de.rogallab.mobile.R.string.error_tdrive_car_booked, "04.08.2026 15:21"),
             error.message,
          )
          assertEquals(TDriveEditorMode.Ready, editor.stateFlow.value.mode)

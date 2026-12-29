@@ -35,9 +35,9 @@ class RemoteMappingsTest {
       val start = Instant.parse("2026-10-15T08:30:00Z")
       val dto = TDriveDto("t1", "p1", "c1", start, false)
 
-      val testDrive = dto.toTestDrive()
+      val testDrive = dto.toTDrive()
 
       assertEquals(start, testDrive.start)
-      assertEquals(dto, testDrive.toTestDriveDto())
+      assertEquals(dto, testDrive.toTDriveDto())
    }
 }

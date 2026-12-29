@@ -78,7 +78,7 @@ class CarsViewModelDeleteTest {
                vm.onIntent(CarsIntent.ConfirmRemove(_golf.id))
                advanceUntilIdle()
                if (!cancelled) assertEquals(
-                  CarsEffect.ShowError(_strings.getString(R.string.error_car_delete)), awaitItem())
+                  CarsEffect.ShowError(_strings.getString(R.string.error_car_remove)), awaitItem())
                assertEquals(if (cancelled) 0 else 1,
                   org.robolectric.shadows.ShadowLog.getLogsForTag("<-CarsViewModel").count { it.type == android.util.Log.ERROR })
                assertEquals(listOf(de.rogallab.mobile.domain.readmodels.CarListItem(_golf.id, _golf.displayName, _golf.primaryImagePath, _golf.price, null)), vm.stateFlow.value.listItems)
@@ -100,7 +100,7 @@ class CarsViewModelDeleteTest {
          viewModel.effects.test {
             viewModel.onIntent(CarsIntent.ConfirmRemove(_golf.id))
             assertEquals(
-               CarsEffect.ShowError(_strings.getString(R.string.error_car_has_test_drives)),
+               CarsEffect.ShowError(_strings.getString(R.string.error_car_has_tdrives)),
                awaitItem(),
             )
             expectNoEvents()
@@ -127,6 +127,22 @@ class CarsViewModelDeleteTest {
             assertEquals(_strings.getString(SharedR.string.error_server_unreachable), error.message)
 
             cancelAndIgnoreRemainingEvents()
+         }
+      }
+
+   @Test
+   fun requestRemove_forAMissingEntry_showsAnErrorOnly() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val viewModel = create(FakeCarRepository())
+         advanceUntilIdle()
+
+         viewModel.effects.test {
+            viewModel.onIntent(CarsIntent.RequestRemove("missing"))
+            assertEquals(
+               CarsEffect.ShowError(_strings.getString(R.string.error_car_not_found)),
+               awaitItem(),
+            )
+            expectNoEvents()
          }
       }
 }

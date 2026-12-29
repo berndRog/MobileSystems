@@ -23,12 +23,12 @@ import de.rogallab.mobile.shared.R as SharedR
 class PersonViewModel(
    personId: String?,
    private val _repository: IPersonRepository,
+   private val _personUcSave: PersonUcSave,
    private val _carReadModel: ICarReadModel,
    private val _storage: IImageFileStorage,
    private val _strings: IStringProvider,
    private val _validator: PersonValidator,
    effectDelegate: EffectDelegate<PersonEffect>,
-   private val _savePerson: PersonUcSave,
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<PersonEffect> by effectDelegate {
@@ -43,8 +43,8 @@ class PersonViewModel(
       _tag = "<-PersonViewModel",
    )
 
-   // Ohne id legt der Editor eine neue Person an (Create).
-   // Mit id ändert er eine vorhandene Person (Update).
+   // Ohne id legt der Editor eine neue Person an (Create). Mit id ändert er
+   // eine vorhandene Person (Update).
    private val _stateFlow = MutableStateFlow(
       PersonUiState(
          form = if (_id == null) PersonForm() else PersonForm(id = _id),
@@ -53,8 +53,8 @@ class PersonViewModel(
    )
    val stateFlow = _stateFlow.asStateFlow()
 
-   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen.
-   // Der Guard sperrt in dieser Zeit weitere Intents.
+   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen. Der Guard
+   // sperrt in dieser Zeit weitere Intents.
    private var _isFinished = false
 
    init {
@@ -62,8 +62,8 @@ class PersonViewModel(
       if (_id != null) load(_id)
    }
 
-   // onIntent ist der einzige Eingang für Aktionen der UI.
-   // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
+   // onIntent ist der einzige Eingang für Aktionen der UI. Jeder erlaubte
+   // Intent führt zu einer privaten Funktion oder Änderung.
    fun onIntent(intent: PersonIntent) {
       val current = _stateFlow.value
       if (_isFinished || !current.mode.allows(intent)) return
@@ -90,8 +90,8 @@ class PersonViewModel(
       }
    }
 
-   // load überträgt die gespeicherte Person in das Formular.
-   // Auch Retry verwendet diese Funktion.
+   // load überträgt die gespeicherte Person in das Formular. Auch Retry
+   // verwendet diese Funktion.
    private fun load(id: String) {
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       _stateFlow.update { it.copy(mode = PersonEditorMode.Loading) }
@@ -106,6 +106,7 @@ class PersonViewModel(
             }
          }.onFailure {
             Alog.e("<-PersonViewModel", "Failed to load person", it)
+            // Netzwerkfehler erhalten einen genaueren Text als den Fallback.
             val fallback = _strings.getString(R.string.error_person_load)
             failLoad(PersonLoadFailure.Failed(it.userMessageOr(fallback, _strings)))
          }
@@ -168,8 +169,7 @@ class PersonViewModel(
       viewModelScope.launch {
          // Der Use Case lädt ein lokales Bild hoch und speichert danach
          // die Person.
-         val result = _savePerson(person = person, isNew = current.isNew)
-         result.onSuccess {
+         _personUcSave(person = person, isNew = current.isNew).onSuccess {
             _isFinished = true
             // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
             _effects.emit(PersonEffect.Saved(person.fullName))
@@ -196,16 +196,16 @@ class PersonViewModel(
 
 /*
  * Didaktik
- * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen
- * Intent. Der Modus prüft mit allows, ob der Intent erlaubt ist. Danach
- * ändert das ViewModel den UiState, und Compose zeichnet den Screen neu.
+ * Das ViewModel ist die Mitte des MVI-Musters. Der Adapter sendet einen Intent.
+ * Der PersonEditorMode prüft mit allows, ob der Intent erlaubt ist.
+ * Danach ändert das ViewModel den UiState, und Compose zeichnet den Screen neu.
  *
  * Der UiState beschreibt, was dauerhaft sichtbar ist. Dazu gehören Formular,
- * Modus. LoadFailed trägt den Ladefehler.
+ * Modus und Ladefehler.
  *
  * Fehlermeldungen und Anweisungen zur Navigation gelten nur einmal. Das
- * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt
- * eine Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
+ * ViewModel sendet sie als Effects an den Adapter zurück. ShowError zeigt eine
+ * Fehlermeldung. Saved und Cancelled führen zurück zur Liste. Nach Saved
  * erscheint dort die Erfolgsmeldung.
  *
  * Repository, Use Case und Storage liefern ein Result. onSuccess und onFailure

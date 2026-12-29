@@ -12,6 +12,7 @@ data class Person(
 ) {
    val fullName: String
       get() = "$firstName $lastName".trim()
+
 }
 
 /*

@@ -44,14 +44,14 @@ class CarViewModelSaveTest {
       }
       val vm = _fixture.open(repository = repository)
       runCurrent()
-      vm.onIntent(CarIntent.ManufacturerChanged("VW"))
-      vm.onIntent(CarIntent.ModelChanged("Golf"))
-      vm.onIntent(CarIntent.SellerChanged("p1"))
+      vm.onIntent(CarIntent.ManufacturerChange("VW"))
+      vm.onIntent(CarIntent.ModelChange("Golf"))
+      vm.onIntent(CarIntent.SellerChange("p1"))
       vm.onIntent(CarIntent.CameraImageTaken("/images/camera.jpg"))
 
       vm.effects.test {
          vm.onIntent(CarIntent.Save)
-         vm.onIntent(CarIntent.ModelChanged("Changed"))
+         vm.onIntent(CarIntent.ModelChange("Changed"))
          vm.onIntent(CarIntent.Save)
          vm.onIntent(CarIntent.Cancel)
          runCurrent()

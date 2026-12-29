@@ -2,6 +2,7 @@ package de.rogallab.mobile.validation.ui.tdrives.list
 
 import de.rogallab.mobile.ui.tdrives.list.*
 import app.cash.turbine.test
+import de.rogallab.mobile.R
 import de.rogallab.mobile.domain.entities.TDrive
 import de.rogallab.mobile.shared.R as SharedR
 import de.rogallab.mobile.shared.data.network.ServerUnreachableException
@@ -87,6 +88,22 @@ class TDrivesViewModelDeleteTest {
             assertEquals(FakeStringProvider().getString(SharedR.string.error_server_unreachable), error.message)
 
             cancelAndIgnoreRemainingEvents()
+         }
+      }
+
+   @Test
+   fun requestRemove_forAMissingEntry_showsAnErrorOnly() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val viewModel = create(FakeTDriveRepository())
+         advanceUntilIdle()
+
+         viewModel.effects.test {
+            viewModel.onIntent(TDrivesIntent.RequestRemove("missing"))
+            assertEquals(
+               TDrivesEffect.ShowError(FakeStringProvider().getString(R.string.error_tdrive_not_found)),
+               awaitItem(),
+            )
+            expectNoEvents()
          }
       }
 }

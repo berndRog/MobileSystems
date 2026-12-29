@@ -92,7 +92,7 @@ class NetworkErrorPresentationTest {
          _strings = _strings,
          _validator = PersonValidator(_context),
          effectDelegate = EffectDelegate(),
-         _savePerson = PersonUcSave(repository, FakeImageRepository(), storage),
+         _personUcSave = PersonUcSave(repository, FakeImageRepository(), storage),
       ).also { _store.put("person", it) }
    }
 

@@ -17,22 +17,13 @@ class CarReadModel(
 ) : ICarReadModel {
    // Ein Request genügt. Der Server verbindet Auto, Verkäufer und Hauptbild.
    override suspend fun selectListItems(): Result<List<CarListItem>> =
-      resultOf(
-         block = { _webservice.getListItems().map { it.toCarListItem() } },
-         mapException = _networkExceptionMapper::map,
-      )
+      resultOf(block = { _webservice.getListItems().map { it.toCarListItem() } }, mapException = _networkExceptionMapper::map)
 
    override suspend fun selectSelectItems(): Result<List<CarSelectItem>> =
-      resultOf(
-         block = { _webservice.getAll().map { it.toCarSelectItem() } },
-         mapException = _networkExceptionMapper::map,
-      )
+      resultOf(block = { _webservice.getAll().map { it.toCarSelectItem() } }, mapException = _networkExceptionMapper::map)
 
    override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> =
-      resultOf(
-         block = { _webservice.getByPersonId(sellerId).map { it.toSellerCarItem() } },
-         mapException = _networkExceptionMapper::map,
-      )
+      resultOf(block = { _webservice.getByPersonId(sellerId).map { it.toSellerCarItem() } }, mapException = _networkExceptionMapper::map)
 }
 
 /*

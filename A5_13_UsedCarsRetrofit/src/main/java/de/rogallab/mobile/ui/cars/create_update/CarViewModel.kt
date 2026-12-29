@@ -4,16 +4,16 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
-import de.rogallab.mobile.domain.usecases.CarUcSave
-import de.rogallab.mobile.shared.ui.network.userMessageOr
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.repositories.ICarRepository
+import de.rogallab.mobile.domain.usecases.CarUcSave
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
+import de.rogallab.mobile.shared.ui.network.userMessageOr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -23,12 +23,12 @@ import de.rogallab.mobile.shared.R as SharedR
 class CarViewModel(
    carId: String?,
    private val _repository: ICarRepository,
+   private val _carUcSave: CarUcSave,
    private val _personReadModel: IPersonReadModel,
    private val _storage: IImageFileStorage,
    private val _strings: IStringProvider,
    private val _validator: CarValidator,
    effectDelegate: EffectDelegate<CarEffect>,
-   private val _saveCar: CarUcSave,
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<CarEffect> by effectDelegate {
@@ -70,17 +70,17 @@ class CarViewModel(
       if (_isFinished || !current.mode.allows(intent)) return
       if (intent == CarIntent.RetryPeople && current.peopleLoadFailure == null) return
       when (intent) {
-         is CarIntent.ManufacturerChanged -> updateForm { it.copy(manufacturer = intent.value) }
-         is CarIntent.ModelChanged -> updateForm { it.copy(model = intent.value) }
-         is CarIntent.PriceChanged -> updateForm { it.copy(priceInput = intent.value) }
-         is CarIntent.SellerChanged -> updateForm { it.copy(personId = intent.personId) }
+         is CarIntent.ManufacturerChange -> updateForm { it.copy(manufacturer = intent.manufacturer) }
+         is CarIntent.ModelChange -> updateForm { it.copy(model = intent.model) }
+         is CarIntent.PriceChange -> updateForm { it.copy(priceInput = intent.price) }
+         is CarIntent.SellerChange -> updateForm { it.copy(personId = intent.personId) }
          is CarIntent.GalleryImagesSelected -> importImages(intent.sourceUris)
          // Der Picker hat die Datei schon gespeichert und geprüft.
          is CarIntent.CameraImageTaken -> addImage(intent.imagePath)
-         // Die Datei bleibt liegen. Erst Save ersetzt die Liste auf dem Server.
-         is CarIntent.ImageRemoved ->
-            updateForm { it.copy(imagePaths = it.imagePaths - intent.imagePath) }
          is CarIntent.ImageFailed -> _effects.launchShowError(intent.message)
+         // Die Datei bleibt liegen. Erst Save ersetzt die Liste auf dem Server.
+         is CarIntent.RemoveImage ->
+            updateForm { it.copy(imagePaths = it.imagePaths - intent.imagePath) }
          CarIntent.RetryLoad -> load(checkNotNull(_id))
          CarIntent.RetryPeople -> readPeople()
          CarIntent.Save -> save(current)
@@ -107,21 +107,23 @@ class CarViewModel(
             }
          }.onFailure {
             Alog.e("<-CarViewModel", "Failed to load car", it)
+            // Netzwerkfehler erhalten einen genaueren Text als den Fallback.
             val fallback = _strings.getString(R.string.error_car_load)
             failLoad(CarLoadFailure.Failed(it.userMessageOr(fallback, _strings)))
          }
       }
    }
 
-   // Die Auswahlliste lädt unabhängig vom Formular.
+   // Die Auswahlliste lädt unabhängig vom Formular. Retry liest sie neu.
    private fun readPeople() {
       _stateFlow.update { it.copy(isPeopleLoading = true, peopleLoadFailure = null) }
       viewModelScope.launch {
          _personReadModel.selectSelectItems().onSuccess { items ->
             _stateFlow.update { it.copy(people = items, isPeopleLoading = false) }
-         }.onFailure {
+         }.onFailure { throwable ->
+            Alog.e("<-CarViewModel", "Failed to read people", throwable)
             val fallback = _strings.getString(R.string.error_people_load)
-            val message = it.userMessageOr(fallback, _strings)
+            val message = throwable.userMessageOr(fallback, _strings)
             _stateFlow.update { it.copy(peopleLoadFailure = message, isPeopleLoading = false) }
          }
       }
@@ -172,8 +174,7 @@ class CarViewModel(
 
       viewModelScope.launch {
          // Der Use Case lädt neue Bilder hoch und speichert danach das Auto.
-      val result = _saveCar(car = car, isNew = current.isNew)
-         result.onSuccess {
+         _carUcSave(car = car, isNew = current.isNew).onSuccess {
             _isFinished = true
             // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
             _effects.emit(CarEffect.Saved(car.displayName))
@@ -200,9 +201,10 @@ class CarViewModel(
 
 /*
  * Didaktik
- * Der Modus prüft die Intents mit allows. save schreibt einen geprüften
- * Snapshot. Saved und Cancelled beenden
- * den Visit. Neu sind die Auswahl des Verkäufers und mehrere Bilder.
+ * Der Editor folgt dem Muster des Personen-Editors. Der Modus prüft die
+ * Intents mit allows. save schreibt einen geprüften Snapshot. Saved und
+ * Cancelled beenden den Visit. Neu sind die Auswahl des Verkäufers und
+ * mehrere Bilder.
  *
  * Auto und Personen laden unabhängig voneinander. Scheitert nur die Liste der
  * Personen, bleibt das Formular bedienbar. Deshalb hat die Auswahl im UiState

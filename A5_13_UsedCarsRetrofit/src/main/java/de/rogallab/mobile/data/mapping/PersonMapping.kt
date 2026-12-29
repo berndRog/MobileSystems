@@ -2,6 +2,8 @@ package de.rogallab.mobile.data.mapping
 
 import de.rogallab.mobile.data.remote.dtos.PersonDto
 import de.rogallab.mobile.domain.entities.Person
+import de.rogallab.mobile.domain.readmodels.PersonListItem
+import de.rogallab.mobile.domain.readmodels.PersonSelectItem
 
 fun PersonDto.toPerson(): Person =
    Person(
@@ -23,8 +25,7 @@ fun Person.toPersonDto(): PersonDto =
       imageUrl = imagePath,
    )
 
-
-fun PersonDto.toPersonListItem() = de.rogallab.mobile.domain.readmodels.PersonListItem(
+fun PersonDto.toPersonListItem() = PersonListItem(
    id = id,
    fullName = "$firstName $lastName".trim(),
    email = email,
@@ -32,7 +33,7 @@ fun PersonDto.toPersonListItem() = de.rogallab.mobile.domain.readmodels.PersonLi
    imagePath = imageUrl,
 )
 
-fun PersonDto.toPersonSelectItem() = de.rogallab.mobile.domain.readmodels.PersonSelectItem(
+fun PersonDto.toPersonSelectItem() = PersonSelectItem(
    id = id,
    selectionName = listOf(lastName.trim(), firstName.trim())
       .filter(String::isNotBlank)

@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import de.rogallab.mobile.domain.repositories.IImageRepository
-import de.rogallab.mobile.domain.readmodels.ICarReadModel
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.usecases.PersonUcSave
 import de.rogallab.mobile.shared.domain.IStringProvider
@@ -19,6 +18,7 @@ class EditorFixture {
    val images = FakeImageRepository()
    val storage = FakeImageFileStorage()
    val strings = FakeStringProvider()
+   val carReadModel = FakeCarReadModel()
    private val _store = ViewModelStore()
 
    fun open(
@@ -27,12 +27,11 @@ class EditorFixture {
       images: IImageRepository = this.images,
       storage: IImageFileStorage = this.storage,
       strings: IStringProvider = this.strings,
-      carReadModel: ICarReadModel = FakeCarReadModel(),
    ): PersonViewModel = PersonViewModel(
       personId = id,
       _repository = repository,
       _carReadModel = carReadModel,
-      _savePerson = PersonUcSave(
+      _personUcSave = PersonUcSave(
          _personRepository = repository,
          _imageRepository = images,
          _imageFileStorage = storage,

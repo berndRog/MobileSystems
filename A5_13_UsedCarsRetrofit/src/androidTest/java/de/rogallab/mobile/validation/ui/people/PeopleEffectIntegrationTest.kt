@@ -58,7 +58,7 @@ class PeopleEffectIntegrationTest {
          withTimeout(5_000) {
             assertEquals(PeopleEffect.NavigateTo("p1"), vm.effects.first())
             withContext(Dispatchers.Main) { vm.onIntent(PeopleIntent.RequestRemove("missing")) }
-            assertEquals(PeopleEffect.ShowMessage(context.getString(R.string.error_person_not_found)), vm.effects.first())
+            assertEquals(PeopleEffect.ShowError(context.getString(R.string.error_person_not_found)), vm.effects.first())
             val technicalMessage = "Controlled network error"
             source.value = Result.failure(ServerUnreachableException(technicalMessage))
             withContext(Dispatchers.Main) { vm.onIntent(PeopleIntent.Read) }

@@ -59,7 +59,7 @@ class GalleryImageIntegrationTest {
             _strings = StringProvider(_context),
             _validator = PersonValidator(_context),
             _storage = storage,
-            _savePerson = PersonUcSave(
+            _personUcSave = PersonUcSave(
                _personRepository = repository,
                _imageRepository = object : IImageRepository {
                   override suspend fun upload(imagePath: String): Result<String> {

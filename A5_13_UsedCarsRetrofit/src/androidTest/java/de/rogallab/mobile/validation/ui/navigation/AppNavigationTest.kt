@@ -109,7 +109,7 @@ class AppNavigationTest {
       compose.onNode(hasText(_context.getString(R.string.navigation_cars)) and hasClickAction()).performClick()
       awaitText("Ford Focus")
       compose.onNodeWithTag("carsCreateFab").performClick()
-      awaitText(_context.getString(R.string.car_create_title))
+      awaitText(_context.getString(R.string.car_create))
       compose.onNodeWithContentDescription(_context.getString(R.string.person_selection_open))
          .performScrollTo().performClick()
       awaitText("Person, Test")
@@ -120,9 +120,9 @@ class AppNavigationTest {
    }
 
    @Test fun testDriveSelections_saveRequiredRelationships_andReturnToList() {
-      compose.onNode(hasText(_context.getString(R.string.navigation_test_drives)) and hasClickAction()).performClick()
+      compose.onNode(hasText(_context.getString(R.string.navigation_tdrives)) and hasClickAction()).performClick()
       compose.onNodeWithTag("tDrivesCreateFab").performClick()
-      awaitText(_context.getString(R.string.test_drive_create_title))
+      awaitText(_context.getString(R.string.tdrive_create))
       compose.onNodeWithContentDescription(_context.getString(R.string.person_selection_open))
          .performScrollTo().performClick()
       awaitText("Person, Test")
@@ -132,7 +132,7 @@ class AppNavigationTest {
       awaitText("Ford Focus")
       compose.onNodeWithText("Ford Focus").performClick()
       compose.onNodeWithText(_context.getString(R.string.action_save), true).performScrollTo().assertIsEnabled().performClick()
-      awaitText(_context.getString(R.string.message_test_drive_saved))
+      awaitText(_context.getString(R.string.message_tdrive_saved))
       compose.runOnIdle {
          assertEquals("p1", _drives.created.single().personId)
          assertEquals("c1", _drives.created.single().carId)

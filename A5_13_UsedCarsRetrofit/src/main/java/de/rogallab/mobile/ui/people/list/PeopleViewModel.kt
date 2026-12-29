@@ -104,10 +104,11 @@ class PeopleViewModel(
             }
       }
    }
+
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findPerson(id: String): PersonListItem? {
       val item = _stateFlow.value.listItems.find { it.id == id }
-      if (item == null) _effects.launchShowMessage(R.string.error_person_not_found)
+      if (item == null) _effects.launchShowError(R.string.error_person_not_found)
       return item
    }
 }
@@ -118,12 +119,12 @@ class PeopleViewModel(
  * vom Server ab. Der Adapter sendet Read, sobald die Liste aktiv wird. Nach
  * einem Delete lädt das ViewModel die Liste selbst neu.
  *
- * Deshalb entfernt confirmRemove die Person nicht selbst aus dem UiState. Der
- * Server bleibt damit die einzige maßgebliche Datenquelle.
+ * Eine Wischgeste kommt hier als Intent an. Update öffnet die Person.
+ * RequestRemove fragt über einen Effect nach. Erst ConfirmRemove löscht.
+ * Dazwischen entscheidet der Nutzer in der Snackbar.
  *
- * Löschen braucht zwei Intents. RequestRemove fragt über einen Effect nach.
- * Erst ConfirmRemove löscht. Dazwischen entscheidet der Nutzer in der
- * Snackbar.
+ * confirmRemove entfernt die Person nicht selbst aus dem UiState. Der
+ * Server bleibt damit die einzige maßgebliche Datenquelle.
  *
  * Ein Lesefehler bleibt im UiState, bis ein Abruf gelingt. Auch während
  * Retry bleibt er sichtbar. Sonst würde kurz die alte Liste aufblitzen, als

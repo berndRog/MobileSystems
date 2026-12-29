@@ -7,9 +7,9 @@ import de.rogallab.mobile.shared.domain.utilities.newUuid
 // fehlen. Die Startzeit bleibt bis zum Speichern ein Text.
 @Immutable
 data class TDriveForm(
-   val id: String = newUuid(),
    val personId: String? = null,      // Fahrer
    val carId: String? = null,
    val startInput: String = "",
    val isCompleted: Boolean = false,
+   val id: String = newUuid(),
 )

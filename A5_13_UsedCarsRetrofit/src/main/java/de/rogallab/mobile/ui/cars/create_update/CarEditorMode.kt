@@ -17,10 +17,10 @@ sealed interface CarEditorMode {
       // gibt, prüft das ViewModel.
       CarIntent.RetryPeople -> true
       // Eingaben: auch während des Bildimports.
-      is CarIntent.ManufacturerChanged,
-      is CarIntent.ModelChanged,
-      is CarIntent.PriceChanged,
-      is CarIntent.SellerChanged -> this == Ready || this == ImportingImage
+      is CarIntent.ManufacturerChange,
+      is CarIntent.ModelChange,
+      is CarIntent.PriceChange,
+      is CarIntent.SellerChange -> this == Ready || this == ImportingImage
       // Alle anderen Intents: nur im Zustand Ready.
       else -> this == Ready
    }

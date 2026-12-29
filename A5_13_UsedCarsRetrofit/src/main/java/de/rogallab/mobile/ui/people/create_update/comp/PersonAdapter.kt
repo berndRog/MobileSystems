@@ -35,8 +35,8 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectHandler
 import de.rogallab.mobile.shared.ui.images.CameraPickerHandler
 import de.rogallab.mobile.shared.ui.images.GalleryPickerHandlerSingle
-import de.rogallab.mobile.ui.people.create_update.PersonEffect
 import de.rogallab.mobile.ui.people.create_update.PersonEditorMode
+import de.rogallab.mobile.ui.people.create_update.PersonEffect
 import de.rogallab.mobile.ui.people.create_update.PersonIntent
 import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 import org.koin.compose.koinInject
@@ -123,9 +123,10 @@ fun PersonAdapter(
             },
             snackbarHost = {
                if (isActiveDestination) {
+                  val personId = state.form.id.takeUnless { state.isNew }
                   SnackbarHost(
                      hostState = snackbarHostState,
-                     modifier = Modifier.testTag("snackbarHost"),
+                     modifier = Modifier.testTag("personSnackbarHost:$personId"),
                   )
                }
             },
@@ -161,24 +162,24 @@ fun PersonAdapter(
 /*
  * Didaktik
  * Der Adapter steht zwischen ViewModel und Screen. Er sammelt den UiState und
- * gibt ihn an den PersonScreen weiter. Eingaben gehen als Intents zurück an
- * das ViewModel. So bleibt der Datenfluss in beide Richtungen sichtbar.
+ * gibt ihn an den PersonScreen weiter. Eingaben gehen als Intents zurück an das
+ * ViewModel. So bleibt der Datenfluss in beide Richtungen sichtbar.
+ *
+ * Einmalige Ereignisse meldet das ViewModel als Effects, zum Beispiel Saved
+ * oder Cancelled. Der Adapter navigiert nicht selbst. Er ruft nur die Callbacks
+ * von AppNavigation auf.
+ *
+ * Jeder Screen besitzt sein eigenes Scaffold. Deshalb liegen TopAppBar und
+ * SnackbarHost hier und nicht in AppNavigation. Während einer Animation sind
+ * zwei Entries sichtbar. Nur der aktive Entry zeigt dann Meldungen.
  *
  * Der Adapter bündelt außerdem die Technik, die Android vorgibt. Galerie und
  * Kamera sind eigene Activities. Ihre Ergebnisse kommen später über einen
  * Callback an. Der Adapter macht daraus Intents. Das ViewModel braucht
  * deshalb keine Kenntnis von Activities.
  *
- * Einmalige Ereignisse meldet das ViewModel als Effects, zum Beispiel Saved
- * oder Cancelled. Der Adapter navigiert nicht selbst. Er ruft nur die
- * Callbacks von AppNavigation auf.
- *
- * Jeder Screen besitzt sein eigenes Scaffold. Deshalb liegen TopAppBar und
- * SnackbarHost hier und nicht in AppNavigation. Während einer Animation sind
- * zwei Entries sichtbar. Nur der aktive Entry zeigt dann Meldungen.
- *
  * Lernziele
  * - Sie können die Aufgaben von ViewModel, Adapter und Screen unterscheiden.
- * - Sie können Ergebnisse von Galerie und Kamera als Intents weitergeben.
  * - Sie können begründen, warum der Adapter nicht selbst navigiert.
+ * - Sie können Ergebnisse von Galerie und Kamera als Intents weitergeben.
  */

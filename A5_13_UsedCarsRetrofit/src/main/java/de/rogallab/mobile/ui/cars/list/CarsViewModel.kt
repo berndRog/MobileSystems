@@ -63,7 +63,7 @@ class CarsViewModel(
             _stateFlow.update { it.copy(listItems = items, isLoading = false, loadFailure = null) }
          }.onFailure { throwable ->
             Alog.e("<-CarsViewModel", "Failed to read cars", throwable)
-            val fallback = _strings.getString(R.string.error_cars_load)
+            val fallback = _strings.getString(R.string.error_cars_observe)
             val message = throwable.userMessageOr(fallback, _strings)
             // Die bisherige Liste bleibt im UiState.
             _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
@@ -82,6 +82,8 @@ class CarsViewModel(
       )
    }
 
+   // Solange es Probefahrten gibt, lehnt der Server das Löschen ab. Die Meldung
+   // nennt diesen Grund.
    private fun confirmRemove(id: String) {
       val item = findCar(id) ?: return
       viewModelScope.launch {
@@ -93,10 +95,10 @@ class CarsViewModel(
                _effects.showMessage(R.string.message_car_removed, item.displayName)
             }
             .onFailure {
-               val fallback = _strings.getString(R.string.error_car_delete)
+               val fallback = _strings.getString(R.string.error_car_remove)
                // HTTP 409: Zum Auto gibt es noch Probefahrten.
                val message = if (it is HttpRequestException && it.code == 409) {
-                  _strings.getString(R.string.error_car_has_test_drives)
+                  _strings.getString(R.string.error_car_has_tdrives)
                } else {
                   it.userMessageOr(fallback, _strings)
                }
@@ -104,10 +106,11 @@ class CarsViewModel(
             }
       }
    }
+
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findCar(id: String): CarListItem? {
       val item = _stateFlow.value.listItems.find { it.id == id }
-      if (item == null) _effects.launchShowMessage(R.string.error_car_not_found)
+      if (item == null) _effects.launchShowError(R.string.error_car_not_found)
       return item
    }
 }

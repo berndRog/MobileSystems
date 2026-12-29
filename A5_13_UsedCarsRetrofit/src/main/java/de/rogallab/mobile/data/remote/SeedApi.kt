@@ -5,7 +5,7 @@ import de.rogallab.mobile.domain.usecases.CarUcSave
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.data.mapping.toPerson
 import de.rogallab.mobile.data.mapping.toCar
-import de.rogallab.mobile.data.mapping.toTestDrive
+import de.rogallab.mobile.data.mapping.toTDrive
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.domain.utilities.resultOf
 import kotlinx.datetime.TimeZone
@@ -46,7 +46,7 @@ class SeedApi(
          timeZone = TimeZone.currentSystemDefault(),
       )
       for (tDrive in tDrives) {
-         _tDriveRepository.create(tDrive.toTestDrive()).getOrThrow()
+         _tDriveRepository.create(tDrive.toTDrive()).getOrThrow()
       }
       Alog.i(TAG, "seed: sample data created")
    }

@@ -20,7 +20,7 @@ import kotlin.random.Random
 import kotlin.time.Instant
 
 class Seed(
-   private val _imageFileStorage: IImageFileStorage
+   private val _imageFileStorage: IImageFileStorage,
 ) : KoinComponent {
 
    suspend fun createPersonDtos(): List<PersonDto> {
@@ -48,7 +48,7 @@ class Seed(
          R.drawable.man_07, R.drawable.woman_07, R.drawable.man_08, R.drawable.woman_08,
          R.drawable.man_09, R.drawable.woman_09, R.drawable.man_10, R.drawable.woman_10,
          R.drawable.man_11, R.drawable.woman_11, R.drawable.man_12, R.drawable.woman_12,
-         R.drawable.man_13, R.drawable.woman_13
+         R.drawable.man_13, R.drawable.woman_13,
       )
 
       drawables.forEachIndexed { index, drawableId ->
@@ -87,7 +87,7 @@ class Seed(
             lastName = lastName,
             email = email,
             phone = phone,
-            imageUrl = imagePath
+            imageUrl = imagePath,
          )
          personDtos.add(person)
       }
@@ -183,7 +183,7 @@ class Seed(
                convertDrawable(R.drawable.digit_2, "peugot_e308_02"),
                convertDrawable(R.drawable.digit_3, "peugot_e308_03"),
                convertDrawable(R.drawable.digit_4, "peugot_e308_04"),
-               convertDrawable(R.drawable.digit_5, "peugot_e308_05")
+               convertDrawable(R.drawable.digit_5, "peugot_e308_05"),
             ),
          ),
          CarDto(
@@ -196,9 +196,9 @@ class Seed(
                convertDrawable(R.drawable.car_skoda_scala, "scoda_scala_01"),
                convertDrawable(R.drawable.digit_2, "scoda_scala_02"),
                convertDrawable(R.drawable.digit_3, "scoda_scala_03"),
-               convertDrawable(R.drawable.digit_4, "scoda_scala_04")
+               convertDrawable(R.drawable.digit_4, "scoda_scala_04"),
             ),
-         )
+         ),
       )
 
    }
@@ -239,11 +239,14 @@ class Seed(
             carId = FIAT_ID,
             start = start(days = -1, hour = 16, minute = 0),
             isCompleted = true,
-         )
+         ),
       )
    }
 
-   private suspend fun convertDrawable(drawableResId: Int, fileName: String): String {
+   private suspend fun convertDrawable(
+      drawableResId: Int,
+      fileName: String,
+   ): String {
       return _imageFileStorage.saveDrawableToAppStorage(
          drawableResId = drawableResId,
          fileName = fileName,

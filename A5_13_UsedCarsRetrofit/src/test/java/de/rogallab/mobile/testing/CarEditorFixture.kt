@@ -30,7 +30,7 @@ class CarEditorFixture {
       _strings = strings,
       _validator = CarValidator(ApplicationProvider.getApplicationContext<Context>()),
       effectDelegate = EffectDelegate(),
-      _saveCar = de.rogallab.mobile.domain.usecases.CarUcSave(repository, images, storage),
+      _carUcSave = de.rogallab.mobile.domain.usecases.CarUcSave(repository, images, storage),
    ).also { _store.put("car", it) }
 
    fun close() = _store.clear()

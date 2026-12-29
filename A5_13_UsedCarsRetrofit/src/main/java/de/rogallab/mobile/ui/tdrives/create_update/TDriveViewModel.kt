@@ -47,7 +47,8 @@ class TDriveViewModel(
       _tag = "<-TDriveViewModel",
    )
 
-   // Eine neue Probefahrt beginnt zur nächsten vollen Stunde.
+   // Der Server verlangt einen Beginn in der Zukunft. Eine neue Probefahrt
+   // beginnt deshalb zur nächsten vollen Stunde.
    private val _defaultStartInput: String =
       DateTimeText.format(nextFullHour(now = Clock.System.now(), timeZone = _timeZone))
 
@@ -80,10 +81,10 @@ class TDriveViewModel(
       if (intent == TDriveIntent.RetryPeople && current.peopleLoadFailure == null) return
       if (intent == TDriveIntent.RetryCars && current.carsLoadFailure == null) return
       when (intent) {
-         is TDriveIntent.PersonChanged -> updateForm { it.copy(personId = intent.personId) }
-         is TDriveIntent.CarChanged -> updateForm { it.copy(carId = intent.carId) }
-         is TDriveIntent.StartChanged -> updateForm { it.copy(startInput = intent.value) }
-         is TDriveIntent.CompletedChanged -> updateForm { it.copy(isCompleted = intent.value) }
+         is TDriveIntent.PersonChange -> updateForm { it.copy(personId = intent.personId) }
+         is TDriveIntent.CarChange -> updateForm { it.copy(carId = intent.carId) }
+         is TDriveIntent.StartChange -> updateForm { it.copy(startInput = intent.start) }
+         is TDriveIntent.CompletedChange -> updateForm { it.copy(isCompleted = intent.isCompleted) }
          TDriveIntent.RetryLoad -> load(checkNotNull(_id))
          TDriveIntent.RetryPeople -> readPeople()
          TDriveIntent.RetryCars -> readCars()
@@ -104,7 +105,7 @@ class TDriveViewModel(
          _repository.findById(id).onSuccess { tDrive ->
             if (tDrive == null) {
                failLoad(TDriveLoadFailure.NotFound(
-                  _strings.getString(R.string.error_test_drive_not_found),
+                  _strings.getString(R.string.error_tdrive_not_found),
                ))
             } else {
                _stateFlow.update {
@@ -113,37 +114,39 @@ class TDriveViewModel(
             }
          }.onFailure {
             Alog.e("<-TDriveViewModel", "Failed to load test drive", it)
-            val fallback = _strings.getString(R.string.error_test_drive_load)
+            // Netzwerkfehler erhalten einen genaueren Text als den Fallback.
+            val fallback = _strings.getString(R.string.error_tdrive_load)
             failLoad(TDriveLoadFailure.Failed(it.userMessageOr(fallback, _strings)))
          }
       }
    }
 
-   // Die beiden Auswahllisten laden unabhängig voneinander.
+   // Die Auswahlliste lädt unabhängig vom Formular. Retry liest sie neu.
    private fun readPeople() {
       _stateFlow.update { it.copy(isPeopleLoading = true, peopleLoadFailure = null) }
       viewModelScope.launch {
          _personReadModel.selectSelectItems().onSuccess { items ->
             _stateFlow.update { it.copy(people = items, isPeopleLoading = false) }
-         }.onFailure {
+         }.onFailure { throwable ->
+            Alog.e("<-TDriveViewModel", "Failed to read people", throwable)
             val fallback = _strings.getString(R.string.error_people_load)
-            _stateFlow.update { state ->
-               state.copy(peopleLoadFailure = it.userMessageOr(fallback, _strings), isPeopleLoading = false)
-            }
+            val message = throwable.userMessageOr(fallback, _strings)
+            _stateFlow.update { it.copy(peopleLoadFailure = message, isPeopleLoading = false) }
          }
       }
    }
 
+   // Die Autos laden unabhängig von den Personen.
    private fun readCars() {
       _stateFlow.update { it.copy(isCarsLoading = true, carsLoadFailure = null) }
       viewModelScope.launch {
          _carReadModel.selectSelectItems().onSuccess { items ->
             _stateFlow.update { it.copy(cars = items, isCarsLoading = false) }
-         }.onFailure {
+         }.onFailure { throwable ->
+            Alog.e("<-TDriveViewModel", "Failed to read cars", throwable)
             val fallback = _strings.getString(R.string.error_cars_load)
-            _stateFlow.update { state ->
-               state.copy(carsLoadFailure = it.userMessageOr(fallback, _strings), isCarsLoading = false)
-            }
+            val message = throwable.userMessageOr(fallback, _strings)
+            _stateFlow.update { it.copy(carsLoadFailure = message, isCarsLoading = false) }
          }
       }
    }
@@ -162,6 +165,7 @@ class TDriveViewModel(
       setMode(TDriveEditorMode.Saving)
 
       viewModelScope.launch {
+         // Der Server prüft Abstand und Startzeit.
          val result = if (current.isNew) _repository.create(tDrive)
             else _repository.update(tDrive)
          result.onSuccess {
@@ -174,11 +178,11 @@ class TDriveViewModel(
                // Das Repository liefert einen Instant. Erst das ViewModel
                // zeigt ihn als lokale Zeit.
                val freeFrom = DateTimeText.format(it.freeFrom.toLocalDateTime(_timeZone))
-               _effects.showError(R.string.error_test_drive_car_booked, it, freeFrom)
+               _effects.showError(R.string.error_tdrive_car_booked, it, freeFrom)
             } else if (it is StartInPastException) {
-               _effects.showError(R.string.error_test_drive_start_in_past, it)
+               _effects.showError(R.string.error_tdrive_start_in_past, it)
             } else {
-               val fallback = _strings.getString(R.string.error_test_drive_save)
+               val fallback = _strings.getString(R.string.error_tdrive_save)
                _effects.showError(it.userMessageOr(fallback, _strings), it)
             }
          }

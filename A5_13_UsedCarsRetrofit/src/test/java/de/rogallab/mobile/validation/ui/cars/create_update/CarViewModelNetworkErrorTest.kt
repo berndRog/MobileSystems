@@ -82,7 +82,7 @@ class CarViewModelNetworkErrorTest {
          _strings = _strings,
          _validator = CarValidator(_context),
          effectDelegate = EffectDelegate(),
-         _saveCar = de.rogallab.mobile.domain.usecases.CarUcSave(
+         _carUcSave = de.rogallab.mobile.domain.usecases.CarUcSave(
             repository, de.rogallab.mobile.testing.FakeImageRepository(), storage,
          ),
       ).also { _store.put("car", it) }
@@ -118,9 +118,9 @@ class CarViewModelNetworkErrorTest {
             if (isNew) null else _entity.id)
          advanceUntilIdle()
          if (isNew) {
-            vm.onIntent(CarIntent.ManufacturerChanged("VW"))
-            vm.onIntent(CarIntent.ModelChanged("Golf"))
-            vm.onIntent(CarIntent.SellerChanged("p1"))
+            vm.onIntent(CarIntent.ManufacturerChange("VW"))
+            vm.onIntent(CarIntent.ModelChange("Golf"))
+            vm.onIntent(CarIntent.SellerChange("p1"))
             // Supply an existing transport file through the normal image intent.
             vm.onIntent(CarIntent.CameraImageTaken(temporaryFolder.newFile().absolutePath))
             advanceUntilIdle()

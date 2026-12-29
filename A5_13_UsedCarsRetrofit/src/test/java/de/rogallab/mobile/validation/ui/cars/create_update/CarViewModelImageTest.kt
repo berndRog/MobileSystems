@@ -38,7 +38,7 @@ class CarViewModelImageTest {
       _fixture.repository.find = { Result.success(car) }
       val vm = _fixture.open(id = car.id)
       runCurrent()
-      vm.onIntent(CarIntent.ImageRemoved(a))
+      vm.onIntent(CarIntent.RemoveImage(a))
       assertEquals(listOf(b), vm.stateFlow.value.form.imagePaths)
       assertTrue(_fixture.repository.updated.isEmpty())
 

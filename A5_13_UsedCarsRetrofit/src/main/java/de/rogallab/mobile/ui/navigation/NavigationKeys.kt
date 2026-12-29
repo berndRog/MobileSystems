@@ -27,7 +27,7 @@ data object CarsKey : TopLevelKey {
 @Serializable
 data object TDrivesKey : TopLevelKey {
    override val icon get() = Icons.Filled.Event
-   override val labelRes get() = R.string.navigation_test_drives
+   override val labelRes get() = R.string.navigation_tdrives
 }
 
 // Die Reihenfolge gilt auch für die BottomNavigation. Der erste Key ist das

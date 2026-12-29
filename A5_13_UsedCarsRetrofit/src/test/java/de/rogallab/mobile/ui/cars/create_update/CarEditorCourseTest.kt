@@ -43,10 +43,10 @@ class CarEditorCourseTest {
    @Test fun savesANewCarWithSellerAndImage() = runTest(main.testDispatcher) {
       val editor = _fixture.open()
       runCurrent()
-      editor.onIntent(CarIntent.ManufacturerChanged("VW"))
-      editor.onIntent(CarIntent.ModelChanged("Golf"))
-      editor.onIntent(CarIntent.PriceChanged("12000"))
-      editor.onIntent(CarIntent.SellerChanged("p1"))
+      editor.onIntent(CarIntent.ManufacturerChange("VW"))
+      editor.onIntent(CarIntent.ModelChange("Golf"))
+      editor.onIntent(CarIntent.PriceChange("12000"))
+      editor.onIntent(CarIntent.SellerChange("p1"))
       editor.onIntent(CarIntent.CameraImageTaken("/images/camera.jpg"))
 
       editor.effects.test {

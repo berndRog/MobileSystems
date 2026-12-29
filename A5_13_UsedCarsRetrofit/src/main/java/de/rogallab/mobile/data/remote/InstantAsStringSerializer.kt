@@ -12,7 +12,10 @@ object InstantAsStringSerializer : KSerializer<Instant> {
    override val descriptor: SerialDescriptor =
       PrimitiveSerialDescriptor("Instant", PrimitiveKind.STRING)
 
-   override fun serialize(encoder: Encoder, value: Instant) {
+   override fun serialize(
+      encoder: Encoder,
+      value: Instant,
+   ) {
       encoder.encodeString(value.toString())
    }
 

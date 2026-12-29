@@ -5,10 +5,10 @@ import org.junit.Test
 
 class TDriveEditorModeTest {
    private val _editingIntents = listOf(
-      TDriveIntent.PersonChanged("p1"),
-      TDriveIntent.CarChanged("c1"),
-      TDriveIntent.StartChanged("04.08.2026 14:30"),
-      TDriveIntent.CompletedChanged(true),
+      TDriveIntent.PersonChange("p1"),
+      TDriveIntent.CarChange("c1"),
+      TDriveIntent.StartChange("04.08.2026 14:30"),
+      TDriveIntent.CompletedChange(true),
       TDriveIntent.Save,
    )
 

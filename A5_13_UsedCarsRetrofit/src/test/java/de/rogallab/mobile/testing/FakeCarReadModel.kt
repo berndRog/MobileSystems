@@ -23,6 +23,11 @@ class FakeCarReadModel(
       else Result.success(_cars)
    }
 
-   override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> =
-      Result.success(emptyList())
+   val sellerRequests = mutableListOf<String>()
+   var sellerCars: suspend () -> Result<List<SellerCarItem>> = { Result.success(emptyList()) }
+
+   override suspend fun findBySellerId(sellerId: String): Result<List<SellerCarItem>> {
+      sellerRequests += sellerId
+      return sellerCars()
+   }
 }
