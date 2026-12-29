@@ -65,8 +65,8 @@ fun PeopleScreen(
             key = { person: Person -> person.id },
          ) { person ->
 
-            // Wischen nach rechts öffnet die Person. Wischen nach links fragt vor
-            // dem Löschen nach.
+            // Wischen nach rechts öffnet die Person. Wischen nach links fragt
+            // vor dem Löschen nach.
             SwipeCard(
                onOpen = { onUpdate(person.id) },
                onRemove = { onRemove(person.id) },

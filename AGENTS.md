@@ -32,6 +32,12 @@ Bericht unter `Arbeitsauftraege/Berichte/` ab.
 - Die Komponente, die ein Result erzeugt, ist für die Einhaltung des Vertrags
   verantwortlich. Aufrufer vertragskonformer Funktionen prüfen nicht erneut
   auf eine enthaltene `CancellationException`.
+- ViewModels werten ein Result nur mit `onSuccess` und `onFailure` aus. Sie
+  enthalten kein `try`, `catch` oder `finally`. `try` und `catch` stehen in
+  Repositories, ReadModels, Use Cases, im Bildspeicher und in anderen
+  Komponenten, die ein Result liefern. Sehr unwahrscheinliche Fehler ohne
+  Datenverlust werden nicht eigens abgefangen. Ausnahme ist A4_02: Das
+  ViewModel ruft CameraX direkt auf und behandelt dessen Fehler selbst.
 - Prüfungen des Coroutine-Kontexts nach einer Suspension bleiben davon
   unabhängig. Sie sind nur dort erforderlich, wo ein spätes Ergebnis sonst
   unerwünschte Zustandsänderungen, Effects oder weitere Schreiboperationen

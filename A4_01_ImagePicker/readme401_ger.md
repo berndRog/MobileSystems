@@ -33,7 +33,7 @@ Vorausgesetzt werden A3_04, MVI mit UiState und Effects sowie Coroutines und Flo
 | `PersonViewModel` | Steuert Laden, Eingabe, Bildimport, Save und Cancel |
 | `PersonForm` | Hält Eingaben und den aktuellen Bildpfad |
 | `PeopleViewModel` | Beobachtet die Liste und löscht nach einer Bestätigung |
-| `PersonRepository`, `PersonReadModel` | Schreiben einzelne Personen und beobachten die Liste |
+| `PersonRepository` | Beobachtet die Liste und schreibt einzelne Personen |
 | `SeedDatabase`, `Seed` (PeopleData) | Füllen eine leere Datenbank beim Start |
 | `AppNavigation` | Verbindet Navigation, ViewModels und Snackbar |
 
@@ -99,7 +99,7 @@ Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
 
 ## Liste, Effects und Navigation
 
-Das ReadModel beobachtet die Datenbank als Flow. Nach jedem Write zeigt die Liste die Änderung ohne weiteren Aufruf. Bei einem Lesefehler endet der Flow. Retry startet eine neue Beobachtung.
+Das Repository beobachtet die Datenbank als Flow. Nach jedem Write zeigt die Liste die Änderung ohne weiteren Aufruf. Bei einem Lesefehler endet der Flow. Retry startet eine neue Beobachtung.
 
 **Löschen:** Wischen → `RequestRemove` → Snackbar mit Aktion → `ConfirmRemove` → `_repository.remove(id)`. Verschwindet die Snackbar ohne Aktion, bleibt die Person erhalten.
 
@@ -125,7 +125,7 @@ Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/
 | Bereich | Inhalt |
 | --- | --- |
 | Kurstests | Formular, Editor, Compose, Bildimport aus der Galerie und Navigation |
-| `validation`-Pakete | Repository, ReadModel, doppeltes Save, gescheiterter Import, Löschbestätigung, System Back und State Restoration |
+| `validation`-Pakete | Repository mit Beobachtung der Liste, doppeltes Save, gescheiterter Import, Löschbestätigung, System Back und State Restoration |
 
 ```bash
 ./gradlew testDebugUnitTest

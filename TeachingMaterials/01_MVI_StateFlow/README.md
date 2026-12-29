@@ -2,7 +2,7 @@
 
 Referenz: A5_01_PeopleRoom3 und A5_10_PeopleRetrofit.
 
-Der Editor ist in A4_01, A5_01 und A5_10 gleich. Der [Folienentwurf zu Result, EditorMode und Use Cases](Slides_Android5_58_63_ResultEditor_ger.md) zeigt den aktuellen Code.
+Der Editor ist in A4_01, A5_01 und A5_10 gleich. Die Liste liest in A4_01 noch über das Repository, ab A5_01 über ein ReadModel. Der [Folienentwurf zu Result, EditorMode und Use Cases](Slides_Android5_58_63_ResultEditor_ger.md) zeigt den aktuellen Code.
 
 PeopleIntent ist der zentrale Einstieg. PeopleViewModel hält den unveränderlichen PeopleUiState in einem privaten MutableStateFlow und veröffentlicht ihn als StateFlow. In A5_10 verwenden Read und RetryLoad dieselbe Funktion. Ein neuer Abruf bricht den laufenden ab. Öffnen einer Person und Snackbar-Meldungen sind einmalige Effects.
 

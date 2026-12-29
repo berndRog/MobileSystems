@@ -24,8 +24,8 @@ fun Person.toPersonDto(): PersonDto = PersonDto(
 /*
  * Didaktik
  * PersonDto passt zur Tabelle und gehört zu PeopleData. Person gehört zur
- * Domain der App. Das Mapping verbindet beide Modelle. ViewModel und Screen kennen nur
- * Person.
+ * Domain der App. Das Mapping verbindet beide Modelle. ViewModel und Screen
+ * kennen nur Person.
  *
  * Der Preis dafür ist etwas zusätzlicher Code. Extension Functions halten ihn
  * klein und gut lesbar. Das Mapping kopiert nur Werte. Es prüft keine Eingaben

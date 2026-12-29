@@ -33,7 +33,7 @@ Prerequisites are A3_04, MVI with UiState and effects, and coroutines and Flow.
 | `PersonViewModel` | Controls loading, input, image import, Save and Cancel |
 | `PersonForm` | Holds the input and the current image path |
 | `PeopleViewModel` | Observes the list and deletes after confirmation |
-| `PersonRepository`, `PersonReadModel` | Write single people and observe the list |
+| `PersonRepository` | Observes the list and writes single people |
 | `SeedDatabase`, `Seed` (PeopleData) | Fill an empty database at app start |
 | `AppNavigation` | Connects navigation, ViewModels and Snackbar |
 
@@ -99,7 +99,7 @@ The arrow in the TopAppBar saves. After a load failure it cancels.
 
 ## List, effects and navigation
 
-The read model observes the database as a Flow. After every write the list shows the change without another call. A read error ends the Flow. Retry starts a new observation.
+The repository observes the database as a Flow. After every write the list shows the change without another call. A read error ends the Flow. Retry starts a new observation.
 
 **Delete:** swipe → `RequestRemove` → Snackbar with action → `ConfirmRemove` → `_repository.remove(id)`. If the Snackbar disappears without the action, the person remains.
 
@@ -125,7 +125,7 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 | Area | Content |
 | --- | --- |
 | Course tests | Form, editor, Compose, gallery import and navigation |
-| `validation` packages | Repository, read model, repeated Save, failed import, delete confirmation, System Back and state restoration |
+| `validation` packages | Repository including list observation, repeated Save, failed import, delete confirmation, System Back and state restoration |
 
 ```bash
 ./gradlew testDebugUnitTest
