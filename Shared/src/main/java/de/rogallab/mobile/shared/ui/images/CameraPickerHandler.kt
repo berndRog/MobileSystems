@@ -1,4 +1,3 @@
-
 package de.rogallab.mobile.shared.ui.images
 
 import androidx.activity.compose.rememberLauncherForActivityResult

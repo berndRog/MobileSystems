@@ -12,6 +12,8 @@ import de.rogallab.mobile.data.readmodels.PersonReadModel
 import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.repositories.IPersonRepository
+import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.people.create_update.PersonEffect
 import de.rogallab.mobile.ui.people.create_update.PersonValidator
@@ -29,7 +31,9 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 
 fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module {
+
    single { AppTiming() }
+
    single<CoroutineContext>(named("dispatcherIo")) { dispatcherIo }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
       // Room erwartet einen CoroutineContext. Das ReadModel braucht daraus
@@ -39,8 +43,10 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
             as? CoroutineDispatcher,
       )
    }
-   single { Seed(_imageFileStorage = get()) }
-   single { SeedDatabase(_seed = get()) }
+
+   single { Seed(_imageFileStorage = get<IImageFileStorage>()) }
+   single { SeedDatabase(_seed = get<Seed>()) }
+
    single<AppDatabase> {
       Room.databaseBuilder<AppDatabase>(context = androidContext(), name = Globals.databaseName)
          .setDriver(BundledSQLiteDriver())
@@ -49,11 +55,13 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
          .build()
    }
    single<IPersonDao> { get<AppDatabase>().personDao() }
+
    single<IPersonRepository> { PersonRepository(_personDao = get()) }
+
    single<IPersonReadModel> {
       PersonReadModel(
-         _personDao = get(),
-         _dispatcherIo = get(named("dispatcherIo")),
+         _personDao = get<IPersonDao>(),
+         _dispatcherIo = get<CoroutineDispatcher>(named("dispatcherIo")),
       )
    }
    single { PersonValidator(context = androidContext()) }
@@ -61,21 +69,21 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         _repository = get(),
-         _storage = get(),
-         _strings = get(),
-         _validator = get(),
+         _repository = get<IPersonRepository>(),
+         _storage = get<IImageFileStorage>(),
+         _strings = get<IStringProvider>(),
+         _validator = get<PersonValidator>(),
          effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
-         _timing = get(),
+         _timing = get<AppTiming>(),
       )
    }
    viewModel {
       PeopleViewModel(
-         _readModel = get(),
-         _repository = get(),
-         _strings = get(),
+         _readModel = get<IPersonReadModel>(),
+         _repository = get<IPersonRepository>(),
+         _strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
-         _timing = get(),
+         _timing = get<AppTiming>(),
       )
    }
 }
