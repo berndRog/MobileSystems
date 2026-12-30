@@ -22,6 +22,7 @@
    <string name="error_articles_load">Saved articles could not be loaded.</string>
    <string name="error_article_save">Article could not be saved.</string>
    <string name="error_article_delete">Article could not be deleted.</string>
+   <string name="error_article_not_found">Article not found.</string>
    <string name="confirm_article_delete">Really delete \"%1$s\"?</string>
    <string name="message_article_saved">Article saved.</string>
    <string name="message_article_deleted">Article deleted.</string>

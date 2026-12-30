@@ -57,8 +57,8 @@ class NewsViewModel(
    // onIntent ist der einzige Eingang für Aktionen der UI.
    fun onIntent(intent: NewsIntent) {
       when (intent) {
-         is NewsIntent.SearchTextChanged ->
-            _stateFlow.update { it.copy(searchText = intent.value) }
+         is NewsIntent.SearchTextChange ->
+            _stateFlow.update { it.copy(searchText = intent.searchText) }
          NewsIntent.Search -> {
             val text = _stateFlow.value.searchText.trim()
             // Ein leerer Suchtext bricht eine laufende Suche nicht ab.
@@ -80,7 +80,7 @@ class NewsViewModel(
 
 /*
  * Didaktik
- * Das ViewModel trennt Tippen und Suchen. SearchTextChanged ändert nur den Text
+ * Das ViewModel trennt Tippen und Suchen. SearchTextChange ändert nur den Text
  * im UiState. Erst Search setzt query und startet damit eine Suche.
  *
  * In A5_11 bricht _searchJob.cancel die alte Suche ab. Hier übernimmt

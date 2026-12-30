@@ -56,7 +56,7 @@ fun NewsScreen(
       OutlinedTextField(
          value = state.searchText,
          onValueChange = { value ->
-            onIntent(NewsIntent.SearchTextChanged(value))
+            onIntent(NewsIntent.SearchTextChange(value))
          },
          modifier = Modifier
             .fillMaxWidth()
@@ -74,7 +74,7 @@ fun NewsScreen(
          },
          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
          keyboardActions = KeyboardActions(
-            onSearch = { search() }
+            onSearch = { search() },
          ),
       )
 

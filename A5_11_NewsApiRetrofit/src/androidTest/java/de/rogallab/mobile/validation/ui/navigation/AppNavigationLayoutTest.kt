@@ -1,8 +1,5 @@
 package de.rogallab.mobile.validation.ui.navigation
 
-import android.os.SystemClock
-import android.view.InputDevice
-import android.view.MotionEvent
 import android.view.View
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -14,6 +11,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.findViewTreeNavigationEventDispatcherOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -335,9 +335,6 @@ class AppNavigationLayoutTest {
    }
 
    @Test fun predictiveBackKeepsMessageAndOneHost_whenCancelledAndCompleted() {
-      val edge = ViewCompat.getRootWindowInsets(_rootView)
-         ?.getInsets(WindowInsetsCompat.Type.systemGestures())?.left ?: 0
-      org.junit.Assume.assumeTrue("Gesture navigation is required", edge > 0)
       search()
       openFirst()
       emitArticle(ArticleEffect.ShowError("Predictive message"))
@@ -359,12 +356,13 @@ class AppNavigationLayoutTest {
       selectSaved()
       emitSaved(ArticlesEffect.ShowMessage("Short timeout"))
       awaitMessage("Short timeout")
-      SystemClock.sleep(2_500)
+      compose.mainClock.advanceTimeBy(2_500)
       selectNews()
       awaitMessage("Short timeout")
-      SystemClock.sleep(2_000)
+      compose.mainClock.advanceTimeBy(2_000)
       compose.onNodeWithText("Short timeout").assertIsDisplayed()
-      compose.waitUntil(8_000) { compose.onAllNodesWithText("Short timeout").fetchSemanticsNodes().isEmpty() }
+      compose.mainClock.advanceTimeBy(2_500)
+      compose.onNodeWithText("Short timeout").assertDoesNotExist()
    }
 
    private fun search() {
@@ -436,36 +434,26 @@ class AppNavigationLayoutTest {
    private fun emitArticle(effect: ArticleEffect) = runBlocking { _articleEffects.last().emit(effect) }
 
    private fun edgeBack(cancel: Boolean) {
-      val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-      val downTime = SystemClock.uptimeMillis()
-      val y = _rootView.height * 0.4f
-      fun send(
-         action: Int,
-         x: Float,
-      ) {
-         val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
-         event.source = InputDevice.SOURCE_TOUCHSCREEN
-         try {
-            check(automation.injectInputEvent(event, true))
-         }
-         finally {
-            event.recycle()
-         }
+      val input = DirectNavigationEventInput()
+      val dispatcher = compose.runOnIdle {
+         checkNotNull(_rootView.findViewTreeNavigationEventDispatcherOwner())
+            .navigationEventDispatcher.also { it.addInput(input) }
       }
-      send(action = MotionEvent.ACTION_DOWN, x = 1f)
-      for (step in 1..12) {
-         SystemClock.sleep(16)
-         send(action = MotionEvent.ACTION_MOVE, x = _rootView.width * 0.5f * step / 12)
-         assertTrue(hostCount() <= 1)
-      }
-      if (cancel) {
-         for (step in 11 downTo 0) {
-            SystemClock.sleep(16)
-            send(action = MotionEvent.ACTION_MOVE, x = 1f + _rootView.width * 0.5f * step / 12)
+      try {
+         compose.runOnIdle { input.backStarted(NavigationEvent(NavigationEvent.EDGE_LEFT)) }
+         for (step in 1..12) {
+            compose.runOnIdle {
+               input.backProgressed(NavigationEvent(NavigationEvent.EDGE_LEFT, progress = step / 24f))
+            }
+            assertTrue(hostCount() <= 1)
          }
+         compose.runOnIdle {
+            if (cancel) input.backCancelled() else input.backCompleted()
+         }
+         compose.waitForIdle()
       }
-      send(action = MotionEvent.ACTION_UP, x = if (cancel) 1f else _rootView.width * 0.5f)
-      automation.waitForIdle(100, 3_000)
-      compose.waitForIdle()
+      finally {
+         compose.runOnIdle { dispatcher.removeInput(input) }
+      }
    }
 }

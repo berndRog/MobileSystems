@@ -140,7 +140,7 @@ class NewsPagingScreenTest {
       )
       _viewModels.put("news", viewModel)
       if (searchFirst) {
-         viewModel.onIntent(NewsIntent.SearchTextChanged("kotlin"))
+         viewModel.onIntent(NewsIntent.SearchTextChange("kotlin"))
          viewModel.onIntent(NewsIntent.Search)
       }
       _compose.setContent {

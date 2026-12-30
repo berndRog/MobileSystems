@@ -66,7 +66,7 @@ class NewsNetworkErrorTest {
          val viewModel = NewsViewModel(readModel, strings, EffectDelegate())
          val store = ViewModelStore().also { it.put("news", viewModel) }
          try {
-            viewModel.onIntent(NewsIntent.SearchTextChanged("kotlin"))
+            viewModel.onIntent(NewsIntent.SearchTextChange("kotlin"))
             viewModel.onIntent(NewsIntent.Search)
             advanceUntilIdle()
 

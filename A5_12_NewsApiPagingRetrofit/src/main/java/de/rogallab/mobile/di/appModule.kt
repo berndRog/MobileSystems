@@ -53,7 +53,8 @@ fun appModule(): Module = module {
    single<INewsReadModel> {
       NewsReadModel(
          _newsWebservice = get<INewsWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>())
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
+      )
    }
 
    viewModel {

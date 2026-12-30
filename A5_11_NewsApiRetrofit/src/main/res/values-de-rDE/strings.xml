@@ -22,6 +22,7 @@
   <string name="error_articles_load">Die gespeicherten Artikel konnten nicht geladen werden.</string>
   <string name="error_article_save">Der Artikel konnte nicht gespeichert werden.</string>
   <string name="error_article_delete">Der Artikel konnte nicht gelöscht werden.</string>
+  <string name="error_article_not_found">Artikel nicht gefunden.</string>
   <string name="confirm_article_delete">„%1$s“ wirklich löschen?</string>
   <string name="message_article_saved">Artikel gespeichert.</string>
   <string name="message_article_deleted">Artikel gelöscht.</string>

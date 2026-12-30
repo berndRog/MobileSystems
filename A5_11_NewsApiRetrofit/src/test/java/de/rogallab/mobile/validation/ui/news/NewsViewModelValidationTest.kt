@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -65,12 +66,12 @@ class NewsViewModelValidationTest {
             ): Result<List<Article>> = gate.await()
          }
          val viewModel = createViewModel(readModel)
-         viewModel.onIntent(NewsIntent.SearchTextChanged("kotlin"))
+         viewModel.onIntent(NewsIntent.SearchTextChange("kotlin"))
          viewModel.onIntent(NewsIntent.Search)
          runCurrent()
 
          viewModel.effects.test {
-            viewModel.onIntent(NewsIntent.SearchTextChanged(" "))
+            viewModel.onIntent(NewsIntent.SearchTextChange(" "))
             viewModel.onIntent(NewsIntent.Search)
             runCurrent()
             val effect = awaitItem() as NewsEffect.ShowError
@@ -86,11 +87,45 @@ class NewsViewModelValidationTest {
       }
 
    @Test
+   fun retryWhileLoading_keepsTheFailureAndStartsOnlyOneRequest() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val gate = CompletableDeferred<Result<List<Article>>>()
+         var requests = 0
+         val readModel = object : INewsReadModel {
+            override suspend fun search(
+               searchText: String,
+               page: Int,
+            ): Result<List<Article>> {
+               requests++
+               return if (requests == 1) Result.failure(IllegalStateException("offline")) else gate.await()
+            }
+         }
+         val viewModel = createViewModel(readModel)
+         viewModel.onIntent(NewsIntent.SearchTextChange("kotlin"))
+         viewModel.onIntent(NewsIntent.Search)
+         runCurrent()
+         val failure = _stringProvider.getString(R.string.error_news_load)
+
+         viewModel.onIntent(NewsIntent.RetryLoad)
+         viewModel.onIntent(NewsIntent.RetryLoad)
+         runCurrent()
+         assertEquals(2, requests)
+         assertEquals(failure, viewModel.stateFlow.value.loadFailure)
+         assertTrue(viewModel.stateFlow.value.isLoading)
+
+         gate.complete(Result.success(listOf(_article)))
+         advanceUntilIdle()
+         assertEquals(listOf(_article), viewModel.stateFlow.value.articles)
+         assertFalse(viewModel.stateFlow.value.isLoading)
+         assertNull(viewModel.stateFlow.value.loadFailure)
+      }
+
+   @Test
    fun retryWithoutLoadFailure_startsNoSearch() =
       runTest(mainDispatcherRule.testDispatcher) {
          val readModel = FakeNewsReadModel()
          val viewModel = createViewModel(readModel)
-         viewModel.onIntent(NewsIntent.SearchTextChanged("kotlin"))
+         viewModel.onIntent(NewsIntent.SearchTextChange("kotlin"))
 
          viewModel.onIntent(NewsIntent.RetryLoad)
          advanceUntilIdle()

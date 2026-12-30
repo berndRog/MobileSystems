@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -34,25 +35,32 @@ fun ArticlesScreen(
       modifier = modifier.fillMaxSize(),
    ) {
       val loadFailure = state.loadFailure
-      if (state.isLoading) {
-         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-         ) {
-            CircularProgressIndicator()
-         }
-      }
-      else if (loadFailure != null) {
+      if (loadFailure != null) {
          Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
          ) {
             Text(text = loadFailure)
-            Button(onClick = { onIntent(ArticlesIntent.RetryLoad) }) {
-               Text(text = stringResource(R.string.action_retry))
+            Button(
+               enabled = !state.isLoading,
+               onClick = { onIntent(ArticlesIntent.RetryLoad) },
+            ) {
+               if (state.isLoading) {
+                  CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+               } else {
+                  Text(text = stringResource(R.string.action_retry))
+               }
             }
+         }
+      }
+      else if (state.isLoading) {
+         Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+         ) {
+            CircularProgressIndicator()
          }
       }
       else if (state.articles.isEmpty()) {

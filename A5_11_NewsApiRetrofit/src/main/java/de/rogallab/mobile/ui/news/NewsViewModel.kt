@@ -40,9 +40,12 @@ class NewsViewModel(
    // onIntent ist der einzige Eingang für Aktionen der UI.
    fun onIntent(intent: NewsIntent) {
       when (intent) {
-         is NewsIntent.SearchTextChanged -> changeSearchText(intent.value)
+         is NewsIntent.SearchTextChange -> changeSearchText(intent.searchText)
          NewsIntent.Search -> search()
-         NewsIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null) search()
+         NewsIntent.RetryLoad -> {
+            val state = _stateFlow.value
+            if (state.loadFailure != null && !state.isLoading) search(retrying = true)
+         }
          is NewsIntent.Detail -> _effects.launchEmit(NewsEffect.NavigateToArticle(intent.article))
       }
    }
@@ -50,7 +53,7 @@ class NewsViewModel(
    private fun changeSearchText(searchText: String) =
       _stateFlow.update { it.copy(searchText = searchText) }
 
-   private fun search() {
+   private fun search(retrying: Boolean = false) {
       // Ein leerer Suchtext bricht eine laufende Suche nicht ab.
       val searchText = _stateFlow.value.searchText.trim()
       if (searchText.isBlank()) {
@@ -62,11 +65,16 @@ class NewsViewModel(
       // UiState nicht mehr.
       _searchJob?.cancel()
       _stateFlow.update {
-         it.copy(articles = emptyList(), isLoading = true, loadFailure = null, hasSearched = true)
+         it.copy(
+            articles = emptyList(),
+            isLoading = true,
+            loadFailure = if (retrying) it.loadFailure else null,
+            hasSearched = true,
+         )
       }
       _searchJob = viewModelScope.launch {
          _readModel.search(searchText).onSuccess { articles ->
-            _stateFlow.update { it.copy(articles = articles, isLoading = false) }
+            _stateFlow.update { it.copy(articles = articles, isLoading = false, loadFailure = null) }
          }.onFailure { throwable ->
             Alog.e("<-NewsViewModel", "Failed to search news", throwable)
             // Für Netzwerkfehler gibt es eigene Texte. Alle anderen Fehler
@@ -81,7 +89,7 @@ class NewsViewModel(
 
 /*
  * Didaktik
- * Das ViewModel trennt Tippen und Suchen. SearchTextChanged ändert nur den Text
+ * Das ViewModel trennt Tippen und Suchen. SearchTextChange ändert nur den Text
  * im UiState. Erst Search sendet einen Request. Ein Request pro Buchstabe würde
  * das Kontingent der API schnell verbrauchen.
  *

@@ -7,17 +7,26 @@ import de.rogallab.mobile.ui.news.NewsEffect
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
-// Zur Laufzeit fehlen auf der JVM die Typargumente. Die Qualifier unterscheiden
-// deshalb die drei EffectDelegates.
+// Zur Laufzeit fehlen auf der JVM die Typargumente. Die Qualifier
+// unterscheiden deshalb die drei EffectDelegates.
 val newsEffectQualifier = named("newsEffect")
 val articlesEffectQualifier = named("articlesEffect")
 val articleEffectQualifier = named("articleEffect")
 
 fun effectModule() = module {
+
    // factory gibt jedem ViewModel einen eigenen Channel für seine Effects.
-   factory<EffectDelegate<NewsEffect>>(newsEffectQualifier) { EffectDelegate() }
-   factory<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier) { EffectDelegate() }
-   factory<EffectDelegate<ArticleEffect>>(articleEffectQualifier) { EffectDelegate() }
+   factory<EffectDelegate<NewsEffect>>(newsEffectQualifier) {
+      EffectDelegate<NewsEffect>()
+   }
+
+   factory<EffectDelegate<ArticlesEffect>>(articlesEffectQualifier) {
+      EffectDelegate<ArticlesEffect>()
+   }
+
+   factory<EffectDelegate<ArticleEffect>>(articleEffectQualifier) {
+      EffectDelegate<ArticleEffect>()
+   }
 }
 
 /*

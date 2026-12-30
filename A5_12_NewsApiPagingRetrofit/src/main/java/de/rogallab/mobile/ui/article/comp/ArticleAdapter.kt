@@ -54,8 +54,10 @@ fun ArticleAdapter(
             title = { Text(stringResource(R.string.article_title)) },
             navigationIcon = {
                IconButton(onClick = onBack) {
-                  Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                     contentDescription = stringResource(R.string.action_back))
+                  Icon(
+                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                     contentDescription = stringResource(R.string.action_back),
+                  )
                }
             },
          )
@@ -74,8 +76,10 @@ fun ArticleAdapter(
                modifier = Modifier.testTag("articleSaveFab"),
                onClick = { viewModel.onIntent(ArticleIntent.Save) },
             ) {
-               Icon(Icons.Default.BookmarkAdd,
-                  contentDescription = stringResource(R.string.action_save_article))
+               Icon(
+                  imageVector = Icons.Default.BookmarkAdd,
+                  contentDescription = stringResource(R.string.action_save_article),
+               )
             }
          }
       },

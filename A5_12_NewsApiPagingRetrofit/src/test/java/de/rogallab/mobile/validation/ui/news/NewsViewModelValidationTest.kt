@@ -34,13 +34,13 @@ class NewsViewModelValidationTest {
       val store = ViewModelStore().also { it.put("news", vm) }
       try {
          backgroundScope.launch { vm.articles.collectLatest { } }
-         vm.onIntent(NewsIntent.SearchTextChanged("kotlin"))
+         vm.onIntent(NewsIntent.SearchTextChange("kotlin"))
          vm.onIntent(NewsIntent.Search)
          vm.articles.asSnapshot()
-         vm.onIntent(NewsIntent.SearchTextChanged("android"))
+         vm.onIntent(NewsIntent.SearchTextChange("android"))
          advanceUntilIdle()
          assertEquals(1, readModel.searchRequests.size)
-         vm.onIntent(NewsIntent.SearchTextChanged("kotlin"))
+         vm.onIntent(NewsIntent.SearchTextChange("kotlin"))
          vm.onIntent(NewsIntent.Search)
          vm.articles.asSnapshot()
          assertEquals(2, readModel.searchRequests.size)
@@ -52,7 +52,7 @@ class NewsViewModelValidationTest {
       val vm = vm(readModel)
       val store = ViewModelStore().also { it.put("news", vm) }
       try {
-         vm.onIntent(NewsIntent.SearchTextChanged("kotlin"))
+         vm.onIntent(NewsIntent.SearchTextChange("kotlin"))
          vm.onIntent(NewsIntent.Search)
          assertEquals(listOf(_article), vm.articles.asSnapshot())
          assertEquals(listOf(_article), vm.articles.asSnapshot())

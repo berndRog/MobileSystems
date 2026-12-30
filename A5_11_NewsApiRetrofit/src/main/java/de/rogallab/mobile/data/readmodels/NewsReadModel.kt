@@ -20,7 +20,7 @@ class NewsReadModel(
          block = {
             val newsResponseDto = _newsWebservice.getEverything(
                searchText = searchText.trim(),
-               page = page
+               page = page,
             )
 
             // Die API kann auch mit HTTP 200 einen Fehler melden.

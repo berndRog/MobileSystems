@@ -40,7 +40,7 @@ class NewsViewModelTest {
       )
 
    private fun NewsViewModel.searchFor(text: String) {
-      onIntent(NewsIntent.SearchTextChanged(text))
+      onIntent(NewsIntent.SearchTextChange(text))
       onIntent(NewsIntent.Search)
    }
 

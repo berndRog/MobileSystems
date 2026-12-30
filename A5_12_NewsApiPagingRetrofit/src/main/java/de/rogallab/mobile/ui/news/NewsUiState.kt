@@ -6,7 +6,7 @@ import androidx.compose.runtime.Immutable
 data class NewsUiState(
    val searchText: String = "",
    // Damit unterscheidet der Screen „noch nicht gesucht“ von „keine Treffer“.
-   val hasSearched: Boolean = false
+   val hasSearched: Boolean = false,
 )
 
 /*

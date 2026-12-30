@@ -43,7 +43,7 @@ class NewsEffectIntegrationTest {
             assertEquals(NewsEffect.NavigateToArticle(article), vm.effects.first())
             // A fake triggers the error without an API key or network access.
             withContext(Dispatchers.Main) {
-               vm.onIntent(NewsIntent.SearchTextChanged("Kotlin"))
+               vm.onIntent(NewsIntent.SearchTextChange("Kotlin"))
                vm.onIntent(NewsIntent.Search)
             }
             // A search failure is part of the UiState and not an effect.

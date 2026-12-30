@@ -29,7 +29,7 @@ class NewsViewModelTest {
       val readModel = FakeNewsReadModel()
       val vm = vm(readModel)
       vm.effects.test {
-         vm.onIntent(NewsIntent.SearchTextChanged("  "))
+         vm.onIntent(NewsIntent.SearchTextChange("  "))
          vm.onIntent(NewsIntent.Search)
          assertEquals(NewsEffect.ShowError(_strings.getString(R.string.error_search_required)), awaitItem())
          assertTrue(readModel.searchRequests.isEmpty())
@@ -42,7 +42,7 @@ class NewsViewModelTest {
       val vm = vm(readModel)
       val store = ViewModelStore().also { it.put("news", vm) }
       try {
-         vm.onIntent(NewsIntent.SearchTextChanged("  kotlin  "))
+         vm.onIntent(NewsIntent.SearchTextChange("  kotlin  "))
          assertTrue(readModel.searchRequests.isEmpty())
          vm.onIntent(NewsIntent.Search)
          assertEquals(listOf(_article), vm.articles.asSnapshot())
@@ -68,10 +68,10 @@ class NewsViewModelTest {
       val store = ViewModelStore().also { it.put("news", vm) }
       try {
          backgroundScope.launch { vm.articles.collectLatest { } }
-         vm.onIntent(NewsIntent.SearchTextChanged("old"))
+         vm.onIntent(NewsIntent.SearchTextChange("old"))
          vm.onIntent(NewsIntent.Search)
          testScheduler.runCurrent()
-         vm.onIntent(NewsIntent.SearchTextChanged("new"))
+         vm.onIntent(NewsIntent.SearchTextChange("new"))
          vm.onIntent(NewsIntent.Search)
          assertEquals(listOf(_article), vm.articles.asSnapshot())
          assertTrue(cancelled)

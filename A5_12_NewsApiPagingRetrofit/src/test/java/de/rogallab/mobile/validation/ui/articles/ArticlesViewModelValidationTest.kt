@@ -34,6 +34,21 @@ class ArticlesViewModelValidationTest {
       )
 
    @Test
+   fun requestRemove_missingArticleEmitsError() =
+      runTest(mainDispatcherRule.testDispatcher) {
+         val repository = FakeArticleRepository(emptyList())
+         val viewModel = createViewModel(repository)
+         advanceUntilIdle()
+
+         viewModel.effects.test {
+            viewModel.onIntent(ArticlesIntent.RequestRemove(_article.url))
+            val effect = awaitItem() as ArticlesEffect.ShowError
+            assertEquals(_stringProvider.getString(R.string.error_article_not_found), effect.message)
+            expectNoEvents()
+         }
+      }
+
+   @Test
    fun confirmRemove_failureKeepsArticleAndEmitsError() =
       runTest(mainDispatcherRule.testDispatcher) {
          val repository = FakeArticleRepository(listOf(_article)).apply {

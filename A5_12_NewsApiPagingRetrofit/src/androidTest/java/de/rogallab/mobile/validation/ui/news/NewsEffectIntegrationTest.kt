@@ -44,7 +44,7 @@ class NewsEffectIntegrationTest {
             // Paging load errors are localized without an API key or live
             // network.
             withContext(Dispatchers.Main) {
-               vm.onIntent(NewsIntent.SearchTextChanged("Kotlin"))
+               vm.onIntent(NewsIntent.SearchTextChange("Kotlin"))
                vm.onIntent(NewsIntent.Search)
             }
             assertEquals(context.getString(R.string.error_news_load),

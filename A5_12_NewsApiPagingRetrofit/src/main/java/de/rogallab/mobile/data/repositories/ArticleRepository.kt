@@ -31,20 +31,10 @@ class ArticleRepository(
          }
 
    override suspend fun save(article: Article): Result<Unit> =
-      resultOf(
-         block = {
-            val rowId = _articleDao.save(article.toArticleRoomDto())
-            checkInserted(rowId)
-         }
-      )
+      resultOf(block = { checkInserted(_articleDao.save(article.toArticleRoomDto())) })
 
    override suspend fun remove(url: String): Result<Unit> =
-      resultOf(
-         block = {
-            val rowsAffected = _articleDao.remove(url)
-            checkDeleted(rowsAffected)
-         }
-      )
+      resultOf(block = { checkDeleted(_articleDao.remove(url)) })
 }
 
 /*

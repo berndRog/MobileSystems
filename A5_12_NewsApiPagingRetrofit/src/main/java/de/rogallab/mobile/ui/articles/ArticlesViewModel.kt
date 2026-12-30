@@ -3,6 +3,7 @@ package de.rogallab.mobile.ui.articles
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.rogallab.mobile.R
+import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.domain.repositories.IArticleRepository
 import de.rogallab.mobile.shared.domain.IEffectSource
 import de.rogallab.mobile.shared.domain.IStringProvider
@@ -43,7 +44,10 @@ class ArticlesViewModel(
 
    fun onIntent(intent: ArticlesIntent) {
       when (intent) {
-         ArticlesIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null) observeArticles()
+         ArticlesIntent.RetryLoad -> {
+            val state = _stateFlow.value
+            if (state.loadFailure != null && !state.isLoading) observeArticles()
+         }
          is ArticlesIntent.Detail -> {
             _effects.launchEmit(ArticlesEffect.NavigateToArticle(intent.article))
          }
@@ -55,11 +59,11 @@ class ArticlesViewModel(
    private fun observeArticles() {
       // Retry beendet zuerst die alte Beobachtung.
       _observation?.cancel()
-      _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
+      _stateFlow.update { it.copy(isLoading = true) }
       _observation = viewModelScope.launch {
          _repository.observeAll().collect { result ->
             result.onSuccess { articles ->
-               _stateFlow.update { it.copy(articles = articles, isLoading = false) }
+               _stateFlow.update { it.copy(articles = articles, isLoading = false, loadFailure = null) }
             }.onFailure { throwable ->
                Alog.e("<-ArticlesViewModel", "Failed to observe articles", throwable)
                val message = _strings.getString(R.string.error_articles_load)
@@ -70,11 +74,11 @@ class ArticlesViewModel(
    }
 
    private fun requestRemove(url: String) {
-      val article = _stateFlow.value.articles.find { it.url == url }
+      val article = findArticle(url) ?: return
       // Manche Artikel haben keinen Titel. Dann nennt die Rückfrage die Quelle
       // oder die URL.
-      val label = article?.title?.ifBlank { null }
-         ?: article?.sourceName?.ifBlank { null }
+      val label = article.title.ifBlank { null }
+         ?: article.sourceName.ifBlank { null }
          ?: url
       _effects.launchEmit(
          ArticlesEffect.ConfirmRemove(
@@ -86,6 +90,7 @@ class ArticlesViewModel(
    }
 
    private fun remove(url: String) {
+      if (findArticle(url) == null) return
       viewModelScope.launch {
          _repository.remove(url)
             .onSuccess {
@@ -95,6 +100,15 @@ class ArticlesViewModel(
                _effects.showError(R.string.error_article_delete, throwable)
             }
       }
+   }
+
+   // Die Liste kann sich seit der Geste geändert haben.
+   private fun findArticle(url: String): Article? {
+      val article = _stateFlow.value.articles.find { it.url == url }
+      if (article == null) {
+         _effects.launchShowError(R.string.error_article_not_found)
+      }
+      return article
    }
 }
 
