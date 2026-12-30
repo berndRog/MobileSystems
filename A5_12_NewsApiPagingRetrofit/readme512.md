@@ -52,7 +52,7 @@ This table lists only the classes that differ from A5_11.
 
 `NewsScreen` → `NewsViewModel` → `NewsReadModel` → `Pager` → `NewsPagingSource` → `INewsWebservice`
 
-1. `SearchTextChanged` only changes the text in the UiState.
+1. `SearchTextChange` only changes the text in the UiState.
 2. `Search` sets `query` in the ViewModel. The keyboard closes.
 3. `flatMapLatest` ends the old search and starts a new one.
 4. Paging calls `load()` for page 1.
@@ -137,22 +137,16 @@ Gradle writes the key to `BuildConfig`. It is therefore part of every APK and ca
 | `validation` packages | Error cases, cancellation, network messages, navigation, keyboard, Snackbar and state restoration |
 | `NewsPagingScreenTest` | Loading, errors, no hits, appending and retry with a real `Pager` and a controlled webservice |
 | `WebserviceContractTest` | Uses a MockWebServer to check which requests the app really sends |
-| `NewsApiLiveIntegrationTest` | Calls the real News API, only on request |
+| `NewsApiIntegrationTest` | Checks the Koin bindings and a search with fixed responses (HTTP 200 and 401): header, query, mapping and error message |
 
-All tests except the live test run without a key and without internet access.
+All tests run without a key and without internet access.
 
 ```bash
 ./gradlew testDebugUnitTest
 ./gradlew connectedDebugAndroidTest
 ```
 
-The live test needs a valid key:
-
-```bash
-./gradlew :connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=de.rogallab.mobile.data.remote.NewsApiLiveIntegrationTest \
-  -Pandroid.testInstrumentationRunnerArguments.runNewsApiLiveTests=true
-```
+You check the real News API by hand, in the app or with `Api.http`.
 
 ## Learning path
 

@@ -68,7 +68,7 @@ Die Antwort ist oft lückenhaft. Das Mapping verwirft Artikel ohne URL und macht
 
 ## Suche
 
-1. `SearchTextChanged` ändert nur den Text im UiState.
+1. `SearchTextChange` ändert nur den Text im UiState.
 2. `Search` bricht eine laufende Suche ab, leert die Liste und startet einen Request.
 3. Die Tastatur schließt sich, damit die Treffer sichtbar sind.
 4. Ein Erfolg füllt die Liste. Ein Fehler steht als `loadFailure` im UiState.
@@ -83,7 +83,7 @@ Antworten kommen nicht immer in der Reihenfolge der Anfragen an. Ohne den Abbruc
 | Artikel vorhanden | Liste |
 | Noch nicht gesucht | Nichts |
 
-„Erneut versuchen“ sucht mit dem Text, der gerade im Suchfeld steht. Ein leerer Suchtext führt nur zu einer kurzen Meldung.
+„Erneut versuchen“ sucht mit dem Text, der gerade im Suchfeld steht. Ein leerer Suchtext führt nur zu einer kurzen Meldung. Während der neuen Suche bleibt der Fehlertext stehen. Der Button ist gesperrt und zeigt einen kleinen Spinner. Ein zweiter Klick startet so keinen zweiten Request.
 
 ## Gespeicherte Artikel
 
@@ -137,22 +137,16 @@ Gradle schreibt den Schlüssel in `BuildConfig`. Er steckt damit in jeder APK un
 | Kurstests | Suche, gespeicherte Artikel, ReadModel, DAO und Repository |
 | `validation`-Pakete | Fehlerfälle, Cancellation, Netzwerkmeldungen, Navigation, Tastatur, Snackbar und State Restoration |
 | `WebserviceContractTest` | Prüft mit einem MockWebServer, welche Requests die App wirklich sendet |
-| `NewsApiLiveIntegrationTest` | Ruft die echte News API auf, nur auf Anforderung |
+| `NewsApiIntegrationTest` | Prüft die Bindings in Koin und eine Suche mit festen Antworten (HTTP 200 und 401): Header, Query, Mapping und Fehlermeldung |
 
-Alle Tests außer dem Live-Test laufen ohne Schlüssel und ohne Internet.
+Alle Tests laufen ohne Schlüssel und ohne Internet.
 
 ```bash
 ./gradlew testDebugUnitTest
 ./gradlew connectedDebugAndroidTest
 ```
 
-Der Live-Test braucht einen gültigen Schlüssel:
-
-```bash
-./gradlew :connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=de.rogallab.mobile.data.remote.NewsApiLiveIntegrationTest \
-  -Pandroid.testInstrumentationRunnerArguments.runNewsApiLiveTests=true
-```
+Die echte News API prüfen Sie von Hand, in der App oder mit `Api.http`.
 
 ## Lernpfad
 

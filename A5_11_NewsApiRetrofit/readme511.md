@@ -68,7 +68,7 @@ The response often has gaps. The mapping drops articles without a URL and turns 
 
 ## Search
 
-1. `SearchTextChanged` only changes the text in the UiState.
+1. `SearchTextChange` only changes the text in the UiState.
 2. `Search` cancels a running search, clears the list and starts a request.
 3. The keyboard closes so that the hits are visible.
 4. A success fills the list. An error becomes `loadFailure` in the UiState.
@@ -83,7 +83,7 @@ Responses do not always arrive in the order of the requests. Without the cancell
 | Articles available | List |
 | No search yet | Nothing |
 
-"Try again" searches with the text that is currently in the search field. An empty search text only leads to a short message.
+"Try again" searches with the text that is currently in the search field. An empty search text only leads to a short message. During the new search the error text stays. The button is disabled and shows a small spinner. A second click therefore starts no second request.
 
 ## Saved articles
 
@@ -137,22 +137,16 @@ Gradle writes the key to `BuildConfig`. It is therefore part of every APK and ca
 | Course tests | Search, saved articles, read model, DAO and repository |
 | `validation` packages | Error cases, cancellation, network messages, navigation, keyboard, Snackbar and state restoration |
 | `WebserviceContractTest` | Uses a MockWebServer to check which requests the app really sends |
-| `NewsApiLiveIntegrationTest` | Calls the real News API, only on request |
+| `NewsApiIntegrationTest` | Checks the Koin bindings and a search with fixed responses (HTTP 200 and 401): header, query, mapping and error message |
 
-All tests except the live test run without a key and without internet access.
+All tests run without a key and without internet access.
 
 ```bash
 ./gradlew testDebugUnitTest
 ./gradlew connectedDebugAndroidTest
 ```
 
-The live test needs a valid key:
-
-```bash
-./gradlew :connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=de.rogallab.mobile.data.remote.NewsApiLiveIntegrationTest \
-  -Pandroid.testInstrumentationRunnerArguments.runNewsApiLiveTests=true
-```
+You check the real News API by hand, in the app or with `Api.http`.
 
 ## Learning path
 
