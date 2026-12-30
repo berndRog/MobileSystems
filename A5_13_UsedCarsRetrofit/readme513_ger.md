@@ -92,6 +92,8 @@ Die App könnte alle Autos und alle Personen laden und selbst verbinden. Dann w�
 
 Wie in A5_10 lädt eine Liste neu, sobald sie aktiv wird, und nach dem Löschen. Beim Neuladen bleibt die bisherige Liste stehen. Nach einem Ladefehler bleibt die Meldung auch während „Erneut versuchen“ sichtbar. Erst ein erfolgreicher Abruf ersetzt sie durch die Liste.
 
+Ladeanzeige, Ladefehler und Retry zeigt in allen drei Tabs der Screen, wie in A5_02. Die große Ladeanzeige erscheint nur bei leerer Liste. Während eines Abrufs ist „Erneut versuchen“ gesperrt und zeigt einen kleinen Spinner. Wischen nach rechts öffnet den Editor, Tippen auf eine Karte öffnet nichts. Wischen nach links fragt in der Snackbar nach. Erst die Aktion sendet `DELETE`.
+
 ## Regeln, die der Server prüft
 
 Zwischen den Startzeiten zweier Probefahrten desselben Autos liegen mehr als 30 Minuten. In A5_02 prüft das der Use Case `TDriveUcSave` in der App. Bei REST kennt die App nur ihren eigenen Stand. Ein anderes Gerät kann inzwischen gebucht haben. Deshalb prüft hier nur der Server.
@@ -144,14 +146,14 @@ Für einen neuen Anfang stoppen Sie die API und löschen `UsedCarsApi.db` samt d
 - **Ein abgebrochenes Seeding wird nicht fortgesetzt.** Danach ist der Server nicht mehr leer.
 - **Änderungen anderer Geräte** sieht die App erst beim nächsten Abruf.
 - **Zwei gleichzeitige Buchungen** desselben Autos kann der Server in seltenen Fällen beide annehmen. Für das Lehrprojekt genügt die einfache Prüfung.
-- **Meldung bei gestoppter API:** Mit `adb reverse` erscheint „Netzwerkanfrage fehlgeschlagen“ statt „Server nicht erreichbar“. Das Gerät erreicht die Weiterleitung, bekommt aber keine Antwort.
+- **Meldung bei gestoppter API:** Mit `adb reverse` erscheint „Netzwerkanfrage fehlgeschlagen“ statt „Server nicht erreichbar“. Das Gerät erreicht die Weiterleitung, bekommt aber keine Antwort. Wer stattdessen die Weiterleitung mit `adb reverse --remove tcp:5082` entfernt, sieht den Fehler erst nach einem Neustart der App. OkHttp verwendet offene Verbindungen weiter.
 
 ## Tests
 
 | Bereich | Inhalt |
 | --- | --- |
 | Kurstests | `CarUcSave`, ReadModels mit einem Request, `TDriveRepository` mit 400 und 409, Editoren für Person, Auto und Probefahrt |
-| `validation`-Pakete | Personen wie in A5_10, Listen, Netzwerkfehler, Seeding, Navigation und State Restoration |
+| `validation`-Pakete | Personen wie in A5_10, Listen-Screens mit Ladeanzeige und Retry, Mapping, Namenslänge, Netzwerkfehler, Seeding, Navigation und State Restoration |
 | `WebserviceContractTest` | Prüft mit festgelegten Antworten, welche Requests die App wirklich sendet |
 
 Kein Test braucht die laufende API. Die Android-Tests starten die App ohne Seeding.

@@ -92,6 +92,8 @@ The app could load all cars and all people and join them itself. It would then t
 
 As in A5_10, a list reloads when it becomes active and after a delete. While reloading, the previous list stays visible. After a load error, the message stays visible during "Try again" as well. Only a successful request replaces it with the list.
 
+In all three tabs the screen shows the loading indicator, the load failure and Retry, as in A5_02. The large indicator appears only while the list is empty. While a request is running, "Try again" is disabled and shows a small spinner. Swiping right opens the editor, tapping a card opens nothing. Swiping left asks in the Snackbar. Only its action sends `DELETE`.
+
 ## Rules checked by the server
 
 The start times of two test drives of the same car lie more than 30 minutes apart. In A5_02 the use case `TDriveUcSave` checks this in the app. With REST, the app only knows its own state. Another device may have booked in the meantime. That is why only the server checks it here.
@@ -144,14 +146,14 @@ For a fresh start, stop the API and delete `UsedCarsApi.db` with its `-wal` and 
 - **An interrupted seeding is not continued.** Afterwards the server is no longer empty.
 - **Changes made on other devices** appear only with the next request.
 - **Two simultaneous bookings** of the same car can, in rare cases, both be accepted. The simple check is sufficient for this teaching project.
-- **Message when the API is stopped:** With `adb reverse` the app shows "Network request failed" instead of "Server unreachable". The device reaches the forwarding but gets no answer.
+- **Message when the API is stopped:** With `adb reverse` the app shows "Network request failed" instead of "Server unreachable". The device reaches the forwarding but gets no answer. If you remove the forwarding with `adb reverse --remove tcp:5082` instead, the error appears only after restarting the app. OkHttp keeps using open connections.
 
 ## Tests
 
 | Area | Content |
 | --- | --- |
 | Course tests | `CarUcSave`, read models with one request, `TDriveRepository` with 400 and 409, editors for person, car and test drive |
-| `validation` packages | People as in A5_10, lists, network errors, seeding, navigation and state restoration |
+| `validation` packages | People as in A5_10, list screens with loading indicator and Retry, mapping, name length, network errors, seeding, navigation and state restoration |
 | `WebserviceContractTest` | Checks with fixed replies which requests the app actually sends |
 
 No test needs the running API. The Android tests start the app without seeding.
