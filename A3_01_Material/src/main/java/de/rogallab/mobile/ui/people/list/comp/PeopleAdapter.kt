@@ -44,6 +44,7 @@ fun PeopleAdapter(
    val state: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
+   // Die Liste ist der einzige Screen. Exit beendet deshalb die Activity.
    val activity = LocalActivity.current
 
    Scaffold(
@@ -68,6 +69,8 @@ fun PeopleAdapter(
          ExtendedFloatingActionButton(
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
+            // Der Text beschreibt die Aktion schon. Das Icon braucht deshalb
+            // keine eigene Beschreibung für den Screenreader.
             icon = {
                Icon(imageVector = Icons.Default.Add, contentDescription = null)
             },
@@ -82,6 +85,8 @@ fun PeopleAdapter(
          .padding(innerPadding)
          .consumeWindowInsets(innerPadding)
 
+      // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur von
+      // seinen Parametern ab.
       PeopleScreen(
          state = state,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },

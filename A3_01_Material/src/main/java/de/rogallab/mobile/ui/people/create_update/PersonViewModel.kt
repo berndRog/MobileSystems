@@ -21,6 +21,8 @@ class PersonViewModel(
    private val _timing: AppTiming,
 ) : ViewModel() {
 
+   // Eine leere ID gilt wie keine ID. Dann legt der Editor eine neue
+   // Person an.
    private val _id = personId?.toNullableInput()
 
    // Der Startwert für den UiState. Ohne id legt der Editor eine neue Person
@@ -49,6 +51,8 @@ class PersonViewModel(
          is PersonIntent.LastNameChange -> updateForm { it.copy(lastName = intent.lastName) }
          is PersonIntent.EmailChange -> updateForm { it.copy(email = intent.email) }
          is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
+         // allows lässt RetryLoad nur in LoadFailed zu. Diesen Modus gibt
+         // es nur beim Update. Eine ID ist dann immer vorhanden.
          PersonIntent.RetryLoad -> load(checkNotNull(_id))
          PersonIntent.Save -> save(current)
          // Cancel verwirft die Eingaben. Eine neue Person beginnt wieder leer.
@@ -68,6 +72,8 @@ class PersonViewModel(
       // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
       _stateFlow.update { it.copy(mode = EditorMode.Loading) }
       viewModelScope.launch {
+         // Room antwortet fast sofort. Die Pause macht Loading sichtbar.
+         // Tests setzen sie über AppTiming auf 0.
          delay(_timing.delayRead)
          _repository.findById(id).onSuccess { person ->
             if (person == null) {
@@ -78,6 +84,8 @@ class PersonViewModel(
                _stateFlow.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
             }
          }.onFailure {
+            // Die Meldung ist für den Nutzer. Den technischen Grund zeigt
+            // nur das Log.
             Alog.e("<-PersonViewModel", "Failed to load person", it)
             failLoad(PersonLoadFailure.Failed(_strings.getString(R.string.error_person_load)))
          }
@@ -87,6 +95,8 @@ class PersonViewModel(
    // Create legt eine neue Person an. Update ändert die vorhandene Person.
    private fun save(current: PersonUiState) {
       val form = current.form.normalized()
+      // Das Formular zeigt die bereinigten Werte, auch wenn die Prüfung
+      // danach scheitert. So sieht der Nutzer, was geprüft wurde.
       updateForm { form }
       _validator.validatePerson(form)?.let { error ->
          // Das Feld zeigt den Fehler, sobald es den Fokus verliert. Hier genügt
@@ -100,10 +110,12 @@ class PersonViewModel(
       setMode(EditorMode.Saving)
 
       viewModelScope.launch {
+         // Wie beim Laden: Die Pause macht Saving sichtbar.
          delay(_timing.delayWrite)
          val result = if (current.isNew) _repository.create(person)
             else _repository.update(person)
          result.onSuccess {
+            // Ohne Snackbar erscheinen Meldungen in diesem Projekt nur im Log.
             Alog.i("<-PersonViewModel", _strings.getString(R.string.message_person_saved, person.fullName))
             if (current.isNew) {
                // Ein leeres Formular mit neuer ID für die nächste Person.
@@ -115,11 +127,15 @@ class PersonViewModel(
             }
          }.onFailure {
             Alog.e("<-PersonViewModel", _strings.getString(R.string.error_person_save), it)
+            // Zurück nach Ready: Die Eingaben bleiben erhalten. Der Nutzer
+            // kann sie korrigieren und erneut speichern.
             setMode(EditorMode.Ready)
          }
       }
    }
 
+   // update liest und schreibt den State in einem Schritt. Zwei schnelle
+   // Änderungen überschreiben sich so nicht gegenseitig.
    private fun updateForm(change: (PersonForm) -> PersonForm) {
       _stateFlow.update { it.copy(form = change(it.form)) }
    }

@@ -30,8 +30,12 @@ fun AppNavigation() {
    val timing = koinInject<AppTiming>()
    val strings = koinInject<IStringProvider>()
 
+   // Der Backstack speichert seine Keys. Er übersteht so eine Rotation und
+   // das Beenden des Prozesses durch Android.
    val navigationState = rememberSingleNavigationState(startKey = PeopleKey)
 
+   // Der Navigator hält keinen eigenen Zustand. Er ändert nur den Backstack
+   // und entsteht deshalb neu, wenn sich der State ändert.
    val navigator = remember(navigationState) {
       SingleNavigator(navigationState)
    }
@@ -47,6 +51,8 @@ fun AppNavigation() {
       snackbarHostState = snackbarHostState,
    )
 
+   // Das Log zeigt den Backstack beim Start. Jede weitere Navigation
+   // erscheint ebenfalls im Logcat.
    LaunchedEffect(navigator) {
       navigator.logStack("initial")
    }
@@ -60,6 +66,9 @@ fun AppNavigation() {
             isActiveDestination = navigationState.isActive(key),
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
+            // from = key: Der Navigator lehnt Klicks aus einem Entry ab, der
+            // nicht mehr aktiv ist. So öffnet ein Doppelklick keinen zweiten
+            // Editor.
             onNavigateTo = { personId ->
                navigator.navigateTo(
                   from = key,
@@ -89,9 +98,13 @@ fun AppNavigation() {
                   )
                }
             },
+            // Cancel braucht keine Meldung. Der Nutzer hat selbst
+            // abgebrochen.
             onCancelled = {
                navigator.navigateBack(from = key, reason = PopReason.CANCEL)
             },
+            // Nur der aktive Editor zeigt einen Fehler. Ein Editor in der
+            // Exit-Animation bleibt still.
             onError = { message ->
                if (navigationState.isActive(key)) snackbarController.showError(message)
             },
@@ -101,6 +114,8 @@ fun AppNavigation() {
 
    SingleNavDisplay(
       navState = navigationState,
+      // Die Zurück-Geste läuft über den Navigator. Für sie gilt dieselbe
+      // Regel wie für navigateBack: Der Start-Screen bleibt erhalten.
       onSystemBack = navigator::onSystemBack,
       animationDuration = timing.animationDuration,
       entryProvider = provider,

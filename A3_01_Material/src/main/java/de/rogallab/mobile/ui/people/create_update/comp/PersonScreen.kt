@@ -53,6 +53,8 @@ fun PersonScreen(
    state: PersonUiState,
    onIntent: (PersonIntent) -> Unit,
    modifier: Modifier = Modifier,
+   // Der Screen prüft jedes Feld für die Anzeige. Vor dem Speichern prüft
+   // das ViewModel mit denselben Regeln noch einmal.
    validator: PersonValidator = koinInject(),
 ) {
    // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
@@ -63,13 +65,18 @@ fun PersonScreen(
    val focusManager = LocalFocusManager.current
 
    // Neues Formular (neue ID): Kein Feld behält den Fokus, die Tastatur
-   // schließt.
+   // schließt. Der Fokus ist UI-Zustand. Das ViewModel kennt ihn nicht und
+   // kann ihn deshalb nicht zurücksetzen.
    LaunchedEffect(form.id) { focusManager.clearFocus() }
 
-   // Der Modus entscheidet, was der Screen zeigt. Es gilt immer genau einer.
+   // Box statt Column: Beim Speichern liegt ein Overlay über dem Formular.
    Box(modifier = modifier) {
+      // Allein der Modus entscheidet, was sichtbar ist. Mehrere Flags im
+      // UiState könnten sich widersprechen, ein Modus nicht.
       when (val mode = state.mode) {
-         // Laden: Das ViewModel liest die Person noch aus Room.
+         // Laden: Das ViewModel liest die Person noch aus Room. Ein leeres
+         // Formular würde zu Eingaben verleiten, die das Laden danach
+         // überschreibt.
          EditorMode.Loading -> CircularProgressIndicator(
             modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
          )
@@ -95,16 +102,25 @@ fun PersonScreen(
             }
          }
          // Ready und Saving zeigen das Formular. Saving legt zusätzlich ein
-         // Overlay darüber.
+         // Overlay darüber. So bleibt sichtbar, was gespeichert wird.
          else -> {
-            // Die neue ID setzt den lokalen Zustand der Felder zurück.
+            // Jedes Feld merkt sich mit rememberSaveable, ob seine Meldung
+            // sichtbar ist. Die neue ID setzt diesen Zustand zurück. Sonst
+            // stünde eine alte Meldung im nächsten Formular.
             key(form.id) {
                Column(
+                  // Mit Tastatur und Bild passt das Formular nicht immer auf
+                  // den Bildschirm. Durch Scrollen bleibt jedes Feld
+                  // erreichbar.
                   modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
                      .verticalScroll(rememberScrollState()),
                ) {
-                  // Jedes Feld meldet seine Eingabe als Intent. Den Wert hält
-                  // das ViewModel im UiState.
+                  // Jedes Feld meldet seine Eingabe als Intent. Den Wert
+                  // hält das ViewModel. Save schreibt genau diesen Stand.
+                  // validate zeigt einen Fehler schon nach dem Verlassen
+                  // des Felds, nicht erst beim Speichern.
+                  // Next springt ins nächste Feld. So füllt man das
+                  // Formular aus, ohne jedes Feld anzutippen.
                   InputValueString(
                      value = form.firstName,
                      onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
@@ -129,20 +145,24 @@ fun PersonScreen(
                      label = stringResource(R.string.email),
                      leadingIcon = Icons.Default.Email,
                      validate = validator::validateEmail,
+                     // Die E-Mail-Tastatur bietet @ und Punkt direkt an.
                      keyboardType = KeyboardType.Email,
                      imeAction = ImeAction.Next,
                   )
-                  // Done beim letzten Feld schließt die Tastatur.
                   InputValueString(
                      value = form.phone,
                      onValueChange = { onIntent(PersonIntent.PhoneChange(it)) },
                      label = stringResource(R.string.phone),
                      leadingIcon = Icons.Default.Phone,
                      validate = validator::validatePhone,
+                     // Die Telefontastatur zeigt vor allem Ziffern.
                      keyboardType = KeyboardType.Phone,
+                     // Done beim letzten Feld schließt die Tastatur. Ein
+                     // nächstes Feld gibt es nicht.
                      imeAction = ImeAction.Done,
                   )
-                  // Ohne Bild zeigt der Renderer das Icon.
+                  // Ohne Bild zeigt der Renderer das Icon. Der Name
+                  // beschreibt das Bild für den Screenreader.
                   ImageRenderer(
                      modifier = Modifier.padding(vertical = 16.dp).height(220.dp).fillMaxWidth(),
                      imageVector = Icons.Default.AccountCircle,
@@ -153,7 +173,8 @@ fun PersonScreen(
                      modifier = Modifier.fillMaxWidth(),
                      horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
                   ) {
-                     // Abbrechen geht immer, nur nicht während des Speicherns.
+                     // Abbrechen geht, nur nicht während des Speicherns.
+                     // Sonst wäre offen, ob die Person gespeichert ist.
                      OutlinedButton(
                         onClick = { onIntent(PersonIntent.Cancel) },
                         enabled = state.mode != EditorMode.Saving,
@@ -161,6 +182,9 @@ fun PersonScreen(
                         Text(stringResource(R.string.action_cancel))
                      }
                      // Save nur im Modus Ready und mit Vor- und Nachnamen.
+                     // Ohne beide Namen kann Save nicht gelingen. Der Button
+                     // zeigt das sofort. Die eigentliche Prüfung macht das
+                     // ViewModel.
                      Button(
                         onClick = { onIntent(PersonIntent.Save) },
                         enabled = state.mode == EditorMode.Ready &&
@@ -172,11 +196,15 @@ fun PersonScreen(
                }
             }
 
-            // Saving: Das Overlay zeigt den Fortschritt über dem Formular.
+            // Saving: Ein Overlay sperrt alle Felder und Buttons auf einmal.
+            // Jedes Element einzeln zu sperren wäre mehr Code, und ein neues
+            // Feld würde leicht vergessen. Halbtransparent, damit das
+            // Formular sichtbar bleibt.
             if (state.mode == EditorMode.Saving) {
                Box(
                   // Das leere clickable fängt Berührungen während des
-                  // Speicherns ab.
+                  // Speicherns ab. indication = null: Das Overlay ist keine
+                  // Schaltfläche und zeigt deshalb keinen Ripple.
                   modifier = Modifier.matchParentSize()
                      .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
                      .clickable(

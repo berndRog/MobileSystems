@@ -27,6 +27,8 @@ class PeopleViewModel(
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
+   // Der Dispatcher löst String-Ressourcen auf, schreibt Fehler ins Log und
+   // sendet den Effect.
    private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -42,24 +44,35 @@ class PeopleViewModel(
 
    private val _stateFlow = MutableStateFlow(PeopleUiState())
    val stateFlow = _stateFlow.asStateFlow()
+   // Der Job der laufenden Beobachtung. Retry braucht ihn, um sie zu beenden.
    private var _observation: Job? = null
 
    init {
+      // Die Liste beobachtet Room vom Start an. Jede Änderung kommt so ohne
+      // neuen Abruf an.
       observePeople()
    }
 
    fun onIntent(intent: PeopleIntent) {
       Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
+         // Retry gilt nur nach einem Fehler. Ohne Fehler gibt es nichts zu
+         // wiederholen.
          PeopleIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null) observePeople()
+         // Das ViewModel navigiert nicht selbst. Es meldet das Ziel als
+         // Effect. null steht für eine neue Person.
          PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
          is PeopleIntent.Update -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
          is PeopleIntent.Remove -> removeVisually(intent.personId)
+         // Undo stellt nur die Anzeige wieder her. In Room ist noch nichts
+         // gelöscht.
          is PeopleIntent.UndoRemove -> {
             closeUndo(intent.personId)
             if (_visualRemoval.undo(intent.personId)) publishVisiblePeople(intent.personId)
          }
          is PeopleIntent.CommitRemove -> commitRemove(intent.personId)
+         // Der Screen hat gescrollt. Ohne Rücksetzen würde er es bei jeder
+         // neuen Liste wiederholen.
          PeopleIntent.RestoreHandled -> _stateFlow.update { it.copy(restoredPersonId = null) }
       }
    }
@@ -67,8 +80,11 @@ class PeopleViewModel(
    private fun observePeople() {
       // Retry beendet zuerst die alte Beobachtung.
       _observation?.cancel()
+      // Der alte Fehler verschwindet, sobald ein neuer Versuch beginnt.
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
       _observation = viewModelScope.launch {
+         // Room antwortet fast sofort. Die Pause macht isLoading sichtbar.
+         // Tests setzen sie über AppTiming auf 0.
          delay(_timing.delayRead)
          _repository.observeAll().collect { result ->
             result.onSuccess { items ->
@@ -77,6 +93,8 @@ class PeopleViewModel(
                _visualRemoval.update(items)
                _stateFlow.update { it.copy(people = _visualRemoval.visibleItems(), isLoading = false) }
             }.onFailure {
+               // Die Meldung ist für den Nutzer. Den technischen Grund zeigt
+               // nur das Log.
                Alog.e("<-PeopleViewModel", "Failed to observe people", it)
                val message = _strings.getString(R.string.error_people_observe)
                _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
@@ -95,6 +113,8 @@ class PeopleViewModel(
          actionLabel = _strings.getString(R.string.action_undo),
          personId = id,
       )
+      // Der UiState merkt sich die offene Rückfrage. Nach einer Drehung zeigt
+      // AppNavigation sie deshalb erneut.
       _stateFlow.update { it.copy(openUndos = it.openUndos + undo) }
       _effects.launchEmit(undo)
    }
@@ -110,10 +130,16 @@ class PeopleViewModel(
       if (_visualRemoval.pending(id) == null) return
       // Ab hier läuft das Löschen. Eine Drehung darf kein Undo mehr anbieten.
       closeUndo(id)
+      // Die Zeile ist schon ausgeblendet. Nach dem Write sendet Room eine
+      // Liste ohne die Person. Ein Erfolg ändert den UiState deshalb nicht.
       viewModelScope.launch {
+         // Wie beim Laden: Die Pause steht für einen langsamen Write. Tests
+         // setzen sie über AppTiming auf 0.
          delay(_timing.delayWrite)
          _repository.remove(id)
             .onSuccess { _visualRemoval.commit(id) }
+            // Der Write ist gescheitert. Die Person erscheint wieder, und
+            // die Liste scrollt zu ihr.
             .onFailure {
                _visualRemoval.restore(id)
                publishVisiblePeople(id)
@@ -131,6 +157,7 @@ class PeopleViewModel(
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findPerson(id: String): Person? {
       val item = _stateFlow.value.people.find { it.id == id }
+      // Hier läuft noch keine Coroutine. launchShowError startet eine.
       if (item == null) _effects.launchShowError(R.string.error_person_not_found)
       return item
    }

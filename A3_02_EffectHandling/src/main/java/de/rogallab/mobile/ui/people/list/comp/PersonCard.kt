@@ -71,6 +71,8 @@ fun PersonCard(
                text = "$firstName $lastName",
                style = MaterialTheme.typography.bodyLarge,
             )
+            // Optionale Werte erscheinen nur, wenn es sie gibt. Eine leere
+            // Zeile würde die Karte unnötig füllen.
             email?.let { email ->
                Text(
                   text = email,
@@ -85,6 +87,7 @@ fun PersonCard(
             }
          }
 
+         // Ein Icon ohne Text braucht eine Beschreibung für den Screenreader.
          IconButton(
             modifier = Modifier.weight(0.10f),
             onClick = { onRemove() }   // Event ↑

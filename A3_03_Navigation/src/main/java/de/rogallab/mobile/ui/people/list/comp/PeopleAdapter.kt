@@ -38,10 +38,16 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
+   // AppNavigation besitzt SnackbarHostState und Controller. Eine Meldung
+   // übersteht so den Wechsel zwischen Liste und Editor.
    snackbarHostState: SnackbarHostState,
+   // Während einer Animation sind zwei Entries zu sehen. Nur der aktive
+   // Entry darf Eingaben auslösen und Meldungen zeigen.
    isActiveDestination: Boolean,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
+   // Die Liste navigiert nicht selbst. Sie meldet das Ziel an
+   // AppNavigation.
    onNavigateTo: (String?) -> Unit,
    modifier: Modifier = Modifier,
 ) {
@@ -65,6 +71,7 @@ fun PeopleAdapter(
       }
    }
 
+   // Die Liste ist der Start-Screen. Exit beendet deshalb die Activity.
    val activity = LocalActivity.current
 
    Scaffold(
@@ -84,6 +91,8 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
+      // Nur der aktive Entry zeigt die Snackbar. Während einer Animation
+      // stünde dieselbe Meldung sonst zweimal auf dem Bildschirm.
       snackbarHost = {
          if (isActiveDestination) {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.testTag("peopleSnackbarHost"))
@@ -95,6 +104,8 @@ fun PeopleAdapter(
                .testTag("peopleCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
+            // Der Text beschreibt die Aktion schon. Das Icon braucht deshalb
+            // keine eigene Beschreibung für den Screenreader.
             icon = {
                Icon(imageVector = Icons.Default.Add,
                   contentDescription = null)
@@ -107,6 +118,8 @@ fun PeopleAdapter(
       // Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding).consumeWindowInsets(innerPadding)
+      // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur von
+      // seinen Parametern ab.
       PeopleScreen(
          state = peopleUiState,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },

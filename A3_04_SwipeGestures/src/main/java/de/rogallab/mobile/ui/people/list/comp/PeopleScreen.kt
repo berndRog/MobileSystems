@@ -39,11 +39,17 @@ fun PeopleScreen(
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val loadFailure = state.loadFailure
+   // Laden: Room hat die erste Liste noch nicht geliefert. Eine leere Liste
+   // wäre hier falsch. Sie sähe aus wie „keine Personen“.
    if (state.isLoading) {
       Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
          CircularProgressIndicator(modifier = Modifier.size(64.dp))
       }
    } else if (loadFailure != null) {
+      // Ladefehler: Die Meldung ersetzt die Liste. Retry startet einen neuen
+      // Ladeversuch. Der Fehler ist State und bleibt sichtbar, bis ein
+      // Versuch gelingt. Eine Snackbar wäre bald weg, die Liste aber weiter
+      // leer.
       Column(
          modifier = modifier.padding(24.dp),
          verticalArrangement = Arrangement.Center,
@@ -55,6 +61,7 @@ fun PeopleScreen(
          }
       }
    }
+   // Daten da: Die Liste zeigt alle Personen, auch eine leere Liste.
    else {
       LazyColumn(
          modifier = modifier.padding(horizontal = 16.dp),
@@ -73,10 +80,16 @@ fun PeopleScreen(
             SwipeCard(
                onOpen = { onUpdate(person.id) },
                onRemove = { onRemove(person.id) },
+               // Die Texte beschreiben die Icons, die beim Wischen erscheinen.
+               // Sie kommen aus der App, weil Shared keine App-Texte kennt.
                openContentDescription = stringResource(R.string.person_update),
                deleteContentDescription = stringResource(R.string.action_delete),
+               // Verschwindet eine Zeile, rücken die übrigen sichtbar nach.
+               // Ohne animateItem springt die Liste.
                modifier = Modifier.animateItem(),
             ) {
+               // PersonCard zeigt nur Daten. Die Gesten liegen in SwipeCard.
+               // So lässt sich die Karte auch ohne Gesten verwenden.
                PersonCard(
                   firstName = person.firstName,
                   lastName = person.lastName,

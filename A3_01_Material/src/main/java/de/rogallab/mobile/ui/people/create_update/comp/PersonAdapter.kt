@@ -36,8 +36,11 @@ fun PersonAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c("<-PersonAdapter", "Composition #${nComp.intValue++}") }
 
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Im
+   // Hintergrund zeichnet niemand den Screen.
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
+   // Der Pfeil speichert. Er gilt deshalb nur in Ready, wie der Button Save.
    val actionsEnabled = state.mode == EditorMode.Ready
 
    Scaffold(
@@ -48,9 +51,12 @@ fun PersonAdapter(
       topBar = {
          TopAppBar(
             title = {
+               // Der Titel zeigt, ob der Editor anlegt oder ändert.
                val title = if (state.isNew) R.string.person_create else R.string.person_update
                Text(stringResource(title))
             },
+            // Wie in vielen Android-Apps speichert der Pfeil zurück die
+            // Eingaben. Ohne Speichern verwirft Cancel die Eingaben.
             navigationIcon = {
                IconButton(
                   enabled = actionsEnabled,
@@ -69,6 +75,8 @@ fun PersonAdapter(
          .padding(innerPadding)
          .consumeWindowInsets(innerPadding)
 
+      // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur von
+      // seinen Parametern ab.
       PersonScreen(
          state = state,
          onIntent = viewModel::onIntent,

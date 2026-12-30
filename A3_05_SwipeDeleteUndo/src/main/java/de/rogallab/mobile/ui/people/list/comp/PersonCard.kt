@@ -66,6 +66,8 @@ fun PersonCard(
                text = "$firstName $lastName",
                style = MaterialTheme.typography.bodyLarge,
             )
+            // Optionale Werte erscheinen nur, wenn es sie gibt. Eine leere
+            // Zeile würde die Karte unnötig füllen.
             email?.let { value ->
                Text(
                   text = value,

@@ -39,7 +39,8 @@ fun PeopleScreen(
 
    val loadFailure = state.loadFailure
 
-   // Laden: Room hat die erste Liste noch nicht geliefert.
+   // Laden: Room hat die erste Liste noch nicht geliefert. Eine leere Liste
+   // wäre hier falsch. Sie sähe aus wie „keine Personen“.
    if (state.isLoading) {
       Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
          CircularProgressIndicator(modifier = Modifier.size(64.dp))
@@ -47,7 +48,8 @@ fun PeopleScreen(
    }
 
    // Ladefehler: Die Meldung ersetzt die Liste. Retry startet einen neuen
-   // Ladeversuch. Der Fehler ist State und bleibt sichtbar
+   // Ladeversuch. Der Fehler ist State und bleibt sichtbar, bis ein Versuch
+   // gelingt. Ein kurzer Hinweis wäre bald weg, die Liste aber weiter leer.
    else if (loadFailure != null) {
       Column(
          modifier = modifier.padding(24.dp),

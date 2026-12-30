@@ -37,6 +37,8 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
+   // Die Activity besitzt SnackbarHostState und Controller. Der Adapter muss
+   // nur wissen, wohin er einen Text meldet.
    snackbarHostState: SnackbarHostState,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
@@ -60,6 +62,7 @@ fun PeopleAdapter(
       }
    }
 
+   // Die Liste ist der einzige Screen. Exit beendet deshalb die Activity.
    val activity = LocalActivity.current
 
    Scaffold(
@@ -77,11 +80,15 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
+      // Das Scaffold setzt die Snackbar an den unteren Rand und hält dabei
+      // Abstand zu den Systemleisten.
       snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
       floatingActionButton = {
          ExtendedFloatingActionButton(
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
+            // Der Text beschreibt die Aktion schon. Das Icon braucht deshalb
+            // keine eigene Beschreibung für den Screenreader.
             icon = {
                Icon(imageVector = Icons.Default.Add,
                   contentDescription = null)
@@ -95,6 +102,8 @@ fun PeopleAdapter(
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding)
          .consumeWindowInsets(innerPadding)
+      // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur von
+      // seinen Parametern ab.
       PeopleScreen(
          state = peopleUiState,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },

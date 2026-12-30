@@ -35,6 +35,8 @@ import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 @Composable
 fun PersonAdapter(
    viewModel: PersonViewModel,
+   // Die Activity besitzt SnackbarHostState und Controller. Der Adapter muss
+   // nur wissen, wohin er einen Text meldet.
    snackbarHostState: SnackbarHostState,
    onMessage: (String) -> Unit,
    onError: (String) -> Unit,
@@ -43,6 +45,8 @@ fun PersonAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c("<-PersonAdapter", "Composition #${nComp.intValue++}") }
 
+   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Im
+   // Hintergrund zeichnet niemand den Screen.
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    // EffectHandler sammelt die Effects. Jeder Effect kommt genau einmal an.
@@ -53,6 +57,7 @@ fun PersonAdapter(
       }
    }
 
+   // Der Pfeil speichert. Er gilt deshalb nur in Ready, wie der Button Save.
    val actionsEnabled = state.mode == EditorMode.Ready
 
    Scaffold(
@@ -63,9 +68,12 @@ fun PersonAdapter(
       topBar = {
          TopAppBar(
             title = {
+               // Der Titel zeigt, ob der Editor anlegt oder ändert.
                val title = if (state.isNew) R.string.person_create else R.string.person_update
                Text(stringResource(title))
             },
+            // Wie in vielen Android-Apps speichert der Pfeil zurück die
+            // Eingaben. Ohne Speichern verwirft Cancel die Eingaben.
             navigationIcon = {
                IconButton(
                   enabled = actionsEnabled,
@@ -76,6 +84,8 @@ fun PersonAdapter(
             },
          )
       },
+      // Das Scaffold setzt die Snackbar an den unteren Rand und hält dabei
+      // Abstand zu den Systemleisten.
       snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
    ) { innerPadding ->
       // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
@@ -85,6 +95,8 @@ fun PersonAdapter(
          .padding(innerPadding)
          .consumeWindowInsets(innerPadding)
 
+      // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur von
+      // seinen Parametern ab.
       PersonScreen(
          state = state,
          onIntent = viewModel::onIntent,
