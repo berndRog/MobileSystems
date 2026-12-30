@@ -23,6 +23,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onAllNodesWithTag
+import de.rogallab.mobile.di.appModule
+import de.rogallab.mobile.di.effectModule
 import de.rogallab.mobile.di.peopleEffectQualifier
 import de.rogallab.mobile.di.personEffectQualifier
 import de.rogallab.mobile.di.carsEffectQualifier
@@ -221,6 +223,9 @@ class AppNavigationLayoutTest {
 
    @After fun tearDown() {
       unloadKoinModules(_overrides)
+      // Unloading also removes the replaced definitions. Later test classes in
+      // the same process need the original ones.
+      loadKoinModules(listOf(appModule(), effectModule()))
    }
 
    @Test fun systemBackCancelsCreateFormsInAllSections() {

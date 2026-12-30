@@ -159,9 +159,7 @@ class CarViewModel(
 
    // Create legt ein neues Auto an. Update ändert das vorhandene.
    private fun save(current: CarUiState) {
-      // Eine eigene Kopie der Liste. Der Snapshot für Save ändert sich nicht
-      // mehr, auch wenn das Formular später neue Bilder erhält.
-      val form = current.form.normalized().copy(imagePaths = current.form.imagePaths.toList())
+      val form = current.form.normalized()
       updateForm { form }
       _validator.validateCar(form)?.let { error ->
          _effects.launchShowError(error)

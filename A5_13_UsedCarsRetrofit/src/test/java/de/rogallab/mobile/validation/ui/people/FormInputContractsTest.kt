@@ -94,9 +94,9 @@ class FormInputContractsTest {
       }
    }
 
-   @Test fun carSave_preservesRawInputUntilSave_andDefensivelyCopiesTheImageSnapshot() =
+   @Test fun carSave_preservesRawInputUntilSave() =
       runTest(dispatcher.testDispatcher) {
-         val paths = mutableListOf("https://example.test/original.jpg")
+         val paths = listOf("https://example.test/original.jpg")
          val entity = Car(id = "c1", manufacturer = "Ford", model = "Focus", personId = "p1",
             imagePaths = paths)
          val backing = FakeCarRepository(listOf(entity))
@@ -126,7 +126,6 @@ class FormInputContractsTest {
             vm.onIntent(CarIntent.Save)
             assertEquals(CarEditorMode.Saving, vm.stateFlow.value.mode)
             assertEquals("12000", vm.stateFlow.value.form.priceInput)
-            paths += "https://example.test/late.jpg"
             assertTrue(backing.updated.isEmpty())
             writeGate.complete(Unit)
             advanceUntilIdle()
