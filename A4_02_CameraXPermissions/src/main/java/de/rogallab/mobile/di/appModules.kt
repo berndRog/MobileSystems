@@ -23,7 +23,7 @@ fun appModule(): Module = module {
    val tag = "<-appModule"
 
    Alog.i(tag, "single    -> AppTiming")
-   single { AppTiming() }
+   single<AppTiming> { AppTiming() }
 
    // factory gibt dem ViewModel einen eigenen Channel für seine Effects.
    // Der Qualifier unterscheidet die Typargumente, die zur Laufzeit fehlen.

@@ -12,6 +12,9 @@ import de.rogallab.mobile.domain.readmodels.IPersonReadModel
 import de.rogallab.mobile.domain.repositories.IImageRepository
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.usecases.PersonUcSave
+import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
+import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.people.create_update.PersonEffect
 import de.rogallab.mobile.ui.people.create_update.PersonValidator
@@ -25,46 +28,46 @@ import org.koin.dsl.module
 import retrofit2.Retrofit
 
 fun appModule(): Module = module {
-   single { AppTiming() }
+   single<AppTiming> { AppTiming() }
    // Retrofit aus Shared erzeugt die Clients für beide Webservices.
    single<IPersonWebservice> { get<Retrofit>().create(IPersonWebservice::class.java) }
    single<IImageWebservice> { get<Retrofit>().create(IImageWebservice::class.java) }
    single<IPersonRepository> {
-      PersonRepository(_webservice = get(), _networkExceptionMapper = get())
+      PersonRepository(_webservice = get<IPersonWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
    }
    single<IImageRepository> {
-      ImageRepository(_webservice = get(), _networkExceptionMapper = get())
+      ImageRepository(_webservice = get<IImageWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
    }
    single<IPersonReadModel> {
-      PersonReadModel(_webservice = get(), _networkExceptionMapper = get())
+      PersonReadModel(_webservice = get<IPersonWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
    }
-   factory {
+   factory<PersonUcSave> {
       PersonUcSave(
-         _personRepository = get(),
-         _imageRepository = get(),
-         _imageFileStorage = get(),
+         _personRepository = get<IPersonRepository>(),
+         _imageRepository = get<IImageRepository>(),
+         _imageFileStorage = get<IImageFileStorage>(),
       )
    }
-   single { Seed(_imageFileStorage = get()) }
-   single { SeedApi(_personWeb = get(), _seed = get(), _personUcSave = get()) }
-   single { PersonValidator(context = androidContext()) }
+   single<Seed> { Seed(_imageFileStorage = get<IImageFileStorage>()) }
+   single<SeedApi> { SeedApi(_personWeb = get<IPersonWebservice>(), _seed = get<Seed>(), _personUcSave = get<PersonUcSave>()) }
+   single<PersonValidator> { PersonValidator(context = androidContext()) }
    // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         _repository = get(),
-         _personUcSave = get(),
-         _storage = get(),
-         _strings = get(),
-         _validator = get(),
+         _repository = get<IPersonRepository>(),
+         _personUcSave = get<PersonUcSave>(),
+         _storage = get<IImageFileStorage>(),
+         _strings = get<IStringProvider>(),
+         _validator = get<PersonValidator>(),
          effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
       )
    }
    viewModel {
       PeopleViewModel(
-         _readModel = get(),
-         _repository = get(),
-         _strings = get(),
+         _readModel = get<IPersonReadModel>(),
+         _repository = get<IPersonRepository>(),
+         _strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
       )
    }

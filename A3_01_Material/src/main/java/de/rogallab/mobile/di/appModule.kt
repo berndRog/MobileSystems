@@ -4,6 +4,7 @@ import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.peopledata.data.local.IPersonDao
+import de.rogallab.mobile.shared.domain.IStringProvider
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.create_update.PersonValidator
 import de.rogallab.mobile.ui.people.create_update.PersonViewModel
@@ -17,7 +18,7 @@ fun appModule(): Module = module {
    val tag = "<-appModule"
 
    Alog.i(tag, "single    -> AppTiming")
-   single { AppTiming() }
+   single<AppTiming> { AppTiming() }
 
    Alog.i(tag, "single    -> PersonRepository: IPersonRepository")
    single<IPersonRepository> {
@@ -37,17 +38,17 @@ fun appModule(): Module = module {
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         _repository = get(),
-         _strings = get(),
-         _validator = get(),
-         _timing = get(),
+         _repository = get<IPersonRepository>(),
+         _strings = get<IStringProvider>(),
+         _validator = get<PersonValidator>(),
+         _timing = get<AppTiming>(),
       )
    }
    viewModel {
       PeopleViewModel(
-         _repository = get(),
-         _strings = get(),
-         _timing = get(),
+         _repository = get<IPersonRepository>(),
+         _strings = get<IStringProvider>(),
+         _timing = get<AppTiming>(),
       )
    }
 }

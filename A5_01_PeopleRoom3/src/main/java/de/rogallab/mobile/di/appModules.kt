@@ -32,7 +32,7 @@ import kotlin.coroutines.CoroutineContext
 
 fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module {
 
-   single { AppTiming() }
+   single<AppTiming> { AppTiming() }
 
    single<CoroutineContext>(named("dispatcherIo")) { dispatcherIo }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
@@ -44,8 +44,8 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
       )
    }
 
-   single { Seed(_imageFileStorage = get<IImageFileStorage>()) }
-   single { SeedDatabase(_seed = get<Seed>()) }
+   single<Seed> { Seed(_imageFileStorage = get<IImageFileStorage>()) }
+   single<SeedDatabase> { SeedDatabase(_seed = get<Seed>()) }
 
    single<AppDatabase> {
       Room.databaseBuilder<AppDatabase>(context = androidContext(), name = Globals.databaseName)
@@ -56,7 +56,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    }
    single<IPersonDao> { get<AppDatabase>().personDao() }
 
-   single<IPersonRepository> { PersonRepository(_personDao = get()) }
+   single<IPersonRepository> { PersonRepository(_personDao = get<IPersonDao>()) }
 
    single<IPersonReadModel> {
       PersonReadModel(
@@ -64,7 +64,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
          _dispatcherIo = get<CoroutineDispatcher>(named("dispatcherIo")),
       )
    }
-   single { PersonValidator(context = androidContext()) }
+   single<PersonValidator> { PersonValidator(context = androidContext()) }
    // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
    viewModel { parameters ->
       PersonViewModel(

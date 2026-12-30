@@ -68,6 +68,11 @@ Bericht unter `Arbeitsauftraege/Berichte/` ab.
 - Kein `.orEmpty()` und kein `?:` auf Werten, deren Typ nicht nullable ist.
 - Sinnvolle Named Arguments verwenden, besonders bei gleichartigen Parametertypen oder unklarer Bedeutung.
 - Keine unnötigen generischen Abstraktionen, Basisklassen, Frameworks oder DSLs.
+- Im Koin-Setup nennt jede Definition ihren Typ (`single<AppTiming>`,
+  `single<IPersonRepository>`, `factory<PersonUcSave>`) und jedes `get`
+  seinen Typ (`get<IPersonRepository>()`, `parameters.get<Article>()`).
+  Vorbild sind die Module in Shared. Diese Typangaben sind Lehrinhalt und
+  werden beim Vereinfachen nicht entfernt.
 
 ## Sprachkonventionen
 

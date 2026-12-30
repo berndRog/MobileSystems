@@ -26,14 +26,14 @@ fun appModule(): Module = module {
    Alog.i(tag, "viewModel -> PersonViewModel")
    viewModel {
       PersonViewModel(
-         _repository = get(),
+         _repository = get<IPersonRepository>(),
       )
    }
 
    Alog.i(tag, "viewModel -> PeopleViewModel")
    viewModel {
       PeopleViewModel(
-         _repository = get(),
+         _repository = get<IPersonRepository>(),
       )
    }
 }

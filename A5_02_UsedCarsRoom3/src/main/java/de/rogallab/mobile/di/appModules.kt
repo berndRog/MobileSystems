@@ -23,6 +23,8 @@ import de.rogallab.mobile.domain.repositories.ICarRepository
 import de.rogallab.mobile.domain.repositories.IPersonRepository
 import de.rogallab.mobile.domain.repositories.ITDriveRepository
 import de.rogallab.mobile.domain.usecases.TDriveUcSave
+import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.cars.create_update.CarEffect
 import de.rogallab.mobile.ui.cars.create_update.CarValidator
@@ -50,7 +52,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 
 fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module {
-   single { AppTiming() }
+   single<AppTiming> { AppTiming() }
    single<CoroutineContext>(named("dispatcherIo")) { dispatcherIo }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
       // Room erwartet einen CoroutineContext. Die ReadModels brauchen daraus
@@ -60,8 +62,8 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
             as? CoroutineDispatcher,
       )
    }
-   single { Seed(_imageFileStorage = get()) }
-   single { SeedDatabase(_seed = get()) }
+   single<Seed> { Seed(_imageFileStorage = get<IImageFileStorage>()) }
+   single<SeedDatabase> { SeedDatabase(_seed = get<Seed>()) }
    single<AppDatabase> {
       Room.databaseBuilder<AppDatabase>(context = androidContext(), name = Globals.databaseName)
          .setDriver(BundledSQLiteDriver())
@@ -71,57 +73,57 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    }
 
    single<IPersonDao> { get<AppDatabase>().personDao() }
-   single<IPersonRepository> { PersonRepository(_personDao = get()) }
+   single<IPersonRepository> { PersonRepository(_personDao = get<IPersonDao>()) }
    single<IPersonReadModel> {
       PersonReadModel(
-         _personDao = get(),
-         _dispatcherIo = get(named("dispatcherIo")),
+         _personDao = get<IPersonDao>(),
+         _dispatcherIo = get<CoroutineDispatcher>(named("dispatcherIo")),
       )
    }
-   single { PersonValidator(context = androidContext()) }
+   single<PersonValidator> { PersonValidator(context = androidContext()) }
 
    single<ICarDao> { get<AppDatabase>().carDao() }
-   single<ICarRepository> { CarRepository(_carDao = get()) }
+   single<ICarRepository> { CarRepository(_carDao = get<ICarDao>()) }
    single<ICarReadModel> {
       CarReadModel(
-         _carDao = get(),
-         _dispatcherIo = get(named("dispatcherIo")),
+         _carDao = get<ICarDao>(),
+         _dispatcherIo = get<CoroutineDispatcher>(named("dispatcherIo")),
       )
    }
-   single { CarValidator(_context = androidContext()) }
+   single<CarValidator> { CarValidator(_context = androidContext()) }
 
    single<ITDriveDao> { get<AppDatabase>().tDriveDao() }
-   single<ITDriveRepository> { TDriveRepository(_tDriveDao = get()) }
+   single<ITDriveRepository> { TDriveRepository(_tDriveDao = get<ITDriveDao>()) }
    single<ITDriveReadModel> {
       TDriveReadModel(
-         _tDriveDao = get(),
-         _dispatcherIo = get(named("dispatcherIo")),
+         _tDriveDao = get<ITDriveDao>(),
+         _dispatcherIo = get<CoroutineDispatcher>(named("dispatcherIo")),
       )
    }
-   single { TDriveValidator(_context = androidContext()) }
+   single<TDriveValidator> { TDriveValidator(_context = androidContext()) }
    // Der Use Case hat keinen Zustand. factory erzeugt ihn bei Bedarf.
-   factory { TDriveUcSave(_repository = get()) }
+   factory<TDriveUcSave> { TDriveUcSave(_repository = get<ITDriveRepository>()) }
 
    // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         _repository = get(),
-         _carReadModel = get(),
-         _storage = get(),
-         _strings = get(),
-         _validator = get(),
+         _repository = get<IPersonRepository>(),
+         _carReadModel = get<ICarReadModel>(),
+         _storage = get<IImageFileStorage>(),
+         _strings = get<IStringProvider>(),
+         _validator = get<PersonValidator>(),
          effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
-         _timing = get(),
+         _timing = get<AppTiming>(),
       )
    }
    viewModel {
       PeopleViewModel(
-         _readModel = get(),
-         _repository = get(),
-         _strings = get(),
+         _readModel = get<IPersonReadModel>(),
+         _repository = get<IPersonRepository>(),
+         _strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
-         _timing = get(),
+         _timing = get<AppTiming>(),
       )
    }
 
@@ -129,22 +131,22 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    viewModel { parameters ->
       CarViewModel(
          carId = parameters.getOrNull<String>(),
-         _repository = get(),
-         _personReadModel = get(),
-         _storage = get(),
-         _strings = get(),
-         _validator = get(),
+         _repository = get<ICarRepository>(),
+         _personReadModel = get<IPersonReadModel>(),
+         _storage = get<IImageFileStorage>(),
+         _strings = get<IStringProvider>(),
+         _validator = get<CarValidator>(),
          effectDelegate = get<EffectDelegate<CarEffect>>(carEffectQualifier),
-         _timing = get(),
+         _timing = get<AppTiming>(),
       )
    }
    viewModel {
       CarsViewModel(
-         _readModel = get(),
-         _repository = get(),
-         _strings = get(),
+         _readModel = get<ICarReadModel>(),
+         _repository = get<ICarRepository>(),
+         _strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<CarsEffect>>(carsEffectQualifier),
-         _timing = get(),
+         _timing = get<AppTiming>(),
       )
    }
 
@@ -152,23 +154,23 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
    viewModel { parameters ->
       TDriveViewModel(
          tDriveId = parameters.getOrNull<String>(),
-         _repository = get(),
-         _tDriveUcSave = get(),
-         _personReadModel = get(),
-         _carReadModel = get(),
-         _strings = get(),
-         _validator = get(),
+         _repository = get<ITDriveRepository>(),
+         _tDriveUcSave = get<TDriveUcSave>(),
+         _personReadModel = get<IPersonReadModel>(),
+         _carReadModel = get<ICarReadModel>(),
+         _strings = get<IStringProvider>(),
+         _validator = get<TDriveValidator>(),
          effectDelegate = get<EffectDelegate<TDriveEffect>>(tDriveEffectQualifier),
-         _timing = get(),
+         _timing = get<AppTiming>(),
       )
    }
    viewModel {
       TDrivesViewModel(
-         _readModel = get(),
-         _repository = get(),
-         _strings = get(),
+         _readModel = get<ITDriveReadModel>(),
+         _repository = get<ITDriveRepository>(),
+         _strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<TDrivesEffect>>(tDrivesEffectQualifier),
-         _timing = get(),
+         _timing = get<AppTiming>(),
       )
    }
 }

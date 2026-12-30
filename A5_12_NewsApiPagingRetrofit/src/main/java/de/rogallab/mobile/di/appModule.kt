@@ -9,6 +9,7 @@ import de.rogallab.mobile.data.local.database.AppDatabase
 import de.rogallab.mobile.data.remote.INewsWebservice
 import de.rogallab.mobile.data.readmodels.NewsReadModel
 import de.rogallab.mobile.data.repositories.ArticleRepository
+import de.rogallab.mobile.domain.entities.Article
 import de.rogallab.mobile.domain.readmodels.INewsReadModel
 import de.rogallab.mobile.domain.repositories.IArticleRepository
 import de.rogallab.mobile.shared.data.network.NetworkExceptionMapper
@@ -29,7 +30,7 @@ import retrofit2.Retrofit
 
 fun appModule(): Module = module {
 
-   single { AppTiming() }
+   single<AppTiming> { AppTiming() }
    single<AppDatabase> {
       Room.databaseBuilder<AppDatabase>(
          context = androidContext(),
@@ -75,7 +76,7 @@ fun appModule(): Module = module {
    // ViewModel.
    viewModel { parameters ->
       ArticleViewModel(
-         article = parameters.get(),
+         article = parameters.get<Article>(),
          _repository = get<IArticleRepository>(),
          strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<ArticleEffect>>(articleEffectQualifier),

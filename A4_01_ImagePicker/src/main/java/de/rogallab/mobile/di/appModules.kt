@@ -4,6 +4,8 @@ import de.rogallab.mobile.AppTiming
 import de.rogallab.mobile.data.repositories.PersonRepository
 import de.rogallab.mobile.domain.IPersonRepository
 import de.rogallab.mobile.peopledata.data.local.IPersonDao
+import de.rogallab.mobile.shared.domain.IStringProvider
+import de.rogallab.mobile.shared.domain.images.IImageFileStorage
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.people.create_update.PersonValidator
@@ -20,7 +22,7 @@ fun appModule(): Module = module {
    val tag = "<-appModule"
 
    Alog.i(tag, "single    -> AppTiming")
-   single { AppTiming() }
+   single<AppTiming> { AppTiming() }
 
    Alog.i(tag, "single    -> PersonRepository: IPersonRepository")
    single<IPersonRepository> {
@@ -40,20 +42,20 @@ fun appModule(): Module = module {
    viewModel { parameters ->
       PersonViewModel(
          personId = parameters.getOrNull<String>(),
-         _repository = get(),
-         _storage = get(),
-         _strings = get(),
-         _validator = get(),
+         _repository = get<IPersonRepository>(),
+         _storage = get<IImageFileStorage>(),
+         _strings = get<IStringProvider>(),
+         _validator = get<PersonValidator>(),
          effectDelegate = get<EffectDelegate<PersonEffect>>(personEffectQualifier),
-         _timing = get(),
+         _timing = get<AppTiming>(),
       )
    }
    viewModel {
       PeopleViewModel(
-         _repository = get(),
-         _strings = get(),
+         _repository = get<IPersonRepository>(),
+         _strings = get<IStringProvider>(),
          effectDelegate = get<EffectDelegate<PeopleEffect>>(peopleEffectQualifier),
-         _timing = get(),
+         _timing = get<AppTiming>(),
       )
    }
 }
