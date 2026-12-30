@@ -35,6 +35,8 @@ class PersonViewModel(
    // Person an.
    private val _id = personId?.toNullableInput()
 
+   // Der Dispatcher löst String-Ressourcen auf, schreibt Fehler ins Log und
+   // sendet den Effect.
    private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -144,6 +146,7 @@ class PersonViewModel(
       // danach scheitert. So sieht der Nutzer, was geprüft wurde.
       updateForm { form }
       _validator.validatePerson(form)?.let { error ->
+         // Hier läuft noch keine Coroutine. launchShowError startet eine.
          _effects.launchShowError(error)
          return
       }

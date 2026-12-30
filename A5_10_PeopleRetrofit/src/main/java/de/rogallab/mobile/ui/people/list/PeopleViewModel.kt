@@ -26,6 +26,8 @@ class PeopleViewModel(
    // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
+   // Der Dispatcher löst String-Ressourcen auf, schreibt Fehler ins Log und
+   // sendet den Effect.
    private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -41,11 +43,17 @@ class PeopleViewModel(
    fun onIntent(intent: PeopleIntent) {
       Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
+         // Der Adapter sendet Read, sobald die Liste aktiv wird. Ein
+         // init-Block würde nur beim ersten Öffnen laden.
          PeopleIntent.Read -> readPeople()
          // Ein Doppelklick auf Retry startet keinen zweiten Abruf.
          PeopleIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null && !_stateFlow.value.isLoading) readPeople()
+         // Das ViewModel navigiert nicht selbst. Es meldet das Ziel als
+         // Effect. null steht für eine neue Person.
          PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
          is PeopleIntent.Update -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
+         // Zwei Schritte: RequestRemove fragt nach, ConfirmRemove löscht.
+         // Ein Wischen passiert leicht aus Versehen.
          is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
          is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
       }
@@ -61,6 +69,8 @@ class PeopleViewModel(
          _readModel.selectListItems().onSuccess { items ->
             _stateFlow.update { it.copy(listItems = items, isLoading = false, loadFailure = null) }
          }.onFailure { throwable ->
+            // Das Log zeigt den technischen Grund. Der Nutzer sieht die
+            // Meldung im Screen.
             Alog.e("<-PeopleViewModel", "Failed to read people", throwable)
             val fallback = _strings.getString(R.string.error_people_observe)
             val message = throwable.userMessageOr(fallback, _strings)
@@ -101,6 +111,7 @@ class PeopleViewModel(
    // Die Liste kann sich seit der Geste geändert haben.
    private fun findPerson(id: String): PersonListItem? {
       val item = _stateFlow.value.listItems.find { it.id == id }
+      // Hier läuft noch keine Coroutine. launchShowError startet eine.
       if (item == null) _effects.launchShowError(R.string.error_person_not_found)
       return item
    }

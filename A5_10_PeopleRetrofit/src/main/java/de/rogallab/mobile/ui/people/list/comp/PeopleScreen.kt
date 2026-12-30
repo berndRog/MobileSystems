@@ -43,12 +43,18 @@ fun PeopleScreen(
    // erscheint nur bei leerer Liste. Sonst bleibt die Liste beim Neuladen
    // stehen und behält ihre Scrollposition.
    if (loadFailure != null) {
+      // Ladefehler: Die Meldung ersetzt die Liste. Retry startet einen neuen
+      // Ladeversuch. Der Fehler ist State und bleibt sichtbar, bis ein
+      // Versuch gelingt. Eine Snackbar wäre bald weg, die Liste aber weiter
+      // leer.
       Column(
          modifier = modifier.padding(24.dp),
          verticalArrangement = Arrangement.Center,
          horizontalAlignment = Alignment.CenterHorizontally,
       ) {
          Text(text = loadFailure)
+         // Während des Abrufs zeigt der Button einen Fortschritt und ist
+         // gesperrt. So sieht der Nutzer, dass Retry schon läuft.
          Button(
             enabled = !state.isLoading,
             onClick = { onRetry() },
@@ -64,10 +70,13 @@ fun PeopleScreen(
          }
       }
    } else if (state.isLoading && state.listItems.isEmpty()) {
+      // Erstes Laden: Es gibt noch keine Liste. Eine leere Liste sähe aus
+      // wie „keine Personen“. Beim Neuladen bleibt die alte Liste sichtbar.
       Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
          CircularProgressIndicator(modifier = Modifier.size(64.dp))
       }
    }
+   // Daten da: Die Liste zeigt alle Personen, auch eine leere Liste.
    else {
       LazyColumn(
          modifier = modifier.padding(horizontal = 16.dp),
@@ -86,10 +95,16 @@ fun PeopleScreen(
             SwipeCard(
                onOpen = { onUpdate(item.id) },
                onRemove = { onRemove(item.id) },
+               // Die Texte beschreiben die Icons, die beim Wischen erscheinen.
+               // Sie kommen aus der App, weil Shared keine App-Texte kennt.
                openContentDescription = stringResource(R.string.person_update),
                deleteContentDescription = stringResource(R.string.action_delete),
+               // Verschwindet eine Zeile, rücken die übrigen sichtbar nach.
+               // Ohne animateItem springt die Liste.
                modifier = Modifier.animateItem(),
             ) {
+               // PersonCard zeigt nur Daten. Die Gesten liegen in SwipeCard.
+               // So lässt sich die Karte auch ohne Gesten verwenden.
                PersonCard(
                   fullName = item.fullName,
                   email = item.email,

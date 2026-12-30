@@ -44,8 +44,13 @@ import de.rogallab.mobile.shared.R as SharedR
 @Composable
 fun PersonAdapter(
    viewModel: PersonViewModel,
+   // AppNavigation besitzt SnackbarHostState und Controller. Eine Meldung
+   // übersteht so den Wechsel zwischen Liste und Editor.
    snackbarHostState: SnackbarHostState,
+   // Während einer Animation sind zwei Entries zu sehen. Nur der aktive
+   // Entry darf Eingaben auslösen und Meldungen zeigen.
    isActiveDestination: Boolean,
+   // Der Adapter navigiert nicht selbst. AppNavigation schließt den Visit.
    onSaved: (String) -> Unit,
    onCancelled: () -> Unit,
    onError: (String) -> Unit,
@@ -66,6 +71,7 @@ fun PersonAdapter(
       isBackEnabled = isActiveDestination && state.mode == EditorMode.Saving,
       onBackCompleted = {},
    )
+   // EffectHandler sammelt die Effects. Jeder Effect kommt genau einmal an.
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is PersonEffect.Saved -> onSaved(effect.fullName)
@@ -87,6 +93,8 @@ fun PersonAdapter(
       ) { camera ->
          val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready &&
             !camera.isBusy
+         // Nach einem Ladefehler gibt es nichts zu speichern. Der Pfeil führt
+         // dann nur zurück.
          val hasLoadFailed = state.mode is EditorMode.LoadFailed
 
          Scaffold(
@@ -97,9 +105,12 @@ fun PersonAdapter(
             topBar = {
                TopAppBar(
                   title = {
+                     // Der Titel zeigt, ob der Editor anlegt oder ändert.
                      val title = if (state.isNew) R.string.person_create else R.string.person_update
                      Text(stringResource(title))
                   },
+                  // Wie in vielen Android-Apps speichert der Pfeil und schließt
+                  // den Editor. Ohne Speichern schließt ihn Cancel.
                   navigationIcon = {
                      IconButton(
                         enabled = actionsEnabled || isActiveDestination && hasLoadFailed,
@@ -114,6 +125,8 @@ fun PersonAdapter(
                   },
                )
             },
+            // Nur der aktive Entry zeigt die Snackbar. Während einer Animation
+            // stünde dieselbe Meldung sonst zweimal auf dem Bildschirm.
             snackbarHost = {
                if (isActiveDestination) {
                   val personId = state.form.id.takeUnless { state.isNew }
@@ -131,6 +144,8 @@ fun PersonAdapter(
                .padding(innerPadding)
                .consumeWindowInsets(innerPadding)
 
+            // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur
+            // von seinen Parametern ab.
             PersonScreen(
                state = state,
                isActiveDestination = isActiveDestination,

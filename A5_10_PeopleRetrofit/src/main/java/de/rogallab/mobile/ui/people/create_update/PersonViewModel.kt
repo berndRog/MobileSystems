@@ -31,8 +31,12 @@ class PersonViewModel(
    // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<PersonEffect> by effectDelegate {
 
+   // Eine leere ID gilt wie keine ID. Dann legt der Editor eine neue
+   // Person an.
    private val _id = personId?.toNullableInput()
 
+   // Der Dispatcher löst String-Ressourcen auf, schreibt Fehler ins Log und
+   // sendet den Effect.
    private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -76,9 +80,15 @@ class PersonViewModel(
             updateForm { it.copy(imagePath = intent.imagePath) }
          is PersonIntent.ImageFailed -> _effects.launchShowError(intent.message)
          PersonIntent.RemoveImage -> updateForm { it.copy(imagePath = null) }
+         // allows lässt RetryLoad nur in LoadFailed zu. Diesen Modus gibt
+         // es nur beim Update. Eine ID ist dann immer vorhanden.
          PersonIntent.RetryLoad -> load(checkNotNull(_id))
          PersonIntent.Save -> save(current)
+         // Die lokale Datei eines neuen Bildes bleibt liegen. Der Server
+         // ändert sich nicht, weil erst Save Bild und Person hochlädt.
          PersonIntent.Cancel -> {
+            // Erst sperren, dann melden. Bis die Navigation den Editor
+            // schließt, wirkt kein weiterer Intent mehr.
             _isFinished = true
             _effects.launchEmit(PersonEffect.Cancelled)
          }
@@ -100,6 +110,8 @@ class PersonViewModel(
                _stateFlow.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
             }
          }.onFailure {
+            // Das Log zeigt den technischen Grund. Der Nutzer sieht die
+            // Meldung im Screen.
             Alog.e("<-PersonViewModel", "Failed to load person", it)
             // Netzwerkfehler erhalten einen genaueren Text als den Fallback.
             val fallback = _strings.getString(R.string.error_person_load)
@@ -121,6 +133,7 @@ class PersonViewModel(
                // Nach Cancel soll kein Fehler mehr auf der Liste erscheinen.
                if (!_isFinished) _effects.showError(SharedR.string.error_image_save, it)
             }
+         // Auch nach einem Fehler: Das Formular muss bedienbar bleiben.
          setMode(EditorMode.Ready)
       }
    }
@@ -128,8 +141,11 @@ class PersonViewModel(
    // Create legt eine neue Person an. Update ändert die vorhandene Person.
    private fun save(current: PersonUiState) {
       val form = current.form.normalized()
+      // Das Formular zeigt die bereinigten Werte, auch wenn die Prüfung
+      // danach scheitert. So sieht der Nutzer, was geprüft wurde.
       updateForm { form }
       _validator.validatePerson(form)?.let { error ->
+         // Hier läuft noch keine Coroutine. launchShowError startet eine.
          _effects.launchShowError(error)
          return
       }
@@ -146,6 +162,8 @@ class PersonViewModel(
             // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
             _effects.emit(PersonEffect.Saved(person.fullName))
          }.onFailure {
+            // Zurück nach Ready: Die Eingaben bleiben erhalten. Der Nutzer
+            // kann sie korrigieren und erneut speichern.
             setMode(EditorMode.Ready)
             val fallback = _strings.getString(R.string.error_person_save)
             _effects.showError(it.userMessageOr(fallback, _strings), it)
@@ -153,6 +171,8 @@ class PersonViewModel(
       }
    }
 
+   // update liest und schreibt den State in einem Schritt. Zwei schnelle
+   // Änderungen überschreiben sich so nicht gegenseitig.
    private fun updateForm(change: (PersonForm) -> PersonForm) {
       _stateFlow.update { it.copy(form = change(it.form)) }
    }
