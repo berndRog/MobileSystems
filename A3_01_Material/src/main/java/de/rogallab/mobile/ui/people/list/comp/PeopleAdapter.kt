@@ -35,17 +35,14 @@ fun PeopleAdapter(
    viewModel: PeopleViewModel,
 ) {
    val tag = "<-PeopleAdapter"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
-   // ViewModel beobachtet Room unabhängig davon.
+   // sammelt nur, solange die App sichtbar ist; das ViewModel beobachtet weiter
    val state: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Die Liste ist der einzige Screen. Exit beendet deshalb die Activity.
-   val activity = LocalActivity.current
+   val activity = LocalActivity.current // einziger Screen: Exit beendet die Activity
 
    Scaffold(
       containerColor = colorScheme.surface,
@@ -69,8 +66,7 @@ fun PeopleAdapter(
          ExtendedFloatingActionButton(
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
-            // Der Text beschreibt die Aktion schon. Das Icon braucht deshalb
-            // keine eigene Beschreibung für den Screenreader.
+            // Text beschreibt die Aktion: Icon ohne contentDescription
             icon = {
                Icon(imageVector = Icons.Default.Add, contentDescription = null)
             },
@@ -78,15 +74,12 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier
          .fillMaxSize()
          .padding(innerPadding)
-         .consumeWindowInsets(innerPadding)
+         .consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
 
-      // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur von
-      // seinen Parametern ab.
+      // Callbacks statt ViewModel: Screen hängt nur an Parametern
       PeopleScreen(
          state = state,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },

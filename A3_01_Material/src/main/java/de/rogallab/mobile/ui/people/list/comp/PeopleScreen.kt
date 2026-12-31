@@ -26,30 +26,26 @@ import de.rogallab.mobile.ui.people.list.PeopleUiState
 
 @Composable
 fun PeopleScreen(
-   state: PeopleUiState,
-   onRetry: () -> Unit,
-   onUpdate: (String) -> Unit,
-   onRemove: (String) -> Unit,
+   state: PeopleUiState,       // State ↓ (Liste, Laden, Fehler)
+   onRetry: () -> Unit,        // Event ↑
+   onUpdate: (String) -> Unit, // Event ↑ (ID)
+   onRemove: (String) -> Unit, // Event ↑ (ID)
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleScreen"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val loadFailure = state.loadFailure
 
-   // Laden: Room hat die erste Liste noch nicht geliefert. Eine leere Liste
-   // wäre hier falsch. Sie sähe aus wie „keine Personen“.
+   // erste Liste fehlt noch: leer sähe aus wie „keine Personen“
    if (state.isLoading) {
       Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
          CircularProgressIndicator(modifier = Modifier.size(64.dp))
       }
    }
 
-   // Ladefehler: Die Meldung ersetzt die Liste. Retry startet einen neuen
-   // Ladeversuch. Der Fehler ist State und bleibt sichtbar, bis ein Versuch
-   // gelingt. Ein kurzer Hinweis wäre bald weg, die Liste aber weiter leer.
+   // Fehler ist State: bleibt bis zum Erfolg
    else if (loadFailure != null) {
       Column(
          modifier = modifier.padding(24.dp),
@@ -57,26 +53,25 @@ fun PeopleScreen(
          horizontalAlignment = Alignment.CenterHorizontally,
       ) {
          Text(text = loadFailure)
+         // neuer Ladeversuch
          Button(onClick = { onRetry() }) {
             Text(text = stringResource(R.string.action_retry))
          }
       }
    }
 
-   // Daten da: Die Liste zeigt alle Personen, auch eine leere Liste.
+   // Daten da: alle Personen, auch eine leere Liste
    else {
       LazyColumn(
          modifier = modifier.padding(horizontal = 16.dp),
-         // Der Abstand hält die letzte Zeile über dem FAB frei.
-         contentPadding = PaddingValues(bottom = 96.dp),
+         contentPadding = PaddingValues(bottom = 96.dp), // letzte Zeile über dem FAB
          verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
          items(
             items = state.people,
-            // Mit der ID erkennt Compose eine Zeile auch nach neuer Sortierung.
-            key = { person: Person -> person.id },
+            key = { person: Person -> person.id }, // Zeile bleibt erkennbar, auch nach Sortierung
          ) { person ->
-            // Die Karte meldet nur die ID. Der Screen kennt kein ViewModel.
+            // meldet nur die ID; Screen kennt kein ViewModel
             PersonCard(
                firstName = person.firstName,
                lastName = person.lastName,

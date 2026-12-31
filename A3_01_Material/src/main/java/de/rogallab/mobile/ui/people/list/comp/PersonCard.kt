@@ -32,18 +32,17 @@ import de.rogallab.mobile.shared.ui.images.ImageRenderer
 
 @Composable
 fun PersonCard(
-   firstName: String,         // State ↓
-   lastName: String,          // State ↓
-   email: String?,            // State ↓
-   phone: String?,            // State ↓
-   imagePath: String?,        // State ↓
-   onUpdate: () -> Unit,      // Event ↑
-   onRemove: () -> Unit,      // Event ↑
+   firstName: String,    // State ↓
+   lastName: String,     // State ↓
+   email: String?,       // State ↓
+   phone: String?,       // State ↓
+   imagePath: String?,   // State ↓
+   onUpdate: () -> Unit, // Event ↑
+   onRemove: () -> Unit, // Event ↑
    modifier: Modifier = Modifier
 ) {
    val tag = "<-PersonCard"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    Card(
@@ -71,8 +70,7 @@ fun PersonCard(
                text = "$firstName $lastName",
                style = MaterialTheme.typography.bodyLarge,
             )
-            // Optionale Werte erscheinen nur, wenn es sie gibt. Eine leere
-            // Zeile würde die Karte unnötig füllen.
+            // optionale Werte nur, wenn vorhanden
             email?.let { email ->
                Text(
                   text = email,
@@ -87,10 +85,10 @@ fun PersonCard(
             }
          }
 
-         // Ein Icon ohne Text braucht eine Beschreibung für den Screenreader.
+         // Icon ohne Text: braucht contentDescription
          IconButton(
             modifier = Modifier.weight(0.10f),
-            onClick = { onRemove() }   // Event ↑
+            onClick = { onRemove() } // Event ↑
          ) {
             Icon(
                modifier = Modifier
