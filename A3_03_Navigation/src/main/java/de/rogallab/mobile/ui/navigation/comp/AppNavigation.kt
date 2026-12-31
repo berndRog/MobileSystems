@@ -30,35 +30,29 @@ fun AppNavigation() {
    val timing = koinInject<AppTiming>()
    val strings = koinInject<IStringProvider>()
 
-   // Der Backstack speichert seine Keys. Er übersteht so eine Rotation und
-   // das Beenden des Prozesses durch Android.
+   // Backstack speichert Keys: übersteht Rotation und Prozessende
    val navigationState = rememberSingleNavigationState(startKey = PeopleKey)
 
-   // Der Navigator hält keinen eigenen Zustand. Er ändert nur den Backstack
-   // und entsteht deshalb neu, wenn sich der State ändert.
+   // Navigator ohne eigenen State: ändert nur den Backstack
    val navigator = remember(navigationState) {
       SingleNavigator(navigationState)
    }
 
-   // Das ViewModel der Liste liegt oberhalb der Entries. So bleibt es während
-   // eines Editor-Visits erhalten.
+   // über den Entries: lebt während des Editors
    val peopleViewModel = koinViewModel<PeopleViewModel>()
 
-   // Liste und Editor teilen diesen Zustand. Eine Meldung übersteht so den
-   // Wechsel zwischen beiden.
+   // geteilt: Meldung übersteht den Wechsel
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(
       snackbarHostState = snackbarHostState,
    )
 
-   // Das Log zeigt den Backstack beim Start. Jede weitere Navigation
-   // erscheint ebenfalls im Logcat.
+   // Backstack beim Start ins Log
    LaunchedEffect(navigator) {
       navigator.logStack("initial")
    }
 
-   // Der entryProvider ordnet jedem Key einen Adapter zu.
-   val provider = entryProvider<NavKey> {
+   val provider = entryProvider<NavKey> { // Key → Adapter
       entry<PeopleKey> { key ->
          PeopleAdapter(
             viewModel = peopleViewModel,
@@ -66,9 +60,7 @@ fun AppNavigation() {
             isActiveDestination = navigationState.isActive(key),
             onMessage = snackbarController::showMessage,
             onError = snackbarController::showError,
-            // from = key: Der Navigator lehnt Klicks aus einem Entry ab, der
-            // nicht mehr aktiv ist. So öffnet ein Doppelklick keinen zweiten
-            // Editor.
+            // from = key: Klick aus inaktivem Entry abgelehnt (kein zweiter Editor)
             onNavigateTo = { personId ->
                navigator.navigateTo(
                   from = key,
@@ -79,8 +71,7 @@ fun AppNavigation() {
       }
 
       entry<PersonKey> { key ->
-         // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
-         // erhält deshalb ein eigenes ViewModel.
+         // ViewModelStore des Entry: jeder Visit eigenes ViewModel
          val personViewModel = koinViewModel<PersonViewModel> {
             parametersOf(key.personId)
          }
@@ -90,21 +81,17 @@ fun AppNavigation() {
             snackbarHostState = snackbarHostState,
             isActiveDestination = navigationState.isActive(key),
             onSaved = { fullName ->
-               // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
-               // false. Dann erscheint auch keine Meldung.
+               // false, wenn Visit nicht mehr aktiv: dann keine Meldung
                if (navigator.navigateBack(from = key, reason = PopReason.SAVE)) {
                   snackbarController.showMessage(
                      strings.getString(R.string.message_person_saved, fullName),
                   )
                }
             },
-            // Cancel braucht keine Meldung. Der Nutzer hat selbst
-            // abgebrochen.
-            onCancelled = {
+            onCancelled = { // ohne Meldung: Nutzer hat selbst abgebrochen
                navigator.navigateBack(from = key, reason = PopReason.CANCEL)
             },
-            // Nur der aktive Editor zeigt einen Fehler. Ein Editor in der
-            // Exit-Animation bleibt still.
+            // nur der aktive Editor zeigt Fehler
             onError = { message ->
                if (navigationState.isActive(key)) snackbarController.showError(message)
             },
@@ -114,9 +101,7 @@ fun AppNavigation() {
 
    SingleNavDisplay(
       navState = navigationState,
-      // Die Zurück-Geste läuft über den Navigator. Für sie gilt dieselbe
-      // Regel wie für navigateBack: Der Start-Screen bleibt erhalten.
-      onSystemBack = navigator::onSystemBack,
+      onSystemBack = navigator::onSystemBack, // Regel wie navigateBack: Start-Screen bleibt
       animationDuration = timing.animationDuration,
       entryProvider = provider,
    )

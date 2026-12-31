@@ -37,24 +37,20 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
-   // Die Activity besitzt SnackbarHostState und Controller. Der Adapter muss
-   // nur wissen, wohin er einen Text meldet.
-   snackbarHostState: SnackbarHostState,
-   onMessage: (String) -> Unit,
-   onError: (String) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören der Activity)
+   onMessage: (String) -> Unit,          // Event ↑ (Text an die Snackbar)
+   onError: (String) -> Unit,            // Event ↑ (Fehler an die Snackbar)
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleAdapter"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
-   // ViewModel beobachtet Room unabhängig davon.
+   // sammelt nur, solange die App sichtbar ist; das ViewModel beobachtet weiter
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // EffectHandler sammelt die Effects. Jeder Effect kommt genau einmal an.
+   // sammelt Effects: jeder kommt genau einmal an
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
@@ -62,8 +58,7 @@ fun PeopleAdapter(
       }
    }
 
-   // Die Liste ist der einzige Screen. Exit beendet deshalb die Activity.
-   val activity = LocalActivity.current
+   val activity = LocalActivity.current // einziger Screen: Exit beendet die Activity
 
    Scaffold(
       topBar = {
@@ -80,15 +75,13 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
-      // Das Scaffold setzt die Snackbar an den unteren Rand und hält dabei
-      // Abstand zu den Systemleisten.
+      // unten, mit Abstand zu den Systemleisten
       snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
       floatingActionButton = {
          ExtendedFloatingActionButton(
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
-            // Der Text beschreibt die Aktion schon. Das Icon braucht deshalb
-            // keine eigene Beschreibung für den Screenreader.
+            // Text beschreibt die Aktion: Icon ohne contentDescription
             icon = {
                Icon(imageVector = Icons.Default.Add,
                   contentDescription = null)
@@ -97,13 +90,10 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
          .padding(innerPadding)
-         .consumeWindowInsets(innerPadding)
-      // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur von
-      // seinen Parametern ab.
+         .consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
+      // Callbacks statt ViewModel: Screen hängt nur an Parametern
       PeopleScreen(
          state = peopleUiState,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },

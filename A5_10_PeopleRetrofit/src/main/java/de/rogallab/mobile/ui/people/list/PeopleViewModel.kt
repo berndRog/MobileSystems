@@ -19,15 +19,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class PeopleViewModel(
-   private val _readModel: IPersonReadModel,
-   private val _repository: IPersonRepository,
-   private val _strings: IStringProvider,
-   effectDelegate: EffectDelegate<PeopleEffect>,
-   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
-   // keinen eigenen Code.
+   private val _readModel: IPersonReadModel,     // Liste lesen: fertige Einträge (ReadModel)
+   private val _repository: IPersonRepository,   // Person löschen (Webservice)
+   private val _strings: IStringProvider,        // Texte aus Ressourcen, ohne Context
+   effectDelegate: EffectDelegate<PeopleEffect>, // Effects; by reicht sie ohne eigenen Code weiter
 ) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
-   // Der Dispatcher löst String-Ressourcen auf, schreibt Fehler ins Log und
-   // sendet den Effect.
+   // Strings auflösen, Fehler loggen, Effect senden
    private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -38,45 +35,41 @@ class PeopleViewModel(
    )
    private val _stateFlow = MutableStateFlow(PeopleUiState())
    val stateFlow = _stateFlow.asStateFlow()
-   private var _readJob: Job? = null
+   private var _readJob: Job? = null // laufender Abruf: ein neuer ersetzt ihn
 
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: PeopleIntent) {
       Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
-         // Der Adapter sendet Read, sobald die Liste aktiv wird. Ein
-         // init-Block würde nur beim ersten Öffnen laden.
+         // Adapter sendet Read, sobald die Liste aktiv wird (init lüde nur einmal)
          PeopleIntent.Read -> readPeople()
-         // Ein Doppelklick auf Retry startet keinen zweiten Abruf.
+         // Retry nur nach einem Fehler, nicht doppelt
          PeopleIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null && !_stateFlow.value.isLoading) readPeople()
-         // Das ViewModel navigiert nicht selbst. Es meldet das Ziel als
-         // Effect. null steht für eine neue Person.
+         // ViewModel navigiert nicht: meldet das Ziel (null = neue Person)
          PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
          is PeopleIntent.Update -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
-         // Zwei Schritte: RequestRemove fragt nach, ConfirmRemove löscht.
-         // Ein Wischen passiert leicht aus Versehen.
+         // zwei Schritte: erst Rückfrage, dann löschen (Wischen passiert leicht)
          is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
          is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
       }
    }
 
    private fun readPeople() {
-      // Ein neuer Abruf ersetzt den laufenden. Der abgebrochene Abruf
-      // ändert den UiState nicht mehr.
-      _readJob?.cancel()
-      // loadFailure bleibt stehen, bis ein Abruf gelingt.
-      _stateFlow.update { it.copy(isLoading = true) }
+      _readJob?.cancel() // abgebrochener Abruf ändert den UiState nicht mehr
+      _stateFlow.update { it.copy(isLoading = true) } // loadFailure bleibt bis zum Erfolg
       _readJob = viewModelScope.launch {
-         _readModel.selectListItems().onSuccess { items ->
-            _stateFlow.update { it.copy(listItems = items, isLoading = false, loadFailure = null) }
-         }.onFailure { throwable ->
-            // Das Log zeigt den technischen Grund. Der Nutzer sieht die
-            // Meldung im Screen.
-            Alog.e("<-PeopleViewModel", "Failed to read people", throwable)
-            val fallback = _strings.getString(R.string.error_people_observe)
-            val message = throwable.userMessageOr(fallback, _strings)
-            // Die bisherige Liste bleibt im UiState.
-            _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
-         }
+         _readModel.selectListItems()
+            .onSuccess { items ->
+               _stateFlow.update { it.copy(listItems = items, isLoading = false, loadFailure = null) }
+            }
+            .onFailure { throwable ->
+               // Log: technischer Grund
+               Alog.e("<-PeopleViewModel", "Failed to read people", throwable)
+               val fallback = _strings.getString(R.string.error_people_observe)
+               val message = throwable.userMessageOr(fallback, _strings)
+               // bisherige Liste bleibt im UiState
+               _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
+            }
       }
    }
 
@@ -96,8 +89,7 @@ class PeopleViewModel(
       viewModelScope.launch {
          _repository.remove(id)
             .onSuccess {
-               // Nach dem DELETE lädt die Liste neu. Scheitert nur das
-               // Neuladen, ist das ein Ladefehler und kein Löschfehler.
+               // nach DELETE neu laden; scheitert nur das, ist es ein Ladefehler
                readPeople()
                _effects.showMessage(R.string.message_person_removed, item.fullName)
             }
@@ -108,10 +100,10 @@ class PeopleViewModel(
       }
    }
 
-   // Die Liste kann sich seit der Geste geändert haben.
+   // Liste kann sich seit der Geste geändert haben
    private fun findPerson(id: String): PersonListItem? {
       val item = _stateFlow.value.listItems.find { it.id == id }
-      // Hier läuft noch keine Coroutine. launchShowError startet eine.
+      // noch keine Coroutine: launchShowError startet eine
       if (item == null) _effects.launchShowError(R.string.error_person_not_found)
       return item
    }

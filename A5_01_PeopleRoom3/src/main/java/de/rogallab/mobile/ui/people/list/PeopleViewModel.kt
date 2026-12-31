@@ -20,16 +20,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class PeopleViewModel(
-   private val _readModel: IPersonReadModel,
-   private val _repository: IPersonRepository,
-   private val _strings: IStringProvider,
-   effectDelegate: EffectDelegate<PeopleEffect>,
-   private val _timing: AppTiming,
-   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
-   // keinen eigenen Code.
+   private val _readModel: IPersonReadModel,     // Liste lesen: fertige Einträge (ReadModel)
+   private val _repository: IPersonRepository,   // Person löschen (Room)
+   private val _strings: IStringProvider,        // Texte aus Ressourcen, ohne Context
+   effectDelegate: EffectDelegate<PeopleEffect>, // Effects; by reicht sie ohne eigenen Code weiter
+   private val _timing: AppTiming,               // Pausen für Laden/Löschen (Tests: 0)
 ) : ViewModel(), IEffectSource<PeopleEffect> by effectDelegate {
-   // Der Dispatcher löst String-Ressourcen auf, schreibt Fehler ins Log und
-   // sendet den Effect.
+   // Strings auflösen, Fehler loggen, Effect senden
    private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -40,53 +37,44 @@ class PeopleViewModel(
    )
    private val _stateFlow = MutableStateFlow(PeopleUiState())
    val stateFlow = _stateFlow.asStateFlow()
-   // Der Job der laufenden Beobachtung. Retry braucht ihn, um sie zu beenden.
-   private var _observation: Job? = null
+   private var _observation: Job? = null // Retry beendet damit die alte Beobachtung
 
    init {
-      // Die Liste beobachtet Room vom Start an. Jede Änderung kommt so ohne
-      // neuen Abruf an.
-      observePeople()
+      observePeople() // beobachtet Room: Änderungen kommen ohne neuen Abruf
    }
 
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: PeopleIntent) {
       Alog.d("<-PeopleViewModel", "intent: $intent")
       when (intent) {
-         // Retry gilt nur nach einem Fehler. Ohne Fehler gibt es nichts zu
-         // wiederholen.
+         // Retry nur nach einem Fehler
          PeopleIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null) observePeople()
-         // Das ViewModel navigiert nicht selbst. Es meldet das Ziel als
-         // Effect. null steht für eine neue Person.
+         // ViewModel navigiert nicht: meldet das Ziel (null = neue Person)
          PeopleIntent.Create -> _effects.launchEmit(PeopleEffect.NavigateTo(null))
          is PeopleIntent.Update -> _effects.launchEmit(PeopleEffect.NavigateTo(intent.personId))
-         // Zwei Schritte: RequestRemove fragt nach, ConfirmRemove löscht.
-         // Ein Wischen passiert leicht aus Versehen.
+         // zwei Schritte: erst Rückfrage, dann löschen (Wischen passiert leicht)
          is PeopleIntent.RequestRemove -> requestRemove(intent.personId)
          is PeopleIntent.ConfirmRemove -> confirmRemove(intent.personId)
       }
    }
 
    private fun observePeople() {
-      // Retry beendet zuerst die alte Beobachtung.
-      _observation?.cancel()
-      // Der alte Fehler verschwindet, sobald ein neuer Versuch beginnt.
+      _observation?.cancel() // alte Beobachtung beenden
+      // neuer Versuch: alter Fehler weg
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
       _observation = viewModelScope.launch {
-         // Room antwortet fast sofort. Die Pause macht isLoading sichtbar.
-         // Tests setzen sie über AppTiming auf 0.
-         delay(_timing.delayRead)
-         // Die Liste liest über das ReadModel. Es liefert fertige Einträge
-         // für die Liste. Das Repository bleibt für Writes zuständig.
+         delay(_timing.delayRead) // Pause macht isLoading sichtbar (Tests: AppTiming = 0)
          _readModel.observeListItems().collect { result ->
-            result.onSuccess { items ->
-               _stateFlow.update { it.copy(listItems = items, isLoading = false) }
-            }.onFailure {
-               // Die Meldung ist für den Nutzer. Den technischen Grund zeigt
-               // nur das Log.
-               Alog.e("<-PeopleViewModel", "Failed to observe people", it)
-               val message = _strings.getString(R.string.error_people_observe)
-               _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
-            }
+            result
+               .onSuccess { items ->
+                  _stateFlow.update { it.copy(listItems = items, isLoading = false) }
+               }
+               .onFailure {
+                  // Log: technischer Grund
+                  Alog.e("<-PeopleViewModel", "Failed to observe people", it)
+                  val message = _strings.getString(R.string.error_people_observe)
+                  _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
+               }
          }
       }
    }
@@ -104,24 +92,19 @@ class PeopleViewModel(
 
    private fun confirmRemove(id: String) {
       val item = findPerson(id) ?: return
-      // Nach dem Write sendet Room eine neue Liste. Deshalb ändert remove den
-      // UiState nicht.
+      // kein UiState-Update: Room sendet nach dem Write die neue Liste
       viewModelScope.launch {
-         // Die Pause zeigt: Die Liste ändert sich erst, wenn Room nach dem
-         // Write eine neue Liste sendet.
-         delay(_timing.delayWrite)
+         delay(_timing.delayWrite) // Pause: Liste ändert sich erst nach dem Write
          _repository.remove(id)
-            // Room sendet die neue Liste selbst. Der Effect meldet nur den
-            // Erfolg.
             .onSuccess { _effects.showMessage(R.string.message_person_removed, item.fullName) }
             .onFailure { _effects.showError(R.string.error_person_remove, it) }
       }
    }
 
-   // Die Liste kann sich seit der Geste geändert haben.
+   // Liste kann sich seit der Geste geändert haben
    private fun findPerson(id: String): PersonListItem? {
       val item = _stateFlow.value.listItems.find { it.id == id }
-      // Hier läuft noch keine Coroutine. launchShowError startet eine.
+      // noch keine Coroutine: launchShowError startet eine
       if (item == null) _effects.launchShowError(R.string.error_person_not_found)
       return item
    }

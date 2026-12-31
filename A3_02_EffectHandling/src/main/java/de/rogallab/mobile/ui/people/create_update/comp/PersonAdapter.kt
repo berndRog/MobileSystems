@@ -35,21 +35,17 @@ import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 @Composable
 fun PersonAdapter(
    viewModel: PersonViewModel,
-   // Die Activity besitzt SnackbarHostState und Controller. Der Adapter muss
-   // nur wissen, wohin er einen Text meldet.
-   snackbarHostState: SnackbarHostState,
-   onMessage: (String) -> Unit,
-   onError: (String) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören der Activity)
+   onMessage: (String) -> Unit,          // Event ↑ (Text an die Snackbar)
+   onError: (String) -> Unit,            // Event ↑ (Fehler an die Snackbar)
 ) {
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c("<-PersonAdapter", "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Im
-   // Hintergrund zeichnet niemand den Screen.
+   // sammelt nur, solange die App sichtbar ist
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // EffectHandler sammelt die Effects. Jeder Effect kommt genau einmal an.
+   // sammelt Effects: jeder kommt genau einmal an
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is PersonEffect.ShowMessage -> onMessage(effect.message)
@@ -57,23 +53,20 @@ fun PersonAdapter(
       }
    }
 
-   // Der Pfeil speichert. Er gilt deshalb nur in Ready, wie der Button Save.
+   // Pfeil-Zurück speichert: nur in Ready, wie Save
    val actionsEnabled = state.mode == EditorMode.Ready
 
    Scaffold(
-      // imePadding: Die Tastatur verkleinert den Scaffold. Felder und
-      // Buttons bleiben darüber sichtbar.
-      modifier = Modifier.fillMaxSize().imePadding(),
+      modifier = Modifier.fillMaxSize().imePadding(), // Tastatur verkleinert den Scaffold
       containerColor = MaterialTheme.colorScheme.surface,
       topBar = {
          TopAppBar(
             title = {
-               // Der Titel zeigt, ob der Editor anlegt oder ändert.
+               // Titel: Anlegen (Create) oder Ändern (Update)
                val title = if (state.isNew) R.string.person_create else R.string.person_update
                Text(stringResource(title))
             },
-            // Wie in vielen Android-Apps speichert der Pfeil zurück die
-            // Eingaben. Ohne Speichern verwirft Cancel die Eingaben.
+            // Pfeil-Zurück speichert (wie viele Apps); Cancel verwirft
             navigationIcon = {
                IconButton(
                   enabled = actionsEnabled,
@@ -84,19 +77,15 @@ fun PersonAdapter(
             },
          )
       },
-      // Das Scaffold setzt die Snackbar an den unteren Rand und hält dabei
-      // Abstand zu den Systemleisten.
+      // unten, mit Abstand zu den Systemleisten
       snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier
          .fillMaxSize()
          .padding(innerPadding)
-         .consumeWindowInsets(innerPadding)
+         .consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
 
-      // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur von
-      // seinen Parametern ab.
+      // Callbacks statt ViewModel: Screen hängt nur an Parametern
       PersonScreen(
          state = state,
          onIntent = viewModel::onIntent,

@@ -26,16 +26,15 @@ import de.rogallab.mobile.shared.ui.images.ImageRenderer
 
 @Composable
 fun PersonCard(
-   firstName: String,
-   lastName: String,
-   email: String?,
-   phone: String?,
-   imagePath: String?,
+   firstName: String,  // State ↓
+   lastName: String,   // State ↓
+   email: String?,     // State ↓
+   phone: String?,     // State ↓
+   imagePath: String?, // State ↓
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PersonCard"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    Card(
@@ -66,8 +65,7 @@ fun PersonCard(
                text = "$firstName $lastName",
                style = MaterialTheme.typography.bodyLarge,
             )
-            // Optionale Werte erscheinen nur, wenn es sie gibt. Eine leere
-            // Zeile würde die Karte unnötig füllen.
+            // optionale Werte nur, wenn vorhanden
             email?.let { value ->
                Text(
                   text = value,

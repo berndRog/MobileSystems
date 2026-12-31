@@ -39,39 +39,28 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
-   // AppNavigation besitzt SnackbarHostState und Controller. Eine Meldung
-   // übersteht so den Wechsel zwischen Liste und Editor.
-   snackbarHostState: SnackbarHostState,
-   // Während einer Animation sind zwei Entries zu sehen. Nur der aktive
-   // Entry darf Eingaben auslösen und Meldungen zeigen.
-   isActiveDestination: Boolean,
-   onMessage: (String) -> Unit,
-   onError: (String) -> Unit,
-   // Die Rückfrage braucht die Snackbar von AppNavigation. Der Adapter
-   // reicht Text, Aktion und ID deshalb nur weiter.
-   onConfirmRemove: (String, String, String) -> Unit,
-   // Die Liste navigiert nicht selbst. Sie meldet das Ziel an
-   // AppNavigation.
-   onNavigateTo: (String?) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören der Activity)
+   isActiveDestination: Boolean,                      // nur aktiver Entry: Eingaben und Meldungen
+   onMessage: (String) -> Unit,                       // Event ↑ (Text an die Snackbar)
+   onError: (String) -> Unit,                         // Event ↑ (Fehler an die Snackbar)
+   onConfirmRemove: (String, String, String) -> Unit, // Event ↑ (Rückfrage über die Snackbar)
+   onNavigateTo: (String?) -> Unit,                   // Event ↑ (Ziel an AppNavigation)
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleAdapter"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist.
+   // sammelt nur, solange die App sichtbar ist
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // REST liefert keine Änderungen von selbst. Die Liste lädt neu, sobald
-   // sie aktiv wird, auch nach der Rückkehr aus dem Editor.
+   // REST meldet keine Änderungen: neu laden, sobald die Liste aktiv wird
    LaunchedEffect(viewModel, isActiveDestination) {
       if (isActiveDestination) viewModel.onIntent(PeopleIntent.Read)
    }
 
-   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
-   // Effects über Callbacks weiter.
+   // sammelt Effects: jeder kommt genau einmal an
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
@@ -85,8 +74,7 @@ fun PeopleAdapter(
       }
    }
 
-   // Die Liste ist der Start-Screen. Exit beendet deshalb die Activity.
-   val activity = LocalActivity.current
+   val activity = LocalActivity.current // einziger Screen: Exit beendet die Activity
 
    Scaffold(
       modifier = modifier.fillMaxSize(),
@@ -105,9 +93,7 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
-      // Nur der aktive Entry zeigt die Snackbar. Während einer Animation
-      // stünde dieselbe Meldung sonst zweimal auf dem Bildschirm.
-      snackbarHost = {
+      snackbarHost = { // nur aktiver Entry: Meldung sonst doppelt
          if (isActiveDestination) {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.testTag("peopleSnackbarHost"))
          }
@@ -118,8 +104,7 @@ fun PeopleAdapter(
                .testTag("peopleCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
-            // Der Text beschreibt die Aktion schon. Das Icon braucht deshalb
-            // keine eigene Beschreibung für den Screenreader.
+            // Text beschreibt die Aktion: Icon ohne contentDescription
             icon = {
                Icon(imageVector = Icons.Default.Add,
                   contentDescription = null)
@@ -128,17 +113,14 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
-         .padding(innerPadding).consumeWindowInsets(innerPadding)
-      // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur von
-      // seinen Parametern ab.
+         .padding(innerPadding).consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
+      // Callbacks statt ViewModel: Screen hängt nur an Parametern
       PeopleScreen(
          state = peopleUiState,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
          onUpdate = { viewModel.onIntent(PeopleIntent.Update(it)) },
-         // Wischen löscht nicht sofort. Erst die Rückfrage bestätigt es.
+         // Wischen löscht nicht sofort: erst die Rückfrage
          onRemove = { viewModel.onIntent(PeopleIntent.RequestRemove(it)) },
          modifier = contentModifier,
       )

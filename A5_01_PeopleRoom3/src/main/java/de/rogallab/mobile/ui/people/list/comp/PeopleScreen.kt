@@ -27,69 +27,59 @@ import de.rogallab.mobile.ui.people.list.PeopleUiState
 
 @Composable
 fun PeopleScreen(
-   state: PeopleUiState,
-   onRetry: () -> Unit,
-   onUpdate: (String) -> Unit,
-   onRemove: (String) -> Unit,
+   state: PeopleUiState,       // State ↓ (Liste, Laden, Fehler)
+   onRetry: () -> Unit,        // Event ↑
+   onUpdate: (String) -> Unit, // Event ↑ (ID)
+   onRemove: (String) -> Unit, // Event ↑ (ID)
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleScreen"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val loadFailure = state.loadFailure
-   // Laden: Room hat die erste Liste noch nicht geliefert. Eine leere Liste
-   // wäre hier falsch. Sie sähe aus wie „keine Personen“.
+   // erste Liste fehlt noch: leer sähe aus wie „keine Personen“
    if (state.isLoading) {
       Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
          CircularProgressIndicator(modifier = Modifier.size(64.dp))
       }
    } else if (loadFailure != null) {
-      // Ladefehler: Die Meldung ersetzt die Liste. Retry startet einen neuen
-      // Ladeversuch. Der Fehler ist State und bleibt sichtbar, bis ein
-      // Versuch gelingt. Eine Snackbar wäre bald weg, die Liste aber weiter
-      // leer.
+      // Fehler ist State: bleibt bis zum Erfolg (Snackbar wäre bald weg)
       Column(
          modifier = modifier.padding(24.dp),
          verticalArrangement = Arrangement.Center,
          horizontalAlignment = Alignment.CenterHorizontally,
       ) {
          Text(text = loadFailure)
+         // neuer Ladeversuch
          Button(onClick = { onRetry() }) {
             Text(text = stringResource(R.string.action_retry))
          }
       }
    }
-   // Daten da: Die Liste zeigt alle Personen, auch eine leere Liste.
+   // Daten da: alle Personen, auch eine leere Liste
    else {
       LazyColumn(
          modifier = modifier.padding(horizontal = 16.dp),
-         // Der Abstand hält die letzte Zeile über dem FAB frei.
-         contentPadding = PaddingValues(bottom = 96.dp),
+         contentPadding = PaddingValues(bottom = 96.dp), // letzte Zeile über dem FAB
          verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
          items(
             items = state.listItems,
-            // Mit der ID erkennt Compose eine Zeile auch nach neuer Sortierung.
+            // Zeile bleibt erkennbar, auch nach Sortierung
             key = { item: PersonListItem -> item.id },
          ) { item ->
 
-            // Wischen nach rechts öffnet die Person. Wischen nach links fragt
-            // vor dem Löschen nach.
+            // rechts: öffnen, links: Rückfrage vor dem Löschen
             SwipeCard(
                onOpen = { onUpdate(item.id) },
                onRemove = { onRemove(item.id) },
-               // Die Texte beschreiben die Icons, die beim Wischen erscheinen.
-               // Sie kommen aus der App, weil Shared keine App-Texte kennt.
+               // Texte für die Swipe-Icons: Shared kennt keine App-Texte
                openContentDescription = stringResource(R.string.person_update),
                deleteContentDescription = stringResource(R.string.action_delete),
-               // Verschwindet eine Zeile, rücken die übrigen sichtbar nach.
-               // Ohne animateItem springt die Liste.
-               modifier = Modifier.animateItem(),
+               modifier = Modifier.animateItem(), // übrige Zeilen rücken sichtbar nach
             ) {
-               // PersonCard zeigt nur Daten. Die Gesten liegen in SwipeCard.
-               // So lässt sich die Karte auch ohne Gesten verwenden.
+               // nur Daten; Gesten liegen in SwipeCard
                PersonCard(
                   fullName = item.fullName,
                   email = item.email,

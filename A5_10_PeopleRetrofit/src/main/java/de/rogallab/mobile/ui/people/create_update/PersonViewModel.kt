@@ -20,23 +20,18 @@ import kotlinx.coroutines.launch
 import de.rogallab.mobile.shared.R as SharedR
 
 class PersonViewModel(
-   personId: String?,
-   private val _repository: IPersonRepository,
-   private val _personUcSave: PersonUcSave,
-   private val _storage: IImageFileStorage,
-   private val _strings: IStringProvider,
-   private val _validator: PersonValidator,
-   effectDelegate: EffectDelegate<PersonEffect>,
-   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
-   // keinen eigenen Code.
+   personId: String?,                            // null: neue Person (Create)
+   private val _repository: IPersonRepository,   // Person lesen (Webservice)
+   private val _personUcSave: PersonUcSave,      // Bild hochladen, dann Person speichern
+   private val _storage: IImageFileStorage,      // Bilder in den App-Speicher kopieren
+   private val _strings: IStringProvider,        // Texte aus Ressourcen, ohne Context
+   private val _validator: PersonValidator,      // dieselben Regeln wie im Screen
+   effectDelegate: EffectDelegate<PersonEffect>, // Effects; by reicht sie ohne eigenen Code weiter
 ) : ViewModel(), IEffectSource<PersonEffect> by effectDelegate {
 
-   // Eine leere ID gilt wie keine ID. Dann legt der Editor eine neue
-   // Person an.
-   private val _id = personId?.toNullableInput()
+   private val _id = personId?.toNullableInput() // leere ID = keine ID = neue Person
 
-   // Der Dispatcher löst String-Ressourcen auf, schreibt Fehler ins Log und
-   // sendet den Effect.
+   // Strings auflösen, Fehler loggen, Effect senden
    private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -45,9 +40,7 @@ class PersonViewModel(
       _tag = "<-PersonViewModel",
    )
 
-   // Ohne id legt der Editor eine neue Person an (Create). Mit id ändert er
-   // eine vorhandene Person (Update).
-   private val _stateFlow = MutableStateFlow(
+   private val _stateFlow = MutableStateFlow( // ohne id: Create, mit id: Update
       PersonUiState(
          form = if (_id == null) PersonForm() else PersonForm(id = _id),
          isNew = _id == null,
@@ -55,17 +48,13 @@ class PersonViewModel(
    )
    val stateFlow = _stateFlow.asStateFlow()
 
-   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen. Der Guard
-   // sperrt in dieser Zeit weitere Intents.
-   private var _isFinished = false
+   private var _isFinished = false // Entry lebt bis Ende der Exit-Animation: Guard sperrt
 
    init {
-      // Nur beim Update lädt der Editor zuerst die Person vom Server.
-      if (_id != null) load(_id)
+      if (_id != null) load(_id) // nur Update lädt zuerst vom Server
    }
 
-   // onIntent ist der einzige Eingang für Aktionen der UI. Jeder erlaubte
-   // Intent führt zu einer privaten Funktion oder Änderung.
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: PersonIntent) {
       val current = _stateFlow.value
       if (_isFinished || !current.mode.allows(intent)) return
@@ -75,104 +64,87 @@ class PersonViewModel(
          is PersonIntent.EmailChange -> updateForm { it.copy(email = intent.email) }
          is PersonIntent.PhoneChange -> updateForm { it.copy(phone = intent.phone) }
          is PersonIntent.GalleryImageSelected -> importImage(intent.sourceUri)
-         // Der Picker hat die Datei schon gespeichert und geprüft.
-         is PersonIntent.CameraImageTaken ->
+         is PersonIntent.CameraImageTaken -> // Picker hat die Datei schon gespeichert und geprüft
             updateForm { it.copy(imagePath = intent.imagePath) }
          is PersonIntent.ImageFailed -> _effects.launchShowError(intent.message)
          PersonIntent.RemoveImage -> updateForm { it.copy(imagePath = null) }
-         // allows lässt RetryLoad nur in LoadFailed zu. Diesen Modus gibt
-         // es nur beim Update. Eine ID ist dann immer vorhanden.
+         // nur in LoadFailed, also nur beim Update
          PersonIntent.RetryLoad -> load(checkNotNull(_id))
          PersonIntent.Save -> save(current)
-         // Die lokale Datei eines neuen Bildes bleibt liegen. Der Server
-         // ändert sich nicht, weil erst Save Bild und Person hochlädt.
+         // Cancel schließt ohne Write
          PersonIntent.Cancel -> {
-            // Erst sperren, dann melden. Bis die Navigation den Editor
-            // schließt, wirkt kein weiterer Intent mehr.
-            _isFinished = true
+            _isFinished = true // erst sperren, dann melden
             _effects.launchEmit(PersonEffect.Cancelled)
          }
       }
    }
 
-   // load überträgt die gespeicherte Person in das Formular. Auch Retry
-   // verwendet diese Funktion.
+   // auch für Retry
    private fun load(id: String) {
-      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      // vor launch: zweiter Intent sieht den Modus sofort
       _stateFlow.update { it.copy(mode = EditorMode.Loading) }
       viewModelScope.launch {
-         _repository.findById(id).onSuccess { person ->
-            if (person == null) {
-               failLoad(PersonLoadFailure.NotFound(
-                  _strings.getString(R.string.error_person_not_found),
-               ))
-            } else {
-               _stateFlow.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
+         _repository.findById(id)
+            .onSuccess { person ->
+               if (person == null) {
+                  failLoad(PersonLoadFailure.NotFound(
+                     _strings.getString(R.string.error_person_not_found),
+                  ))
+               } else {
+                  _stateFlow.update { it.copy(form = person.toPersonForm(), mode = EditorMode.Ready) }
+               }
             }
-         }.onFailure {
-            // Das Log zeigt den technischen Grund. Der Nutzer sieht die
-            // Meldung im Screen.
-            Alog.e("<-PersonViewModel", "Failed to load person", it)
-            // Netzwerkfehler erhalten einen genaueren Text als den Fallback.
-            val fallback = _strings.getString(R.string.error_person_load)
-            failLoad(PersonLoadFailure.Failed(it.userMessageOr(fallback, _strings)))
-         }
+            .onFailure {
+               // Nutzer: Meldung, Log: technischer Grund
+               Alog.e("<-PersonViewModel", "Failed to load person", it)
+               // Netzwerkfehler: genauerer Text als der Fallback
+               val fallback = _strings.getString(R.string.error_person_load)
+               failLoad(PersonLoadFailure.Failed(it.userMessageOr(fallback, _strings)))
+            }
       }
    }
 
-   // Die Galerie liefert nur eine Content-URI auf ein fremdes Bild.
-   // Der Storage kopiert es deshalb in das private Verzeichnis der App.
-   // Das Formular erhält den Pfad dieser Kopie.
+   // Galerie liefert nur eine URI: Kopie in den App-Speicher, Pfad ins Formular
    private fun importImage(uri: Uri) {
-      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      setMode(EditorMode.ImportingImage)
+      setMode(EditorMode.ImportingImage) // vor launch: zweiter Intent sieht den Modus sofort
       viewModelScope.launch {
          _storage.copyImageToAppStorage(uri)
             .onSuccess { path -> updateForm { it.copy(imagePath = path) } }
             .onFailure {
-               // Nach Cancel soll kein Fehler mehr auf der Liste erscheinen.
+               // nach Cancel: kein Fehler mehr auf der Liste
                if (!_isFinished) _effects.showError(SharedR.string.error_image_save, it)
             }
-         // Auch nach einem Fehler: Das Formular muss bedienbar bleiben.
-         setMode(EditorMode.Ready)
+         setMode(EditorMode.Ready) // auch nach Fehler: Formular bleibt bedienbar
       }
    }
 
-   // Create legt eine neue Person an. Update ändert die vorhandene Person.
+   // Create oder Update
    private fun save(current: PersonUiState) {
       val form = current.form.normalized()
-      // Das Formular zeigt die bereinigten Werte, auch wenn die Prüfung
-      // danach scheitert. So sieht der Nutzer, was geprüft wurde.
-      updateForm { form }
+      updateForm { form } // bereinigte Werte sichtbar, auch wenn die Prüfung scheitert
       _validator.validatePerson(form)?.let { error ->
-         // Hier läuft noch keine Coroutine. launchShowError startet eine.
-         _effects.launchShowError(error)
+         _effects.launchShowError(error) // noch keine Coroutine: launchShowError startet eine
          return
       }
-      // Der Write verwendet genau diesen geprüften Snapshot.
-      val person = form.toPerson()
-      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      setMode(EditorMode.Saving)
+      val person = form.toPerson() // Write mit genau diesem Snapshot
+      setMode(EditorMode.Saving)   // vor launch: zweiter Intent sieht den Modus sofort
 
       viewModelScope.launch {
-         // Der Use Case lädt ein lokales Bild hoch und speichert danach
-         // die Person.
-         _personUcSave(person = person, isNew = current.isNew).onSuccess {
-            _isFinished = true
-            // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
-            _effects.emit(PersonEffect.Saved(person.fullName))
-         }.onFailure {
-            // Zurück nach Ready: Die Eingaben bleiben erhalten. Der Nutzer
-            // kann sie korrigieren und erneut speichern.
-            setMode(EditorMode.Ready)
-            val fallback = _strings.getString(R.string.error_person_save)
-            _effects.showError(it.userMessageOr(fallback, _strings), it)
-         }
+         _personUcSave(person = person, isNew = current.isNew)
+            .onSuccess {
+               _isFinished = true // erst sperren, dann melden
+               // bleibt Saving bis der Visit zu ist
+               _effects.emit(PersonEffect.Saved(person.fullName))
+            }
+            .onFailure {
+               setMode(EditorMode.Ready) // Eingaben bleiben: korrigieren, erneut speichern
+               val fallback = _strings.getString(R.string.error_person_save)
+               _effects.showError(it.userMessageOr(fallback, _strings), it)
+            }
       }
    }
 
-   // update liest und schreibt den State in einem Schritt. Zwei schnelle
-   // Änderungen überschreiben sich so nicht gegenseitig.
+   // update ist atomar: keine Änderung geht verloren
    private fun updateForm(change: (PersonForm) -> PersonForm) {
       _stateFlow.update { it.copy(form = change(it.form)) }
    }

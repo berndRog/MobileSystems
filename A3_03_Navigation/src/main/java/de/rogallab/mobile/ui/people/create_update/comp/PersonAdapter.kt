@@ -39,34 +39,25 @@ import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 @Composable
 fun PersonAdapter(
    viewModel: PersonViewModel,
-   // AppNavigation besitzt SnackbarHostState und Controller. Eine Meldung
-   // übersteht so den Wechsel zwischen Liste und Editor.
-   snackbarHostState: SnackbarHostState,
-   // Während einer Animation sind zwei Entries zu sehen. Nur der aktive
-   // Entry darf Eingaben auslösen und Meldungen zeigen.
-   isActiveDestination: Boolean,
-   // Der Adapter navigiert nicht selbst. AppNavigation schließt den Visit.
-   onSaved: (String) -> Unit,
-   onCancelled: () -> Unit,
-   onError: (String) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören der Activity)
+   isActiveDestination: Boolean,         // nur aktiver Entry: Eingaben und Meldungen
+   onSaved: (String) -> Unit,            // Event ↑ (AppNavigation schließt den Visit)
+   onCancelled: () -> Unit,              // Event ↑ (ohne Meldung)
+   onError: (String) -> Unit,            // Event ↑ (Fehler an die Snackbar)
 ) {
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c("<-PersonAdapter", "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Im
-   // Hintergrund zeichnet niemand den Screen.
+   // sammelt nur, solange die App sichtbar ist
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Der Handler ist nur beim Speichern aktiv und verwirft Back. Sonst würde
-   // Back den Visit vor dem Ende des Write schließen. In allen anderen
-   // Zuständen übernimmt NavDisplay die Geste und zeigt die Vorschau.
+   // Back nur beim Speichern sperren: sonst schlösse Back vor Ende des Write
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
       isBackEnabled = isActiveDestination && state.mode == EditorMode.Saving,
       onBackCompleted = {},
    )
-   // EffectHandler sammelt die Effects. Jeder Effect kommt genau einmal an.
+   // sammelt Effects: jeder kommt genau einmal an
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is PersonEffect.Saved -> onSaved(effect.fullName)
@@ -75,27 +66,22 @@ fun PersonAdapter(
       }
    }
 
-   // Eine Stelle für die Sperre: TopAppBar und Screen sperren so dieselben
-   // Aktionen.
+   // Sperre an einer Stelle: TopAppBar = Screen
    val actionsEnabled = isActiveDestination && state.mode == EditorMode.Ready
-   // Nach einem Ladefehler gibt es nichts zu speichern. Der Pfeil führt dann
-   // nur zurück.
+   // nach Ladefehler: Pfeil führt nur zurück
    val hasLoadFailed = state.mode is EditorMode.LoadFailed
 
    Scaffold(
-      // imePadding: Die Tastatur verkleinert den Scaffold. Felder und
-      // Buttons bleiben darüber sichtbar.
-      modifier = Modifier.fillMaxSize().imePadding(),
+      modifier = Modifier.fillMaxSize().imePadding(), // Tastatur verkleinert den Scaffold
       containerColor = MaterialTheme.colorScheme.surface,
       topBar = {
          TopAppBar(
             title = {
-               // Der Titel zeigt, ob der Editor anlegt oder ändert.
+               // Titel: Anlegen (Create) oder Ändern (Update)
                val title = if (state.isNew) R.string.person_create else R.string.person_update
                Text(stringResource(title))
             },
-            // Wie in vielen Android-Apps speichert der Pfeil und schließt
-            // den Editor. Ohne Speichern schließt ihn Cancel.
+            // Pfeil-Zurück speichert und schließt (wie viele Apps); Cancel ohne Speichern
             navigationIcon = {
                IconButton(
                   enabled = actionsEnabled || isActiveDestination && hasLoadFailed,
@@ -110,9 +96,7 @@ fun PersonAdapter(
             },
          )
       },
-      // Nur der aktive Entry zeigt die Snackbar. Während einer Animation
-      // stünde dieselbe Meldung sonst zweimal auf dem Bildschirm.
-      snackbarHost = {
+      snackbarHost = { // nur aktiver Entry: Meldung sonst doppelt
          if (isActiveDestination) {
             val personId = state.form.id.takeUnless { state.isNew }
             SnackbarHost(
@@ -122,15 +106,12 @@ fun PersonAdapter(
          }
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier
          .fillMaxSize()
          .padding(innerPadding)
-         .consumeWindowInsets(innerPadding)
+         .consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
 
-      // Der Screen erhält Callbacks statt des ViewModels. So hängt er nur von
-      // seinen Parametern ab.
+      // Callbacks statt ViewModel: Screen hängt nur an Parametern
       PersonScreen(
          state = state,
          isActiveDestination = isActiveDestination,
