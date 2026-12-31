@@ -46,32 +46,29 @@ import de.rogallab.mobile.shared.R as SharedR
 @Composable
 fun PersonAdapter(
    viewModel: PersonViewModel,
-   snackbarHostState: SnackbarHostState,
-   isActiveDestination: Boolean,
-   onSaved: (String) -> Unit,
-   onCancelled: () -> Unit,
-   onNavigateToCar: (String) -> Unit,
-   onError: (String) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören der Activity)
+   isActiveDestination: Boolean,         // nur aktiver Entry: Eingaben und Meldungen
+   onSaved: (String) -> Unit,            // Event ↑ (AppNavigation schließt den Visit)
+   onCancelled: () -> Unit,              // Event ↑ (ohne Meldung)
+   onNavigateToCar: (String) -> Unit,    // Event ↑ (Auto öffnen)
+   onError: (String) -> Unit,            // Event ↑ (Fehler an die Snackbar)
    imageFileStorage: IImageFileStorage = koinInject(),
 ) {
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c("<-PersonAdapter", "Composition #${nComp.intValue++}") }
 
+   // sammelt nur, solange die App sichtbar ist
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
    val pickerError = stringResource(SharedR.string.error_image_save)
-   // Das BottomSheet ist reine Darstellung. Der Wert gehört deshalb nicht in
-   // den UiState.
-   var showCars by remember { mutableStateOf(false) }
+   var showCars by remember { mutableStateOf(false) } // nur Darstellung: nicht im UiState
 
-   // Der Handler ist nur beim Speichern aktiv und verwirft Back. Sonst würde
-   // Back den Visit vor dem Ende des Write schließen. In allen anderen
-   // Zuständen übernimmt NavDisplay die Geste und zeigt die Vorschau.
+   // Back nur beim Speichern sperren: sonst schlösse Back vor Ende des Write
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
       isBackEnabled = isActiveDestination && state.mode == PersonEditorMode.Saving,
       onBackCompleted = {},
    )
+   // sammelt Effects: jeder kommt genau einmal an
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is PersonEffect.Saved -> onSaved(effect.fullName)
@@ -81,9 +78,7 @@ fun PersonAdapter(
       }
    }
 
-   // Die Picker liegen außerhalb des PersonScreen. So bleiben ihre Launcher
-   // bei jedem Moduswechsel registriert.
-   // Ein Ergebnis während Loading verwirft das ViewModel.
+   // Picker außerhalb des Screens: Launcher bleiben registriert
    GalleryPickerHandlerSingle(
       onImageSelected = { viewModel.onIntent(PersonIntent.GalleryImageSelected(it)) },
    ) { gallery ->
@@ -92,21 +87,23 @@ fun PersonAdapter(
          onPhotoStored = { viewModel.onIntent(PersonIntent.CameraImageTaken(it)) },
          onError = { viewModel.onIntent(PersonIntent.ImageFailed(pickerError)) },
       ) { camera ->
+         // Sperre an einer Stelle (auch bei laufender Kamera): TopAppBar = Screen
          val actionsEnabled = isActiveDestination && state.mode == PersonEditorMode.Ready &&
             !camera.isBusy
+         // nach Ladefehler: Pfeil führt nur zurück
          val hasLoadFailed = state.mode is PersonEditorMode.LoadFailed
 
          Scaffold(
-            // imePadding: Die Tastatur verkleinert den Scaffold. Felder und
-            // Buttons bleiben darüber sichtbar.
-            modifier = Modifier.fillMaxSize().imePadding(),
+            modifier = Modifier.fillMaxSize().imePadding(), // Tastatur verkleinert den Scaffold
             containerColor = MaterialTheme.colorScheme.surface,
             topBar = {
                TopAppBar(
                   title = {
+                     // Titel: Anlegen (Create) oder Ändern (Update)
                      val title = if (state.isNew) R.string.person_create else R.string.person_update
                      Text(stringResource(title))
                   },
+                  // Pfeil-Zurück speichert und schließt (wie viele Apps); Cancel ohne Speichern
                   navigationIcon = {
                      IconButton(
                         enabled = actionsEnabled || isActiveDestination && hasLoadFailed,
@@ -121,7 +118,7 @@ fun PersonAdapter(
                   },
                )
             },
-            snackbarHost = {
+            snackbarHost = { // nur aktiver Entry: Meldung sonst doppelt
                if (isActiveDestination) {
                   val personId = state.form.id.takeUnless { state.isNew }
                   SnackbarHost(
@@ -131,13 +128,12 @@ fun PersonAdapter(
                }
             },
          ) { innerPadding ->
-            // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
-            // zweites Mal einrechnet.
             val contentModifier = Modifier
                .fillMaxSize()
                .padding(innerPadding)
-               .consumeWindowInsets(innerPadding)
+               .consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
 
+            // Callbacks statt ViewModel: Screen hängt nur an Parametern
             PersonScreen(
                state = state,
                isActiveDestination = isActiveDestination,

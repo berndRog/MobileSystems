@@ -63,35 +63,37 @@ import org.koin.compose.koinInject
 
 @Composable
 fun PersonScreen(
-   state: PersonUiState,
-   isActiveDestination: Boolean,
-   cameraBusy: Boolean,
-   actionsEnabled: Boolean,
-   onIntent: (PersonIntent) -> Unit,
-   onSelectPhoto: () -> Unit,
-   onTakePhoto: () -> Unit,
+   state: PersonUiState,                      // State ↓ (Formular, Modus)
+   isActiveDestination: Boolean,              // nur aktiver Entry reagiert (Animation zeigt zwei)
+   cameraBusy: Boolean,                       // Kamera läuft extern: nur der Adapter weiß es
+   actionsEnabled: Boolean,                   // Sperre an einer Stelle: TopAppBar = Screen
+   onIntent: (PersonIntent) -> Unit,          // Event ↑ (jede Aktion als Intent)
+   onSelectPhoto: () -> Unit,                 // Event ↑ (Launcher im Adapter: bleiben registriert)
+   onTakePhoto: () -> Unit,                   // Event ↑
    showCars: Boolean,
    onDismissCars: () -> Unit,
    onCarClick: (String) -> Unit,
    modifier: Modifier = Modifier,
-   validator: PersonValidator = koinInject(),
+   validator: PersonValidator = koinInject(), // Anzeige; ViewModel prüft vor Save erneut
 ) {
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c("<-PersonScreen", "Composition #${nComp.intValue++}") }
 
    val form = state.form
    val focusManager = LocalFocusManager.current
 
-   // Neues Formular (neue ID): Kein Feld behält den Fokus, die Tastatur
-   // schließt.
+   // neue ID: Fokus weg, Tastatur zu (Fokus ist UI-State, nicht im ViewModel)
    LaunchedEffect(form.id) { focusManager.clearFocus() }
 
+   // Box statt Column: Overlay beim Speichern
    Box(modifier = modifier) {
+      // nur der Modus entscheidet: keine widersprüchlichen Flags
       when (val mode = state.mode) {
+         // kein leeres Formular vor dem Laden
          PersonEditorMode.Loading -> CircularProgressIndicator(
             modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
          )
+         // Meldung statt Formular; Fehler steckt im Modus
          is PersonEditorMode.LoadFailed -> {
             Column(
                modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -103,25 +105,30 @@ fun PersonScreen(
                   fontWeight = FontWeight.Bold,
                   modifier = Modifier.padding(bottom = 16.dp),
                )
+               // NotFound: Retry hilft nicht, Button führt zurück
                val retry = mode.failure is PersonLoadFailure.Failed
                Button(
-                  enabled = isActiveDestination,
+                  enabled = isActiveDestination, // Entry im Schließen: Klick wirkungslos
                   onClick = { onIntent(if (retry) PersonIntent.RetryLoad else PersonIntent.Cancel) },
                ) {
                   Text(stringResource(if (retry) R.string.action_retry else R.string.action_back))
                }
             }
          }
+         // Ready, ImportingImage, Saving: Formular bleibt sichtbar
          else -> {
-            // Die neue ID setzt den lokalen Zustand der Felder zurück.
+            // neue ID: Felder vergessen alte Meldungen (rememberSaveable)
             key(form.id) {
                Column(
+                  // scrollbar: mit Tastatur und Bild passt nicht alles auf den Screen
                   modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
                      .verticalScroll(rememberScrollState()),
                ) {
+                  // Balken statt Overlay: Tippen geht weiter, gesperrt sind nur Bild und Save
                   if (state.mode == PersonEditorMode.ImportingImage || cameraBusy) {
                      LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                   }
+                  // Eingabe als Intent, Wert im ViewModel; validate beim Verlassen des Felds
                   InputValueString(
                      value = form.firstName,
                      onValueChange = { onIntent(PersonIntent.FirstNameChange(it)) },
@@ -129,7 +136,7 @@ fun PersonScreen(
                      leadingIcon = Icons.Default.AccountCircle,
                      validate = validator::validateFirstName,
                      keyboardType = KeyboardType.Text,
-                     imeAction = ImeAction.Next,
+                     imeAction = ImeAction.Next, // Next: weiter ohne Antippen
                   )
                   InputValueString(
                      value = form.lastName,
@@ -146,7 +153,7 @@ fun PersonScreen(
                      label = stringResource(R.string.email),
                      leadingIcon = Icons.Default.Email,
                      validate = validator::validateEmail,
-                     keyboardType = KeyboardType.Email,
+                     keyboardType = KeyboardType.Email, // @ und Punkt direkt
                      imeAction = ImeAction.Next,
                   )
                   InputValueString(
@@ -155,13 +162,14 @@ fun PersonScreen(
                      label = stringResource(R.string.phone),
                      leadingIcon = Icons.Default.Phone,
                      validate = validator::validatePhone,
-                     keyboardType = KeyboardType.Phone,
-                     imeAction = ImeAction.Done,
+                     keyboardType = KeyboardType.Phone, // vor allem Ziffern
+                     imeAction = ImeAction.Done,        // letztes Feld: Tastatur zu
                   )
                   ImageSelection(
+                     // Name für Screenreader
                      fullName = "${form.firstName} ${form.lastName}".trim(),
                      imagePath = form.imagePath,
-                     imageActionsEnabled = actionsEnabled,
+                     imageActionsEnabled = actionsEnabled, // eine Bildaktion zur Zeit
                      height = 200.dp,
                      onSelectPhoto = onSelectPhoto,
                      onTakePhoto = onTakePhoto,
@@ -177,6 +185,7 @@ fun PersonScreen(
                      ) {
                         Text(stringResource(R.string.action_cancel))
                      }
+                     // nur Ready + beide Namen; die Prüfung macht das ViewModel
                      Button(
                         onClick = { onIntent(PersonIntent.Save) },
                         enabled = actionsEnabled && form.firstName.isNotEmpty() && form.lastName.isNotEmpty(),
@@ -208,15 +217,14 @@ fun PersonScreen(
                }
             }
 
+            // Overlay sperrt alles auf einmal (statt enabled je Feld), halbtransparent
             if (state.mode == PersonEditorMode.Saving) {
                Box(
-                  // Das leere clickable fängt Berührungen während des
-                  // Speicherns ab.
                   modifier = Modifier.matchParentSize()
                      .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
-                     .clickable(
+                     .clickable( // leeres clickable fängt Berührungen ab
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
+                        indication = null, // keine Schaltfläche: kein Ripple
                         onClick = {},
                      ),
                   contentAlignment = Alignment.TopCenter,

@@ -48,28 +48,27 @@ import de.rogallab.mobile.shared.R as SharedR
 @Composable
 fun CarAdapter(
    viewModel: CarViewModel,
-   snackbarHostState: SnackbarHostState,
-   isActiveDestination: Boolean,
-   onSaved: (String) -> Unit,
-   onCancelled: () -> Unit,
-   onError: (String) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören der Activity)
+   isActiveDestination: Boolean,         // nur aktiver Entry: Eingaben und Meldungen
+   onSaved: (String) -> Unit,            // Event ↑ (AppNavigation schließt den Visit)
+   onCancelled: () -> Unit,              // Event ↑ (ohne Meldung)
+   onError: (String) -> Unit,            // Event ↑ (Fehler an die Snackbar)
    imageFileStorage: IImageFileStorage = koinInject(),
 ) {
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c("<-CarAdapter", "Composition #${nComp.intValue++}") }
 
+   // sammelt nur, solange die App sichtbar ist
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
    val pickerError = stringResource(SharedR.string.error_image_save)
 
-   // Der Handler ist nur beim Speichern aktiv und verwirft Back. Sonst würde
-   // Back den Visit vor dem Ende des Write schließen. In allen anderen
-   // Zuständen übernimmt NavDisplay die Geste und zeigt die Vorschau.
+   // Back nur beim Speichern sperren: sonst schlösse Back vor Ende des Write
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
       isBackEnabled = isActiveDestination && state.mode == CarEditorMode.Saving,
       onBackCompleted = {},
    )
+   // sammelt Effects: jeder kommt genau einmal an
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is CarEffect.Saved -> onSaved(effect.displayName)
@@ -78,9 +77,7 @@ fun CarAdapter(
       }
    }
 
-   // Die Picker liegen außerhalb des CarScreen. So bleiben ihre Launcher
-   // bei jedem Moduswechsel registriert.
-   // Ein Ergebnis während Loading verwirft das ViewModel.
+   // Picker außerhalb des Screens: Launcher bleiben registriert
    CarGalleryPickerHandler(
       freeSlots = MAX_CAR_IMAGE_COUNT - state.form.imagePaths.size,
       onImagesSelected = { viewModel.onIntent(CarIntent.GalleryImagesSelected(it)) },
@@ -90,21 +87,23 @@ fun CarAdapter(
          onPhotoStored = { viewModel.onIntent(CarIntent.CameraImageTaken(it)) },
          onError = { viewModel.onIntent(CarIntent.ImageFailed(pickerError)) },
       ) { camera ->
+         // Sperre an einer Stelle (auch bei laufender Kamera): TopAppBar = Screen
          val actionsEnabled = isActiveDestination && state.mode == CarEditorMode.Ready &&
             !camera.isBusy
+         // nach Ladefehler: Pfeil führt nur zurück
          val hasLoadFailed = state.mode is CarEditorMode.LoadFailed
 
          Scaffold(
-            // imePadding: Die Tastatur verkleinert den Scaffold. Felder und
-            // Buttons bleiben darüber sichtbar.
-            modifier = Modifier.fillMaxSize().imePadding(),
+            modifier = Modifier.fillMaxSize().imePadding(), // Tastatur verkleinert den Scaffold
             containerColor = MaterialTheme.colorScheme.surface,
             topBar = {
                TopAppBar(
                   title = {
+                     // Titel: Anlegen (Create) oder Ändern (Update)
                      val title = if (state.isNew) R.string.car_create else R.string.car_update
                      Text(stringResource(title))
                   },
+                  // Pfeil-Zurück speichert und schließt (wie viele Apps); Cancel ohne Speichern
                   navigationIcon = {
                      IconButton(
                         enabled = actionsEnabled || isActiveDestination && hasLoadFailed,
@@ -119,7 +118,7 @@ fun CarAdapter(
                   },
                )
             },
-            snackbarHost = {
+            snackbarHost = { // nur aktiver Entry: Meldung sonst doppelt
                if (isActiveDestination) {
                   val carId = state.form.id.takeUnless { state.isNew }
                   SnackbarHost(
@@ -129,12 +128,10 @@ fun CarAdapter(
                }
             },
          ) { innerPadding ->
-            // consumeWindowInsets verhindert, dass der Inhalt die Insets ein
-            // zweites Mal einrechnet.
             val contentModifier = Modifier
                .fillMaxSize()
                .padding(innerPadding)
-               .consumeWindowInsets(innerPadding)
+               .consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
 
             CarScreen(
                state = state,
@@ -151,7 +148,7 @@ fun CarAdapter(
    }
 }
 
-// Beide Picker der Galerie liefern hier eine Liste von Bildern.
+// beide Galerie-Picker liefern eine Liste von Bildern
 @Composable
 private fun CarGalleryPickerHandler(
    freeSlots: Int,
@@ -161,7 +158,7 @@ private fun CarGalleryPickerHandler(
    GalleryPickerHandlerSingle(
       onImageSelected = { onImagesSelected(listOf(it)) },
    ) { singleGallery ->
-      // Der Android-Picker für mehrere Bilder braucht mindestens zwei Plätze.
+      // Mehrfach-Picker braucht mindestens zwei freie Plätze
       GalleryPickerHandlerMultiple(
          maxSelectionCount = freeSlots.coerceAtLeast(2),
          onImagesSelected = onImagesSelected,

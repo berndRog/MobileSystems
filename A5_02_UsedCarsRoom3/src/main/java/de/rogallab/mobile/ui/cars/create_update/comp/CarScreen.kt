@@ -61,32 +61,34 @@ import org.koin.compose.koinInject
 
 @Composable
 fun CarScreen(
-   state: CarUiState,
-   isActiveDestination: Boolean,
-   cameraBusy: Boolean,
-   actionsEnabled: Boolean,
-   onIntent: (CarIntent) -> Unit,
-   onSelectPhoto: () -> Unit,
-   onTakePhoto: () -> Unit,
+   state: CarUiState,                      // State ↓ (Formular, Modus)
+   isActiveDestination: Boolean,           // nur aktiver Entry reagiert (Animation zeigt zwei)
+   cameraBusy: Boolean,                    // Kamera läuft extern: nur der Adapter weiß es
+   actionsEnabled: Boolean,                // Sperre an einer Stelle: TopAppBar = Screen
+   onIntent: (CarIntent) -> Unit,          // Event ↑ (jede Aktion als Intent)
+   onSelectPhoto: () -> Unit,              // Event ↑ (Launcher im Adapter: bleiben registriert)
+   onTakePhoto: () -> Unit,                // Event ↑
    modifier: Modifier = Modifier,
-   validator: CarValidator = koinInject(),
+   validator: CarValidator = koinInject(), // Anzeige; ViewModel prüft vor Save erneut
 ) {
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c("<-CarScreen", "Composition #${nComp.intValue++}") }
 
    val form = state.form
    val focusManager = LocalFocusManager.current
 
-   // Neues Formular (neue ID): Kein Feld behält den Fokus, die Tastatur
-   // schließt.
+   // neue ID: Fokus weg, Tastatur zu (Fokus ist UI-State, nicht im ViewModel)
    LaunchedEffect(form.id) { focusManager.clearFocus() }
 
+   // Box statt Column: Overlay beim Speichern
    Box(modifier = modifier) {
+      // nur der Modus entscheidet: keine widersprüchlichen Flags
       when (val mode = state.mode) {
+         // kein leeres Formular vor dem Laden
          CarEditorMode.Loading -> CircularProgressIndicator(
             modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
          )
+         // Meldung statt Formular; Fehler steckt im Modus
          is CarEditorMode.LoadFailed -> {
             Column(
                modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -98,6 +100,7 @@ fun CarScreen(
                   fontWeight = FontWeight.Bold,
                   modifier = Modifier.padding(bottom = 16.dp),
                )
+               // NotFound: Retry hilft nicht, Button führt zurück
                val retry = mode.failure is CarLoadFailure.Failed
                Button(
                   enabled = isActiveDestination,
@@ -107,16 +110,20 @@ fun CarScreen(
                }
             }
          }
+         // Ready, ImportingImage, Saving: Formular bleibt sichtbar
          else -> {
-            // Die neue ID setzt den lokalen Zustand der Felder zurück.
+            // neue ID: Felder vergessen alte Meldungen (rememberSaveable)
             key(form.id) {
                Column(
+                  // scrollbar: mit Tastatur und Bild passt nicht alles auf den Screen
                   modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
                      .verticalScroll(rememberScrollState()),
                ) {
+                  // Balken statt Overlay: Tippen geht weiter, gesperrt sind nur Bild und Save
                   if (state.mode == CarEditorMode.ImportingImage || cameraBusy) {
                      LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                   }
+                  // Eingabe als Intent, Wert im ViewModel; validate beim Verlassen des Felds
                   InputValueString(
                      value = form.manufacturer,
                      onValueChange = { onIntent(CarIntent.ManufacturerChange(it)) },
@@ -124,7 +131,7 @@ fun CarScreen(
                      leadingIcon = Icons.Default.DirectionsCar,
                      validate = validator::validateManufacturer,
                      keyboardType = KeyboardType.Text,
-                     imeAction = ImeAction.Next,
+                     imeAction = ImeAction.Next, // Next: weiter ohne Antippen
                   )
                   InputValueString(
                      value = form.model,
@@ -142,7 +149,7 @@ fun CarScreen(
                      leadingIcon = Icons.Default.Euro,
                      validate = validator::validatePrice,
                      keyboardType = KeyboardType.Number,
-                     imeAction = ImeAction.Done,
+                     imeAction = ImeAction.Done, // letztes Feld: Tastatur zu
                   )
                   val peopleLoadFailure = state.peopleLoadFailure
                   if (state.isPeopleLoading) {
@@ -165,7 +172,7 @@ fun CarScreen(
                         modifier = Modifier.padding(top = 4.dp),
                      )
                   }
-                  // Bei acht Bildern sind Galerie und Kamera gesperrt.
+                  // bei acht Bildern: Galerie und Kamera gesperrt
                   ImageSelectionButtons(
                      imagePath = null,
                      enabled = actionsEnabled && form.imagePaths.size < MAX_CAR_IMAGE_COUNT,
@@ -198,12 +205,14 @@ fun CarScreen(
                      modifier = Modifier.fillMaxWidth(),
                      horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
                   ) {
+                     // Cancel auch beim Bildimport, nicht beim Speichern: Ergebnis wäre offen
                      OutlinedButton(
                         onClick = { onIntent(CarIntent.Cancel) },
                         enabled = isActiveDestination && state.mode != CarEditorMode.Saving,
                      ) {
                         Text(stringResource(R.string.action_cancel))
                      }
+                     // nur Ready + Hersteller und Modell; die Prüfung macht das ViewModel
                      Button(
                         onClick = { onIntent(CarIntent.Save) },
                         enabled = actionsEnabled && form.manufacturer.isNotEmpty() && form.model.isNotEmpty(),
@@ -214,15 +223,14 @@ fun CarScreen(
                }
             }
 
+            // Overlay sperrt alles auf einmal (statt enabled je Feld), halbtransparent
             if (state.mode == CarEditorMode.Saving) {
                Box(
-                  // Das leere clickable fängt Berührungen während des
-                  // Speicherns ab.
                   modifier = Modifier.matchParentSize()
                      .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
-                     .clickable(
+                     .clickable( // leeres clickable fängt Berührungen ab
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
+                        indication = null, // keine Schaltfläche: kein Ripple
                         onClick = {},
                      ),
                   contentAlignment = Alignment.TopCenter,

@@ -39,26 +39,25 @@ import de.rogallab.mobile.ui.tdrives.create_update.TDriveViewModel
 @Composable
 fun TDriveAdapter(
    viewModel: TDriveViewModel,
-   snackbarHostState: SnackbarHostState,
-   isActiveDestination: Boolean,
-   onSaved: () -> Unit,
-   onCancelled: () -> Unit,
-   onError: (String) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören der Activity)
+   isActiveDestination: Boolean,         // nur aktiver Entry: Eingaben und Meldungen
+   onSaved: () -> Unit,                  // Event ↑ (AppNavigation schließt den Visit)
+   onCancelled: () -> Unit,              // Event ↑ (ohne Meldung)
+   onError: (String) -> Unit,            // Event ↑ (Fehler an die Snackbar)
 ) {
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c("<-TDriveAdapter", "Composition #${nComp.intValue++}") }
 
+   // sammelt nur, solange die App sichtbar ist
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Der Handler ist nur beim Speichern aktiv und verwirft Back. Sonst würde
-   // Back den Visit vor dem Ende des Write schließen. In allen anderen
-   // Zuständen übernimmt NavDisplay die Geste und zeigt die Vorschau.
+   // Back nur beim Speichern sperren: sonst schlösse Back vor Ende des Write
    NavigationBackHandler(
       state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
       isBackEnabled = isActiveDestination && state.mode == TDriveEditorMode.Saving,
       onBackCompleted = {},
    )
+   // sammelt Effects: jeder kommt genau einmal an
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          TDriveEffect.Saved -> onSaved()
@@ -67,20 +66,22 @@ fun TDriveAdapter(
       }
    }
 
+   // Sperre an einer Stelle: TopAppBar = Screen
    val actionsEnabled = isActiveDestination && state.mode == TDriveEditorMode.Ready
+   // nach Ladefehler: Pfeil führt nur zurück
    val hasLoadFailed = state.mode is TDriveEditorMode.LoadFailed
 
    Scaffold(
-      // imePadding: Die Tastatur verkleinert den Scaffold. Felder und
-      // Buttons bleiben darüber sichtbar.
-      modifier = Modifier.fillMaxSize().imePadding(),
+      modifier = Modifier.fillMaxSize().imePadding(), // Tastatur verkleinert den Scaffold
       containerColor = MaterialTheme.colorScheme.surface,
       topBar = {
          TopAppBar(
             title = {
+               // Titel: Anlegen (Create) oder Ändern (Update)
                val title = if (state.isNew) R.string.tdrive_create else R.string.tdrive_update
                Text(stringResource(title))
             },
+            // Pfeil-Zurück speichert und schließt (wie viele Apps); Cancel ohne Speichern
             navigationIcon = {
                IconButton(
                   enabled = actionsEnabled || isActiveDestination && hasLoadFailed,
@@ -95,7 +96,7 @@ fun TDriveAdapter(
             },
          )
       },
-      snackbarHost = {
+      snackbarHost = { // nur aktiver Entry: Meldung sonst doppelt
          if (isActiveDestination) {
             val tDriveId = state.form.id.takeUnless { state.isNew }
             SnackbarHost(
@@ -105,12 +106,10 @@ fun TDriveAdapter(
          }
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier
          .fillMaxSize()
          .padding(innerPadding)
-         .consumeWindowInsets(innerPadding)
+         .consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
 
       TDriveScreen(
          state = state,

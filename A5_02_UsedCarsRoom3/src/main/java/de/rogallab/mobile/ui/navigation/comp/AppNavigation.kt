@@ -43,23 +43,22 @@ import org.koin.core.parameter.parametersOf
 fun AppNavigation() {
    val timing = koinInject<AppTiming>()
    val strings = koinInject<IStringProvider>()
+   // je Tab ein eigener Backstack
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
+   // ohne eigenen State: ändert nur die Backstacks
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // Die ViewModels der Listen liegen oberhalb der Entries. So bleiben sie bei
-   // einem Editor-Visit und beim Wechsel des Tabs erhalten.
+   // Listen-ViewModels über den Entries: leben bei Editor-Visit und Tab-Wechsel
    val peopleViewModel = koinViewModel<PeopleViewModel>()
    val carsViewModel = koinViewModel<CarsViewModel>()
    val tDrivesViewModel = koinViewModel<TDrivesViewModel>()
 
-   // Alle Ziele teilen diesen Zustand. Eine Meldung übersteht so den Wechsel
-   // zwischen ihnen.
+   // geteilt: Meldung übersteht den Wechsel
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
-   LaunchedEffect(Unit) { navigator.logStacks("initial") }
+   LaunchedEffect(Unit) { navigator.logStacks("initial") } // Backstacks beim Start ins Log
 
-   // Jeder Tab hat einen eigenen Backstack. owner nennt den Tab, zu dem die
-   // Entries gehören.
+   // owner: Tab, zu dem ein Entry gehört
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -75,6 +74,7 @@ fun AppNavigation() {
                onTopLevelSelected = navigator::selectTab,
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
+               // erst die Snackbar-Aktion sendet ConfirmRemove
                onConfirmRemove = { message, actionLabel, personId ->
                   snackbarController.showAction(
                      message = message,
@@ -82,6 +82,7 @@ fun AppNavigation() {
                      onAction = { peopleViewModel.onIntent(PeopleIntent.ConfirmRemove(personId)) },
                   )
                },
+               // from = key: Klick aus inaktivem Entry abgelehnt (kein zweiter Editor)
                onNavigateTo = { personId ->
                   navigator.navigateTo(
                      owner = owner,
@@ -93,33 +94,31 @@ fun AppNavigation() {
          }
 
          entry<PersonKey> { key ->
-            // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
-            // erhält deshalb ein eigenes ViewModel.
+            // ViewModelStore des Entry: jeder Visit eigenes ViewModel
             val viewModel = koinViewModel<PersonViewModel> { parametersOf(key.personId) }
             PersonAdapter(
                viewModel = viewModel,
                snackbarHostState = snackbarHostState,
                isActiveDestination = navigationState.isActive(owner = owner, key = key),
                onSaved = { fullName ->
-                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
-                  // false. Dann erscheint auch keine Meldung.
+                  // false, wenn Visit nicht mehr aktiv: dann keine Meldung
                   if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
                      snackbarController.showMessage(
                         strings.getString(R.string.message_person_saved, fullName),
                      )
                   }
                },
-               onCancelled = {
+               onCancelled = { // ohne Meldung: Nutzer hat selbst abgebrochen
                   navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
                },
+               // nur der aktive Editor zeigt Fehler
                onError = { message ->
                   if (navigationState.isActive(owner = owner, key = key)) {
                      snackbarController.showError(message)
                   }
                },
+               // Auto bleibt im Tab der Person: Back führt zum Editor zurück
                onNavigateToCar = { carId ->
-                  // Das Auto bleibt im Tab, aus dem die Person geöffnet wurde.
-                  // Back führt deshalb zum Editor der Person zurück.
                   navigator.navigateTo(
                      owner = owner,
                      from = key,
@@ -138,6 +137,7 @@ fun AppNavigation() {
                onTopLevelSelected = navigator::selectTab,
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
+               // erst die Snackbar-Aktion sendet ConfirmRemove
                onConfirmRemove = { message, actionLabel, carId ->
                   snackbarController.showAction(
                      message = message,
@@ -145,6 +145,7 @@ fun AppNavigation() {
                      onAction = { carsViewModel.onIntent(CarsIntent.ConfirmRemove(carId)) },
                   )
                },
+               // from = key: Klick aus inaktivem Entry abgelehnt (kein zweiter Editor)
                onNavigateTo = { carId ->
                   navigator.navigateTo(
                      owner = owner,
@@ -156,23 +157,24 @@ fun AppNavigation() {
          }
 
          entry<CarKey> { key ->
+            // ViewModelStore des Entry: jeder Visit eigenes ViewModel
             val viewModel = koinViewModel<CarViewModel> { parametersOf(key.carId) }
             CarAdapter(
                viewModel = viewModel,
                snackbarHostState = snackbarHostState,
                isActiveDestination = navigationState.isActive(owner = owner, key = key),
                onSaved = { displayName ->
-                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
-                  // false. Dann erscheint auch keine Meldung.
+                  // false, wenn Visit nicht mehr aktiv: dann keine Meldung
                   if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
                      snackbarController.showMessage(
                         strings.getString(R.string.message_car_saved, displayName),
                      )
                   }
                },
-               onCancelled = {
+               onCancelled = { // ohne Meldung: Nutzer hat selbst abgebrochen
                   navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
                },
+               // nur der aktive Editor zeigt Fehler
                onError = { message ->
                   if (navigationState.isActive(owner = owner, key = key)) {
                      snackbarController.showError(message)
@@ -190,6 +192,7 @@ fun AppNavigation() {
                onTopLevelSelected = navigator::selectTab,
                onMessage = snackbarController::showMessage,
                onError = snackbarController::showError,
+               // erst die Snackbar-Aktion sendet ConfirmRemove
                onConfirmRemove = { message, actionLabel, tDriveId ->
                   snackbarController.showAction(
                      message = message,
@@ -197,6 +200,7 @@ fun AppNavigation() {
                      onAction = { tDrivesViewModel.onIntent(TDrivesIntent.ConfirmRemove(tDriveId)) },
                   )
                },
+               // from = key: Klick aus inaktivem Entry abgelehnt (kein zweiter Editor)
                onNavigateTo = { tDriveId ->
                   navigator.navigateTo(
                      owner = owner,
@@ -208,23 +212,24 @@ fun AppNavigation() {
          }
 
          entry<TDriveKey> { key ->
+            // ViewModelStore des Entry: jeder Visit eigenes ViewModel
             val viewModel = koinViewModel<TDriveViewModel> { parametersOf(key.tDriveId) }
             TDriveAdapter(
                viewModel = viewModel,
                snackbarHostState = snackbarHostState,
                isActiveDestination = navigationState.isActive(owner = owner, key = key),
                onSaved = {
-                  // Ist dieser Visit nicht mehr aktiv, liefert navigateBack
-                  // false. Dann erscheint auch keine Meldung.
+                  // false, wenn Visit nicht mehr aktiv: dann keine Meldung
                   if (navigator.navigateBack(owner = owner, from = key, reason = PopReason.SAVE)) {
                      snackbarController.showMessage(
                         strings.getString(R.string.message_tdrive_saved),
                      )
                   }
                },
-               onCancelled = {
+               onCancelled = { // ohne Meldung: Nutzer hat selbst abgebrochen
                   navigator.navigateBack(owner = owner, from = key, reason = PopReason.CANCEL)
                },
+               // nur der aktive Editor zeigt Fehler
                onError = { message ->
                   if (navigationState.isActive(owner = owner, key = key)) {
                      snackbarController.showError(message)

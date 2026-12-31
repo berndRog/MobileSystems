@@ -41,29 +41,31 @@ import org.koin.compose.koinInject
 
 @Composable
 fun TDriveScreen(
-   state: TDriveUiState,
-   isActiveDestination: Boolean,
-   actionsEnabled: Boolean,
-   onIntent: (TDriveIntent) -> Unit,
+   state: TDriveUiState,                      // State ↓ (Formular, Modus)
+   isActiveDestination: Boolean,              // nur aktiver Entry reagiert (Animation zeigt zwei)
+   actionsEnabled: Boolean,                   // Sperre an einer Stelle: TopAppBar = Screen
+   onIntent: (TDriveIntent) -> Unit,          // Event ↑ (jede Aktion als Intent)
    modifier: Modifier = Modifier,
-   validator: TDriveValidator = koinInject(),
+   validator: TDriveValidator = koinInject(), // Anzeige; ViewModel prüft vor Save erneut
 ) {
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c("<-TDriveScreen", "Composition #${nComp.intValue++}") }
 
    val form = state.form
    val focusManager = LocalFocusManager.current
 
-   // Neues Formular (neue ID): Kein Feld behält den Fokus, die Tastatur
-   // schließt.
+   // neue ID: Fokus weg, Tastatur zu (Fokus ist UI-State, nicht im ViewModel)
    LaunchedEffect(form.id) { focusManager.clearFocus() }
 
+   // Box statt Column: Overlay beim Speichern
    Box(modifier = modifier) {
+      // nur der Modus entscheidet: keine widersprüchlichen Flags
       when (val mode = state.mode) {
+         // kein leeres Formular vor dem Laden
          TDriveEditorMode.Loading -> CircularProgressIndicator(
             modifier = Modifier.align(Alignment.TopCenter).size(64.dp),
          )
+         // Meldung statt Formular; Fehler steckt im Modus
          is TDriveEditorMode.LoadFailed -> {
             Column(
                modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -75,19 +77,22 @@ fun TDriveScreen(
                   fontWeight = FontWeight.Bold,
                   modifier = Modifier.padding(bottom = 16.dp),
                )
+               // NotFound: Retry hilft nicht, Button führt zurück
                val retry = mode.failure is TDriveLoadFailure.Failed
                Button(
-                  enabled = isActiveDestination,
+                  enabled = isActiveDestination, // Entry im Schließen: Klick wirkungslos
                   onClick = { onIntent(if (retry) TDriveIntent.RetryLoad else TDriveIntent.Cancel) },
                ) {
                   Text(stringResource(if (retry) R.string.action_retry else R.string.action_back))
                }
             }
          }
+         // Ready, Saving: Formular bleibt sichtbar
          else -> {
-            // Die neue ID setzt den lokalen Zustand der Felder zurück.
+            // neue ID: Felder vergessen alte Meldungen (rememberSaveable)
             key(form.id) {
                Column(
+                  // scrollbar: mit Tastatur passt nicht alles auf den Screen
                   modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
                      .verticalScroll(rememberScrollState()),
                ) {
@@ -107,12 +112,14 @@ fun TDriveScreen(
                      modifier = Modifier.fillMaxWidth(),
                      horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
                   ) {
+                     // Cancel, nur nicht beim Speichern: Ergebnis wäre offen
                      OutlinedButton(
                         onClick = { onIntent(TDriveIntent.Cancel) },
                         enabled = isActiveDestination && state.mode != TDriveEditorMode.Saving,
                      ) {
                         Text(stringResource(R.string.action_cancel))
                      }
+                     // nur Ready + Startzeit; die Prüfung macht das ViewModel
                      Button(
                         onClick = { onIntent(TDriveIntent.Save) },
                         enabled = actionsEnabled && form.startInput.isNotEmpty(),
@@ -123,15 +130,14 @@ fun TDriveScreen(
                }
             }
 
+            // Overlay sperrt alles auf einmal (statt enabled je Feld), halbtransparent
             if (state.mode == TDriveEditorMode.Saving) {
                Box(
-                  // Das leere clickable fängt Berührungen während des
-                  // Speicherns ab.
                   modifier = Modifier.matchParentSize()
                      .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
-                     .clickable(
+                     .clickable( // leeres clickable fängt Berührungen ab
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
+                        indication = null, // keine Schaltfläche: kein Ripple
                         onClick = {},
                      ),
                   contentAlignment = Alignment.TopCenter,

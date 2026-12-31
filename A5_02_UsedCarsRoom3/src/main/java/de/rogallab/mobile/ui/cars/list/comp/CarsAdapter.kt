@@ -42,28 +42,25 @@ import de.rogallab.mobile.ui.cars.list.CarsViewModel
 @Composable
 fun CarsAdapter(
    viewModel: CarsViewModel,
-   snackbarHostState: SnackbarHostState,
-   isActiveDestination: Boolean,
-   selectedTopLevel: TopLevelKey,
-   onTopLevelSelected: (TopLevelKey) -> Unit,
-   onMessage: (String) -> Unit,
-   onError: (String) -> Unit,
-   onConfirmRemove: (String, String, String) -> Unit,
-   onNavigateTo: (String?) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören der Activity)
+   isActiveDestination: Boolean,                      // nur aktiver Entry: Eingaben und Meldungen
+   selectedTopLevel: TopLevelKey,                     // State ↓ (aktiver Tab)
+   onTopLevelSelected: (TopLevelKey) -> Unit,         // Event ↑ (Tab wechseln)
+   onMessage: (String) -> Unit,                       // Event ↑ (Text an die Snackbar)
+   onError: (String) -> Unit,                         // Event ↑ (Fehler an die Snackbar)
+   onConfirmRemove: (String, String, String) -> Unit, // Event ↑ (Rückfrage über die Snackbar)
+   onNavigateTo: (String?) -> Unit,                   // Event ↑ (Ziel an AppNavigation)
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-CarsAdapter"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
-   // ViewModel beobachtet Room unabhängig davon.
+   // sammelt nur, solange die App sichtbar ist; das ViewModel beobachtet weiter
    val carsUiState: CarsUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
-   // Effects über Callbacks weiter.
+   // sammelt Effects: jeder kommt genau einmal an
    EffectHandler(viewModel.effects) { carsEffect ->
       when (carsEffect) {
          is CarsEffect.ShowMessage -> onMessage(carsEffect.message)
@@ -77,7 +74,7 @@ fun CarsAdapter(
       }
    }
 
-   val activity = LocalActivity.current
+   val activity = LocalActivity.current // einziger Screen: Exit beendet die Activity
 
    Scaffold(
       modifier = modifier.fillMaxSize(),
@@ -96,7 +93,7 @@ fun CarsAdapter(
             title = { Text(text = stringResource(R.string.cars_list)) }
          )
       },
-      snackbarHost = {
+      snackbarHost = { // nur aktiver Entry: Meldung sonst doppelt
          if (isActiveDestination) {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.testTag("carsSnackbarHost"))
          }
@@ -114,6 +111,7 @@ fun CarsAdapter(
                .testTag("carsCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(CarsIntent.Create) },
+            // Text beschreibt die Aktion: Icon ohne contentDescription
             icon = {
                Icon(imageVector = Icons.Default.Add,
                   contentDescription = null)
@@ -122,14 +120,13 @@ fun CarsAdapter(
          )
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
-         .padding(innerPadding).consumeWindowInsets(innerPadding)
+         .padding(innerPadding).consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
       CarsScreen(
          state = carsUiState,
          onRetry = { viewModel.onIntent(CarsIntent.RetryLoad) },
          onUpdate = { viewModel.onIntent(CarsIntent.Update(it)) },
+         // Wischen löscht nicht sofort: erst die Rückfrage
          onRemove = { viewModel.onIntent(CarsIntent.RequestRemove(it)) },
          modifier = contentModifier,
       )

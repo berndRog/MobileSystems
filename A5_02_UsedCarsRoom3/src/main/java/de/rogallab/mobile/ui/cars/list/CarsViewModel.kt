@@ -21,14 +21,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class CarsViewModel(
-   private val _readModel: ICarReadModel,
-   private val _repository: ICarRepository,
-   private val _strings: IStringProvider,
-   effectDelegate: EffectDelegate<CarsEffect>,
-   private val _timing: AppTiming,
-   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
-   // keinen eigenen Code.
+   private val _readModel: ICarReadModel,      // Liste lesen: fertige Einträge (ReadModel)
+   private val _repository: ICarRepository,    // Auto löschen (Room)
+   private val _strings: IStringProvider,      // Texte aus Ressourcen, ohne Context
+   effectDelegate: EffectDelegate<CarsEffect>, // Effects; by reicht sie weiter
+   private val _timing: AppTiming,             // Pausen für Laden/Löschen (Tests: 0)
 ) : ViewModel(), IEffectSource<CarsEffect> by effectDelegate {
+   // Strings auflösen, Fehler loggen, Effect senden
    private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -39,37 +38,43 @@ class CarsViewModel(
    )
    private val _stateFlow = MutableStateFlow(CarsUiState())
    val stateFlow = _stateFlow.asStateFlow()
-   private var _observation: Job? = null
+   private var _observation: Job? = null // Retry beendet damit die alte Beobachtung
 
    init {
       observeCars()
    }
 
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: CarsIntent) {
       Alog.d("<-CarsViewModel", "intent: $intent")
       when (intent) {
+         // Retry nur nach einem Fehler
          CarsIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null) observeCars()
+         // ViewModel navigiert nicht: meldet das Ziel (null = neues Auto)
          CarsIntent.Create -> _effects.launchEmit(CarsEffect.NavigateTo(null))
          is CarsIntent.Update -> _effects.launchEmit(CarsEffect.NavigateTo(intent.carId))
+         // zwei Schritte: erst Rückfrage, dann löschen (Wischen passiert leicht)
          is CarsIntent.RequestRemove -> requestRemove(intent.carId)
          is CarsIntent.ConfirmRemove -> confirmRemove(intent.carId)
       }
    }
 
    private fun observeCars() {
-      // Retry beendet zuerst die alte Beobachtung.
-      _observation?.cancel()
+      _observation?.cancel() // alte Beobachtung beenden
+      // neuer Versuch: alter Fehler weg
       _stateFlow.update { it.copy(isLoading = true, loadFailure = null) }
       _observation = viewModelScope.launch {
-         delay(_timing.delayRead)
+         delay(_timing.delayRead) // Pause macht isLoading sichtbar (Tests: AppTiming = 0)
          _readModel.observeListItems().collect { result ->
-            result.onSuccess { items ->
-               _stateFlow.update { it.copy(listItems = items, isLoading = false) }
-            }.onFailure {
-               Alog.e("<-CarsViewModel", "Failed to observe cars", it)
-               val message = _strings.getString(R.string.error_cars_observe)
-               _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
-            }
+            result
+               .onSuccess { items ->
+                  _stateFlow.update { it.copy(listItems = items, isLoading = false) }
+               }
+               .onFailure {
+                  Alog.e("<-CarsViewModel", "Failed to observe cars", it)
+                  val message = _strings.getString(R.string.error_cars_observe)
+                  _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
+               }
          }
       }
    }
@@ -85,21 +90,22 @@ class CarsViewModel(
       )
    }
 
-   // Solange es Probefahrten gibt, lehnt Room das Löschen ab. Die Meldung nennt
-   // diesen Grund.
+   // Room lehnt ab, solange es Probefahrten gibt: Meldung nennt den Grund
    private fun confirmRemove(id: String) {
       val item = findCar(id) ?: return
+      // kein UiState-Update: Room sendet nach dem Write die neue Liste
       viewModelScope.launch {
-         delay(_timing.delayWrite)
+         delay(_timing.delayWrite) // Pause: Liste ändert sich erst nach dem Write
          _repository.remove(id)
             .onSuccess { _effects.showMessage(R.string.message_car_removed, item.displayName) }
             .onFailure { _effects.showError(R.string.error_car_remove, it) }
       }
    }
 
-   // Die Liste kann sich seit der Geste geändert haben.
+   // Liste kann sich seit der Geste geändert haben
    private fun findCar(id: String): CarListItem? {
       val item = _stateFlow.value.listItems.find { it.id == id }
+      // noch keine Coroutine: launchShowError startet eine
       if (item == null) _effects.launchShowError(R.string.error_car_not_found)
       return item
    }

@@ -20,13 +20,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class CarsViewModel(
-   private val _readModel: ICarReadModel,
-   private val _repository: ICarRepository,
-   private val _strings: IStringProvider,
-   effectDelegate: EffectDelegate<CarsEffect>,
-   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
-   // keinen eigenen Code.
+   private val _readModel: ICarReadModel,      // Liste lesen: fertige Einträge (ReadModel)
+   private val _repository: ICarRepository,    // Auto löschen (Webservice)
+   private val _strings: IStringProvider,      // Texte aus Ressourcen, ohne Context
+   effectDelegate: EffectDelegate<CarsEffect>, // Effects; by reicht sie weiter
 ) : ViewModel(), IEffectSource<CarsEffect> by effectDelegate {
+   // Strings auflösen, Fehler loggen, Effect senden
    private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -37,37 +36,39 @@ class CarsViewModel(
    )
    private val _stateFlow = MutableStateFlow(CarsUiState())
    val stateFlow = _stateFlow.asStateFlow()
-   private var _readJob: Job? = null
+   private var _readJob: Job? = null // laufender Abruf: ein neuer ersetzt ihn
 
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: CarsIntent) {
       Alog.d("<-CarsViewModel", "intent: $intent")
       when (intent) {
          CarsIntent.Read -> readCars()
-         // Ein Doppelklick auf Retry startet keinen zweiten Abruf.
+         // Retry nur nach einem Fehler, nicht doppelt
          CarsIntent.RetryLoad -> if (_stateFlow.value.loadFailure != null && !_stateFlow.value.isLoading) readCars()
+         // ViewModel navigiert nicht: meldet das Ziel (null = neues Auto)
          CarsIntent.Create -> _effects.launchEmit(CarsEffect.NavigateTo(null))
          is CarsIntent.Update -> _effects.launchEmit(CarsEffect.NavigateTo(intent.carId))
+         // zwei Schritte: erst Rückfrage, dann löschen (Wischen passiert leicht)
          is CarsIntent.RequestRemove -> requestRemove(intent.carId)
          is CarsIntent.ConfirmRemove -> confirmRemove(intent.carId)
       }
    }
 
    private fun readCars() {
-      // Ein neuer Abruf ersetzt den laufenden. Der abgebrochene Abruf
-      // ändert den UiState nicht mehr.
-      _readJob?.cancel()
-      // loadFailure bleibt stehen, bis ein Abruf gelingt.
-      _stateFlow.update { it.copy(isLoading = true) }
+      _readJob?.cancel() // abgebrochener Abruf ändert den UiState nicht mehr
+      _stateFlow.update { it.copy(isLoading = true) } // loadFailure bleibt bis zum Erfolg
       _readJob = viewModelScope.launch {
-         _readModel.selectListItems().onSuccess { items ->
-            _stateFlow.update { it.copy(listItems = items, isLoading = false, loadFailure = null) }
-         }.onFailure { throwable ->
-            Alog.e("<-CarsViewModel", "Failed to read cars", throwable)
-            val fallback = _strings.getString(R.string.error_cars_observe)
-            val message = throwable.userMessageOr(fallback, _strings)
-            // Die bisherige Liste bleibt im UiState.
-            _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
-         }
+         _readModel.selectListItems()
+            .onSuccess { items ->
+               _stateFlow.update { it.copy(listItems = items, isLoading = false, loadFailure = null) }
+            }
+            .onFailure { throwable ->
+               Alog.e("<-CarsViewModel", "Failed to read cars", throwable)
+               val fallback = _strings.getString(R.string.error_cars_observe)
+               val message = throwable.userMessageOr(fallback, _strings)
+               // bisherige Liste bleibt im UiState
+               _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
+            }
       }
    }
 
@@ -82,21 +83,18 @@ class CarsViewModel(
       )
    }
 
-   // Solange es Probefahrten gibt, lehnt der Server das Löschen ab. Die Meldung
-   // nennt diesen Grund.
    private fun confirmRemove(id: String) {
       val item = findCar(id) ?: return
       viewModelScope.launch {
          _repository.remove(id)
             .onSuccess {
-               // Nach dem DELETE lädt die Liste neu. Scheitert nur das
-               // Neuladen, ist das ein Ladefehler und kein Löschfehler.
+               // nach DELETE neu laden; scheitert nur das, ist es ein Ladefehler
                readCars()
                _effects.showMessage(R.string.message_car_removed, item.displayName)
             }
             .onFailure {
                val fallback = _strings.getString(R.string.error_car_remove)
-               // HTTP 409: Zum Auto gibt es noch Probefahrten.
+               // HTTP 409: zum Auto gibt es noch Probefahrten
                val message = if (it is HttpRequestException && it.code == 409) {
                   _strings.getString(R.string.error_car_has_tdrives)
                } else {
@@ -107,9 +105,10 @@ class CarsViewModel(
       }
    }
 
-   // Die Liste kann sich seit der Geste geändert haben.
+   // Liste kann sich seit der Geste geändert haben
    private fun findCar(id: String): CarListItem? {
       val item = _stateFlow.value.listItems.find { it.id == id }
+      // noch keine Coroutine: launchShowError startet eine
       if (item == null) _effects.launchShowError(R.string.error_car_not_found)
       return item
    }

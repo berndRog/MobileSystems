@@ -41,28 +41,25 @@ import de.rogallab.mobile.ui.people.list.PeopleViewModel
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
-   snackbarHostState: SnackbarHostState,
-   isActiveDestination: Boolean,
-   selectedTopLevel: TopLevelKey,
-   onTopLevelSelected: (TopLevelKey) -> Unit,
-   onMessage: (String) -> Unit,
-   onError: (String) -> Unit,
-   onConfirmRemove: (String, String, String) -> Unit,
-   onNavigateTo: (String?) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören der Activity)
+   isActiveDestination: Boolean,                      // nur aktiver Entry: Eingaben und Meldungen
+   selectedTopLevel: TopLevelKey,                     // State ↓ (aktiver Tab)
+   onTopLevelSelected: (TopLevelKey) -> Unit,         // Event ↑ (Tab wechseln)
+   onMessage: (String) -> Unit,                       // Event ↑ (Text an die Snackbar)
+   onError: (String) -> Unit,                         // Event ↑ (Fehler an die Snackbar)
+   onConfirmRemove: (String, String, String) -> Unit, // Event ↑ (Rückfrage über die Snackbar)
+   onNavigateTo: (String?) -> Unit,                   // Event ↑ (Ziel an AppNavigation)
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleAdapter"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
-   // ViewModel beobachtet Room unabhängig davon.
+   // sammelt nur, solange die App sichtbar ist; das ViewModel beobachtet weiter
    val peopleUiState: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
-   // Effects über Callbacks weiter.
+   // sammelt Effects: jeder kommt genau einmal an
    EffectHandler(viewModel.effects) { peopleEffect ->
       when (peopleEffect) {
          is PeopleEffect.ShowMessage -> onMessage(peopleEffect.message)
@@ -76,7 +73,7 @@ fun PeopleAdapter(
       }
    }
 
-   val activity = LocalActivity.current
+   val activity = LocalActivity.current // einziger Screen: Exit beendet die Activity
 
    Scaffold(
       modifier = modifier.fillMaxSize(),
@@ -95,7 +92,7 @@ fun PeopleAdapter(
             title = { Text(text = stringResource(R.string.people_list)) }
          )
       },
-      snackbarHost = {
+      snackbarHost = { // nur aktiver Entry: Meldung sonst doppelt
          if (isActiveDestination) {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.testTag("peopleSnackbarHost"))
          }
@@ -113,6 +110,7 @@ fun PeopleAdapter(
                .testTag("peopleCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(PeopleIntent.Create) },
+            // Text beschreibt die Aktion: Icon ohne contentDescription
             icon = {
                Icon(imageVector = Icons.Default.Add,
                   contentDescription = null)
@@ -121,14 +119,14 @@ fun PeopleAdapter(
          )
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
-         .padding(innerPadding).consumeWindowInsets(innerPadding)
+         .padding(innerPadding).consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
+      // Callbacks statt ViewModel: Screen hängt nur an Parametern
       PeopleScreen(
          state = peopleUiState,
          onRetry = { viewModel.onIntent(PeopleIntent.RetryLoad) },
          onUpdate = { viewModel.onIntent(PeopleIntent.Update(it)) },
+         // Wischen löscht nicht sofort: erst die Rückfrage
          onRemove = { viewModel.onIntent(PeopleIntent.RequestRemove(it)) },
          modifier = contentModifier,
       )

@@ -42,33 +42,30 @@ import de.rogallab.mobile.ui.tdrives.list.TDrivesViewModel
 @Composable
 fun TDrivesAdapter(
    viewModel: TDrivesViewModel,
-   snackbarHostState: SnackbarHostState,
-   isActiveDestination: Boolean,
-   selectedTopLevel: TopLevelKey,
-   onTopLevelSelected: (TopLevelKey) -> Unit,
-   onMessage: (String) -> Unit,
-   onError: (String) -> Unit,
-   onConfirmRemove: (String, String, String) -> Unit,
-   onNavigateTo: (String?) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören der Activity)
+   isActiveDestination: Boolean,                      // nur aktiver Entry: Eingaben und Meldungen
+   selectedTopLevel: TopLevelKey,                     // State ↓ (aktiver Tab)
+   onTopLevelSelected: (TopLevelKey) -> Unit,         // Event ↑ (Tab wechseln)
+   onMessage: (String) -> Unit,                       // Event ↑ (Text an die Snackbar)
+   onError: (String) -> Unit,                         // Event ↑ (Fehler an die Snackbar)
+   onConfirmRemove: (String, String, String) -> Unit, // Event ↑ (Rückfrage über die Snackbar)
+   onNavigateTo: (String?) -> Unit,                   // Event ↑ (Ziel an AppNavigation)
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-TDrivesAdapter"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist.
+   // sammelt nur, solange die App sichtbar ist; das ViewModel beobachtet weiter
    val tDrivesUiState: TDrivesUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // REST liefert keine Änderungen von selbst. Die Liste lädt neu, sobald
-   // sie aktiv wird, auch nach der Rückkehr aus dem Editor.
+   // REST meldet keine Änderungen: neu laden, sobald die Liste aktiv wird
    LaunchedEffect(viewModel, isActiveDestination) {
       if (isActiveDestination) viewModel.onIntent(TDrivesIntent.Read)
    }
 
-   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
-   // Effects über Callbacks weiter.
+   // sammelt Effects: jeder kommt genau einmal an
    EffectHandler(viewModel.effects) { tDrivesEffect ->
       when (tDrivesEffect) {
          is TDrivesEffect.ShowMessage -> onMessage(tDrivesEffect.message)
@@ -82,7 +79,7 @@ fun TDrivesAdapter(
       }
    }
 
-   val activity = LocalActivity.current
+   val activity = LocalActivity.current // einziger Screen: Exit beendet die Activity
 
    Scaffold(
       modifier = modifier.fillMaxSize(),
@@ -101,7 +98,7 @@ fun TDrivesAdapter(
             title = { Text(text = stringResource(R.string.tdrives_list)) }
          )
       },
-      snackbarHost = {
+      snackbarHost = { // nur aktiver Entry: Meldung sonst doppelt
          if (isActiveDestination) {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.testTag("tDrivesSnackbarHost"))
          }
@@ -119,6 +116,7 @@ fun TDrivesAdapter(
                .testTag("tDrivesCreateFab"),
             containerColor = colorScheme.secondary,
             onClick = { viewModel.onIntent(TDrivesIntent.Create) },
+            // Text beschreibt die Aktion: Icon ohne contentDescription
             icon = {
                Icon(imageVector = Icons.Default.Add,
                   contentDescription = null)
@@ -127,14 +125,13 @@ fun TDrivesAdapter(
          )
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier.fillMaxSize()
-         .padding(innerPadding).consumeWindowInsets(innerPadding)
+         .padding(innerPadding).consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
       TDrivesScreen(
          state = tDrivesUiState,
          onRetry = { viewModel.onIntent(TDrivesIntent.RetryLoad) },
          onUpdate = { viewModel.onIntent(TDrivesIntent.Update(it)) },
+         // Wischen löscht nicht sofort: erst die Rückfrage
          onRemove = { viewModel.onIntent(TDrivesIntent.RequestRemove(it)) },
          modifier = contentModifier,
       )

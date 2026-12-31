@@ -27,32 +27,32 @@ import de.rogallab.mobile.ui.tdrives.list.TDrivesUiState
 
 @Composable
 fun TDrivesScreen(
-   state: TDrivesUiState,
-   onRetry: () -> Unit,
-   onUpdate: (String) -> Unit,
-   onRemove: (String) -> Unit,
+   state: TDrivesUiState,      // State ↓ (Liste, Laden, Fehler)
+   onRetry: () -> Unit,        // Event ↑
+   onUpdate: (String) -> Unit, // Event ↑ (ID)
+   onRemove: (String) -> Unit, // Event ↑ (ID)
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-TDrivesScreen"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val loadFailure = state.loadFailure
-   // Ein Fehler bleibt auch während Retry sichtbar. Die große Ladeanzeige
-   // erscheint nur bei leerer Liste. Sonst bleibt die Liste beim Neuladen
-   // stehen und behält ihre Scrollposition.
+   // Fehler zuerst: bleibt auch während Retry sichtbar
    if (loadFailure != null) {
+      // Fehler ist State: bleibt bis zum Erfolg (Snackbar wäre bald weg)
       Column(
          modifier = modifier.padding(24.dp),
          verticalArrangement = Arrangement.Center,
          horizontalAlignment = Alignment.CenterHorizontally,
       ) {
          Text(text = loadFailure)
+         // beim Abruf: Fortschritt im Button, gesperrt
          Button(
             enabled = !state.isLoading,
             onClick = { onRetry() },
          ) {
+            // erste Liste fehlt noch: leer sähe aus wie „keine Probefahrten“
             if (state.isLoading) {
                CircularProgressIndicator(
                   modifier = Modifier.size(20.dp),
@@ -64,32 +64,34 @@ fun TDrivesScreen(
          }
       }
    } else if (state.isLoading && state.listItems.isEmpty()) {
+      // erstes Laden ohne Liste; beim Neuladen bleibt die alte Liste sichtbar
       Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
          CircularProgressIndicator(modifier = Modifier.size(64.dp))
       }
    }
+   // Daten da: alle Probefahrten, auch eine leere Liste
    else {
       LazyColumn(
          modifier = modifier.padding(horizontal = 16.dp),
-         // Der Abstand hält die letzte Zeile über dem FAB frei.
-         contentPadding = PaddingValues(bottom = 96.dp),
+         contentPadding = PaddingValues(bottom = 96.dp), // letzte Zeile über dem FAB
          verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
          items(
             items = state.listItems,
-            // Mit der ID erkennt Compose eine Zeile auch nach neuer Sortierung.
+            // Zeile bleibt erkennbar, auch nach Sortierung
             key = { item: TDriveListItem -> item.id },
          ) { item ->
 
-            // Wischen nach rechts öffnet die Probefahrt. Wischen nach links
-            // fragt vor dem Löschen nach.
+            // rechts: öffnen, links: Rückfrage vor dem Löschen
             SwipeCard(
                onOpen = { onUpdate(item.id) },
                onRemove = { onRemove(item.id) },
+               // Texte für die Swipe-Icons: Shared kennt keine App-Texte
                openContentDescription = stringResource(R.string.tdrive_update),
                deleteContentDescription = stringResource(R.string.action_delete),
-               modifier = Modifier.animateItem(),
+               modifier = Modifier.animateItem(), // übrige Zeilen rücken sichtbar nach
             ) {
+               // nur Daten; Gesten liegen in SwipeCard
                TDriveCard(
                   driverFullName = item.driverFullName,
                   carDisplayName = item.carDisplayName,

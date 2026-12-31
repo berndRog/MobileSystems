@@ -22,20 +22,19 @@ import kotlinx.coroutines.launch
 import de.rogallab.mobile.shared.R as SharedR
 
 class CarViewModel(
-   carId: String?,
-   private val _repository: ICarRepository,
-   private val _personReadModel: IPersonReadModel,
-   private val _storage: IImageFileStorage,
-   private val _strings: IStringProvider,
-   private val _validator: CarValidator,
-   effectDelegate: EffectDelegate<CarEffect>,
-   private val _timing: AppTiming,
-   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
-   // keinen eigenen Code.
+   carId: String?,                                 // null: neues Auto (Create)
+   private val _repository: ICarRepository,        // Auto lesen und schreiben (Room)
+   private val _personReadModel: IPersonReadModel, // Verkäufer für die Auswahl
+   private val _storage: IImageFileStorage,        // Bilder in den App-Speicher kopieren
+   private val _strings: IStringProvider,          // Texte aus Ressourcen, ohne Context
+   private val _validator: CarValidator,           // dieselben Regeln wie im Screen
+   effectDelegate: EffectDelegate<CarEffect>,      // Effects; by reicht sie weiter
+   private val _timing: AppTiming,                 // Pausen für Loading/Saving (Tests: 0)
 ) : ViewModel(), IEffectSource<CarEffect> by effectDelegate {
 
    private val _id = carId?.takeUnless(String::isBlank)
 
+   // Strings auflösen, Fehler loggen, Effect senden
    private val _effects = EffectDispatcher(
       _scope = viewModelScope,
       _effectDelegate = effectDelegate,
@@ -44,9 +43,7 @@ class CarViewModel(
       _tag = "<-CarViewModel",
    )
 
-   // Ohne id legt der Editor ein neues Auto an (Create).
-   // Mit id ändert er ein vorhandenes Auto (Update).
-   private val _stateFlow = MutableStateFlow(
+   private val _stateFlow = MutableStateFlow( // ohne id: Create, mit id: Update
       CarUiState(
          form = if (_id == null) CarForm() else CarForm(id = _id),
          isNew = _id == null,
@@ -54,19 +51,15 @@ class CarViewModel(
    )
    val stateFlow = _stateFlow.asStateFlow()
 
-   // Der Entry bleibt bis zum Ende der Exit-Animation bestehen.
-   // Der Guard sperrt in dieser Zeit weitere Intents.
-   private var _isFinished = false
+   private var _isFinished = false // Entry lebt bis Ende der Exit-Animation: Guard sperrt
    private var _peopleObservation: Job? = null
 
    init {
       observePeople()
-      // Nur beim Update lädt der Editor zuerst das Auto aus Room.
-      if (_id != null) load(_id)
+      if (_id != null) load(_id) // nur Update lädt zuerst aus Room
    }
 
-   // onIntent ist der einzige Eingang für Aktionen der UI.
-   // Jeder erlaubte Intent führt zu einer privaten Funktion oder Änderung.
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: CarIntent) {
       val current = _stateFlow.value
       if (_isFinished || !current.mode.allows(intent)) return
@@ -77,68 +70,70 @@ class CarViewModel(
          is CarIntent.PriceChange -> updateForm { it.copy(priceInput = intent.price) }
          is CarIntent.SellerChange -> updateForm { it.copy(personId = intent.personId) }
          is CarIntent.GalleryImagesSelected -> importImages(intent.sourceUris)
-         // Der Picker hat die Datei schon gespeichert und geprüft.
+         // Picker hat die Datei schon gespeichert und geprüft
          is CarIntent.CameraImageTaken -> addImage(intent.imagePath)
          is CarIntent.ImageFailed -> _effects.launchShowError(intent.message)
-         // Die Datei bleibt liegen. Erst Save ändert die Liste in Room.
+         // Datei bleibt liegen; erst Save ändert die Liste in Room
          is CarIntent.RemoveImage ->
             updateForm { it.copy(imagePaths = it.imagePaths - intent.imagePath) }
-         CarIntent.RetryLoad -> load(checkNotNull(_id))
+         CarIntent.RetryLoad -> load(checkNotNull(_id)) // nur in LoadFailed, also nur beim Update
          CarIntent.RetryPeople -> observePeople()
          CarIntent.Save -> save(current)
+         // Cancel schließt ohne Write
          CarIntent.Cancel -> {
-            _isFinished = true
+            _isFinished = true // erst sperren, dann melden
             _effects.launchEmit(CarEffect.Cancelled)
          }
       }
    }
 
-   // load überträgt das gespeicherte Auto in das Formular.
-   // Auch Retry verwendet diese Funktion.
+   // auch für Retry
    private fun load(id: String) {
-      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
+      // vor launch: zweiter Intent sieht den Modus sofort
       _stateFlow.update { it.copy(mode = CarEditorMode.Loading) }
       viewModelScope.launch {
          delay(_timing.delayRead)
-         _repository.findById(id).onSuccess { car ->
-            if (car == null) {
-               failLoad(CarLoadFailure.NotFound(
-                  _strings.getString(R.string.error_car_not_found),
-               ))
-            } else {
-               _stateFlow.update { it.copy(form = car.toCarForm(), mode = CarEditorMode.Ready) }
+         _repository.findById(id)
+            .onSuccess { car ->
+               if (car == null) {
+                  failLoad(CarLoadFailure.NotFound(
+                     _strings.getString(R.string.error_car_not_found),
+                  ))
+               } else {
+                  _stateFlow.update { it.copy(form = car.toCarForm(), mode = CarEditorMode.Ready) }
+               }
             }
-         }.onFailure {
-            Alog.e("<-CarViewModel", "Failed to load car", it)
-            failLoad(CarLoadFailure.Failed(_strings.getString(R.string.error_car_load)))
-         }
+            .onFailure {
+               // Nutzer: Meldung, Log: technischer Grund
+               Alog.e("<-CarViewModel", "Failed to load car", it)
+               failLoad(CarLoadFailure.Failed(_strings.getString(R.string.error_car_load)))
+            }
       }
    }
 
-   // Neue Personen aus Room ändern nur die Auswahl, nicht das Formular.
+   // neue Personen ändern nur die Auswahl, nicht das Formular
    private fun observePeople() {
-      // Retry beendet zuerst die alte Beobachtung.
-      _peopleObservation?.cancel()
+      _peopleObservation?.cancel() // alte Beobachtung beenden
       _stateFlow.update { it.copy(isPeopleLoading = true, peopleLoadFailure = null) }
       _peopleObservation = viewModelScope.launch {
          delay(_timing.delayRead)
          _personReadModel.observeSelectItems().collect { result ->
-            result.onSuccess { items ->
-               _stateFlow.update { it.copy(people = items, isPeopleLoading = false) }
-            }.onFailure {
-               Alog.e("<-CarViewModel", "Failed to observe people", it)
-               val message = _strings.getString(R.string.error_people_load)
-               _stateFlow.update { it.copy(peopleLoadFailure = message, isPeopleLoading = false) }
-            }
+            result
+               .onSuccess { items ->
+                  _stateFlow.update { it.copy(people = items, isPeopleLoading = false) }
+               }
+               .onFailure {
+                  Alog.e("<-CarViewModel", "Failed to observe people", it)
+                  val message = _strings.getString(R.string.error_people_load)
+                  _stateFlow.update { it.copy(peopleLoadFailure = message, isPeopleLoading = false) }
+               }
          }
       }
    }
 
-   // Die Galerie liefert nur Content-URIs auf fremde Bilder.
-   // Der Storage kopiert jedes Bild in das private Verzeichnis der App.
+   // Galerie liefert nur URIs: jedes Bild in den App-Speicher kopieren
    private fun importImages(uris: List<Uri>) {
-      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      setMode(CarEditorMode.ImportingImage)
+      setMode(CarEditorMode.ImportingImage) // vor launch: zweiter Intent sieht den Modus sofort
       viewModelScope.launch {
          var failure: Throwable? = null
          val free = MAX_CAR_IMAGE_COUNT - _stateFlow.value.form.imagePaths.size
@@ -147,49 +142,50 @@ class CarViewModel(
                .onSuccess(::addImage)
                .onFailure { failure = it }
          }
-         // Die übrigen Bilder bleiben erhalten. Es erscheint nur eine Meldung.
+         // übrige Bilder bleiben; nur eine Meldung
          failure?.let {
-            // Nach Cancel soll kein Fehler mehr auf der Liste erscheinen.
+            // nach Cancel: kein Fehler mehr auf der Liste
             if (!_isFinished) _effects.showError(SharedR.string.error_image_save, it)
          }
-         setMode(CarEditorMode.Ready)
+         setMode(CarEditorMode.Ready) // auch nach Fehler: Formular bleibt bedienbar
       }
    }
 
-   // Das erste Bild der Liste ist das Hauptbild.
+   // erstes Bild = Hauptbild
    private fun addImage(path: String) = updateForm { form ->
       if (form.imagePaths.size >= MAX_CAR_IMAGE_COUNT) form
       else form.copy(imagePaths = form.imagePaths + path)
    }
 
-   // Create legt ein neues Auto an. Update ändert das vorhandene.
+   // Create oder Update
    private fun save(current: CarUiState) {
       val form = current.form.normalized()
-      updateForm { form }
+      updateForm { form } // bereinigte Werte sichtbar, auch wenn die Prüfung scheitert
       _validator.validateCar(form)?.let { error ->
-         _effects.launchShowError(error)
+         _effects.launchShowError(error) // noch keine Coroutine: launchShowError startet eine
          return
       }
-      // Der Write verwendet genau diesen geprüften Snapshot.
-      val car = form.toCar()
-      // Der Modus wechselt vor launch. Ein zweiter Intent sieht ihn sofort.
-      setMode(CarEditorMode.Saving)
+      val car = form.toCar()        // Write mit genau diesem Snapshot
+      setMode(CarEditorMode.Saving) // vor launch: zweiter Intent sieht den Modus sofort
 
       viewModelScope.launch {
-         delay(_timing.delayWrite)
-         val result = if (current.isNew) _repository.create(car)
+         delay(_timing.delayWrite) // Pause macht Saving sichtbar
+         val result =
+            if (current.isNew) _repository.create(car)
             else _repository.update(car)
-         result.onSuccess {
-            _isFinished = true
-            // Der Modus bleibt Saving, bis AppNavigation den Visit schließt.
-            _effects.emit(CarEffect.Saved(car.displayName))
-         }.onFailure {
-            setMode(CarEditorMode.Ready)
-            _effects.showError(R.string.error_car_save, it)
-         }
+         result
+            .onSuccess {
+               _isFinished = true                              // erst sperren, dann melden
+               _effects.emit(CarEffect.Saved(car.displayName)) // bleibt Saving bis der Visit zu ist
+            }
+            .onFailure {
+               setMode(CarEditorMode.Ready) // Eingaben bleiben: korrigieren, erneut speichern
+               _effects.showError(R.string.error_car_save, it)
+            }
       }
    }
 
+   // update ist atomar: keine Änderung geht verloren
    private fun updateForm(change: (CarForm) -> CarForm) {
       _stateFlow.update { it.copy(form = change(it.form)) }
    }
