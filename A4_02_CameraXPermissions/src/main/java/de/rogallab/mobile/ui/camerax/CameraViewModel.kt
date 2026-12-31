@@ -45,7 +45,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// Überblick über die sieben Regions:
 //   1. Setup       Zustand und Scope für den Abschluss
 //   2. CameraX     Use Cases Preview, ImageCapture und VideoCapture
 //   3. Lifecycle   Kamera an den Screen binden und wieder freigeben
@@ -53,7 +52,7 @@ import kotlinx.coroutines.launch
 //   5. Foto        private Datei, dann PhotoUcSave
 //   6. Video       direkt in den MediaStore, dann VideoUcFinish
 //   7. Aufräumen   onCleared() und Hilfsfunktionen
-// Strg+Umschalt+Minus (macOS: Cmd+Umschalt+Minus) klappt alle Regions zu.
+// Strg+Umschalt+Minus (macOS: Cmd+Umschalt+Minus) klappt alle Regions zu
 class CameraViewModel(
    application: Application,
    // Datenquellen aus Shared
@@ -79,31 +78,26 @@ class CameraViewModel(
       _tag = TAG,
    )
 
-   // Der UiState ist die einzige dauerhafte Ausgabe des ViewModels.
-   private val _stateFlow = MutableStateFlow(CameraUiState())
+   private val _stateFlow = MutableStateFlow(CameraUiState()) // einzige dauerhafte Ausgabe
    val stateFlow: StateFlow<CameraUiState> = _stateFlow.asStateFlow()
 
-   // viewModelScope bereitet vor und endet mit dem ViewModel. finishScope
-   // schließt ab und läuft auch nach onCleared() weiter. Sonst blieben ein
-   // verstecktes Video oder eine private Datei zurück.
+   // viewModelScope bereitet vor; finishScope schließt ab, auch nach onCleared()
    private val _finishScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
    //endregion
 
    //region 2. CameraX – Use Cases
 
-   // Preview für den Sucher. Der SurfaceRequest wird Teil des UiState.
+   // Sucher: SurfaceRequest kommt in den UiState
    private val _preview = Preview.Builder().build().apply {
       setSurfaceProvider { request ->
          _stateFlow.update { it.copy(surfaceRequest = request) }
       }
    }
 
-   // ImageCapture für Fotos
-   private val _imageCapture = ImageCapture.Builder().build()
+   private val _imageCapture = ImageCapture.Builder().build() // Fotos
 
-   // VideoCapture für Videos. Der Recorder wählt HD oder die nächste
-   // mögliche Qualität.
+   // Videos: HD oder die nächste mögliche Qualität
    private val _recorder = Recorder.Builder()
       .setQualitySelector(
          QualitySelector.from(
@@ -119,10 +113,9 @@ class CameraViewModel(
 
    //region 3. Lifecycle – Kamera an den Screen binden
 
-   // Ausnahme von der Intent-Regel: Das ist keine Aktion des Nutzers. Die
-   // Funktion wartet, bis Compose den aufrufenden Effect abbricht.
    //   awaitInstance -> unbindAll -> bindToLifecycle -> awaitCancellation
    //   Screen verlassen -> finally: unbindAll
+   // keine Nutzeraktion: wartet, bis Compose den Effect abbricht
    suspend fun bindToCamera(lifecycleOwner: LifecycleOwner) {
       try {
          val provider = ProcessCameraProvider.awaitInstance(getApplication())
@@ -138,12 +131,11 @@ class CameraViewModel(
             awaitCancellation()
          }
          finally {
-            // Die Kamera wird auch bei einem Bindefehler freigegeben.
-            provider.unbindAll()
+            provider.unbindAll() // auch bei Bindefehler freigeben
          }
       }
       catch (cancelled: CancellationException) { throw cancelled }
-      // Ein Gerät ohne passende Kamera meldet den Fehler, statt abzustürzen.
+      // Gerät ohne passende Kamera: Fehler melden statt Absturz
       catch (exception: Exception) {
          _effects.showError(R.string.camera_unavailable, exception)
       }
@@ -153,7 +145,7 @@ class CameraViewModel(
 
    //region 4. Intents – Eingang für Aktionen des Nutzers
 
-   // Einziger Eingang für alle Aktionen aus der UI.
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: CameraIntent) {
       when (intent) {
          CameraIntent.TakePhoto -> takePhoto()
@@ -172,14 +164,14 @@ class CameraViewModel(
       val app = getApplication<Application>()
 
       viewModelScope.launch {
-         // 1. Leere private JPEG-Datei als Ziel der Aufnahme.
+         // 1. leere private JPEG-Datei als Ziel
          val imagePath = _imageFileStorage.createPrivateImageFile()
             .getOrElse { throwable ->
                _effects.showError(R.string.camera_photo_failed, throwable)
                return@launch
             }
 
-         // 2. CameraX schreibt das JPEG direkt in die private Datei.
+         // 2. CameraX schreibt direkt in die Datei
          val output = ImageCapture.OutputFileOptions.Builder(File(imagePath)).build()
 
          try {
@@ -193,7 +185,7 @@ class CameraViewModel(
 
                   override fun onError(exception: ImageCaptureException) {
                      _finishScope.launch {
-                        // Die leere Datei der gescheiterten Aufnahme löschen.
+                        // leere Datei der gescheiterten Aufnahme löschen
                         _imageFileStorage.deleteImageFromAppStorage(imagePath)
                         _effects.showError(R.string.camera_photo_failed, exception)
                      }
@@ -202,14 +194,14 @@ class CameraViewModel(
             )
          }
          catch (exception: Exception) {
-            // takePicture startet nicht. Die private Datei wird gelöscht.
+            // takePicture startet nicht: private Datei löschen
             _imageFileStorage.deleteImageFromAppStorage(imagePath)
             _effects.showError(R.string.camera_photo_failed, exception)
          }
       }
    }
 
-   // 3. Datei prüfen, in die Galerie exportieren, private Kopie löschen.
+   // 3. prüfen, in die Galerie exportieren, private Kopie löschen
    private suspend fun finishPhoto(imagePath: String) {
       _photoUcSave(imagePath, ALBUM, "IMG_${timestamp()}")
          .onSuccess { _effects.showMessage(R.string.camera_photo_saved) }
@@ -224,16 +216,15 @@ class CameraViewModel(
    //                      2. Recorder schreibt in den Descriptor
    //   finishVideo()      3. veröffentlichen/verwerfen (finishScope)
 
-   // activeRecording und pendingVideo sind nur während einer Aufnahme
-   // gesetzt. isPreparingVideo schützt vor Doppelklicks.
+   // nur während einer Aufnahme gesetzt; isPreparingVideo schützt vor Doppelklick
    private var _activeRecording: Recording? = null
    private var _pendingVideo: PendingVideo? = null
    private var _isPreparingVideo = false
 
-   // Der Aufrufer prüft RECORD_AUDIO. Ohne Recht entsteht ein Video ohne Ton.
+   // Aufrufer prüft RECORD_AUDIO; ohne Recht: Video ohne Ton
    @SuppressLint("MissingPermission")
    private fun toggleRecording(audioGranted: Boolean) {
-      // Eine Aufnahme läuft: stop(). Erst Finalize beendet die Aufnahme.
+      // Aufnahme läuft: stop(); erst Finalize beendet sie
       val running = _activeRecording
       if (running != null) {
          running.stop()
@@ -245,7 +236,7 @@ class CameraViewModel(
       viewModelScope.launch {
          val app = getApplication<Application>()
 
-         // 1. Versteckter MediaStore-Eintrag mit beschreibbarem Descriptor.
+         // 1. versteckter MediaStore-Eintrag mit Descriptor
          val pending = _videoMediaStore
             .createPendingVideo(groupName = ALBUM, fileName = "VID_${timestamp()}")
             .getOrElse {
@@ -255,7 +246,7 @@ class CameraViewModel(
             }
          _pendingVideo = pending
 
-         // 2. Der Recorder schreibt direkt in den Descriptor.
+         // 2. Recorder schreibt direkt in den Descriptor
          try {
             val output = FileDescriptorOutputOptions.Builder(pending.fileDescriptor).build()
             var prepared = _recorder.prepareRecording(app, output)
@@ -279,7 +270,7 @@ class CameraViewModel(
             }
          }
          catch (exception: Exception) {
-            // Die Aufnahme ist nicht gestartet. Der Eintrag wird verworfen.
+            // Aufnahme nicht gestartet: Eintrag verwerfen
             _pendingVideo = null
             pending.close()
             _videoMediaStore.deleteVideoFromMediaStore(pending.uri)
@@ -291,21 +282,19 @@ class CameraViewModel(
       }
    }
 
-   // 3. Ein fertiges Video veröffentlichen oder ein gescheitertes verwerfen.
+   // 3. fertiges Video veröffentlichen, gescheitertes verwerfen
    private suspend fun finishVideo(
       pending: PendingVideo?,
       event: VideoRecordEvent.Finalize,
    ) {
       if (pending == null) return
-      // Auch eine durch Drehen beendete Aufnahme kann brauchbar sein.
-      val usable = isUsableRecording(event.error)
+      val usable = isUsableRecording(event.error) // auch durch Drehen beendet: oft brauchbar
       if (!usable) Alog.e(TAG, "recording failed, error code ${event.error}")
 
       _videoUcFinish(pending, recordedSuccessfully = usable)
          .onSuccess { uri ->
             Alog.v(TAG, "video published, lastVideoUri = $uri")
-            // Der Viewer kann das letzte Video direkt öffnen.
-            _stateFlow.update { it.copy(lastVideoUri = uri) }
+            _stateFlow.update { it.copy(lastVideoUri = uri) } // Viewer kann es direkt öffnen
             _effects.showMessage(R.string.camera_video_saved)
          }
          .onFailure { _effects.showError(R.string.camera_video_failed, it) }
@@ -316,7 +305,7 @@ class CameraViewModel(
    //region 7. Aufräumen und Hilfsfunktionen
 
    override fun onCleared() {
-      _activeRecording?.stop()           // Finalize veröffentlicht noch
+      _activeRecording?.stop() // Finalize veröffentlicht noch
       super.onCleared()
    }
 
@@ -332,8 +321,7 @@ class CameraViewModel(
    //endregion
 }
 
-// ERROR_SOURCE_INACTIVE: Die Kamera wurde freigegeben, etwa beim Drehen.
-// Die Datei bis dahin ist laut CameraX trotzdem verwendbar.
+// ERROR_SOURCE_INACTIVE: Kamera freigegeben (Drehen); Datei laut CameraX verwendbar
 internal fun isUsableRecording(error: Int): Boolean =
    error == VideoRecordEvent.Finalize.ERROR_NONE ||
       error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE

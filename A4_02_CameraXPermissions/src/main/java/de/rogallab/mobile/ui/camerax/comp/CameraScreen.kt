@@ -29,7 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.draw.clip
 
-// Zeigt nur den Zustand und meldet Aktionen.
+// zeigt nur den Zustand und meldet Aktionen
 @Composable
 fun CameraScreen(
    surfaceRequest: SurfaceRequest?,
@@ -42,7 +42,7 @@ fun CameraScreen(
 ) {
    Box(modifier = modifier.fillMaxSize()) {
 
-      // Der Sucher zeigt das Livebild.
+      // Sucher zeigt das Livebild
       surfaceRequest?.let {
          CameraXViewfinder(
             surfaceRequest = it,

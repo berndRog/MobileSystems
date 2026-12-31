@@ -11,10 +11,10 @@ import de.rogallab.mobile.domain.entities.Article
 
 @Composable
 fun ArticleScreen(
-   article: Article,
+   article: Article, // State ↓
    modifier: Modifier = Modifier,
 ) {
-   // WebView ist eine klassische View. AndroidView bindet sie in Compose ein.
+   // WebView ist eine klassische View: AndroidView bindet sie ein
    AndroidView(
       modifier = modifier.fillMaxSize(),
       factory = { context ->
@@ -23,14 +23,11 @@ fun ArticleScreen(
                ViewGroup.LayoutParams.MATCH_PARENT,
                ViewGroup.LayoutParams.MATCH_PARENT,
             )
-            // Links öffnen sich in dieser WebView und nicht im Browser.
-            webViewClient = WebViewClient()
+            webViewClient = WebViewClient()   // Links bleiben in der WebView
             settings.loadWithOverviewMode = true
-            // Viele Nachrichtenseiten funktionieren nur mit JavaScript.
-            settings.javaScriptEnabled = true
+            settings.javaScriptEnabled = true // viele Seiten brauchen JavaScript
             settings.domStorageEnabled = true
-            // Der Artikel bleibt für den Visit gleich. Einmal laden genügt.
-            loadUrl(article.url)
+            loadUrl(article.url)              // Artikel bleibt gleich: einmal laden genügt
          }
       },
    )

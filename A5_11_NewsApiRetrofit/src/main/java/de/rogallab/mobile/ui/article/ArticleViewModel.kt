@@ -12,14 +12,10 @@ import de.rogallab.mobile.shared.ui.effects.EffectDispatcher
 import kotlinx.coroutines.launch
 
 class ArticleViewModel(
-   // Der Artikel ändert sich während eines Visits nicht. Ein UiState ist
-   // deshalb nicht nötig.
-   val article: Article,
-   private val _repository: IArticleRepository,
-   strings: IStringProvider,
-   effectDelegate: EffectDelegate<ArticleEffect>,
-   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
-   // keinen eigenen Code.
+   val article: Article,                          // bleibt im Visit gleich: kein UiState nötig
+   private val _repository: IArticleRepository,   // Artikel speichern (Room)
+   strings: IStringProvider,                      // Texte aus Ressourcen, ohne Context
+   effectDelegate: EffectDelegate<ArticleEffect>, // Effects; by reicht sie ohne eigenen Code weiter
 ) : ViewModel(), IEffectSource<ArticleEffect> by effectDelegate {
 
    private val _effects = EffectDispatcher<ArticleEffect>(

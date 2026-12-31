@@ -12,15 +12,14 @@ class VideoViewerViewModel(
    initialVideoUri: String?,
 ) : ViewModel() {
 
-   // Die URI aus dem Key ist der Startwert des Zustands.
-   private val _stateFlow = MutableStateFlow(
+   private val _stateFlow = MutableStateFlow( // URI aus dem Key ist der Startwert
       VideoViewerUiState(videoUri = initialVideoUri?.toUri()),
    )
    val stateFlow: StateFlow<VideoViewerUiState> = _stateFlow.asStateFlow()
 
    init { Alog.v(TAG, "VideoViewerViewModel created, initialVideoUri = $initialVideoUri") }
 
-   // Einziger Eingang für alle Aktionen aus der UI.
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: VideoViewerIntent) {
       when (intent) {
          is VideoViewerIntent.VideoSelected ->

@@ -25,8 +25,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import de.rogallab.mobile.shared.ui.permissions.findActivity
 import de.rogallab.mobile.R
 
-// Fragt Kamera und Mikrofon an. Der Inhalt erscheint erst mit Kamerarecht.
-// Das Mikrofon ist optional.
+// fragt Kamera und Mikrofon an; Inhalt erst mit Kamerarecht, Mikrofon optional
 @Composable
 fun CameraAndAudioPermissionsHandler(
    modifier: Modifier = Modifier,
@@ -41,7 +40,7 @@ fun CameraAndAudioPermissionsHandler(
    var cameraGranted by remember { mutableStateOf(isGranted(Manifest.permission.CAMERA)) }
    var audioGranted by remember { mutableStateOf(isGranted(Manifest.permission.RECORD_AUDIO)) }
 
-   // false nach dauerhafter Ablehnung. Android zeigt dann keinen Dialog mehr.
+   // false nach dauerhafter Ablehnung: kein Dialog mehr
    var canAskAgain by rememberSaveable { mutableStateOf(true) }
    var hasRequestedPermissions by rememberSaveable { mutableStateOf(false) }
 
@@ -66,12 +65,12 @@ fun CameraAndAudioPermissionsHandler(
       }
    }
 
-   // Der Nutzer kann aus den Einstellungen zurückkommen.
+   // Rückkehr aus den Einstellungen
    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
       refresh()
    }
 
-   // Die automatische Anfrage bleibt auch nach einer Neuerstellung einmalig.
+   // automatische Anfrage einmalig, auch nach Neuerstellung
    LaunchedEffect(Unit) {
       if (!cameraGranted && !hasRequestedPermissions) {
          hasRequestedPermissions = true
@@ -79,16 +78,14 @@ fun CameraAndAudioPermissionsHandler(
       }
    }
 
-   // Der Modifier gilt einmal für den Container um beide Zweige.
+   // Modifier gilt einmal für beide Zweige
    Box(
       modifier = modifier.fillMaxSize(),
    ) {
-      // Kamera erlaubt
-      if (cameraGranted) {
+      if (cameraGranted) { // Kamera erlaubt
          content(audioGranted)
       }
-      // Kamera noch nicht erlaubt
-      else {
+      else { // Kamera noch nicht erlaubt
          Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.Center,

@@ -36,15 +36,15 @@ import de.rogallab.mobile.ui.news.NewsUiState
 
 @Composable
 fun NewsScreen(
-   state: NewsUiState,
-   articles: LazyPagingItems<Article>,
-   errorMessage: (Throwable) -> String,
-   onRetry: () -> Unit,
-   onIntent: (NewsIntent) -> Unit,
+   state: NewsUiState,                  // State ↓ (Suchtext, Treffer, Laden, Fehler)
+   articles: LazyPagingItems<Article>,  // State ↓ (Seiten und Ladezustand)
+   errorMessage: (Throwable) -> String, // Fehlertext vom ViewModel
+   onRetry: () -> Unit,                 // Event ↑ (Seite erneut laden)
+   onIntent: (NewsIntent) -> Unit,      // Event ↑ (jede Aktion als Intent)
    modifier: Modifier = Modifier,
 ) {
    val focusManager = LocalFocusManager.current
-   // Ohne Fokus schließt sich die Tastatur. So sind die Treffer sichtbar.
+   // ohne Fokus schließt die Tastatur: Treffer werden sichtbar
    val search = {
       focusManager.clearFocus()
       onIntent(NewsIntent.Search)
@@ -78,13 +78,10 @@ fun NewsScreen(
          ),
       )
 
-      // Paging behält die alten Treffer, bis die erste Seite einer neuen Suche
-      // da ist. Deshalb entscheidet refresh, ob der Screen die Liste zeigt.
+      // alte Treffer bleiben bis zur ersten neuen Seite: refresh entscheidet
       val refresh = articles.loadState.refresh
       when {
-         // PagingData.empty() sendet keinen LoadState. Vor der ersten Suche
-         // bliebe refresh deshalb bei Loading.
-         !state.hasSearched -> Unit
+         !state.hasSearched -> Unit // empty() sendet keinen LoadState
          refresh is LoadState.Loading -> {
             Column(
                modifier = Modifier.fillMaxSize(),
@@ -113,22 +110,20 @@ fun NewsScreen(
             }
          }
          else -> {
-            // Eine neue Suche erzeugt die LazyColumn neu. Sie beginnt oben.
+            // neue Suche: neue LazyColumn, beginnt oben
             LazyColumn(
                modifier = Modifier.fillMaxSize().testTag("newsPagingList"),
                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-               // Die API kann eine URL doppelt liefern. Ein doppelter Key führt
-               // zum Absturz. Ohne eigenen Key verwendet Compose die Position.
+               // URLs können doppelt kommen: kein eigener Key, sonst Absturz
                items(count = articles.itemCount) { index ->
-                  // Dieser Zugriff meldet Paging die Position. So lädt es
-                  // rechtzeitig die nächste Seite.
+                  // Zugriff meldet die Position: Paging lädt rechtzeitig nach
                   articles[index]?.let { article ->
                      ArticleCard(article = article, onClick = { onIntent(NewsIntent.Detail(article)) })
                   }
                }
-               // Am Ende der Liste steht der Zustand der nächsten Seite.
+               // am Ende: Zustand der nächsten Seite
                when (val append = articles.loadState.append) {
                   is LoadState.Loading ->
                      item {

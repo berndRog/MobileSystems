@@ -28,21 +28,19 @@ import de.rogallab.mobile.ui.navigation.topLevelKeys
 @Composable
 fun ArticlesAdapter(
    viewModel: ArticlesViewModel,
-   snackbarHostState: SnackbarHostState,
-   isActiveDestination: Boolean,
-   selectedTopLevel: TopLevelKey,
-   onTopLevelSelected: (TopLevelKey) -> Unit,
-   onMessage: (String) -> Unit,
-   onError: (String) -> Unit,
-   onConfirmRemove: (String, String, String) -> Unit,
-   onNavigateToArticle: (Article) -> Unit,
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören AppNavigation)
+   isActiveDestination: Boolean,                      // nur aktiver Entry: Eingaben und Meldungen
+   selectedTopLevel: TopLevelKey,                     // State ↓ (aktiver Tab)
+   onTopLevelSelected: (TopLevelKey) -> Unit,         // Event ↑ (Tab wechseln)
+   onMessage: (String) -> Unit,                       // Event ↑ (Text an die Snackbar)
+   onError: (String) -> Unit,                         // Event ↑ (Fehler an die Snackbar)
+   onConfirmRemove: (String, String, String) -> Unit, // Event ↑ (Rückfrage über die Snackbar)
+   onNavigateToArticle: (Article) -> Unit,            // Event ↑ (Artikel öffnen)
 ) {
-   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
-   // ViewModel beobachtet Room unabhängig davon.
+   // sammelt nur, solange die App sichtbar ist; das ViewModel beobachtet weiter
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // AppNavigation hält Snackbar und Navigator. Deshalb gibt der Adapter die
-   // Effects über Callbacks weiter.
+   // Snackbar und Navigator in AppNavigation: Effects als Callbacks weiter
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is ArticlesEffect.ShowMessage -> onMessage(effect.message)
@@ -67,22 +65,19 @@ fun ArticlesAdapter(
          )
       },
       snackbarHost = {
-         // Während einer Animation sind zwei Entries sichtbar. Nur der aktive
-         // zeigt Meldungen.
+         // nur der aktive Entry zeigt Meldungen (Animation zeigt zwei)
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articlesSnackbarHost"))
          }
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       ArticlesScreen(
          state = state,
          onIntent = viewModel::onIntent,
          modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
-            .consumeWindowInsets(innerPadding),
+            .consumeWindowInsets(innerPadding), // Insets nicht doppelt rechnen
       )
    }
 }

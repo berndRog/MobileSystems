@@ -34,12 +34,12 @@ import de.rogallab.mobile.ui.news.NewsUiState
 
 @Composable
 fun NewsScreen(
-   state: NewsUiState,
-   onIntent: (NewsIntent) -> Unit,
+   state: NewsUiState,             // State ↓ (Suchtext, Treffer, Laden, Fehler)
+   onIntent: (NewsIntent) -> Unit, // Event ↑ (jede Aktion als Intent)
    modifier: Modifier = Modifier,
 ) {
    val focusManager = LocalFocusManager.current
-   // Ohne Fokus schließt sich die Tastatur. So sind die Treffer sichtbar.
+   // ohne Fokus schließt die Tastatur: Treffer werden sichtbar
    val search = {
       focusManager.clearFocus()
       onIntent(NewsIntent.Search)
@@ -73,8 +73,7 @@ fun NewsScreen(
          ),
       )
 
-      // Das Suchfeld bleibt immer sichtbar. Darunter steht genau einer der
-      // folgenden Zustände.
+      // Suchfeld bleibt; darunter genau ein Zustand
       val loadFailure = state.loadFailure
       if (loadFailure != null) {
          Column(
@@ -126,9 +125,7 @@ fun NewsScreen(
          ) {
             items(
                items = state.articles,
-               // Mit der URL erkennt Compose eine Zeile auch in einer neuen
-               // Liste.
-               key = { article -> article.url },
+               key = { article -> article.url }, // Zeile bleibt erkennbar, auch in neuer Liste
             ) { article ->
                ArticleCard(
                   article = article,

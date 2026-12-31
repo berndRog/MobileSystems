@@ -30,16 +30,15 @@ import de.rogallab.mobile.ui.article.ArticleViewModel
 @Composable
 fun ArticleAdapter(
    viewModel: ArticleViewModel,
-   allowSave: Boolean,
-   snackbarHostState: SnackbarHostState,
-   isActiveDestination: Boolean,
-   entryId: String,
-   onBack: () -> Unit,
-   onMessage: (String) -> Unit,
-   onError: (String) -> Unit,
+   allowSave: Boolean,                   // nur aus der Suche: Speichern erlaubt
+   snackbarHostState: SnackbarHostState, // State ↓ (Host und Controller gehören AppNavigation)
+   isActiveDestination: Boolean,         // nur aktiver Entry: Eingaben und Meldungen
+   entryId: String,                      // eigene ID je Visit (Test-Tag)
+   onBack: () -> Unit,                   // Event ↑ (zurück)
+   onMessage: (String) -> Unit,          // Event ↑ (Text an die Snackbar)
+   onError: (String) -> Unit,            // Event ↑ (Fehler an die Snackbar)
 ) {
-   // AppNavigation hält die Snackbar. Deshalb gibt der Adapter die Meldungen
-   // über Callbacks weiter.
+   // Snackbar und Navigator in AppNavigation: Effects als Callbacks weiter
    EffectHandler(viewModel.effects) { effect ->
       when (effect) {
          is ArticleEffect.ShowMessage -> onMessage(effect.message)
@@ -63,14 +62,13 @@ fun ArticleAdapter(
          )
       },
       snackbarHost = {
-         // Während einer Animation sind zwei Entries sichtbar. Nur der aktive
-         // zeigt Meldungen.
+         // nur der aktive Entry zeigt Meldungen (Animation zeigt zwei)
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState, modifier = Modifier.testTag("articleSnackbarHost:$entryId"))
          }
       },
       floatingActionButton = {
-         // Ein Artikel aus der Sammlung ist schon gespeichert.
+         // Artikel aus der Sammlung ist schon gespeichert
          if (allowSave) {
             FloatingActionButton(
                modifier = Modifier.testTag("articleSaveFab"),
@@ -84,14 +82,12 @@ fun ArticleAdapter(
          }
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       ArticleScreen(
          article = viewModel.article,
          modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
-            .consumeWindowInsets(innerPadding),
+            .consumeWindowInsets(innerPadding), // Insets nicht doppelt rechnen
       )
    }
 }

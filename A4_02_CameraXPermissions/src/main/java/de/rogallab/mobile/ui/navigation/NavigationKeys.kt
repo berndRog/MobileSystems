@@ -7,14 +7,11 @@ import java.util.UUID
 @Serializable
 data object CameraKey : NavKey
 
-// Ohne videoUri startet der Viewer mit der Auswahl. Mit videoUri spielt er
-// dieses Video sofort ab, etwa die letzte Aufnahme.
+// ohne videoUri: Auswahl; mit videoUri: sofort abspielen
 @Serializable
 data class VideoViewerKey(
    val videoUri: String? = null,
-   // entryId unterscheidet zwei Visits mit derselben URI. State Restoration
-   // stellt sie wieder her.
-   val entryId: String = UUID.randomUUID().toString(),
+   val entryId: String = UUID.randomUUID().toString(), // trennt Visits mit derselben URI
 ) : NavKey
 
 /*

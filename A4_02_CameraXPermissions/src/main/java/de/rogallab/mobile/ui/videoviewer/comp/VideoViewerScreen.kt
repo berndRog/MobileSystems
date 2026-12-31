@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.R
 import de.rogallab.mobile.shared.ui.images.VideoPlayer
 
-// Zeigt ohne Video die Auswahl und mit Video den Player.
+// ohne Video: Auswahl, mit Video: Player
 @Composable
 fun VideoViewerScreen(
    videoUri: Uri?,
@@ -42,12 +42,11 @@ fun VideoViewerScreen(
       }
    }
    else {
-      // Verlässt der Player die Composition, gibt er den ExoPlayer frei.
+      // verlässt er die Composition, gibt er den ExoPlayer frei
       VideoPlayer(
          uri = videoUri,
          onSelectOther = onSelectVideo,
-         // Schließen führt zur Auswahl, nicht zur Kamera.
-         onClose = onCloseVideo,
+         onClose = onCloseVideo, // Schließen: zurück zur Auswahl, nicht zur Kamera
          modifier = modifier,
       )
    }

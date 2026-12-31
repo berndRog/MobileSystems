@@ -18,11 +18,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class ArticlesViewModel(
-   private val _repository: IArticleRepository,
-   private val _strings: IStringProvider,
+   private val _repository: IArticleRepository, // Sammlung beobachten, Artikel löschen (Room)
+   private val _strings: IStringProvider,       // Texte aus Ressourcen, ohne Context
+   // Effects; by reicht sie ohne eigenen Code weiter
    effectDelegate: EffectDelegate<ArticlesEffect>,
-   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
-   // keinen eigenen Code.
 ) : ViewModel(), IEffectSource<ArticlesEffect> by effectDelegate {
 
    private val _effects = EffectDispatcher<ArticlesEffect>(
@@ -57,26 +56,26 @@ class ArticlesViewModel(
    }
 
    private fun observeArticles() {
-      // Retry beendet zuerst die alte Beobachtung.
-      _observation?.cancel()
+      _observation?.cancel() // Retry: alte Beobachtung beenden
       _stateFlow.update { it.copy(isLoading = true) }
       _observation = viewModelScope.launch {
          _repository.observeAll().collect { result ->
-            result.onSuccess { articles ->
-               _stateFlow.update { it.copy(articles = articles, isLoading = false, loadFailure = null) }
-            }.onFailure { throwable ->
-               Alog.e("<-ArticlesViewModel", "Failed to observe articles", throwable)
-               val message = _strings.getString(R.string.error_articles_load)
-               _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
-            }
+            result
+               .onSuccess { articles ->
+                  _stateFlow.update { it.copy(articles = articles, isLoading = false, loadFailure = null) }
+               }
+               .onFailure { throwable ->
+                  Alog.e("<-ArticlesViewModel", "Failed to observe articles", throwable)
+                  val message = _strings.getString(R.string.error_articles_load)
+                  _stateFlow.update { it.copy(loadFailure = message, isLoading = false) }
+               }
          }
       }
    }
 
    private fun requestRemove(url: String) {
       val article = findArticle(url) ?: return
-      // Manche Artikel haben keinen Titel. Dann nennt die Rückfrage die Quelle
-      // oder die URL.
+      // ohne Titel: Rückfrage nennt Quelle oder URL
       val label = article.title.ifBlank { null }
          ?: article.sourceName.ifBlank { null }
          ?: url
@@ -102,7 +101,7 @@ class ArticlesViewModel(
       }
    }
 
-   // Die Liste kann sich seit der Geste geändert haben.
+   // Liste kann sich seit der Geste geändert haben
    private fun findArticle(url: String): Article? {
       val article = _stateFlow.value.articles.find { it.url == url }
       if (article == null) {

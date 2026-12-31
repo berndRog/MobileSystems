@@ -15,7 +15,7 @@ import de.rogallab.mobile.shared.ui.images.VideoPickerHandlerSingle
 import de.rogallab.mobile.ui.videoviewer.VideoViewerIntent
 import de.rogallab.mobile.ui.videoviewer.VideoViewerViewModel
 
-// Verbindet das ViewModel mit dem Picker und dem Screen.
+// verbindet ViewModel, Picker und Screen
 @Composable
 fun VideoViewerAdapter(
    viewModel: VideoViewerViewModel,
@@ -26,28 +26,24 @@ fun VideoViewerAdapter(
 ) {
    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Zurück schließt zuerst das Video. Ohne Video ist der Handler aus, und
-   // die Navigation verlässt den Screen.
+   // Zurück schließt erst das Video; ohne Video verlässt die Navigation den Screen
    BackHandler(enabled = isActiveDestination && state.videoUri != null) {
       viewModel.onIntent(VideoViewerIntent.ClearVideo)
    }
 
    Scaffold(
       modifier = modifier,
-      // Nur der aktive Visit zeigt den Host. Während der Animation erscheint
-      // eine Meldung so nicht doppelt.
+      // nur aktiver Visit zeigt den Host: Meldung sonst doppelt
       snackbarHost = {
          if (isActiveDestination) {
             SnackbarHost(snackbarHostState)
          }
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier
          .fillMaxSize()
          .padding(innerPadding)
-         .consumeWindowInsets(innerPadding)
+         .consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
 
       VideoPickerHandlerSingle(
          onVideoSelected = { viewModel.onIntent(VideoViewerIntent.VideoSelected(it)) },

@@ -27,12 +27,10 @@ fun AppNavigation() {
    val navigationState = rememberSingleNavigationState(startKey = CameraKey)
    val navigator = remember(navigationState) { SingleNavigator(navigationState) }
 
-   // Beide Entries teilen dieselbe Snackbar. So bleibt die Meldung sichtbar.
-   val snackbarHostState = remember { SnackbarHostState() }
+   val snackbarHostState = remember { SnackbarHostState() } // geteilt: Meldung bleibt sichtbar
    val snackbarController = rememberSnackbarController(snackbarHostState)
 
-   // Jeder Entry kennt seinen Key. from = key verhindert, dass ein alter
-   // Visit den Backstack ändert, etwa bei einem doppelten Klick.
+   // from = key: alter Visit ändert den Backstack nicht (Doppelklick)
    val provider = entryProvider<NavKey> {
       entry<CameraKey> { key ->
          CameraAdapter(
@@ -52,7 +50,7 @@ fun AppNavigation() {
 
       entry<VideoViewerKey> { key ->
          VideoViewerAdapter(
-            // Der Key übergibt die URI an das ViewModel dieses Visits.
+            // Key übergibt die URI an das ViewModel dieses Visits
             viewModel = koinViewModel<VideoViewerViewModel> { parametersOf(key.videoUri) },
             snackbarHostState = snackbarHostState,
             isActiveDestination = navigationState.isActive(key),

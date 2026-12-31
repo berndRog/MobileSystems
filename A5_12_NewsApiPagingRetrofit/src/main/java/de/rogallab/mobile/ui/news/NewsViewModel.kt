@@ -23,11 +23,9 @@ import kotlinx.coroutines.flow.update
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewsViewModel(
-   private val _readModel: INewsReadModel,
-   private val _strings: IStringProvider,
-   effectDelegate: EffectDelegate<NewsEffect>,
-   // by leitet effects an den Delegate weiter. Das ViewModel braucht dafür
-   // keinen eigenen Code.
+   private val _readModel: INewsReadModel,     // Artikel suchen (Webservice)
+   private val _strings: IStringProvider,      // Texte aus Ressourcen, ohne Context
+   effectDelegate: EffectDelegate<NewsEffect>, // Effects; by reicht sie ohne eigenen Code weiter
 ) : ViewModel(), IEffectSource<NewsEffect> by effectDelegate {
    private val _effects = EffectDispatcher<NewsEffect>(
       _scope = viewModelScope,
@@ -39,29 +37,27 @@ class NewsViewModel(
    private val _stateFlow = MutableStateFlow(NewsUiState())
    val stateFlow: StateFlow<NewsUiState> = _stateFlow.asStateFlow()
 
-   // Ein StateFlow meldet denselben Wert nicht zweimal. Mit revision lässt sich
-   // derselbe Text noch einmal suchen.
+   // StateFlow meldet Gleiches nicht zweimal: revision erlaubt dieselbe Suche erneut
    private data class SearchQuery(
       val text: String,
       val revision: Long,
    )
    private val _query = MutableStateFlow<SearchQuery?>(null)
-   // flatMapLatest beendet die alte Suche, sobald eine neue beginnt. cachedIn
-   // hält die geladenen Seiten, solange das ViewModel lebt.
    val articles: Flow<PagingData<Article>> = _query
+      // flatMapLatest beendet alte Suche; cachedIn hält Seiten, solange das ViewModel lebt
       .flatMapLatest { search ->
          if (search == null) flowOf(PagingData.empty())
          else _readModel.searchPaged(search.text)
       }.cachedIn(viewModelScope)
 
-   // onIntent ist der einzige Eingang für Aktionen der UI.
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: NewsIntent) {
       when (intent) {
          is NewsIntent.SearchTextChange ->
             _stateFlow.update { it.copy(searchText = intent.searchText) }
          NewsIntent.Search -> {
             val text = _stateFlow.value.searchText.trim()
-            // Ein leerer Suchtext bricht eine laufende Suche nicht ab.
+            // leerer Suchtext bricht eine laufende Suche nicht ab
             if (text.isBlank()) _effects.launchShowError(R.string.error_search_required)
             else {
                _stateFlow.update { it.copy(hasSearched = true) }
@@ -72,8 +68,7 @@ class NewsViewModel(
       }
    }
 
-   // Für Netzwerkfehler gibt es eigene Texte. Alle anderen Fehler erhalten den
-   // allgemeinen Text.
+   // Netzwerkfehler mit eigenem Text, sonst allgemeiner Text
    fun loadErrorMessage(error: Throwable): String =
       error.userMessageOr(_strings.getString(R.string.error_news_load), _strings)
 }

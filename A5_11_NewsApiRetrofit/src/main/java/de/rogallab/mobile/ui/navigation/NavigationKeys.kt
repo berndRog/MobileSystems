@@ -10,8 +10,7 @@ import de.rogallab.mobile.shared.ui.navigation.multiple.TopLevelKey
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
-// Getter speichern keinen Wert. Icon und Text werden deshalb nicht mit dem Key
-// gesichert.
+// Getter speichern nichts: Icon und Text nicht im gesicherten Key
 @Serializable
 data object NewsKey : TopLevelKey {
    override val icon get() = Icons.Filled.Search
@@ -24,16 +23,14 @@ data object ArticlesKey : TopLevelKey {
    override val labelRes get() = R.string.nav_saved
 }
 
-// Die Reihenfolge gilt auch für die BottomNavigation. Der erste Key ist das
-// Startziel.
+// Reihenfolge = BottomNavigation; erster Key ist das Startziel
 val topLevelKeys: List<TopLevelKey> = listOf(NewsKey, ArticlesKey)
 
 @Serializable
 data class ArticleKey(
    val article: Article,
-   // Aus der Suche lässt sich ein Artikel speichern, aus der Sammlung nicht.
-   val allowSave: Boolean,
-   // Jeder Visit erhält eine eigene ID, auch beim selben Artikel.
+   val allowSave: Boolean, // aus der Suche ja, aus der Sammlung nein
+   // eigene ID je Visit, auch beim selben Artikel
    val entryId: String = UUID.randomUUID().toString(),
 ) : NavKey
 

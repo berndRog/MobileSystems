@@ -32,20 +32,17 @@ fun AppNavigation() {
    val navigationState = rememberMultiNavigationState(topLevelKeys = topLevelKeys)
    val navigator = remember(navigationState) { MultiNavigator(navigationState) }
 
-   // Beide ViewModels liegen oberhalb der Entries. Suche und Treffer bleiben so
-   // beim Wechsel des Tabs erhalten.
+   // über den Entries: Suche und Sammlung überstehen den Tab-Wechsel
    val newsViewModel = koinViewModel<NewsViewModel>()
    val articlesViewModel = koinViewModel<ArticlesViewModel>()
 
-   // Alle Ziele teilen diesen Zustand. Eine Meldung übersteht so den Wechsel
-   // zwischen ihnen.
+   // geteilt: Meldung übersteht den Wechsel
    val snackbarHostState = remember { SnackbarHostState() }
    val snackbarController = rememberSnackbarController(snackbarHostState)
 
    LaunchedEffect(Unit) { navigator.logStacks("initial") }
 
-   // Jeder Tab hat einen eigenen Backstack. owner nennt den Tab, zu dem die
-   // Entries gehören.
+   // je Tab ein Backstack; owner: Tab, zu dem ein Entry gehört
    MultiNavDisplay(
       navState = navigationState,
       onSystemBack = navigator::onSystemBack,
@@ -85,8 +82,7 @@ fun AppNavigation() {
                   snackbarController.showAction(
                      message = message,
                      actionLabel = actionLabel,
-                     // Die URL bleibt auch nach einem Wechsel des Tabs
-                     // dieselbe.
+                     // URL bleibt auch nach Tab-Wechsel gleich
                      onAction = { articlesViewModel.onIntent(ArticlesIntent.ConfirmRemove(url)) },
                   )
                },
@@ -103,8 +99,7 @@ fun AppNavigation() {
             )
          }
          entry<ArticleKey> { key ->
-            // Das ViewModel liegt im ViewModelStore dieses Entry. Jeder Visit
-            // erhält deshalb ein eigenes ViewModel.
+            // ViewModelStore des Entry: jeder Visit eigenes ViewModel
             val viewModel = koinViewModel<ArticleViewModel> { parametersOf(key.article) }
             ArticleAdapter(
                viewModel = viewModel,

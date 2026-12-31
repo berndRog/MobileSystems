@@ -19,7 +19,7 @@ import de.rogallab.mobile.ui.camerax.CameraEffect
 import de.rogallab.mobile.ui.camerax.CameraIntent
 import de.rogallab.mobile.ui.camerax.CameraViewModel
 
-// Verbindet ViewModel, Lifecycle und Berechtigungen mit dem Screen.
+// verbindet ViewModel, Lifecycle und Berechtigungen mit dem Screen
 @Composable
 fun CameraAdapter(
    viewModel: CameraViewModel,
@@ -33,7 +33,7 @@ fun CameraAdapter(
    val lifecycleOwner = LocalLifecycleOwner.current
    val cameraUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Effects sind einmalig und getrennt vom UiState.
+   // Effects einmalig, getrennt vom UiState
    EffectHandler(viewModel.effects) { cameraEffect ->
       when (cameraEffect) {
          is CameraEffect.ShowMessage -> onMessage(cameraEffect.message)
@@ -43,11 +43,10 @@ fun CameraAdapter(
 
    Scaffold(
       modifier = modifier,
-      // Nur der aktive Visit zeigt den Host. Während der Animation erscheint
-      // eine Meldung so nicht doppelt.
+      // nur aktiver Visit zeigt den Host: Meldung sonst doppelt
       snackbarHost = {
          if (isActiveDestination) {
-            // Die Snackbar lässt die Kamerabuttons für den Wechsel frei.
+            // lässt die Kamerabuttons frei
             SnackbarHost(
                hostState = snackbarHostState,
                modifier = Modifier.padding(bottom = 80.dp),
@@ -55,29 +54,26 @@ fun CameraAdapter(
          }
       },
    ) { innerPadding ->
-      // consumeWindowInsets verhindert, dass der Inhalt die Insets ein zweites
-      // Mal einrechnet.
       val contentModifier = Modifier
          .fillMaxSize()
          .padding(innerPadding)
-         .consumeWindowInsets(innerPadding)
+         .consumeWindowInsets(innerPadding) // Insets nicht doppelt rechnen
 
       CameraAndAudioPermissionsHandler(modifier = contentModifier) { audioGranted ->
 
-         // Läuft nur mit Kamerarechten. Beim Verlassen bricht Compose den
-         // Effect ab, und bindToCamera gibt die Kamera frei.
+         // nur mit Kamerarecht; beim Verlassen gibt bindToCamera die Kamera frei
          LaunchedEffect(lifecycleOwner) { viewModel.bindToCamera(lifecycleOwner) }
 
          CameraScreen(
             surfaceRequest = cameraUiState.surfaceRequest,
             isRecording = cameraUiState.isRecording,
             audioGranted = audioGranted,
-            // Aktionen gehen als Intents an das ViewModel.
+            // Aktionen als Intents ans ViewModel
             onTakePhoto = { viewModel.onIntent(CameraIntent.TakePhoto) },
             onToggleRecording = {
                viewModel.onIntent(CameraIntent.ToggleRecording(audioGranted))
             },
-            // Letzte Aufnahme, sonst öffnet der Viewer die Auswahl.
+            // letzte Aufnahme, sonst Auswahl im Viewer
             onOpenViewer = {
                onOpenViewer(cameraUiState.lastVideoUri?.toString())
             },
