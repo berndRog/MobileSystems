@@ -65,7 +65,7 @@ class MainApplication : Application() {
 
       // Der appScope überlebt eine Drehung des Geräts. Das Seeding bricht
       // deshalb nicht ab.
-      val seedApi: SeedApi = get()
+      val seedApi: SeedApi = get<SeedApi>()
       seedJob = _appScope.launch {
          seedApi.seedPeople()
       }

@@ -31,7 +31,7 @@ class MainApplication : Application() {
          isComp = true
       )
 
-      // Koin erzeugt ein Objekt erst, wenn eine Klasse es anfordert.
+      // Koin erzeugt Objekte erst bei Bedarf
       startKoin {
          androidLogger(Level.DEBUG)
          androidContext(androidContext = this@MainApplication)
@@ -40,7 +40,7 @@ class MainApplication : Application() {
       }
 
       // leere Datenbank → Beispieldaten, Main Thread bleibt frei
-      val seedDatabase: SeedDatabase = get()
+      val seedDatabase: SeedDatabase = get<SeedDatabase>()
       _appScope.launch {
          seedDatabase.seedPeople(withDetails = false)
       }

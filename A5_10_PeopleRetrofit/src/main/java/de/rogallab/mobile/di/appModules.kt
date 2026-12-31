@@ -33,13 +33,22 @@ fun appModule(): Module = module {
    single<IPersonWebservice> { get<Retrofit>().create(IPersonWebservice::class.java) }
    single<IImageWebservice> { get<Retrofit>().create(IImageWebservice::class.java) }
    single<IPersonRepository> {
-      PersonRepository(_webservice = get<IPersonWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
+      PersonRepository(
+         _webservice = get<IPersonWebservice>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>()
+      )
    }
    single<IImageRepository> {
-      ImageRepository(_webservice = get<IImageWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
+      ImageRepository(
+         _webservice = get<IImageWebservice>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>()
+      )
    }
    single<IPersonReadModel> {
-      PersonReadModel(_webservice = get<IPersonWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
+      PersonReadModel(
+         _webservice = get<IPersonWebservice>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>()
+      )
    }
    factory<PersonUcSave> {
       PersonUcSave(
@@ -49,7 +58,13 @@ fun appModule(): Module = module {
       )
    }
    single<Seed> { Seed(_imageFileStorage = get<IImageFileStorage>()) }
-   single<SeedApi> { SeedApi(_personWeb = get<IPersonWebservice>(), _seed = get<Seed>(), _personUcSave = get<PersonUcSave>()) }
+   single<SeedApi> {
+      SeedApi(
+         _personWeb = get<IPersonWebservice>(),
+         _seed = get<Seed>(),
+         _personUcSave = get<PersonUcSave>()
+      )
+   }
    single<PersonValidator> { PersonValidator(context = androidContext()) }
    // Jeder Visit übergibt seine personId und erhält ein eigenes ViewModel.
    viewModel { parameters ->

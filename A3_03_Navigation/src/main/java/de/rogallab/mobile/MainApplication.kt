@@ -47,7 +47,7 @@ class MainApplication : Application() {
          modules(imageStorageModule(Globals.imageDirectoryName))
       }
 
-      val seedDatabase: SeedDatabase = get()
+      val seedDatabase: SeedDatabase = get<SeedDatabase>()
       // Eine leere Datenbank erhält die Beispieldaten. Der Main Thread bleibt
       // dabei frei.
       _appScope.launch {

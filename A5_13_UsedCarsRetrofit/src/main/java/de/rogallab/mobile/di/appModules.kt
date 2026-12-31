@@ -60,19 +60,34 @@ fun appModule(): Module = module {
 
    // ReadModels und Repositories halten keinen Bestand. Eine Instanz genügt.
    single<IImageRepository> {
-      ImageRepository(_webservice = get<IImageWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
+      ImageRepository(
+         _webservice = get<IImageWebservice>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>()
+      )
    }
    single<IPersonRepository> {
-      PersonRepository(_webservice = get<IPersonWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
+      PersonRepository(
+         _webservice = get<IPersonWebservice>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>()
+      )
    }
    single<IPersonReadModel> {
-      PersonReadModel(_webservice = get<IPersonWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
+      PersonReadModel(
+         _webservice = get<IPersonWebservice>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>()
+      )
    }
    single<ICarRepository> {
-      CarRepository(_webservice = get<ICarWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
+      CarRepository(
+         _webservice = get<ICarWebservice>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>()
+      )
    }
    single<ICarReadModel> {
-      CarReadModel(_webservice = get<ICarWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
+      CarReadModel(
+         _webservice = get<ICarWebservice>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>()
+      )
    }
    single<ITDriveRepository> {
       TDriveRepository(
@@ -82,7 +97,10 @@ fun appModule(): Module = module {
       )
    }
    single<ITDriveReadModel> {
-      TDriveReadModel(_webservice = get<ITDriveWebservice>(), _networkExceptionMapper = get<NetworkExceptionMapper>())
+      TDriveReadModel(
+         _webservice = get<ITDriveWebservice>(),
+         _networkExceptionMapper = get<NetworkExceptionMapper>()
+      )
    }
 
    // Use Cases sind zustandslos. Jeder Aufruf erhält eine neue Instanz.
