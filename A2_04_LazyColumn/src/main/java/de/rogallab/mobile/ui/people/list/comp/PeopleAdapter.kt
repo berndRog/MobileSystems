@@ -16,21 +16,20 @@ import de.rogallab.mobile.ui.people.list.PeopleIntent
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 import de.rogallab.mobile.ui.people.list.PeopleViewModel
 
-// Der Adapter verbindet PeopleViewModel und PeopleScreen.
+// verbindet PeopleViewModel und PeopleScreen
 @Composable
 fun PeopleAdapter(
    viewModel: PeopleViewModel,
 ) {
    val tag = "<-PeopleAdapter"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // sammelt nur, solange sichtbar; ViewModel beobachtet Room unabhängig
    val state: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-   // Scaffold liefert über innerPadding den Abstand zu den Systemleisten.
+   // innerPadding: Abstand zu den Systemleisten
    Scaffold { innerPadding ->
       val contentModifier = Modifier
          .fillMaxSize()

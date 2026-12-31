@@ -22,37 +22,37 @@ open class BaseActivity(
          Alog.i(_tag, "onCreate() Bundle != null")
    }
 
-   // Android startet die zuvor gestoppte Activity erneut.
+   // gestoppte Activity startet erneut
    override fun onRestart() {
       super.onRestart()
       Alog.i(_tag, "onRestart()")
    }
 
-   // Activity wird sichtbar.
+   // Activity wird sichtbar
    override fun onStart() {
       super.onStart()
       Alog.i(_tag, "onStart()")
    }
 
-   // Activity ist sichtbar und bedienbar.
+   // sichtbar und bedienbar
    override fun onResume() {
       super.onResume()
       Alog.i(_tag, "onResume()")
    }
 
-   // Activity ist nicht bedienbar, kann aber noch sichtbar sein.
+   // nicht bedienbar, evtl. noch sichtbar
    override fun onPause() {
       Alog.i(_tag, "onPause()")
       super.onPause()
    }
 
-   // Activity ist nicht mehr sichtbar.
+   // nicht mehr sichtbar
    override fun onStop() {
       Alog.i(_tag, "onStop()")
       super.onStop()
    }
 
-   // Android baut die Activity ab.
+   // Activity wird abgebaut
    override fun onDestroy() {
       Alog.i(_tag, "onDestroy()")
       super.onDestroy()
@@ -64,7 +64,7 @@ open class BaseActivity(
       Alog.i(_tag, "onSaveInstanceState()")
    }
 
-   // Android lädt beim Starten den gespeicherten Zustand.
+   // gespeicherten Zustand laden
    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
       super.onRestoreInstanceState(savedInstanceState)
       Alog.i(_tag, "onRestoreInstanceState()")

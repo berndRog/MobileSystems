@@ -17,7 +17,7 @@ class BearerTokenInterceptor(
    override fun intercept(chain: Interceptor.Chain): Response {
       val originalRequest = chain.request()
 
-      // Ein ausdrücklich gesetzter Authorization-Header hat Vorrang.
+      // gesetzter Authorization-Header hat Vorrang
       if (originalRequest.header("Authorization") != null) {
          return chain.proceed(originalRequest)
       }
@@ -31,7 +31,7 @@ class BearerTokenInterceptor(
          return chain.proceed(originalRequest)
       }
 
-      // Der Authorization-Header erhält das Bearer-Präfix erst hier.
+      // Bearer-Präfix erst hier
       val request = originalRequest.newBuilder()
          .header("Authorization", "Bearer $token")
          .build()

@@ -44,7 +44,7 @@ class VideoMediaStore(
    ): Result<PendingVideo> =
       withContext(_ioDispatcher) {
 
-         // Datei- und Provider-Fehler gehen als Result an den Aufrufer.
+         // Datei- und Provider-Fehler als Result
          resultOf(block = {
 
             // Gruppenname: geprüfter relativer Pfad unter Movies
@@ -125,7 +125,7 @@ class VideoMediaStore(
          })
       }
 
-   // Legt ab Android 10 einen zunächst unveröffentlichten Videoeintrag an.
+   // ab Android 10: unveröffentlichter Videoeintrag
    private fun insertScopedVideo(
       groupName: String,
       displayName: String,
@@ -162,7 +162,7 @@ class VideoMediaStore(
          )
       }
 
-      // Beim Anlegen liefert der MediaStore die URI für den Schreibzugriff.
+      // insert liefert die URI zum Schreiben
       return _appContext.contentResolver.insert(
          collection,
          contentValues,
@@ -190,13 +190,13 @@ class VideoMediaStore(
          }
       }
 
-      // Ein freier Dateiname schützt bereits vorhandene Videos.
+      // freier Name: vorhandene Videos bleiben
       val targetFile = createUniqueTargetFile(
          directory = publicDirectory,
          displayName = displayName,
       )
 
-      // Das ältere MediaStore-Modell bekommt den absoluten Pfad über DATA.
+      // altes MediaStore-Modell: absoluter Pfad über DATA
       val contentValues = ContentValues().apply {
          put(
             MediaStore.Video.Media.DISPLAY_NAME,
@@ -216,7 +216,7 @@ class VideoMediaStore(
          )
       }
 
-      // Die Registrierung verknüpft den Dateipfad mit einer Content-URI.
+      // Registrierung: Dateipfad ↔ Content-URI
       return _appContext.contentResolver.insert(
          MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
          contentValues,
@@ -236,7 +236,7 @@ class VideoMediaStore(
          }
          ?: "VID_${timestamp()}"
 
-      // Die festgelegte Videoendung ersetzt eine Endung im gewählten Namen.
+      // feste Videoendung ersetzt die des Namens
       val baseName = requestedName.substringBeforeLast(
          delimiter = '.',
          missingDelimiterValue = requestedName,
@@ -248,7 +248,7 @@ class VideoMediaStore(
    // relativen Gruppenpfad unter Movies prüfen
    private fun normalizeGroupName(groupName: String): String {
 
-      // Vereinheitlicht Schrägstriche und überspringt leere Pfadsegmente.
+      // Schrägstriche vereinheitlichen, leere Segmente überspringen
       val pathParts = groupName
          .trim()
          .replace('\\', '/')
@@ -259,7 +259,7 @@ class VideoMediaStore(
          "The MediaStore group name must not be blank."
       }
 
-      // Die Segmente "." und ".." sind im Gruppenpfad unzulässig.
+      // "." und ".." unzulässig
       require(
          pathParts.none { pathPart ->
             pathPart == "." || pathPart == ".."
@@ -272,7 +272,7 @@ class VideoMediaStore(
       return pathParts.joinToString("/")
    }
 
-   // Sucht einen freien Dateinamen für die Aufnahme auf älteren Geräten.
+   // freien Dateinamen suchen (ältere Geräte)
    private fun createUniqueTargetFile(
       directory: File,
       displayName: String,
@@ -305,7 +305,7 @@ class VideoMediaStore(
       }
    }
 
-   // Erzeugt den Zeitstempel für automatisch vergebene Dateinamen.
+   // Zeitstempel für automatische Dateinamen
    private fun timestamp(): String =
       SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS", Locale.US)
          .format(System.currentTimeMillis())

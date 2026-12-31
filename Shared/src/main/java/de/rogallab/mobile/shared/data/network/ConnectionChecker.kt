@@ -31,7 +31,7 @@ class ConnectionChecker(
 
       if (_policy == ConnectionPolicy.NONE) return
 
-      // Die Prüfung bezieht sich auf das aktuelle Standardnetzwerk von Android.
+      // prüft das aktuelle Standardnetzwerk
       val network = _cm.activeNetwork
          ?: throw NoNetworkConnectionException()
       val caps = _cm.getNetworkCapabilities(network)
@@ -42,7 +42,7 @@ class ConnectionChecker(
 
          ConnectionPolicy.NONE -> Unit
 
-         // Für das lokale Netz genügt WLAN oder Ethernet.
+         // lokales Netz: WLAN oder Ethernet genügt
          ConnectionPolicy.LOCAL_NETWORK -> {
             val hasWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
             val hasEthernet = caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
@@ -74,7 +74,7 @@ class ConnectionChecker(
             // Loopback (z. B. adb reverse): keine Vorabprüfung
             host == "localhost" || host == "127.0.0.1" || host == "::1" -> ConnectionPolicy.NONE
 
-            // Diese Emulator-Adresse verweist auf den Entwicklungsrechner.
+            // Emulator-Adresse des Entwicklungsrechners
             host == "10.0.2.2" -> ConnectionPolicy.NONE
 
             // private IPv4 und .local: LOCAL_NETWORK
@@ -86,7 +86,7 @@ class ConnectionChecker(
          }
       }
 
-      // Prüft die privaten IPv4-Bereiche nach RFC 1918.
+      // private IPv4-Bereiche (RFC 1918)
       private fun isPrivateIpv4(host: String): Boolean {
          val p = host.split(".").mapNotNull { it.toIntOrNull() }
          if (p.size != 4) return false

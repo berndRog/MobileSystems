@@ -40,7 +40,7 @@ object Alog {
       _isComp = isComp ?: _isComp
    }
 
-   // Stellt die Voreinstellungen für den Android-Betrieb wieder her.
+   // Voreinstellungen für Android wiederherstellen
    fun reset() {
       _useAndroidLog = DEFAULT_USE_ANDROID_LOG
       _isVerbose = DEFAULT_IS_VERBOSE
@@ -70,7 +70,7 @@ object Alog {
          println("V/$tag: ${formatMessage(message)}")
    }
 
-   fun d(  // Debug-Stufe
+   fun d( // Debug-Stufe
       tag: String = TAG,
       message: String = "",
    ) {
@@ -82,7 +82,7 @@ object Alog {
          println("D/$tag: ${formatMessage(message)}")
    }
 
-   fun i(  // Info-Stufe
+   fun i( // Info-Stufe
       tag: String = TAG,
       message: String = "",
    ) {
@@ -95,7 +95,7 @@ object Alog {
 
    }
 
-   fun c(  // Compose-Protokoll
+   fun c( // Compose-Protokoll
       tag: String = TAG,
       message: String = "",
    ) {
@@ -108,7 +108,7 @@ object Alog {
 
    }
 
-   fun e(  // Fehlerausgabe
+   fun e( // Fehlerausgabe
       tag: String = TAG,
       message: String = "",
       throwable: Throwable? = null,

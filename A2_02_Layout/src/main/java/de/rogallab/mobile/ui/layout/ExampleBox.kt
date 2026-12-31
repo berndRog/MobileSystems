@@ -45,7 +45,7 @@ fun ExampleBox(
             modifier = Modifier.fillMaxSize()
          )
 
-         // Später notierte Kinder liegen oben. align gibt es nur in einer Box.
+         // spätere Kinder liegen oben; align nur in Box
          IconButton(
             onClick = {
                Alog.d("<-ExampleBox","Bild entfernen")

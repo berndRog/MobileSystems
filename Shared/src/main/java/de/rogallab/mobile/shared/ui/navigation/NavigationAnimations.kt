@@ -66,7 +66,7 @@ class NavigationAnimations(private val _animationDuration: Int) {
       }
    }
 
-   // Predictive Back macht die Geste durch Skalieren und Überblenden sichtbar.
+   // Predictive Back: Skalieren und Überblenden
    val predictivePopTransitionSpec: AnimatedContentTransitionScope<*>.(Int) -> ContentTransform = { _ ->
       Alog.d("<-predictivePopTransitionSpec", "scale+fade")
       (

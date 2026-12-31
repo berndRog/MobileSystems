@@ -10,32 +10,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Ein Textfeld für einen Namen. Den Text hält der Aufrufer.
+// Textfeld für einen Namen; Text hält der Aufrufer
 
 @Composable
 fun InputName(
-   name: String,                     // State ↓
-   onNameChange: (String) -> Unit,   // Event ↑
+   name: String,                   // State ↓
+   onNameChange: (String) -> Unit, // Event ↑
    label: String = "Name"
 ) {
    val tag = "<-InputName"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    TextField(
       modifier = Modifier
          .fillMaxWidth(),
       // zeigt immer value; Eingabe erst sichtbar, wenn der Aufrufer sie zurückgibt
-      value = name,                                        // State ↓
+      value = name, // State ↓
       onValueChange = { it: String ->
          Alog.d("<-InputName", "onValueChange: $it")
-         onNameChange(it)                    // Event ↑
+         onNameChange(it) // Event ↑
 
       },
       label = { Text(text = label) },
       singleLine = true,
-      // Die Längenprüfung zeigt, wie ein Feld einen Fehler anzeigt.
+      // Längenprüfung: Beispiel für Fehleranzeige
       isError =  name.length > 20,
       supportingText = {
          if (name.length > 20) {

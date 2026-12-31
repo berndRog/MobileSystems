@@ -27,15 +27,14 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 // Karte einer Person: Klick → onUpdate, Icon → onRemove
 @Composable
 fun PersonCard(
-   firstName: String,                  // State ↓
-   lastName: String,                   // State ↓
-   onUpdate: () -> Unit,               // Event ↑
-   onRemove: () -> Unit,               // Event ↑
+   firstName: String,    // State ↓
+   lastName: String,     // State ↓
+   onUpdate: () -> Unit, // Event ↑
+   onRemove: () -> Unit, // Event ↑
    modifier: Modifier = Modifier
 ) {
    val tag = "<-PersonCard"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    Card(
@@ -50,7 +49,7 @@ fun PersonCard(
          verticalAlignment = Alignment.CenterVertically,
       ) {
 
-         // Text und Icon teilen die Breite im Verhältnis 85 zu 15.
+         // Text und Icon teilen die Breite 85 : 15
          Column(
             modifier = Modifier.weight(0.85f)
          ) {
@@ -62,7 +61,7 @@ fun PersonCard(
 
          IconButton(
             modifier = Modifier.weight(0.15f),
-            onClick = { onRemove() }   // Event ↑
+            onClick = { onRemove() } // Event ↑
          ) {
             Icon(
                modifier = Modifier

@@ -33,8 +33,7 @@ fun ExampleRow(
       )
 
       Row {
-         // 80 Prozent der verfügbaren Breite.
-         Box(modifier = Modifier
+         Box(modifier = Modifier // 80 % der Breite
             .fillMaxWidth(fraction = 0.8f)
             .height(120.dp)
             .background(Color.Red)
@@ -50,7 +49,7 @@ fun ExampleRow(
          )
          Box(modifier = Modifier
             .height( 160.dp)
-            .weight(1f)       // nimmt die Breite, die rot und blau übrig lassen
+            .weight(1f) // nimmt die Breite, die rot und blau übrig lassen
             .background(Color.Green)
          )
          Box(modifier = Modifier

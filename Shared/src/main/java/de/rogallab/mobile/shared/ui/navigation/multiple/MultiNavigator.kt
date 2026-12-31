@@ -60,7 +60,7 @@ class MultiNavigator(
       // nur der aktive Visit schließt sich; Root Entry bleibt
       if (!_navigationState.isActive(owner = owner, key = from) || stack.size <= 1) return false
 
-      // Erst ein akzeptierter Pop übernimmt den neuen PopReason.
+      // PopReason erst bei akzeptiertem Pop
       _navigationState.popReason = reason
       remove(stack)
       return true
@@ -73,7 +73,7 @@ class MultiNavigator(
     * @return `false` am Root Entry des Start-Tabs, sonst `true`.
     */
    fun onSystemBack(): Boolean {
-      // System Back setzt CANCEL auch am Root Entry des Start-Tabs.
+      // System Back: CANCEL auch am Root des Start-Tabs
       _navigationState.popReason = PopReason.CANCEL
 
       // Detail-Entry vorhanden: entfernen

@@ -11,46 +11,45 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// Das ViewModel der Liste nach dem MVI-Muster.
+// ViewModel der Liste (MVI)
 class PeopleViewModel(
    private val _repository: IPersonRepository,
 ) : ViewModel() {
 
-   // Nur das ViewModel ändert den UiState.
+   // nur das ViewModel ändert den UiState
    private val _stateFlow = MutableStateFlow(PeopleUiState())
    val stateFlow = _stateFlow.asStateFlow()
 
-   // Der Job der laufenden Beobachtung.
-   private var _observation: Job? = null
+   private var _observation: Job? = null // laufende Beobachtung
 
-   // Die Beobachtung beginnt, sobald das ViewModel entsteht.
+   // Beobachtung startet mit dem ViewModel
    init {
       observePeople()
    }
 
-   // Dispatcher onIntent ist der einzige öffentliche Einstieg.
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: PeopleIntent) {
       Alog.d("<-PeopleViewModel", "onIntent: $intent")
       when (intent) {
-         // Ohne Navigation hat Create/Update noch keine Wirkung.
+         // ohne Navigation: Create/Update noch wirkungslos
          PeopleIntent.Create, is PeopleIntent.Update -> Unit
          is PeopleIntent.Remove -> remove(intent.personId)
       }
    }
 
-   // Room sendet nach jedem Write eine neue Liste. Der UiState folgt ihr.
+   // Room sendet nach jedem Write neue Liste; UiState folgt
    private fun observePeople() {
 
-      // Eine neue Beobachtung beendet zuerst die alte.
+      // neue Beobachtung beendet die alte
       _observation?.cancel()
 
-      // Die Ladeanzeige bleibt, bis die erste Liste eintrifft.
+      // Ladeanzeige bis zur ersten Liste
       _stateFlow.update { it.copy(isLoading = true) }
       _observation = viewModelScope.launch {
          _repository.observeAll().collect { result ->
 
             result
-               // Erfolg: Die neue Liste ersetzt die alte.
+               // Erfolg: neue Liste ersetzt die alte
                .onSuccess { people ->
                   _stateFlow.update { it.copy(people = people, isLoading = false) }
                   Alog.d("<-PeopleViewModel", "observePeople ${_stateFlow.value.people.size}")
@@ -77,7 +76,7 @@ class PeopleViewModel(
       }
    }
 
-   // Die Liste kann sich seit dem Klick geändert haben.
+   // Liste kann sich seit dem Klick geändert haben
    private fun findPerson(id: String): Person? {
       val item = _stateFlow.value.people.find { it.id == id }
       if (item == null) Alog.e("<-PeopleViewModel", "Person not found")

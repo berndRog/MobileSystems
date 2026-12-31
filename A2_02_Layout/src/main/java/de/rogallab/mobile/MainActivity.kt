@@ -25,13 +25,13 @@ class MainActivity : BaseActivity(TAG) {
 
       enableEdgeToEdge()
 
-      // setContent legt fest, welches Composable die Activity zeigt.
+      // setContent: Composable der Activity
       setContent {
 
-         // AppTheme legt Farben und Textstile für alle Composables fest.
+         // AppTheme: Farben und Textstile für alle Composables
          AppTheme {
 
-            // Scaffold bietet Plätze für Leisten und Buttons.
+            // Scaffold: hier nur für innerPadding
             Scaffold { innerPadding ->
 
 //               Text(
@@ -47,8 +47,8 @@ class MainActivity : BaseActivity(TAG) {
 //               )
 
                val modifier = Modifier
-                  .padding(innerPadding)                    // Platz für Systemleiste oben und unten
-                  .padding(horizontal = 16.dp)             // Außenabstand links und rechts
+                  .padding(innerPadding)       // Platz für Systemleiste oben und unten
+                  .padding(horizontal = 16.dp) // Außenabstand links und rechts
 
                if (EXAMPLE == 1)
                   ExampleColumn(modifier = modifier)

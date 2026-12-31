@@ -11,7 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.count.CountViewModel
 
-// Der Adapter verbindet das ViewModel mit dem zustandslosen CountScreen3.
+// verbindet ViewModel und zustandslosen CountScreen3
 
 @Composable
 fun CountAdapter(
@@ -20,8 +20,7 @@ fun CountAdapter(
    modifier: Modifier
 ) {
    val tag = "<-CountAdapter"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // sammelt nur, solange die App sichtbar ist; neuer Wert → Recomposition

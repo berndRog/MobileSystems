@@ -66,7 +66,7 @@ fun networkModule(
    Alog.i(tag, "single    -> HttpLoggingInterceptor")
    single<HttpLoggingInterceptor> {
       HttpLoggingInterceptor().apply {
-         // Die Werte dieser Header werden im HTTP-Log maskiert.
+         // Header-Werte im HTTP-Log maskiert
          redactHeader("Authorization")
          redactHeader("Cookie")
          redactHeader("Set-Cookie")

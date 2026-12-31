@@ -12,13 +12,13 @@ fun sanitizePhoneInput(
    buildString {
       input.forEach { character ->
          when {
-            // Unicode-Ziffern sind ebenfalls zulässig.
+            // auch Unicode-Ziffern
             character.isDigit() -> append(character)
 
             // + nur an erster Stelle
             character == '+' && isEmpty() -> append(character)
 
-            // Diese Zeichen bleiben zur Gliederung der Nummer erhalten.
+            // Gliederungszeichen bleiben
             character == ' ' -> append(character)
             character == '-' -> append(character)
             character == '/' -> append(character)
@@ -28,7 +28,7 @@ fun sanitizePhoneInput(
          }
       }
    }
-      // Die bereinigte Eingabe umfasst höchstens 30 Zeichen.
+      // höchstens 30 Zeichen
       .take(30)
 
 /*

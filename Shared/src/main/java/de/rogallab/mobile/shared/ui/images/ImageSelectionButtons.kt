@@ -33,8 +33,7 @@ fun ImageSelectionButtons(
    onTakePhoto: () -> Unit,
    onRemovePhoto: () -> Unit,
 ) {
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val cCount = remember { mutableIntStateOf(0) }
+   val cCount = remember { mutableIntStateOf(0) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(TAG, "Composition #${cCount.intValue++}") }
 
    Column(
@@ -44,7 +43,7 @@ fun ImageSelectionButtons(
          Alignment.CenterVertically
       ),
    ) {
-      // Ein Bild aus der Galerie auswählen.
+      // Galerie
       Button(
          modifier = Modifier.fillMaxWidth(),
          onClick = onSelectPhoto,
@@ -52,7 +51,7 @@ fun ImageSelectionButtons(
       ) {
          Text(stringResource(R.string.action_select_photo))
       }
-      // Ein Foto mit der Kamera aufnehmen.
+      // Kamera
       Button(
          modifier = Modifier.fillMaxWidth(),
          onClick = onTakePhoto,
@@ -61,7 +60,7 @@ fun ImageSelectionButtons(
          Text(stringResource(R.string.action_take_photo))
       }
 
-      // Der Button zum Entfernen erscheint nur bei vorhandenem Bildpfad.
+      // Entfernen nur mit Bildpfad
       if (!imagePath.isNullOrBlank()) {
          OutlinedButton(
             modifier = Modifier.fillMaxWidth(),

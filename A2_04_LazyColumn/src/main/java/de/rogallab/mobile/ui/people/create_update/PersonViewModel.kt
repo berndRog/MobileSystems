@@ -13,11 +13,11 @@ class PersonViewModel(
    private val _repository: IPersonRepository,
 ) : ViewModel() {
 
-   // Nur das ViewModel ändert den UiState.
+   // nur das ViewModel ändert den UiState
    private val _stateFlow = MutableStateFlow(PersonUiState())
    val stateFlow = _stateFlow.asStateFlow()
 
-   // onIntent ist der einzige öffentliche Einstieg.
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: PersonIntent) {
       Alog.d("<-PersonViewModel", "intent: $intent")
       when (intent) {
@@ -28,7 +28,7 @@ class PersonViewModel(
       }
    }
 
-   // Save zeigt die getrimmten Namen. Erst nach Erfolg leert sich das Formular.
+   // Save: getrimmte Namen; Formular leer erst nach Erfolg
    private fun save() {
       val form = _stateFlow.value.form.normalized()
       updateForm { form }

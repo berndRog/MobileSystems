@@ -31,7 +31,7 @@ fun CameraPickerHandler(
    content: @Composable (CameraPickerActions) -> Unit,
 ) {
 
-   // Der Scope endet beim Verlassen der Composition.
+   // Scope endet mit der Composition
    val coroutineScope = rememberCoroutineScope()
 
    // späte Results nutzen aktuellen Speicher und Callbacks
@@ -43,7 +43,7 @@ fun CameraPickerHandler(
    var isPreparing by remember { mutableStateOf(false) }
    var isProcessing by remember { mutableStateOf(false) }
 
-   // Saveable: offener Pfad für das spätere Ergebnis (TakePicture liefert nur Boolean)
+   // Saveable: offener Pfad (TakePicture liefert nur Boolean)
    var pendingCameraImagePath by rememberSaveable {
       mutableStateOf<String?>(null)
    }
@@ -58,7 +58,7 @@ fun CameraPickerHandler(
       contract = ActivityResultContracts.TakePicture(),
    ) { success ->
 
-      // Während der Auswertung darf keine neue Aufnahme beginnen.
+      // keine neue Aufnahme während der Auswertung
       isProcessing = true
 
       // Pfad übernehmen, dann Verweis löschen
@@ -75,7 +75,7 @@ fun CameraPickerHandler(
                   .confirmCameraImageFile(imagePath)
 
                   .onSuccess { confirmedImagePath ->
-                     // Der Aufrufer erhält nur einen bestätigten internen Pfad.
+                     // Aufrufer erhält nur bestätigten internen Pfad
                      currentOnPhotoStored(confirmedImagePath)
                   }
 
@@ -96,13 +96,13 @@ fun CameraPickerHandler(
             }
          }
          finally {
-            // Auch bei Fehlern wird das Flag im finally-Block zurückgesetzt.
+            // finally setzt das Flag auch bei Fehlern zurück
             isProcessing = false
          }
       }
    }
 
-   // Der Adapter erhält die Startaktion und den Busy-Zustand.
+   // Adapter: Startaktion und Busy-Zustand
    val actions = CameraPickerActions(
       isBusy = isBusy,
 
@@ -114,7 +114,7 @@ fun CameraPickerHandler(
 
             coroutineScope.launch {
                try {
-                  // Die Kamera-App braucht eine bereits vorbereitete Zieldatei.
+                  // Kamera-App braucht vorbereitete Zieldatei
                   val cameraImageFile = currentImageFileStorage
                      .createCameraImageFile()
                      .getOrElse { throwable ->
@@ -145,7 +145,7 @@ fun CameraPickerHandler(
                   }
                }
                finally {
-                  // Die Vorbereitung endet auch bei einer Exception.
+                  // Vorbereitung endet auch bei Exception
                   isPreparing = false
                }
             }
@@ -153,7 +153,7 @@ fun CameraPickerHandler(
       },
    )
 
-   // Der aufrufende UI-Slot entscheidet, wie er die Aktionen anbietet.
+   // UI-Slot entscheidet über die Darstellung
    content(actions)
 }
 

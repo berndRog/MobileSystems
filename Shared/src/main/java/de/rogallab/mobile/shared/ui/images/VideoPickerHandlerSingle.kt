@@ -27,7 +27,7 @@ fun VideoPickerHandlerSingle(
    val launcher = rememberLauncherForActivityResult(
       contract = ActivityResultContracts.PickVisualMedia(),
    ) { uri ->
-      // Schließt der Benutzer die Auswahl ohne Video, bleibt der Callback aus.
+      // ohne Auswahl kein Callback
       uri?.let { currentOnVideoSelected(it) }
    }
    content(

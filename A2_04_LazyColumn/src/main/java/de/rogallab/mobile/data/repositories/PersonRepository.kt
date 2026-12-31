@@ -12,9 +12,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
-// resultOf liefert Fehler als Result.failure und wirft Cancellation weiter.
+// resultOf: Fehler als Result.failure, Cancellation weiter
 class PersonRepository(
-   private val _personDao: IPersonDao  // Koin übergibt das DAO
+   private val _personDao: IPersonDao // Koin übergibt das DAO
 ) : IPersonRepository {
 
    override fun observeAll(): Flow<Result<List<Person>>> =
@@ -22,9 +22,9 @@ class PersonRepository(
          .map { dtos ->
             Result.success(dtos.map(PersonDto::toPerson))
          }
-         // Ein Fehler beendet den Flow.
+         // Fehler beendet den Flow
          .catch { throwable ->
-            // Ein Abbruch der Coroutine ist kein Lesefehler.
+            // Abbruch der Coroutine ist kein Lesefehler
             if (throwable is CancellationException) throw throwable
             emit(Result.failure(throwable))
          }

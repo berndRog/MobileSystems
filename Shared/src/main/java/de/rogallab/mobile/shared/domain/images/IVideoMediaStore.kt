@@ -21,7 +21,7 @@ class PendingVideo(
 ) : Closeable {
 
    override fun close() {
-      // Die Aufnahme kann den Deskriptor bereits geschlossen haben.
+      // Aufnahme kann den Deskriptor schon geschlossen haben
       try {
          fileDescriptor.close()
       }

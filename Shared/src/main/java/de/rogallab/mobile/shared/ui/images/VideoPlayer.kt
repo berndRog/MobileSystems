@@ -63,7 +63,7 @@ fun VideoPlayer(
       onDispose { player.release() }
    }
 
-   // Die Wiedergabe pausiert beim Lifecycle-Ereignis ON_STOP.
+   // pausiert bei ON_STOP
    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
       player.pause()
    }
@@ -90,7 +90,7 @@ fun VideoPlayer(
          modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
          horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-         // Wiedergabe starten oder pausieren.
+         // Wiedergabe starten/pausieren
          IconButton(
             onClick = playPauseState::onClick,
             enabled = playPauseState.isEnabled,
@@ -100,12 +100,11 @@ fun VideoPlayer(
                else Icons.Filled.Pause,
                contentDescription = stringResource(
                   if (playPauseState.showPlay) R.string.action_play else R.string.action_pause),
-               // Weißes Symbol auf schwarzem Player-Hintergrund.
-               tint = Color.White,
+               tint = Color.White, // weiß auf schwarzem Hintergrund
             )
          }
 
-         // Ein anderes Video auswählen.
+         // anderes Video wählen
          IconButton(onClick = onSelectOther) {
             Icon(
                imageVector = Icons.Filled.VideoLibrary,
@@ -114,7 +113,7 @@ fun VideoPlayer(
             )
          }
 
-         // Player schließen.
+         // Player schließen
          IconButton(onClick = onClose) {
             Icon(
                imageVector = Icons.Filled.Close,

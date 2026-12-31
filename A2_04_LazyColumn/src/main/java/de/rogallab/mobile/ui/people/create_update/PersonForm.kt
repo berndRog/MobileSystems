@@ -3,7 +3,7 @@ package de.rogallab.mobile.ui.people.create_update
 import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.newUuid
 
-// PersonForm hält die Eingaben genau so, wie sie getippt wurden.
+// Eingaben genau wie getippt
 data class PersonForm(
    val firstName: String = "",
    val lastName: String = "",

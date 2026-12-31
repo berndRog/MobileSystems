@@ -21,7 +21,7 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
-      // isComp = false blendet die Zähler der Recomposition aus.
+      // isComp = false: keine Recompositions-Zähler
       Alog.set(useAndroidLog = true,
          isVerbose = true, isDebug = true, isInfo = true, isComp = false)
 
@@ -37,8 +37,7 @@ class MainActivity : BaseActivity(TAG) {
                modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
 
-               // Drei Varianten desselben Formulars
-               // 1 = lokaler Zustand mit StateHolder
+               // Formular in drei Varianten: 1 StateHolder, 2 MVVM, 3 MVI
                if(VERSION == 1) {
                   PersonAdapterSth(
                      modifier = Modifier
@@ -48,7 +47,6 @@ class MainActivity : BaseActivity(TAG) {
                   )
                }
 
-               // 2 = MVVM Muster
                else if (VERSION == 2) {
                   PersonAdapterMvvm(
                      modifier = Modifier
@@ -58,7 +56,6 @@ class MainActivity : BaseActivity(TAG) {
                   )
                }
 
-               // 3 = MVI Muster
                else if( VERSION == 3) {
                   PersonAdapterMvi(
                      modifier = Modifier
@@ -74,9 +71,8 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
-      // VERSION wählt die Variante. Genau eine Zeile ist aktiv.
 //    private const val VERSION = 1   // Stateholder
 //    private const val VERSION = 2   // MVVM Muster
-      private const val VERSION = 3   // MVI Muster
+      private const val VERSION = 3 // MVI Muster
    }
 }

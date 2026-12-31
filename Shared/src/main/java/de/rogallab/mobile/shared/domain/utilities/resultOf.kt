@@ -13,8 +13,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * @throws CancellationException Wenn [block] einen Coroutine-Abbruch meldet.
  */
 suspend inline fun <T> resultOf(
-   crossinline block: suspend () -> T,       // try { block }
-   crossinline onFinally: () -> Unit = {},   // finally { onFinally }
+   crossinline block: suspend () -> T,     // try { block }
+   crossinline onFinally: () -> Unit = {}, // finally { onFinally }
    crossinline mapException: (Throwable) -> Throwable = { it },
 ): Result<T> =
 
@@ -22,7 +22,7 @@ suspend inline fun <T> resultOf(
       Result.success(block())
    }
 
-   // Eine CancellationException wird als Abbruch weitergegeben.
+   // CancellationException weiterwerfen
    catch (cancelled: CancellationException) { throw cancelled }
 
    // nur Exceptions aus block; Mapper läuft außerhalb von try

@@ -12,14 +12,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 class PersonViewModelMvi(
-   // repository: IPersonRepository
+// repository: IPersonRepository
 ) : ViewModel() {
 
-   // Nur das ViewModel ändert den UiState.
+   // nur das ViewModel ändert den UiState
    private val _stateFlow: MutableStateFlow<PersonUiState> = MutableStateFlow(PersonUiState())
    val stateFlow: StateFlow<PersonUiState> = _stateFlow.asStateFlow()
 
-   // onIntent ist der einzige öffentliche Einstieg.
+   // einziger Eingang: Dispatcher für UI-Aktionen
    fun onIntent(intent: PersonIntent) {
       Alog.d(TAG, "intent: $intent")
       when(intent) {
@@ -30,7 +30,7 @@ class PersonViewModelMvi(
       }
    }
 
-   // Die Aktionen sind privat. Der Adapter erreicht sie nur über Intents.
+   // Aktionen privat; Adapter nur über Intents
    private fun changeFirstName(firstName: String) {
       Alog.d(TAG, "changeFirstName: ${firstName}")
       _stateFlow.update { state: PersonUiState ->

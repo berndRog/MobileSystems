@@ -81,7 +81,7 @@ The app only decides which modules it loads and which level it fills. Example A3
 modules(databaseModulePerson(Globals.databaseName))
 modules(imageStorageModule(directoryName = Globals.imageDirectoryName))
 // …
-val seedDatabase: SeedDatabase = get()
+val seedDatabase: SeedDatabase = get<SeedDatabase>()
 appScope.launch { seedDatabase.seedPeople(withDetails = true) }
 ~~~
 

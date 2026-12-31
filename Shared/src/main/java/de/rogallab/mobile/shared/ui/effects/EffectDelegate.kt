@@ -13,10 +13,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
  */
 class EffectDelegate<E> : IEffectSource<E> {
 
-   // Der Puffer kann Effects aufnehmen, während die UI noch nicht sammelt.
+   // Puffer hält Effects, bis die UI sammelt
    private val _effects = Channel<E>(Channel.BUFFERED)
 
-   // Die UI kann den Flow sammeln. Der Channel bleibt intern.
+   // UI sammelt den Flow; Channel bleibt intern
    override val effects: Flow<E> =
       _effects.receiveAsFlow()
 

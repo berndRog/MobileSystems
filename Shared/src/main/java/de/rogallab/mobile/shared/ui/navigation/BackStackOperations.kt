@@ -16,12 +16,12 @@ internal fun add(
    logNavigationOperation("add", destination, backStack)
 }
 
-// Entfernt das aktuelle Ziel, sofern es über dem Root Entry liegt.
+// aktuelles Ziel entfernen, wenn über dem Root Entry
 internal fun remove(
    backStack: MutableList<NavKey>,
 ) {
    if (backStack.size > 1) {
-      // Der Root Entry muss beim Zurücknavigieren erhalten bleiben.
+      // Root Entry bleibt
       val removedDestination = backStack.removeLastOrNull()
       logNavigationOperation("pop", removedDestination, backStack)
    } else {
@@ -33,7 +33,7 @@ internal fun remove(
    }
 }
 
-// Protokolliert die Operation und den gesamten aktuellen Backstack.
+// Operation und Backstack ins Log
 internal fun logNavigationOperation(
    operation: String,
    destination: NavKey?,

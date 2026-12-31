@@ -29,10 +29,9 @@ fun ExampleColumn(
          fontWeight = FontWeight.Bold,
       )
 
-      // Box wird benutzt um ein farbiges Rechteck zu erzeugen
+      // Box als farbiges Rechteck
       Box(modifier = Modifier
-         // Über testTag findet der Compose-Test die Box.
-         .testTag("redBox")
+         .testTag("redBox") // testTag für den Compose-Test
          .size(80.dp, 160.dp)
          .background(Color.Red)
       )

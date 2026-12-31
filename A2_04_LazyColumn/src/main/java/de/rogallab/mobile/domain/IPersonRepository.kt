@@ -5,9 +5,9 @@ import kotlinx.coroutines.flow.Flow
 
 // erwartbare Fehler als Result.failure; CancellationException weiter
 interface IPersonRepository {
-   // Room sendet nach jedem Write eine neue Liste.
+   // Room sendet nach jedem Write eine neue Liste
    fun observeAll(): Flow<Result<List<Person>>>
-   // Success mit null bedeutet: Room kennt diese ID nicht.
+   // Success(null): ID unbekannt
    suspend fun findById(id: String): Result<Person?>
 
    suspend fun create(person: Person): Result<Unit>

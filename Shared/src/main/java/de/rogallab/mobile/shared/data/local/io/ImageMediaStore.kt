@@ -39,7 +39,7 @@ class ImageMediaStore(
    ): Result<Uri> =
       withContext(_ioDispatcher) {
 
-         // Datei- und Provider-Fehler gehen als Result an den Aufrufer.
+         // Datei- und Provider-Fehler als Result
          resultOf(block = {
 
             // Quelle muss als Datei existieren
@@ -52,13 +52,13 @@ class ImageMediaStore(
             // Gruppenname: geprüfter relativer Pfad unter Pictures
             val normalizedGroupName = normalizeGroupName(groupName)
 
-            // Ohne eigenen Namen übernimmt der Export den Namen der Quelldatei.
+            // ohne Namen: Name der Quelldatei
             val displayName = createDisplayName(
                sourceFile = sourceFile,
                fileName = fileName,
             )
 
-            // Der MIME-Typ beschreibt das Bildformat für den MediaStore.
+            // MIME-Typ für den MediaStore
             val mimeType = determineMimeType(sourceFile)
 
             // ab Android 10: MediaStore verwaltet den Pfad, sonst die App
@@ -94,7 +94,7 @@ class ImageMediaStore(
          })
       }
 
-   // Exportiert ein Bild mit Scoped Storage ab Android 10.
+   // Export mit Scoped Storage (ab Android 10)
    private fun exportScopedImage(
       sourceFile: File,
       groupName: String,
@@ -104,7 +104,7 @@ class ImageMediaStore(
 
       val contentResolver = _appContext.contentResolver
 
-      // Der Eintrag gehört zur Bildsammlung des primären gemeinsamen Speichers.
+      // Bildsammlung des primären gemeinsamen Speichers
       val collection = MediaStore.Images.Media.getContentUri(
          MediaStore.VOLUME_EXTERNAL_PRIMARY,
       )
@@ -135,7 +135,7 @@ class ImageMediaStore(
          )
       }
 
-      // Beim Anlegen liefert der MediaStore die URI für den Schreibzugriff.
+      // insert liefert die URI zum Schreiben
       val imageUri = contentResolver.insert(
          collection,
          contentValues,
@@ -203,13 +203,13 @@ class ImageMediaStore(
          }
       }
 
-      // Ein freier Dateiname schützt bereits vorhandene Bilder beim Export.
+      // freier Name: vorhandene Bilder bleiben
       val targetFile = createUniqueTargetFile(
          directory = publicDirectory,
          displayName = displayName,
       )
 
-      // Das ältere MediaStore-Modell bekommt den absoluten Pfad über DATA.
+      // altes MediaStore-Modell: absoluter Pfad über DATA
       val contentValues = ContentValues().apply {
          put(
             MediaStore.Images.Media.DISPLAY_NAME,
@@ -231,7 +231,7 @@ class ImageMediaStore(
 
       val contentResolver = _appContext.contentResolver
 
-      // Die Registrierung verknüpft den Dateipfad mit einer Content-URI.
+      // Registrierung: Dateipfad ↔ Content-URI
       val imageUri = contentResolver.insert(
          MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
          contentValues,
@@ -240,7 +240,7 @@ class ImageMediaStore(
       )
 
       try {
-         // Der Export schreibt das Bild in den registrierten Eintrag.
+         // Bild in den registrierten Eintrag schreiben
          copyFileToUri(
             sourceFile = sourceFile,
             targetUri = imageUri,
@@ -260,7 +260,7 @@ class ImageMediaStore(
       }
    }
 
-   // Kopiert eine Quelldatei über eine Content-URI in den MediaStore.
+   // Quelldatei über Content-URI in den MediaStore kopieren
    private fun copyFileToUri(
       sourceFile: File,
       targetUri: Uri,
@@ -313,7 +313,7 @@ class ImageMediaStore(
          }
          ?: sourceFile.name
 
-      // Die Endung der Quelle ersetzt eine Endung im gewählten Namen.
+      // Endung der Quelle ersetzt die des Namens
       val baseName = requestedName.substringBeforeLast(
          delimiter = '.',
          missingDelimiterValue = requestedName,
@@ -325,7 +325,7 @@ class ImageMediaStore(
    // relativen Gruppenpfad unter Pictures prüfen
    private fun normalizeGroupName(groupName: String): String {
 
-      // Vereinheitlicht Schrägstriche und überspringt leere Pfadsegmente.
+      // Schrägstriche vereinheitlichen, leere Segmente überspringen
       val pathParts = groupName
          .trim()
          .replace('\\', '/')
@@ -336,7 +336,7 @@ class ImageMediaStore(
          "The MediaStore group name must not be blank."
       }
 
-      // Die Segmente "." und ".." sind im Gruppenpfad unzulässig.
+      // "." und ".." unzulässig
       require(
          pathParts.none { pathPart ->
             pathPart == "." || pathPart == ".."
@@ -349,7 +349,7 @@ class ImageMediaStore(
       return pathParts.joinToString("/")
    }
 
-   // Sucht einen freien Dateinamen für den Export auf älteren Geräten.
+   // freien Dateinamen suchen (ältere Geräte)
    private fun createUniqueTargetFile(
       directory: File,
       displayName: String,

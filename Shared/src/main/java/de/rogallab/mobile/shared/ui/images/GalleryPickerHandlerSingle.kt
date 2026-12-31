@@ -18,7 +18,7 @@ fun GalleryPickerHandlerSingle(
    onImageSelected: (Uri) -> Unit,
    content: @Composable (GalleryPickerActions) -> Unit,
 ) {
-   // Auch nach einer Recomposition steht der aktuelle Callback zur Verfügung.
+   // Launcher nutzt auch nach Recomposition den aktuellen Callback
    val currentOnImageSelected = rememberUpdatedState(onImageSelected)
    val imageRequest = remember {
       PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -26,7 +26,7 @@ fun GalleryPickerHandlerSingle(
    val launcher = rememberLauncherForActivityResult(
       contract = ActivityResultContracts.PickVisualMedia(),
    ) { uri ->
-      // Ohne ausgewähltes Bild wird kein Callback aufgerufen.
+      // ohne Auswahl kein Callback
       uri?.let { currentOnImageSelected.value(it) }
    }
    content(GalleryPickerActions(

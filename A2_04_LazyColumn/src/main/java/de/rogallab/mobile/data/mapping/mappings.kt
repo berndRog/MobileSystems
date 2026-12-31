@@ -13,7 +13,7 @@ fun PersonDto.toPerson(): Person = Person(
 fun Person.toPersonDto(): PersonDto = PersonDto(
    firstName = firstName,
    lastName = lastName,
-   // Die Liste kennt nur Namen. Die übrigen Spalten bleiben leer.
+   // Liste kennt nur Namen; übrige Spalten leer
    email = null,
    phone = null,
    imagePath = null,

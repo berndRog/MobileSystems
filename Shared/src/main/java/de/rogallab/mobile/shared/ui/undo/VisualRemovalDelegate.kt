@@ -12,14 +12,11 @@ class VisualRemovalDelegate<T>(
    private val _idOf: (T) -> String,
 ) : IVisualRemoval<T> {
 
-   // Zuletzt vom ViewModel gelieferte Quellliste.
-   private var _items: List<T> = emptyList()
+   private var _items: List<T> = emptyList() // letzte Quellliste vom ViewModel
 
-   // IDs der Einträge, die nur in der Oberfläche ausgeblendet sind.
-   private val _hiddenIds = mutableSetOf<String>()
+   private val _hiddenIds = mutableSetOf<String>() // nur in der UI ausgeblendet
 
-   // Vorgemerkte Einträge für Undo oder die spätere Löschung.
-   private val _pendingItems = mutableMapOf<String, T>()
+   private val _pendingItems = mutableMapOf<String, T>() // vorgemerkt für Undo oder Löschung
 
    // neue Quellliste; IDs gelöschter Einträge freigeben, sobald sie fehlen
    override fun update(items: List<T>) {
@@ -42,7 +39,7 @@ class VisualRemovalDelegate<T>(
       return true
    }
 
-   // Ist der Eintrag noch in der Quellliste, wird er nach Undo wieder sichtbar.
+   // noch in der Quellliste: nach Undo wieder sichtbar
    override fun undo(id: String): Boolean {
       if (_pendingItems.remove(id) == null) return false
 
@@ -50,7 +47,7 @@ class VisualRemovalDelegate<T>(
       return true
    }
 
-   // Liefert den vorgemerkten Eintrag für den späteren Repository-Aufruf.
+   // vorgemerkter Eintrag für den Repository-Aufruf
    override fun pending(id: String): T? =
       _pendingItems[id]
 
@@ -63,7 +60,7 @@ class VisualRemovalDelegate<T>(
       }
    }
 
-   // Hebt die Ausblendung nach einem fehlgeschlagenen Repository-Aufruf auf.
+   // Repository-Aufruf gescheitert: wieder einblenden
    override fun restore(id: String) {
       _pendingItems.remove(id)
       _hiddenIds.remove(id)

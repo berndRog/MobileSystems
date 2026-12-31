@@ -18,7 +18,7 @@ import de.rogallab.mobile.domain.entities.Person
 import de.rogallab.mobile.shared.domain.utilities.Alog
 import de.rogallab.mobile.ui.people.list.PeopleUiState
 
-// PeopleScreen zeigt die Liste. Er kennt weder ViewModel noch Room.
+// zeigt die Liste; kennt weder ViewModel noch Room
 @Composable
 fun PeopleScreen(
    state: PeopleUiState,
@@ -27,20 +27,19 @@ fun PeopleScreen(
    modifier: Modifier = Modifier,
 ) {
    val tag = "<-PeopleScreen"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Laden: Room hat die erste Liste noch nicht geliefert.
+   // Laden: erste Liste von Room fehlt noch
    if (state.isLoading) {
       Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
          CircularProgressIndicator(modifier = Modifier.size(64.dp))
       }
    }
 
-   // Daten da: Die Liste zeigt alle Personen, auch eine leere Liste.
+   // Daten da: alle Personen, auch leere Liste
    else {
-      // LazyColumn erzeugt nur die Karten, die gerade sichtbar sind.
+      // LazyColumn erzeugt nur sichtbare Karten
       LazyColumn(
          modifier = modifier.padding(horizontal = 16.dp),
          verticalArrangement = Arrangement.spacedBy(8.dp),

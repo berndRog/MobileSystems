@@ -17,11 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.domain.entities.Person
 
-// Ein Spielplatz für LazyColumn mit festen Beispieldaten.
+// Spielplatz für LazyColumn mit festen Beispieldaten
 @Composable
 fun TestLazyColumn() {
 
-   // mutableStateListOf meldet Änderungen der Liste an Compose.
+   // mutableStateListOf meldet Listenänderungen an Compose
    val people = remember {
       mutableStateListOf(
          Person("Arne", "Arndt"),
@@ -31,7 +31,7 @@ fun TestLazyColumn() {
       )
    }
 
-   // Der Scaffold liefert über innerPadding den Abstand zu den Systemleisten.
+   // innerPadding: Abstand zu den Systemleisten
    Scaffold { innerPadding ->
 
       LazyColumn(
@@ -41,7 +41,7 @@ fun TestLazyColumn() {
             .padding(horizontal = 16.dp)
             .fillMaxSize()
       ) {
-         // item fügt genau ein Element hinzu.
+         // item: genau ein Element
          item {
             HorizontalDivider()
             Text(
@@ -71,7 +71,7 @@ fun TestLazyColumn() {
 
          }
 
-         // items mit key bindet jedes Element an seine Person.
+         // items mit key: Element an Person gebunden
          items(
             items = people,
             key = { person -> person.id }

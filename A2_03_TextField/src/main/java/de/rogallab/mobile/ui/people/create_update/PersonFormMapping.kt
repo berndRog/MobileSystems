@@ -8,14 +8,14 @@ fun PersonForm.normalized(): PersonForm = copy(
    lastName = lastName.trim(),
 )
 
-// Ein Textfeld braucht einen String. Aus null wird deshalb ein leerer Text.
+// Textfeld braucht String: null → ""
 fun Person.toPersonForm(): PersonForm = PersonForm(
    firstName = firstName,
    lastName = lastName,
    id = id
 )
 
-// Save ruft dieses Mapping erst nach der Validierung auf.
+// Save: erst nach der Validierung
 fun PersonForm.toPerson(): Person = Person(
    firstName = firstName,
    lastName = lastName,

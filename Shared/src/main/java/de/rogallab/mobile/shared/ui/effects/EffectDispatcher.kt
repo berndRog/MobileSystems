@@ -29,7 +29,7 @@ class EffectDispatcher<E>(
     * Delegate. Der Aufruf kann bis zur Übergabe an den Channel suspendieren.
     */
    suspend fun emit(effect: E) {
-      // Der Versand folgt der Lebensdauer der aufrufenden Coroutine.
+      // Versand lebt mit der aufrufenden Coroutine
       currentCoroutineContext().ensureActive()
       _effectDelegate.emit(effect)
    }
@@ -59,11 +59,11 @@ class EffectDispatcher<E>(
       throwable: Throwable?,
       message: () -> String,
    ) {
-      // Eine übergebene CancellationException gehört zum Abbruchpfad.
+      // CancellationException: Abbruchpfad
       if (throwable is CancellationException) throw throwable
       currentCoroutineContext().ensureActive()
 
-      // Bei einem Abbruch entfällt bereits das Auflösen der String-Ressource.
+      // Abbruch: String-Ressource nicht mehr auflösen
       val text = message()
 
       // ohne Throwable: kein Exception-Log

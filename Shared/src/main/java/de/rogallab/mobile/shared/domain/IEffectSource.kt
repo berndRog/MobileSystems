@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface IEffectSource<E> {
 
-   // Die UI kann den Flow sammeln und dabei keine Effects einspeisen.
+   // UI sammelt nur, speist keine Effects ein
    val effects: Flow<E>
 }
 

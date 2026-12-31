@@ -15,30 +15,29 @@ fun PersonAdapterSth(
    modifier: Modifier
 ) {
    val tag = "<-PersonAdapterSth"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Variante mit zwei einzelnen States:
-   // var firstName by remember { mutableStateOf("") }
-   // var lastName  by remember { mutableStateOf("") }
+// Variante mit zwei einzelnen States:
+// var firstName by remember { mutableStateOf("") }
+// var lastName  by remember { mutableStateOf("") }
 
-   // Hier hält ein einziger State das ganze Formular.
+   // hier: ein State für das ganze Formular
    var form by remember { mutableStateOf(PersonForm()) }
 
    PersonScreen(
-      firstName = form.firstName,              // State ↓
-      onFirstNameChange = { it: String ->      // Event ↑
+      firstName = form.firstName,         // State ↓
+      onFirstNameChange = { it: String -> // Event ↑
          Alog.d(tag, "onFirstNameChange: $it")
          // firstName = it
-         form = form.copy(firstName = it)      // copy erzeugt ein neues Formular
+         form = form.copy(firstName = it) // copy erzeugt ein neues Formular
       },
 
       lastName = form.lastName,
       onLastNameChange = { it: String ->
          Alog.d(tag, "onLastNameChange: $it")
-      // lastName = it
-         form = form.copy(lastName = it)      // copy erzeugt ein neues Formular
+         // lastName = it
+         form = form.copy(lastName = it) // copy erzeugt ein neues Formular
       },
       onSave = { Alog.d(tag, "onSave clicked ${form.toPerson()}") },
       onCancel = { Alog.d(tag, "onCancel clicked") },

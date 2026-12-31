@@ -53,7 +53,7 @@ class ImageFileStorage(
          // Dateifehler als Result; Cancellation weiter
          resultOf(block = {
 
-            // Die Zieldatei erhält eine zur Quelle passende Endung.
+            // Endung passend zur Quelle
             val targetFile = createImageFile(
                extension = determineSourceExtension(sourceUri),
             )
@@ -69,7 +69,7 @@ class ImageFileStorage(
                   }
                   ?: error("The selected image could not be opened: $sourceUri")
 
-               // Eine leere Zieldatei zählt als fehlgeschlagene Kopie.
+               // leere Zieldatei = Kopie fehlgeschlagen
                check(targetFile.length() > 0L) {
                   "The copied image file is empty: ${targetFile.absolutePath}"
                }
@@ -90,7 +90,7 @@ class ImageFileStorage(
       withContext(_ioDispatcher) {
          resultOf(block = {
 
-            // Die Kamera-App schreibt später in diese zunächst leere Datei.
+            // Kamera-App schreibt später in diese leere Datei
             val imageFile = createImageFile(
                extension = JPEG_EXTENSION,
             )
@@ -116,7 +116,7 @@ class ImageFileStorage(
          })
       }
 
-   // Erzeugt eine leere private JPEG-Datei, etwa für CameraX ImageCapture.
+   // leere private JPEG-Datei, z. B. für CameraX ImageCapture
    override suspend fun createPrivateImageFile(): Result<String> =
       withContext(_ioDispatcher) {
          resultOf(block = { createImageFile(extension = JPEG_EXTENSION).absolutePath })
@@ -141,7 +141,7 @@ class ImageFileStorage(
                "The camera image is outside the configured storage directory."
             }
 
-            // Das Ziel muss eine reguläre Datei sein.
+            // Ziel muss reguläre Datei sein
             check(imageFile.isFile) {
                "The camera image does not exist: $imagePath"
             }
@@ -176,7 +176,7 @@ class ImageFileStorage(
                requiredExtension = format.extension,
             )
 
-            // Eine fehlende Drawable-Ressource bricht das Speichern ab.
+            // fehlende Drawable-Ressource: Abbruch
             val drawable = ContextCompat.getDrawable(
                _appContext,
                drawableResId,
@@ -193,7 +193,7 @@ class ImageFileStorage(
             )
 
             try {
-               // Das gewählte Format bestimmt die Kodierung der Zieldatei.
+               // Format bestimmt die Kodierung
                FileOutputStream(targetFile).use { outputStream ->
                   check(
                      bitmap.compress(
@@ -234,7 +234,7 @@ class ImageFileStorage(
          })
       }
 
-   // Erzeugt eine leere Bilddatei mit einer UUID als Namen.
+   // leere Bilddatei, Name = UUID
    private fun createImageFile(extension: String): File =
       File(
          createStorageDirectory(),
@@ -245,7 +245,7 @@ class ImageFileStorage(
          }
       }
 
-   // Legt das private Bildverzeichnis beim ersten Zugriff an.
+   // privates Bildverzeichnis beim ersten Zugriff anlegen
    private fun createStorageDirectory(): File =
       File(
          _appContext.filesDir,
@@ -256,10 +256,10 @@ class ImageFileStorage(
          }
       }
 
-   // Leitet aus einer Content-URI eine geeignete Dateiendung ab.
+   // Dateiendung aus Content-URI
    private fun determineSourceExtension(sourceUri: Uri): String {
 
-      // Ein bekannter MIME-Typ muss ein Bild bezeichnen.
+      // bekannter MIME-Typ muss ein Bild sein
       val mimeType = _appContext.contentResolver.getType(sourceUri)
 
       if (mimeType != null)
@@ -267,7 +267,7 @@ class ImageFileStorage(
             "The selected content is not an image: $mimeType"
          }
 
-      // Wenn möglich liefert der MIME-Typ die Dateiendung.
+      // Endung bevorzugt aus dem MIME-Typ
       val mimeExtension = mimeType
          ?.let { imageMimeType ->
             MimeTypeMap
@@ -279,7 +279,7 @@ class ImageFileStorage(
       if (mimeExtension != null)
          return mimeExtension
 
-      // Sonst kann das letzte URI-Pfadsegment eine plausible Endung liefern.
+      // sonst aus dem letzten URI-Pfadsegment
       val pathExtension = sourceUri.lastPathSegment
          ?.substringAfterLast(
             '.',
@@ -293,7 +293,7 @@ class ImageFileStorage(
          }
          ?.normalizeExtension()
 
-      // Ohne Hinweis auf das konkrete Format bleibt die neutrale Endung .img.
+      // kein Hinweis aufs Format: neutrale Endung .img
       return pathExtension ?: IMAGE_EXTENSION
    }
 
@@ -303,7 +303,7 @@ class ImageFileStorage(
       requiredExtension: String,
    ): String {
 
-      // File(...).name liefert nur den letzten Teil eines Pfads.
+      // File(...).name: nur letzter Pfadteil
       val safeName = File(fileName).name
 
       require(safeName.isNotBlank()) {
@@ -315,7 +315,7 @@ class ImageFileStorage(
          "The image file name must not contain a path."
       }
 
-      // Die neue Endung ersetzt eine bereits vorhandene.
+      // neue Endung ersetzt vorhandene
       val baseName = safeName.substringBeforeLast(
          '.',
          missingDelimiterValue = safeName,
@@ -324,10 +324,10 @@ class ImageFileStorage(
       return "$baseName$requiredExtension"
    }
 
-   // Stellt eine Bitmap bereit, die sich als Bilddatei schreiben lässt.
+   // Bitmap zum Schreiben als Bilddatei
    private fun drawableToBitmap(drawable: Drawable): Bitmap {
 
-      // Enthält das Drawable bereits eine Bitmap, wird sie direkt verwendet.
+      // Drawable mit Bitmap: direkt verwenden
       if (drawable is BitmapDrawable && drawable.bitmap != null)
          return drawable.bitmap
 
@@ -351,7 +351,7 @@ class ImageFileStorage(
       return bitmap
    }
 
-   // Ordnet das fachliche Bildformat einem Android-Kompressionsformat zu.
+   // Bildformat → Android-Kompressionsformat
    private fun ImageFileFormat.toBitmapCompressFormat(): Bitmap.CompressFormat =
       when (this) {
          ImageFileFormat.Jpeg ->
@@ -369,7 +369,7 @@ class ImageFileStorage(
             }
       }
 
-   // Schreibt Endungen klein und verwendet für JPEG-Dateien einheitlich ".jpg".
+   // Endung klein; JPEG immer ".jpg"
    private fun String.normalizeExtension(): String {
       val normalized = lowercase()
 

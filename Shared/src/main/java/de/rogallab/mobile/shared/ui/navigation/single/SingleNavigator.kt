@@ -48,7 +48,7 @@ class SingleNavigator(
          return false
       }
 
-      // Erst ein akzeptierter Pop übernimmt den neuen PopReason.
+      // PopReason erst bei akzeptiertem Pop
       _navigationState.popReason = reason
       remove(stack)
       return true

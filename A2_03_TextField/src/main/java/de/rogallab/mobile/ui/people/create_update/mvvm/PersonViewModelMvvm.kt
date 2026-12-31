@@ -11,17 +11,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-// MVVM-Variante. Adapter ruft Funktionen direkt auf.
+// MVVM: Adapter ruft Funktionen direkt auf
 
 class PersonViewModelMvvm(
-   // repository: IPersonRepository
+// repository: IPersonRepository
 ) : ViewModel() {
 
-   // Nur das ViewModel ändert den UiState.
+   // nur das ViewModel ändert den UiState
    private val _stateFlow: MutableStateFlow<PersonUiState> = MutableStateFlow(PersonUiState())
    val stateFlow: StateFlow<PersonUiState> = _stateFlow.asStateFlow()
 
-   // Für jedes Ereignis gibt es eine öffentliche Funktion.
+   // je Ereignis eine öffentliche Funktion
    fun changeFirstName(firstName: String) {
       Alog.d(TAG, "changeFirstName: $firstName")
       _stateFlow.update { state: PersonUiState ->

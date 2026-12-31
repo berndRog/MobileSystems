@@ -33,7 +33,7 @@ fun ExampleBackgroundImage() {
          modifier = Modifier.fillMaxSize(),
          containerColor = Color.Transparent,
       ) { innerPadding ->
-         // Die Surface hebt den Text vom Bild ab.
+         // Surface hebt den Text vom Bild ab
          Surface(
             modifier = Modifier.padding(innerPadding).padding(16.dp),
             color = MaterialTheme.colorScheme.surface,

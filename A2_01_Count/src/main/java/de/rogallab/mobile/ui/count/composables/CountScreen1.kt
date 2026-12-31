@@ -18,16 +18,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// CountScreen1 erzeugt und ändert seinen Zustand selbst.
+// hält und ändert seinen Zustand selbst
 
 @Composable
 fun CountScreen1(
-   initCount: Int,          // State ↓
-   modifier: Modifier   // Value
+   initCount: Int,    // State ↓
+   modifier: Modifier // Value
 ) {
    val tag = "<-CountScreen1"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // remember: State übersteht Recompositions (sonst wieder initCount)
@@ -38,7 +37,7 @@ fun CountScreen1(
    ) {
 
       Text(
-         text = state.value.toString(),  // liest den State
+         text = state.value.toString(), // liest den State
          textAlign = TextAlign.Center,
          modifier = Modifier
             .border(border = BorderStroke(3.dp, Color.Gray))
@@ -50,7 +49,7 @@ fun CountScreen1(
          onClick = {
             state.value++
             Alog.d(tag, "${state.value}")
-         },  // schreibt den State
+         }, // schreibt den State
          modifier = Modifier
             .padding(vertical = 8.dp)
             .fillMaxWidth()

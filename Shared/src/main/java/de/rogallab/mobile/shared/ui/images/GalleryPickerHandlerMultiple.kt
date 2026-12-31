@@ -21,7 +21,7 @@ fun GalleryPickerHandlerMultiple(
    onImagesSelected: (List<Uri>) -> Unit,
    content: @Composable (GalleryPickerActions) -> Unit,
 ) {
-   // Der Vertrag für Mehrfachauswahl verlangt mindestens zwei mögliche Plätze.
+   // Mehrfachauswahl braucht mindestens 2 Plätze
    require(maxSelectionCount >= 2)
    val currentOnImagesSelected = rememberUpdatedState(onImagesSelected)
    val imageRequest = remember {

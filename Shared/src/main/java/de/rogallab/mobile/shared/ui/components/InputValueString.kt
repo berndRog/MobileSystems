@@ -55,13 +55,12 @@ fun InputValueString(
    imeAction: ImeAction = ImeAction.Done,
 ) {
    val tag = "<-InputValueString"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    val focusManager = LocalFocusManager.current
 
-   // Fokusverlust prüft nur nach echtem Fokus (onFocusChanged läuft schon initial)
+   // Fokusverlust prüft nur nach echtem Fokus (onFocusChanged auch initial)
    var hasBeenFocused by rememberSaveable { mutableStateOf(false) }
 
    // steuert nur die Anzeige; den Wert hält der Aufrufer
@@ -100,7 +99,7 @@ fun InputValueString(
 
       textStyle = MaterialTheme.typography.bodyLarge,
 
-      // Icon dekorativ: keine Content Description
+// Icon dekorativ: keine Content Description
 
       leadingIcon = leadingIcon?.let { icon -> {
             Icon(imageVector = icon,  null)

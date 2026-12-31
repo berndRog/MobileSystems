@@ -11,11 +11,11 @@ fun newUuid(): String = Uuid.random().toString()
 fun emptyUuid(): String =
    Uuid.parse("00000000-0000-0000-0000-000000000000").toString()
 
-// Kürzt die als String vorliegende UUID für die Anzeige.
+// UUID-String für die Anzeige kürzen
 fun String.as8(): String =
    if(this.length < 8) this
    else this.substring(0..7) + "..."
 
-// Baut eine gut lesbare feste UUID, etwa für Beispieldaten.
+// lesbare feste UUID, z. B. für Beispieldaten
 fun createUuid(number:Int, value:Int): String =
    String.format(Locale.ROOT, "%08d-%04d-0000-0000-000000000000", number, value)

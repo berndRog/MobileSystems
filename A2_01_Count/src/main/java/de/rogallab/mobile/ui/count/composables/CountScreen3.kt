@@ -21,19 +21,18 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 
 @Composable
 fun CountScreen3(
-   count: Int,                                  // State ↓
-   onIncrementCount: () -> Unit,                // Event ↑
-   modifier: Modifier                           // Value
+   count: Int,                   // State ↓
+   onIncrementCount: () -> Unit, // Event ↑
+   modifier: Modifier            // Value
 ) {
 
    val tag = "<-CountScreen3"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    Column(modifier = modifier) {
       Text(
-         text = "$count",                 // zeigt den count an (State ↓)
+         text = "$count", // zeigt den count an (State ↓)
          textAlign = TextAlign.Center,
          modifier = Modifier
             .border(border = BorderStroke(3.dp, Color.Gray))
@@ -42,7 +41,7 @@ fun CountScreen3(
       )
 
       Button(
-         onClick = { onIncrementCount() },// meldet den Klick (Event ↑)
+         onClick = { onIncrementCount() }, // meldet den Klick (Event ↑)
          modifier = Modifier
             .padding(vertical = 8.dp)
             .fillMaxWidth()

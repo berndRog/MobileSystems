@@ -25,7 +25,7 @@ class MainActivity : BaseActivity(TAG) {
          val peopleViewModel = koinViewModel<PeopleViewModel>()
 
          AppTheme {
-            // jede Ansicht hat eigenen Scaffold; Activity wählt nur aus
+// jede Ansicht hat eigenen Scaffold; Activity wählt nur aus
 
             if (VERSION == 1)
                TestLazyColumn()

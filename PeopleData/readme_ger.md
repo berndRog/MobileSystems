@@ -81,7 +81,7 @@ Die App entscheidet nur, welche Module sie lädt und welche Stufe sie füllt. Be
 modules(databaseModulePerson(Globals.databaseName))
 modules(imageStorageModule(directoryName = Globals.imageDirectoryName))
 // …
-val seedDatabase: SeedDatabase = get()
+val seedDatabase: SeedDatabase = get<SeedDatabase>()
 appScope.launch { seedDatabase.seedPeople(withDetails = true) }
 ~~~
 

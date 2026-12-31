@@ -22,20 +22,19 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 
 @Composable
 fun PersonScreen(
-   firstName: String,                     // State ↓
-   onFirstNameChange: (String) -> Unit,   // Event ↑
-   lastName: String,                      // State ↓
-   onLastNameChange: (String) -> Unit,    // Event ↑
-   onSave: () -> Unit,                    // Event ↑
-   onCancel: () -> Unit,                  // Event ↑
+   firstName: String,                   // State ↓
+   onFirstNameChange: (String) -> Unit, // Event ↑
+   lastName: String,                    // State ↓
+   onLastNameChange: (String) -> Unit,  // Event ↑
+   onSave: () -> Unit,                  // Event ↑
+   onCancel: () -> Unit,                // Event ↑
    modifier: Modifier
 ) {
    val tag = "<-PersonScreen"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Wert entsteht bei jeder Recomposition neu aus den beiden Namen.
+   // bei jeder Recomposition neu aus beiden Namen
    val enableSave = firstName.isNotBlank() && lastName.isNotBlank()
 
    Column(

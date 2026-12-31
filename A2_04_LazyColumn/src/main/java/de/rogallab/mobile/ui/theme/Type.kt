@@ -4,7 +4,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 
-// Eigene Textstile. Die Werte entsprechen den Vorgaben von Material 3.
+// eigene Textstile; übrige von Material 3
 val Typography = Typography(
    bodyLarge = TextStyle(
       fontSize = 16.sp,

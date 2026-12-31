@@ -36,7 +36,7 @@ fun ImageSelection(
          .fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(12.dp),
    ) {
-      // Ohne Bildpfad erscheint ein Platzhaltersymbol.
+      // ohne Bildpfad: Platzhaltersymbol
       ImageRenderer(
          modifier = Modifier
             .weight(1f)

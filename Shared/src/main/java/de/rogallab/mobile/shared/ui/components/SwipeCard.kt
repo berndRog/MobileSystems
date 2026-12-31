@@ -44,14 +44,14 @@ fun SwipeCard(
    // Swipe-State der Karte; übersteht Recomposition
    val swipeState = rememberSwipeToDismissBoxState()
 
-   // In diesem Scope wird der Swipe-State vor dem Callback zurückgesetzt.
+   // Scope: Swipe-State vor dem Callback zurücksetzen
    val coroutineScope = rememberCoroutineScope()
 
    // Handler ruft auch nach Recomposition die aktuellen Callbacks
    val onOpenState = rememberUpdatedState(onOpen)
    val onRemoveState = rememberUpdatedState(onRemove)
 
-   // Der Handler bleibt stabil, solange Swipe-State und Scope dieselben sind.
+   // Handler stabil bei gleichem Swipe-State und Scope
    val onDismiss = remember<(SwipeToDismissBoxValue) -> Unit>(
       swipeState,
       coroutineScope,
@@ -84,7 +84,7 @@ fun SwipeCard(
       // Hintergrund der möglichen Aktion
       backgroundContent = {
 
-         // Die Farbe folgt der aktuellen Wischrichtung schon während der Geste.
+         // Farbe folgt der Wischrichtung schon während der Geste
          val backgroundColor by animateColorAsState(
             targetValue =
                when (swipeState.dismissDirection) {
@@ -101,10 +101,10 @@ fun SwipeCard(
                .background(backgroundColor),
          ) {
 
-            // Das Icon erscheint auf der durch die Geste freigelegten Seite.
+            // Icon auf der freigelegten Seite
             when (swipeState.dismissDirection) {
 
-               // StartToEnd zeigt die Öffnen-Aktion an.
+               // Öffnen (Open)
                SwipeToDismissBoxValue.StartToEnd ->
                   Icon(
                      imageVector = Icons.Default.Edit,
@@ -117,7 +117,7 @@ fun SwipeCard(
                      tint = MaterialTheme.colorScheme.onPrimaryContainer,
                   )
 
-               // EndToStart zeigt die Löschaktion an.
+               // Löschen (Delete)
                SwipeToDismissBoxValue.EndToStart ->
                   Icon(
                      imageVector = Icons.Default.Delete,
@@ -130,14 +130,14 @@ fun SwipeCard(
                      tint = MaterialTheme.colorScheme.onErrorContainer,
                   )
 
-               // In der Ruhelage ist kein Aktionsicon sichtbar.
+               // Ruhelage: kein Icon
                SwipeToDismissBoxValue.Settled ->
                   Unit
             }
          }
       },
 
-      // Material ruft den Handler erst nach Abschluss der Wischgeste auf.
+      // Handler erst nach Abschluss der Geste
       onDismiss = onDismiss,
    ) {
       // Inhalt als Slot: Gesten unabhängig vom Kartentyp

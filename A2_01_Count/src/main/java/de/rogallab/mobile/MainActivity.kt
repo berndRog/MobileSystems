@@ -28,18 +28,18 @@ class MainActivity : BaseActivity(TAG) {
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
 
-      // Alog schreibt in Logcat. isComp zeigt die Zähler der Recomposition.
+      // Alog → Logcat; isComp: Zähler der Recomposition
       Alog.set(useAndroidLog = true,
          isVerbose = true, isDebug = true, isInfo = true, isComp = true)
 
       // Inhalt hinter den Systemleisten; Abstand über innerPadding
       enableEdgeToEdge()
 
-      // setContent legt fest, welches Composable die Activity zeigt.
+      // setContent: Composable der Activity
       setContent {
          Alog.d(TAG, "setContent() Composition")
 
-         // AppTheme legt Farben und Textstile für alle Composables fest.
+         // AppTheme: Farben und Textstile für alle Composables
          AppTheme {
 
             // Scaffold: hier nur für innerPadding
@@ -98,15 +98,15 @@ class MainActivity : BaseActivity(TAG) {
    companion object {
       private const val TAG = "<-MainActivity"
 
-      // VERSION wählt die Variante. Genau eine Zeile ist aktiv.
-      private const val VERSION = 1     // CountScreen1, MutableState mit .value
-      // private const val VERSION = 2  // CountScreen2, Delegation mit by
-      // private const val VERSION = 3  // Stateholder + CountScreen3
-      // private const val VERSION = 4  // CountAdapter + CountViewModel
+      // VERSION wählt die Variante; genau eine Zeile aktiv
+      private const val VERSION = 1 // CountScreen1, MutableState mit .value
+   // private const val VERSION = 2  // CountScreen2, Delegation mit by
+   // private const val VERSION = 3  // Stateholder + CountScreen3
+   // private const val VERSION = 4  // CountAdapter + CountViewModel
    }
 }
 
-// Die Vorschau zeigt CountScreen1 in Android Studio, ohne die App zu starten.
+// Vorschau in Android Studio, ohne App-Start
 @Preview(showBackground = true)
 @Composable
 fun CountScreen1Preview() {
@@ -126,7 +126,7 @@ fun CountScreen1Preview() {
    }
 }
 
-// Dieselbe Vorschau im dunklen Modus
+// Vorschau im dunklen Modus
 @Preview(showBackground = true)
 @Composable
 fun CountScreen1DarkPreview() {

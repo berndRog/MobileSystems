@@ -19,20 +19,19 @@ fun PersonAdapterMvi(
    modifier: Modifier
 ) {
    val tag = "<-PersonAdapterMvi"
-   // Der Zähler zeigt, wann Compose diesen Inhalt erneut ausführt.
-   val nComp = remember { mutableIntStateOf(1) }
+   val nComp = remember { mutableIntStateOf(1) } // zählt Recompositions (Logcat)
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
    // ViewModel als Stateholder; sammelt nur, solange die App sichtbar ist
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    PersonScreen(
-      firstName = personUiState.form.firstName,           // State ↓
-      onFirstNameChange = { firstName: String ->            // Event ↑
+      firstName = personUiState.form.firstName,  // State ↓
+      onFirstNameChange = { firstName: String -> // Event ↑
          viewModel.onIntent(PersonIntent.FirstNameChange(firstName))
       },
-      lastName = personUiState.form.lastName,             // State ↓
-      onLastNameChange = { lastName: String ->              // Event ↑
+      lastName = personUiState.form.lastName,  // State ↓
+      onLastNameChange = { lastName: String -> // Event ↑
          viewModel.onIntent(PersonIntent.LastNameChange(lastName)) },
       onSave = { viewModel.onIntent(PersonIntent.Save) },
       onCancel = { viewModel.onIntent(PersonIntent.Cancel) },

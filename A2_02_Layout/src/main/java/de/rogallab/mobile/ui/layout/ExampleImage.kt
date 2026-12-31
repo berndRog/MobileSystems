@@ -18,19 +18,19 @@ fun ExampleImage(modifier: Modifier = Modifier) {
       modifier = modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
    ) {
-      // weight teilt die Breite. aspectRatio(1f) macht daraus ein Quadrat.
+      // weight teilt die Breite; aspectRatio(1f) → Quadrat
       Image(
          painter = painterResource(R.drawable.parrot4),
          contentDescription = "Papagei",
          modifier = Modifier.weight(1f).aspectRatio(1f),
-         // Crop füllt das Quadrat und schneidet den Rest ab.
+         // Crop: füllt das Quadrat, schneidet ab
          contentScale = ContentScale.Crop,
       )
       Image(
          painter = painterResource(R.drawable.cow),
          contentDescription = "Kuh",
          modifier = Modifier.weight(1f).aspectRatio(1f),
-         // Fit zeigt das ganze Bild. Es bleibt ein freier Rand.
+         // Fit: ganzes Bild, freier Rand
          contentScale = ContentScale.Fit,
       )
    }
