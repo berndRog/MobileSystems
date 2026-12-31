@@ -124,8 +124,8 @@ Für technische Arbeitspakete von Codex und Claude Code gilt:
 - Im produktiven App-Code steht kein KDoc. In Shared dokumentieren KDocs die
   relevanten öffentlichen Verträge von Interfaces, Klassen und nicht
   trivialen öffentlichen Funktionen.
-- Kommentare erklären das Warum einer Entscheidung. Sie stehen möglichst
-  unmittelbar vor der betreffenden Stelle und erläutern etwa die Reihenfolge
+- Kommentare erklären das Warum einer Entscheidung. Sie stehen unmittelbar
+  an der betreffenden Stelle und erläutern etwa die Reihenfolge
   von Operationen, Cancellation, Guards nach einer Suspension oder die
   Wirkung eines im Semester neuen Sprachmittels wie `by`. Das gilt auch für
   weniger offensichtliche Compose- und Android-Details wie
@@ -148,10 +148,23 @@ Für technische Arbeitspakete von Codex und Claude Code gilt:
 - In Tests KDoc auf erklärungsbedürftige Fixtures, Testhosts und Prüfkonzepte
   beschränken. Kommentare an den tatsächlichen Assertions und kontrollierten
   Abläufen orientieren.
-- Eine Kommentarzeile hat höchstens 80 Zeichen einschließlich Einrückung und
-  Kommentarzeichen. Brich an sinnvollen sprachlichen Stellen um. So bleiben
-  Kommentare auch bei großer Schrift in Android Studio lesbar. Nicht sinnvoll
-  trennbare technische Inhalte sind als begründete Ausnahmen zulässig.
+- Zeilenkommentare sind kurz, damit der Code auf eine Folie passt: eine Zeile
+  mit Stichworten statt ganzer Sätze, höchstens 100 Zeichen einschließlich
+  Einrückung. Zwei Zeilen nur in Ausnahmen. Ausführliche Begründungen gehören
+  in den Didaktik-Block, in READMEs oder in TeachingMaterials.
+- Parameter, Properties und kurze Anweisungen erhalten den Kommentar am
+  Zeilenende. Innerhalb eines Blocks, etwa einer Parameterliste, stehen diese
+  Kommentare in einer gemeinsamen Spalte. Parameter von Screens markieren
+  `State ↓` und `Event ↑`. Blöcke wie `when`, `if`, `launch`, Funktionen und
+  Composables erhalten eine Zeile darüber. Wird die Zeile länger als 100
+  Zeichen, steht der Kommentar darüber.
+- Ein deutscher Begriff für einen Namen aus dem Code nennt den Namen in
+  Klammern, etwa „Anlegen (Create)“.
+- Result-Ketten stehen untereinander: `.onSuccess { … }` und `.onFailure { … }`
+  beginnen jeweils eine eigene Zeile. Ein `if`/`else`-Ausdruck nach `=` wird
+  nach dem `=` umbrochen, `if` und `else` stehen gleich eingerückt.
+- KDoc und Didaktik-Blöcke haben höchstens 80 Zeichen je Zeile einschließlich
+  Einrückung und Kommentarzeichen.
 
 ## Teststrategie der Lehrprojekte
 
