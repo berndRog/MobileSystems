@@ -40,8 +40,7 @@ class PersonRepository(
 
    override suspend fun remove(id: String): Result<Unit> =
       resultOf(block = {
-         // Das DAO aus PeopleData löscht nur ein ganzes DTO.
-         // Daher liest das Repository die Zeile zuerst.
+         // DAO löscht nur ganzes DTO: Zeile zuerst lesen
          val dto = _personDao.findById(id)
             ?: throw NoSuchElementException("Person $id not found")
          _personDao.delete(dto)

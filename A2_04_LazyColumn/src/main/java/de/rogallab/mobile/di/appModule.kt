@@ -10,8 +10,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
-// Das Modul verbindet die Klassen der App.
-// PeopleData liefert Datenbank, DAO und Beispieldaten.
+// Klassen der App; PeopleData liefert Datenbank, DAO, Beispieldaten
 fun appModule(): Module = module {
 
    val tag = "<-appModules"

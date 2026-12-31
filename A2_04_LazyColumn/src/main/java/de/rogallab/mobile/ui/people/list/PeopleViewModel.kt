@@ -56,8 +56,7 @@ class PeopleViewModel(
                   Alog.d("<-PeopleViewModel", "observePeople ${_stateFlow.value.people.size}")
                }
 
-               // Fehler: Der Flow endet. Die Ladeanzeige verschwindet, der
-               // Fehler steht nur im Log.
+               // Fehler: Flow endet, Ladeanzeige weg, Fehler nur im Log
                .onFailure {
                   _stateFlow.update { it.copy(isLoading = false) }
                   Alog.e("<-PeopleViewModel", "observePeople failed")
@@ -66,8 +65,7 @@ class PeopleViewModel(
       }
    }
 
-   // Nach dem Write sendet Room eine neue Liste. Deshalb ändert remove den
-   // UiState nicht.
+   // Room sendet nach dem Write neue Liste: remove ändert den UiState nicht
    private fun remove(id: String) {
       findPerson(id) ?: return
       viewModelScope.launch {

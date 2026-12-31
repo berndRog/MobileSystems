@@ -25,8 +25,7 @@ suspend inline fun <T> resultOf(
    // Eine CancellationException wird als Abbruch weitergegeben.
    catch (cancelled: CancellationException) { throw cancelled }
 
-   // Nur Exceptions aus block gelangen in diesen catch-Zweig.
-   // Der Mapper läuft außerhalb des try-Blocks.
+   // nur Exceptions aus block; Mapper läuft außerhalb von try
    catch (throwable: Throwable) {
       Result.failure(mapException(throwable))
    }

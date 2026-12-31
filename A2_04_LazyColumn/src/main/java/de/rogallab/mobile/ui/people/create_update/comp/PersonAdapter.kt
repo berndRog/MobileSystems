@@ -25,13 +25,11 @@ fun PersonAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Das ViewModel ist hier der Stateholder. Der Adapter sammelt den
-   // StateFlow nur, solange die App sichtbar ist.
+   // ViewModel als Stateholder; sammelt nur, solange die App sichtbar ist
    val personUiState by viewModel.stateFlow.collectAsStateWithLifecycle()
 
    Scaffold(
-      // imePadding: Die Tastatur verkleinert den Scaffold. Felder und
-      // Buttons bleiben darüber sichtbar.
+      // imePadding: Tastatur verkleinert den Scaffold, Felder bleiben sichtbar
       modifier = Modifier.fillMaxSize().imePadding(),
    ) { innerPadding ->
       val contentModifier = Modifier

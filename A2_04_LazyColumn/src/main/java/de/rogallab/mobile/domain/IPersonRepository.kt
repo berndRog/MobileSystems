@@ -3,8 +3,7 @@ package de.rogallab.mobile.domain
 import de.rogallab.mobile.domain.entities.Person
 import kotlinx.coroutines.flow.Flow
 
-// Erwartbare Fehler liefert das Repository als Result.failure. Eine
-// CancellationException wirft es weiter.
+// erwartbare Fehler als Result.failure; CancellationException weiter
 interface IPersonRepository {
    // Room sendet nach jedem Write eine neue Liste.
    fun observeAll(): Flow<Result<List<Person>>>

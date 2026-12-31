@@ -13,8 +13,7 @@ open class BaseActivity(
    private val _tag: String
 ) : ComponentActivity() {
 
-   // Android erstellt die Activity.
-   // Bundle kann gesicherten Zustand enthalten.
+   // Activity entsteht; Bundle kann gesicherten Zustand enthalten
    override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
       if (savedInstanceState == null)
@@ -59,8 +58,7 @@ open class BaseActivity(
       super.onDestroy()
    }
 
-   // Android gibt der Activity Gelegenheit, den Zustand für
-   // eine spätere Wiederherstellung zu sichern.
+   // Zustand für spätere Wiederherstellung sichern
    override fun onSaveInstanceState(outState: Bundle) {
       super.onSaveInstanceState(outState)
       Alog.i(_tag, "onSaveInstanceState()")

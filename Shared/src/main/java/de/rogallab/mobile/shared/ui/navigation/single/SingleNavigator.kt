@@ -21,8 +21,7 @@ class SingleNavigator(
       from: NavKey,
       destination: NavKey,
    ): Boolean {
-      // Callbacks verdeckter, entfernter oder abgelöster
-      // Visits werden abgelehnt.
+      // verdeckte, entfernte, abgelöste Visits: abgelehnt
       if (!_navigationState.isActive(from)) return false
 
       add(
@@ -44,8 +43,7 @@ class SingleNavigator(
    ): Boolean {
       val stack = _navigationState.mutableBackStack
 
-      // Nur der aktive Visit darf sich schließen.
-      // Der Root Entry bleibt erhalten.
+      // nur der aktive Visit schließt sich; Root Entry bleibt
       if (!_navigationState.isActive(from) || stack.size <= 1) {
          return false
       }
@@ -63,8 +61,7 @@ class SingleNavigator(
    fun onSystemBack(): Boolean {
       val from = _navigationState.backStack.lastOrNull() ?: return false
 
-      // Am Root Entry liefert navigateBack false und lässt
-      // den Zustand unverändert.
+      // Root Entry: false, Zustand unverändert
       return navigateBack(
          from = from,
          reason = PopReason.CANCEL,

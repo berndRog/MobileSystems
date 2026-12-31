@@ -15,8 +15,7 @@ fun sanitizePhoneInput(
             // Unicode-Ziffern sind ebenfalls zulässig.
             character.isDigit() -> append(character)
 
-            // Das Pluszeichen darf nur die erste Stelle
-            // des Ergebnisses belegen.
+            // + nur an erster Stelle
             character == '+' && isEmpty() -> append(character)
 
             // Diese Zeichen bleiben zur Gliederung der Nummer erhalten.

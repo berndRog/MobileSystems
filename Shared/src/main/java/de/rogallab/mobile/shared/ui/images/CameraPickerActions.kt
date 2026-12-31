@@ -2,8 +2,7 @@ package de.rogallab.mobile.shared.ui.images
 
 import androidx.compose.runtime.Stable
 
-// Diese Aktionen und den aktuellen Busy-Zustand erhält der Adapter
-// vom CameraPickerHandler.
+// Aktionen und Busy-Zustand vom CameraPickerHandler
 @Stable
 data class CameraPickerActions(
    val isBusy: Boolean,

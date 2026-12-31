@@ -53,8 +53,7 @@ fun TestLazyColumn() {
             HorizontalDivider()
          }
 
-         // items mit count kennt nur die Position. Nach dem Einfügen oder
-         // Löschen gehört eine Position zu einer anderen Person.
+         // items(count) kennt nur Positionen: nach Einfügen/Löschen falsche Person
          items(
             count = people.size,
          ) { index ->

@@ -32,8 +32,7 @@ class MainActivity : BaseActivity(TAG) {
       Alog.set(useAndroidLog = true,
          isVerbose = true, isDebug = true, isInfo = true, isComp = true)
 
-      // Inhalte dürfen hinter den Systemleisten liegen. Der Scaffold hält
-      // über innerPadding den nötigen Abstand.
+      // Inhalt hinter den Systemleisten; Abstand über innerPadding
       enableEdgeToEdge()
 
       // setContent legt fest, welches Composable die Activity zeigt.
@@ -43,8 +42,7 @@ class MainActivity : BaseActivity(TAG) {
          // AppTheme legt Farben und Textstile für alle Composables fest.
          AppTheme {
 
-            // Scaffold bietet Plätze für Leisten und Buttons.
-            // Hier liefert er nur innerPadding.
+            // Scaffold: hier nur für innerPadding
             Scaffold(
                modifier = Modifier.fillMaxSize()
             ) { innerPadding ->

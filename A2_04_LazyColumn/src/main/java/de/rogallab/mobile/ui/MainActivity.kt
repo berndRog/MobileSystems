@@ -20,14 +20,12 @@ class MainActivity : BaseActivity(TAG) {
       enableEdgeToEdge()
 
       setContent {
-         // koinViewModel bindet das ViewModel an die Activity. Nach einer
-         // Drehung erhält die neue Activity dasselbe ViewModel.
+         // ViewModel an die Activity gebunden; übersteht die Drehung
          val personViewModel = koinViewModel<PersonViewModel>()
          val peopleViewModel = koinViewModel<PeopleViewModel>()
 
          AppTheme {
-            // Jede Ansicht bringt ihren eigenen Scaffold mit. Die Activity
-            // wählt nur aus.
+            // jede Ansicht hat eigenen Scaffold; Activity wählt nur aus
 
             if (VERSION == 1)
                TestLazyColumn()
@@ -42,8 +40,7 @@ class MainActivity : BaseActivity(TAG) {
    companion object {
       private const val TAG = "<-MainActivity"
 
-      // VERSION wählt die Ansicht: 1 TestLazyColumn, 2 Editor (PersonAdapter),
-      // 3 Liste (PeopleAdapter).
+      // VERSION: 1 TestLazyColumn, 2 Editor (PersonAdapter), 3 Liste (PeopleAdapter)
       private const val VERSION = 3
    }
 }

@@ -67,8 +67,7 @@ class MainActivity : BaseActivity(TAG) {
 
    companion object {
       private const val TAG = "<-MainActivity"
-      // EXAMPLE wählt das Beispiel: 1 Column, 2 Row, 3 Box, 4 Image,
-      // 5 Hintergrundbild.
+      // EXAMPLE: 1 Column, 2 Row, 3 Box, 4 Image, 5 Hintergrundbild
       private const val EXAMPLE = 5
    }
 }

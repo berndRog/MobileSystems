@@ -79,8 +79,7 @@ fun rememberMultiNavigationState(
    val configuredKeys = remember { topLevelKeys.toList() }
    require(configuredKeys == topLevelKeys) { "Top-level configuration must remain static." }
 
-   // Eine feste Aufrufreihenfolge ordnet jeder Destination ihren
-   // gespeicherten Backstack zu.
+   // feste Reihenfolge ordnet jeder Destination ihren Backstack zu
    val backStacks: Map<TopLevelKey, NavBackStack<NavKey>> =
       configuredKeys.associateWith { rememberNavBackStack(it) }
    val selectedTopLevel = rememberNavKey(

@@ -19,8 +19,7 @@ fun VideoPickerHandlerSingle(
    onVideoSelected: (Uri) -> Unit,
    content: @Composable (VideoPickerActions) -> Unit,
 ) {
-   // Auch nach einer Recomposition steht dem Launcher der aktuelle
-   // Callback zur Verfügung.
+   // Launcher nutzt auch nach Recomposition den aktuellen Callback
    val currentOnVideoSelected by rememberUpdatedState(onVideoSelected)
    val videoRequest = remember {
       PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)

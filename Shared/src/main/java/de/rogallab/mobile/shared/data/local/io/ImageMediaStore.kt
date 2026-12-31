@@ -29,8 +29,7 @@ class ImageMediaStore(
    private val _ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : IImageMediaStore {
 
-   // Der Application Context überdauert einzelne Activities.
-   // So speichert der Dienst keine Referenz auf deren UI-Context.
+   // Application Context: keine Referenz auf eine kurzlebige Activity
    private val _appContext = context.applicationContext
 
    override suspend fun exportImageToMediaStore(
@@ -43,16 +42,14 @@ class ImageMediaStore(
          // Datei- und Provider-Fehler gehen als Result an den Aufrufer.
          resultOf(block = {
 
-            // Die Quelle muss als Datei vorliegen,
-            // bevor ein MediaStore-Eintrag entsteht.
+            // Quelle muss als Datei existieren
             val sourceFile = File(imagePath)
 
             check(sourceFile.isFile) {
                "The source image does not exist: $imagePath"
             }
 
-            // Der Gruppenname bildet einen geprüften relativen
-            // Pfad unter Pictures.
+            // Gruppenname: geprüfter relativer Pfad unter Pictures
             val normalizedGroupName = normalizeGroupName(groupName)
 
             // Ohne eigenen Namen übernimmt der Export den Namen der Quelldatei.
@@ -64,9 +61,7 @@ class ImageMediaStore(
             // Der MIME-Typ beschreibt das Bildformat für den MediaStore.
             val mimeType = determineMimeType(sourceFile)
 
-            // Ab Android 10 verwaltet der MediaStore den Zielpfad.
-            // Auf älteren Geräten legt die App den öffentlichen
-            // Pfad selbst fest.
+            // ab Android 10: MediaStore verwaltet den Pfad, sonst die App
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                exportScopedImage(
                   sourceFile = sourceFile,
@@ -88,8 +83,7 @@ class ImageMediaStore(
       withContext(_ioDispatcher) {
          resultOf(block = {
 
-            // Die Content-URI identifiziert den zu löschenden
-            // MediaStore-Eintrag.
+            // Content-URI des zu löschenden Eintrags
             _appContext.contentResolver.delete(
                imageUri,
                null,
@@ -115,8 +109,7 @@ class ImageMediaStore(
          MediaStore.VOLUME_EXTERNAL_PRIMARY,
       )
 
-      // Die Metadaten geben dem MediaStore Name, Format,
-      // Zielverzeichnis und Aufnahmezeit vor.
+      // Metadaten: Name, Format, Zielverzeichnis, Aufnahmezeit
       val contentValues = ContentValues().apply {
          put(
             MediaStore.Images.Media.DISPLAY_NAME,
@@ -135,8 +128,7 @@ class ImageMediaStore(
             System.currentTimeMillis(),
          )
 
-         // Solange IS_PENDING gesetzt ist, bleibt der Eintrag
-         // für andere Apps verborgen.
+         // IS_PENDING: Eintrag für andere Apps verborgen
          put(
             MediaStore.Images.Media.IS_PENDING,
             1,
@@ -152,15 +144,13 @@ class ImageMediaStore(
       )
 
       try {
-         // Der Inhalt der privaten Datei wird über die URI
-         // in den neuen Eintrag kopiert.
+         // private Datei über die URI in den Eintrag kopieren
          copyFileToUri(
             sourceFile = sourceFile,
             targetUri = imageUri,
          )
 
-         // Nach dem Kopieren wird IS_PENDING zurückgesetzt.
-         // Erst dann können Galerie und andere Apps das Bild sehen.
+         // IS_PENDING zurück: erst jetzt für Galerie sichtbar
          val completedValues = ContentValues().apply {
             put(
                MediaStore.Images.Media.IS_PENDING,
@@ -182,8 +172,7 @@ class ImageMediaStore(
          return imageUri
       }
       catch (throwable: Throwable) {
-         // Scheitert der Export, versucht die App den unvollständigen
-         // Eintrag zu löschen.
+         // Export scheitert: unvollständigen Eintrag löschen
          contentResolver.delete(
             imageUri,
             null,
@@ -193,8 +182,7 @@ class ImageMediaStore(
       }
    }
 
-   // Exportiert ein Bild in den öffentlichen Speicher bis Android 9.
-   // Für diese Variante berechnet die App einen absoluten Zielpfad.
+   // bis Android 9: öffentlicher Speicher, absoluter Zielpfad
    @Suppress("DEPRECATION")
    private fun exportLegacyImage(
       sourceFile: File,
@@ -203,8 +191,7 @@ class ImageMediaStore(
       mimeType: String,
    ): Uri {
 
-      // Die Gruppe bildet ein Unterverzeichnis des öffentlichen
-      // Pictures-Verzeichnisses.
+      // Gruppe = Unterverzeichnis von Pictures
       val publicDirectory = File(
          Environment.getExternalStoragePublicDirectory(
             Environment.DIRECTORY_PICTURES,
@@ -262,8 +249,7 @@ class ImageMediaStore(
          return imageUri
       }
       catch (throwable: Throwable) {
-         // Nach einem Fehler versucht die App, den Eintrag und eine mögliche
-         // Teildatei zu löschen.
+         // Fehler: Eintrag und Teildatei löschen
          contentResolver.delete(
             imageUri,
             null,
@@ -287,8 +273,7 @@ class ImageMediaStore(
          )
          ?.use { outputStream ->
 
-            // use schließt beide Streams auch dann,
-            // wenn das Kopieren fehlschlägt.
+            // use schließt beide Streams, auch bei Fehler
             sourceFile.inputStream().use { inputStream ->
                inputStream.copyTo(outputStream)
             }
@@ -298,8 +283,7 @@ class ImageMediaStore(
          )
    }
 
-   // Ermittelt aus der Dateiendung einen MIME-Typ und prüft,
-   // ob er ein Bild bezeichnet.
+   // MIME-Typ aus der Endung; muss ein Bild sein
    private fun determineMimeType(sourceFile: File): String {
 
       val extension = sourceFile.extension.lowercase()
@@ -315,15 +299,13 @@ class ImageMediaStore(
          )
    }
 
-   // Bestimmt den sichtbaren Dateinamen im MediaStore.
-   // Die Dateiendung stammt immer aus der Quelle und wird kleingeschrieben.
+   // sichtbarer Name; Endung aus der Quelle, klein
    private fun createDisplayName(
       sourceFile: File,
       fileName: String?,
    ): String {
 
-      // Ein übergebener nicht leerer Name hat Vorrang.
-      // File(...).name entfernt Verzeichnisbestandteile aus diesem Namen.
+      // eigener Name hat Vorrang; File(...).name entfernt Verzeichnisanteile
       val requestedName = fileName
          ?.takeUnless(String::isBlank)
          ?.let { requestedFileName ->
@@ -340,8 +322,7 @@ class ImageMediaStore(
       return "$baseName.${sourceFile.extension.lowercase()}"
    }
 
-   // Prüft einen relativen Gruppenpfad unter dem öffentlichen
-   // Pictures-Verzeichnis.
+   // relativen Gruppenpfad unter Pictures prüfen
    private fun normalizeGroupName(groupName: String): String {
 
       // Vereinheitlicht Schrägstriche und überspringt leere Pfadsegmente.
@@ -364,8 +345,7 @@ class ImageMediaStore(
          "The MediaStore group name contains an invalid path segment."
       }
 
-      // Der MediaStore erhält die geprüften Segmente mit einheitlichen
-      // Schrägstrichen.
+      // geprüfte Segmente mit einheitlichen Schrägstrichen
       return pathParts.joinToString("/")
    }
 
@@ -388,8 +368,7 @@ class ImageMediaStore(
 
       var index = 2
 
-      // Bei einer Namenskollision erhalten die Kandidaten
-      // eine fortlaufende Nummer.
+      // Namenskollision: fortlaufende Nummer
       while (true) {
          val candidate = File(
             directory,

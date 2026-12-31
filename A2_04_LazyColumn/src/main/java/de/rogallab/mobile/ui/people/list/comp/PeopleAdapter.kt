@@ -26,8 +26,7 @@ fun PeopleAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den UiState nur, solange die App sichtbar ist. Das
-   // ViewModel beobachtet Room unabhängig davon.
+   // sammelt nur, solange sichtbar; ViewModel beobachtet Room unabhängig
    val state: PeopleUiState
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 

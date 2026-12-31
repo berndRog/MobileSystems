@@ -72,9 +72,7 @@ fun networkModule(
          redactHeader("Set-Cookie")
          redactHeader("X-Api-Key")
          level = if (isDebug) {
-            // BASIC zeigt Methode, URL, Status und Größe.
-            // BODY zeigt zusätzlich JSON, gibt bei einem Upload
-            // aber auch die Bilddaten aus.
+            // BASIC: Methode, URL, Status, Größe; BODY zeigt auch JSON und Bilddaten
             HttpLoggingInterceptor.Level.BASIC
          } else {
             HttpLoggingInterceptor.Level.NONE
@@ -100,27 +98,19 @@ fun networkModule(
    Alog.i(tag, "single    -> Json")
    single<Json> {
       Json {
-         // Die DTOs müssen zusätzliche JSON-Felder
-         // eines Servers nicht abbilden.
+         // zusätzliche JSON-Felder erlaubt
          ignoreUnknownKeys = true
 
-         // null-Werte entfallen beim Serialisieren.
-         // Fehlt beim Lesen eine nullable Property ohne Standardwert,
-         // setzt die Deserialisierung den Wert auf null.
+         // null nicht schreiben; fehlendes nullable Feld → null
          explicitNulls = false
 
-         // Ein unerlaubtes null oder ein unbekannter Enum-Wert gilt
-         // als fehlende Eingabe.
-         // Dadurch kann kotlinx.serialization einen vorhandenen
-         // Standardwert einsetzen.
+         // unerlaubtes null / unbekannter Enum → Standardwert
          coerceInputValues = true
 
-         // Der Parser verlangt reguläre JSON-Syntax.
-         // Schlüssel und String-Werte müssen in Anführungszeichen stehen.
+         // strenge JSON-Syntax
          isLenient = false
 
-         // Einrückung und Zeilenumbrüche machen serialisiertes JSON
-         // bei der Fehlersuche leichter lesbar.
+         // lesbares JSON für die Fehlersuche
          this.prettyPrint = prettyPrint
       }
    }

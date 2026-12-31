@@ -14,12 +14,10 @@ class ApiKeyInterceptor(
 ) : Interceptor {
    override fun intercept(chain: Interceptor.Chain): Response {
       val originalRequest = chain.request()
-      // Ohne konfigurierten API-Schlüssel geht der ursprüngliche
-      // Request unverändert weiter.
+      // ohne API-Key: Request unverändert
       if (_apiKey.isBlank()) return chain.proceed(originalRequest)
 
-      // header ersetzt den bisherigen Wert, damit der Request genau
-      // einen API-Key-Header enthält.
+      // header ersetzt: genau ein API-Key-Header
       val request = originalRequest.newBuilder()
          .header("X-Api-Key", _apiKey)
          .build()

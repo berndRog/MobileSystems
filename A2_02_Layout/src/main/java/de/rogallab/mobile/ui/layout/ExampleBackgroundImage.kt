@@ -20,8 +20,7 @@ import de.rogallab.mobile.R
 @Composable
 fun ExampleBackgroundImage() {
    Box(modifier = Modifier.fillMaxSize()) {
-      // Das Bild liegt unten in der Box. alpha regelt die Deckkraft:
-      // 1.0f zeigt das Bild voll, kleinere Werte machen es heller.
+      // Bild unten in der Box; alpha: 1.0f voll, kleiner = heller
       Image(
          painter = painterResource(R.drawable.parrot4),
          contentDescription = null,
@@ -29,8 +28,7 @@ fun ExampleBackgroundImage() {
          contentScale = ContentScale.Crop,
       )
 
-      // Der Scaffold ist durchsichtig. Er liefert nur die Abstände zu den
-      // Systemleisten.
+      // Scaffold durchsichtig: nur Abstände zu den Systemleisten
       Scaffold(
          modifier = Modifier.fillMaxSize(),
          containerColor = Color.Transparent,

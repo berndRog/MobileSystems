@@ -48,8 +48,7 @@ fun CameraPermissionHandler(
       if (granted) {
          currentOnGranted()
       } else {
-         // Nach einer Ablehnung zeigt die UI entweder die Begründung
-         // oder den Hinweis auf die Einstellungen.
+         // nach Ablehnung: Begründung oder Hinweis auf Einstellungen
          val canAskAgain = context.findActivity()?.let {
             ActivityCompat.shouldShowRequestPermissionRationale(
                it, Manifest.permission.CAMERA)

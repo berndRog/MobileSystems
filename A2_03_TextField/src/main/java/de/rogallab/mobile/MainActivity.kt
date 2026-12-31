@@ -25,8 +25,7 @@ class MainActivity : BaseActivity(TAG) {
       Alog.set(useAndroidLog = true,
          isVerbose = true, isDebug = true, isInfo = true, isComp = false)
 
-      // Inhalte dürfen hinter den Systemleisten liegen.
-      // Der Scaffold hält über innerPadding den nötigen Abstand.
+      // Inhalt hinter den Systemleisten; Abstand über innerPadding
       enableEdgeToEdge()
 
       setContent {

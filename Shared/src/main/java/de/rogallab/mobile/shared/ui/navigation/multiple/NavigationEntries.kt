@@ -18,8 +18,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 fun MultiNavigationState.toDecoratedEntries(
    entryProviderFor: (TopLevelKey) -> (NavKey) -> NavEntry<NavKey>,
 ): List<NavEntry<NavKey>> {
-   // Die feste Reihenfolge der Owner hält die Positionen der Decorators
-   // in der Composition stabil.
+   // feste Owner-Reihenfolge: Decorators bleiben stabil
    val entriesByTab = this.topLevelKeys.associateWith { owner ->
       rememberDecoratedNavEntries(
          backStack = stackFor(owner),
@@ -31,9 +30,7 @@ fun MultiNavigationState.toDecoratedEntries(
       )
    }
 
-   // Der vollständige Start-Backstack liegt unter dem ausgewählten Backstack.
-   // So findet Predictive Back am Root Entry eines anderen
-   // Tabs die vorherige Szene.
+   // Start-Backstack darunter: Predictive Back findet die vorige Szene
    val start = startTopLevel
    val selected = selectedTopLevel
    return if (selected == start) entriesByTab.getValue(start)

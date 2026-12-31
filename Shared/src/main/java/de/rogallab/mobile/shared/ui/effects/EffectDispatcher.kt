@@ -66,8 +66,7 @@ class EffectDispatcher<E>(
       // Bei einem Abbruch entfällt bereits das Auflösen der String-Ressource.
       val text = message()
 
-      // Meldungen ohne zugehörigen Throwable werden
-      // ohne Exception-Log versendet.
+      // ohne Throwable: kein Exception-Log
       if (throwable != null) Alog.e(_tag, text, throwable)
       emit(_errorEffect(text))
    }
@@ -100,8 +99,7 @@ class EffectDispatcher<E>(
       currentCoroutineContext().ensureActive()
       val text = message()
 
-      // Wer nur Fehlermeldungen ausgibt, muss keine Factory
-      // für Meldungs-Effects übergeben.
+      // Factory für Meldungen nur nötig, wenn Meldungen gesendet werden
       val create = checkNotNull(_messageEffect) {
          "No message effect factory configured"
       }

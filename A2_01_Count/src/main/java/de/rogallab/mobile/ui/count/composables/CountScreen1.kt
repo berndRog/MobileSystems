@@ -30,8 +30,7 @@ fun CountScreen1(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // remember behält den State über Recompositions hinweg. Ohne remember
-   // stünde der Zähler nach jeder Recomposition wieder auf initCount.
+   // remember: State übersteht Recompositions (sonst wieder initCount)
    val state: MutableState<Int> = remember { mutableIntStateOf(initCount) }
 
    Column(

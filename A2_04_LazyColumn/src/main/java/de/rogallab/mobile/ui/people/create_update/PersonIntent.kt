@@ -1,7 +1,6 @@
 package de.rogallab.mobile.ui.people.create_update
 
-// Jede Benutzeraktion wird zu einem Intent. Das ViewModel erhält nur diese
-// Objekte.
+// jede Benutzeraktion als Intent; einziger Eingang ins ViewModel
 sealed interface PersonIntent {
    data class FirstNameChange(val firstName: String) : PersonIntent
    data class LastNameChange(val lastName: String) : PersonIntent

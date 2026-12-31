@@ -41,15 +41,13 @@ fun SwipeCard(
    modifier: Modifier = Modifier,
    content: @Composable () -> Unit,
 ) {
-   // Der Swipe-State gehört zur Karte und bleibt
-   // bei einer Recomposition erhalten.
+   // Swipe-State der Karte; übersteht Recomposition
    val swipeState = rememberSwipeToDismissBoxState()
 
    // In diesem Scope wird der Swipe-State vor dem Callback zurückgesetzt.
    val coroutineScope = rememberCoroutineScope()
 
-   // Der gemerkte Dismiss-Handler soll auch nach einer Recomposition
-   // die aktuell übergebenen Callbacks aufrufen.
+   // Handler ruft auch nach Recomposition die aktuellen Callbacks
    val onOpenState = rememberUpdatedState(onOpen)
    val onRemoveState = rememberUpdatedState(onRemove)
 
@@ -61,14 +59,10 @@ fun SwipeCard(
       { direction: SwipeToDismissBoxValue ->
 
          coroutineScope.launch {
-            // Vor der fachlichen Aktion kehrt die Karte
-            // in den Ruhezustand zurück.
-            // Navigation oder Listenänderung können danach
-            // die Composition ändern.
+            // erst Ruhezustand, dann Aktion (Navigation kann Composition ändern)
             swipeState.snapTo(SwipeToDismissBoxValue.Settled)
 
-            // Die abgeschlossene Wischrichtung bestimmt,
-            // welchen Callback die Karte ausführt.
+            // Wischrichtung wählt den Callback
             when (direction) {
                // Öffnen-Aktion
                SwipeToDismissBoxValue.StartToEnd -> onOpenState.value()
@@ -80,16 +74,14 @@ fun SwipeCard(
       }
    }
 
-   // SwipeToDismissBox ergänzt den übergebenen Inhalt um
-   // horizontale Wischgesten.
+   // ergänzt den Inhalt um horizontale Wischgesten
    SwipeToDismissBox(
       state = swipeState,
       modifier = modifier,
       enableDismissFromStartToEnd = true,
       enableDismissFromEndToStart = true,
 
-      // Hinter der verschobenen Karte erscheint der Hintergrund
-      // der möglichen Aktion.
+      // Hintergrund der möglichen Aktion
       backgroundContent = {
 
          // Die Farbe folgt der aktuellen Wischrichtung schon während der Geste.
@@ -148,8 +140,7 @@ fun SwipeCard(
       // Material ruft den Handler erst nach Abschluss der Wischgeste auf.
       onDismiss = onDismiss,
    ) {
-      // Der Aufrufer liefert den Karteninhalt als Slot.
-      // Die Gestenlogik bleibt dadurch vom fachlichen Kartentyp unabhängig.
+      // Inhalt als Slot: Gesten unabhängig vom Kartentyp
       content()
    }
 }

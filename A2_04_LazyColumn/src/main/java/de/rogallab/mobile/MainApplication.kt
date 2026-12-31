@@ -17,8 +17,7 @@ import org.koin.core.logger.Level
 
 class MainApplication : Application() {
 
-   // Der Scope überdauert einzelne Screens. Der SupervisorJob schützt andere
-   // Jobs, wenn ein Job scheitert.
+   // App-Scope überdauert Screens; SupervisorJob schützt die anderen Jobs
    private val _appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
    override fun onCreate() {
@@ -40,8 +39,7 @@ class MainApplication : Application() {
          modules(databaseModulePerson(Globals.databaseName))
       }
 
-      // Eine leere Datenbank erhält die Beispieldaten. Der Main Thread bleibt
-      // dabei frei.
+      // leere Datenbank → Beispieldaten, Main Thread bleibt frei
       val seedDatabase: SeedDatabase = get()
       _appScope.launch {
          seedDatabase.seedPeople(withDetails = false)

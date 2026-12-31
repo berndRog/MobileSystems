@@ -47,9 +47,7 @@ fun ImageSelection(
          contentDescription = fullName,
       )
 
-      // Der Aufrufer bindet die Aktionen für Galerie und Kamera
-      // über die Callbacks an.
-      // Ein vorhandenes Bild lässt sich außerdem aus der Auswahl entfernen.
+      // Galerie, Kamera, Entfernen als Callbacks des Aufrufers
       ImageSelectionButtons(
          modifier = Modifier
             .weight(1f)

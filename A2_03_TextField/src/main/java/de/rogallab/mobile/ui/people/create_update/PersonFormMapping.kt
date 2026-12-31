@@ -2,8 +2,7 @@ package de.rogallab.mobile.ui.people.create_update
 
 import de.rogallab.mobile.domain.entities.Person
 
-// Erst Save entfernt Leerzeichen an den Rändern.
-// Während der Eingabe würde das bei Doppelnamen stören.
+// erst Save trimmt; beim Tippen störte es Doppelnamen
 fun PersonForm.normalized(): PersonForm = copy(
    firstName = firstName.trim(),
    lastName = lastName.trim(),

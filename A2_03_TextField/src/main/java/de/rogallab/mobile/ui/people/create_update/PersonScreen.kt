@@ -18,8 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// PersonScreen ist zustandslos. Werte kommen von oben, Ereignisse gehen als
-// Callbacks nach oben.
+// zustandslos: Werte von oben (State ↓), Callbacks nach oben (Event ↑)
 
 @Composable
 fun PersonScreen(

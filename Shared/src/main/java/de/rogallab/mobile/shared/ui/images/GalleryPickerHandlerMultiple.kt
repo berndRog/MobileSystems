@@ -32,8 +32,7 @@ fun GalleryPickerHandlerMultiple(
          maxItems = maxSelectionCount,
       ),
    ) { uris ->
-      // Schließt der Benutzer den Picker ohne Auswahl,
-      // wird kein Callback aufgerufen.
+      // ohne Auswahl kein Callback
       if (uris.isNotEmpty()) currentOnImagesSelected.value(uris)
    }
    content(GalleryPickerActions(

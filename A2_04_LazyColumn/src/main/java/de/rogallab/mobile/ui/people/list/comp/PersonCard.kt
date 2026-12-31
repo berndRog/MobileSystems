@@ -24,8 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// Eine Karte für eine Person. Ein Klick auf die Karte meldet onUpdate, das
-// Icon meldet onRemove.
+// Karte einer Person: Klick → onUpdate, Icon → onRemove
 @Composable
 fun PersonCard(
    firstName: String,                  // State ↓

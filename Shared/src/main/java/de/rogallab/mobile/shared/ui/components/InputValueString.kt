@@ -61,18 +61,13 @@ fun InputValueString(
 
    val focusManager = LocalFocusManager.current
 
-   // Prüfung bei Fokusverlust setzt voraus, dass das Feld vorher Fokus hatte.
-   // onFocusChanged kann schon während der ersten Composition laufen.
+   // Fokusverlust prüft nur nach echtem Fokus (onFocusChanged läuft schon initial)
    var hasBeenFocused by rememberSaveable { mutableStateOf(false) }
 
-   // Dieser Zustand steuert nur, ob die Validierung sichtbar ist.
-   // Den eigentlichen Eingabewert hält weiterhin der Aufrufer.
+   // steuert nur die Anzeige; den Wert hält der Aufrufer
    var showValidation by rememberSaveable { mutableStateOf(false) }
 
-   // Das Ergebnis der Prüffunktion bestimmt die Anzeige:
-   // - null bedeutet, dass kein Fehler vorliegt.
-   // - Ein String enthält die Fehlermeldung.
-   // validate bleibt eine reine Funktion. Sie ändert keinen Zustand.
+   // validate: null = kein Fehler, String = Meldung; reine Funktion
    val errorMessage: String? = if (showValidation) validate(value) else null
    val isError = errorMessage != null
 
@@ -90,12 +85,10 @@ fun InputValueString(
 
       onValueChange = { newValue ->
 
-         // Beim Tippen verschwindet eine vorhandene Fehlermeldung.
-         // Beim Fokusverlust oder bei Next und Done wird erneut geprüft.
+         // Tippen blendet Fehler aus; Fokusverlust, Next, Done prüfen erneut
          showValidation = false
 
-         // Nur ein geänderter Text wird an den Aufrufer gemeldet.
-         // Die Validierung löst selbst keinen Eingabe-Callback aus.
+         // nur geänderten Text melden; Validierung löst keinen Callback aus
          if (newValue != value) {
             onValueChange(newValue)
          }
@@ -107,9 +100,7 @@ fun InputValueString(
 
       textStyle = MaterialTheme.typography.bodyLarge,
 
-      // Das Feld hat bereits eine Beschriftung. Das Icon ist dekorativ.
-      // Ohne eigene Content Description kündigt der Screenreader
-      // das Icon nicht zusätzlich an.
+      // Icon dekorativ: keine Content Description
 
       leadingIcon = leadingIcon?.let { icon -> {
             Icon(imageVector = icon,  null)
@@ -127,9 +118,7 @@ fun InputValueString(
          onNext = {
             showValidation = true
 
-            // FocusDirection.Next folgt der logischen Fokusreihenfolge.
-            // Das nächste Eingabefeld muss daher räumlich nicht
-            // unter dem aktuellen liegen.
+            // Next folgt der logischen Fokusreihenfolge, nicht der Lage
             focusManager.moveFocus(
                focusDirection = FocusDirection.Next,
             )

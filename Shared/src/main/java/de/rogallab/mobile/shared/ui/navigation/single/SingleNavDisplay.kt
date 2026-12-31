@@ -30,8 +30,7 @@ fun SingleNavDisplay(
    }
    val activity = LocalActivity.current
 
-   // Beide Decorators bleiben bei jedem Entry-Wechsel an derselben
-   // Stelle der Composition.
+   // beide Decorators an fester Stelle der Composition
    NavDisplay(
       backStack = navState.backStack,
       modifier = modifier,

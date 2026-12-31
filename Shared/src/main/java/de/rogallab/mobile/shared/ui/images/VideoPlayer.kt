@@ -80,8 +80,7 @@ fun VideoPlayer(
          modifier = Modifier.resizeWithContentScale(
             ContentScale.Fit, presentationState.videoSizeDp),
       )
-      // Eine schwarze Fläche verdeckt das Player-Bild,
-      // bis es angezeigt werden kann.
+      // schwarze Fläche, bis das Bild bereit ist
       if (presentationState.coverSurface) {
          Box(Modifier
             .matchParentSize()

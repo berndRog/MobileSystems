@@ -37,8 +37,7 @@ class ConnectionChecker(
       val caps = _cm.getNetworkCapabilities(network)
          ?: throw NoNetworkConnectionException()
 
-      // Eine lokale Verbindung braucht keinen von Android
-      // validierten Internetzugang.
+      // lokale Verbindung: kein validiertes Internet nötig
       when (_policy) {
 
          ConnectionPolicy.NONE -> Unit
@@ -72,20 +71,17 @@ class ConnectionChecker(
          val host = baseUrl.toHttpUrl().host
 
          return when {
-            // Für Loopback-Verbindungen, etwa über adb reverse,
-            // entfällt die Vorabprüfung.
+            // Loopback (z. B. adb reverse): keine Vorabprüfung
             host == "localhost" || host == "127.0.0.1" || host == "::1" -> ConnectionPolicy.NONE
 
             // Diese Emulator-Adresse verweist auf den Entwicklungsrechner.
             host == "10.0.2.2" -> ConnectionPolicy.NONE
 
-            // Für private IPv4-Adressen und .local-Hosts wählt
-            // die Voreinstellung LOCAL_NETWORK.
+            // private IPv4 und .local: LOCAL_NETWORK
             isPrivateIpv4(host) || host.endsWith(".local")
                -> ConnectionPolicy.LOCAL_NETWORK
 
-            // Für alle anderen Hosts setzt die Voreinstellung
-            // Internetzugang voraus.
+            // sonst: Internetzugang nötig
             else -> ConnectionPolicy.INTERNET
          }
       }

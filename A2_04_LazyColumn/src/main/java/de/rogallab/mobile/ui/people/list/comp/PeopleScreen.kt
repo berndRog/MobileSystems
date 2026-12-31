@@ -47,8 +47,7 @@ fun PeopleScreen(
       ) {
          items(
             items = state.people,
-            // Der Schlüssel bindet jede Karte an ihre Person. Nach dem Löschen
-            // behält jede andere Karte ihren Zustand.
+            // key bindet Karte an Person: andere Karten behalten ihren Zustand
             key = { person: Person -> person.id },
          ) { person ->
             PersonCard(

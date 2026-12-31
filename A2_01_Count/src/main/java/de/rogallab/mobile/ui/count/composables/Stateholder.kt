@@ -21,8 +21,7 @@ fun Stateholder(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // rememberSaveable sichert den Zustand count, wenn die Activity neu entsteht.
-   // count übersteht dadurch eine Drehung des Geräts.
+   // rememberSaveable: count übersteht Neuerstellung der Activity (Drehung)
    var count: Int by rememberSaveable { mutableIntStateOf(initCount) }
 
    // Nur der Stateholder ändert den Zustand count.

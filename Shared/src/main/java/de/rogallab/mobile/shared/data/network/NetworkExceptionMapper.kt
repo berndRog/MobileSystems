@@ -54,12 +54,8 @@ class NetworkExceptionMapper {
          else -> throwable
       }
 
-   // In OkHttp 5.5.1 erzeugt RealCall.timeoutExit die Exception
-   // InterruptedIOException("timeout").
-   // OkHttp stellt dafür keinen eigenen öffentlichen Exception-Typ bereit.
-   // Darum prüft der Mapper für diese Version die exakte Klasse und Meldung.
-   // Bei einem OkHttp-Update den Erzeugungspfad und den zugehörigen
-   // Test erneut prüfen.
+   // OkHttp 5.5.1: Timeout nur als InterruptedIOException("timeout"), kein eigener Typ
+   // bei OkHttp-Update RealCall.timeoutExit und Test prüfen
    // https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/commonJvmAndroid/kotlin/okhttp3/internal/connection/RealCall.kt
    private fun Throwable.isOkHttpCallTimeout(): Boolean =
       javaClass == InterruptedIOException::class.java && message == "timeout"

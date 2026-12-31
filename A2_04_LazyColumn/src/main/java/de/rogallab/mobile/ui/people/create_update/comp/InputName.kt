@@ -26,8 +26,7 @@ fun InputName(
    TextField(
       modifier = Modifier
          .fillMaxWidth(),
-      // Das Feld zeigt immer value. Eine Eingabe erscheint erst, wenn der
-      // Aufrufer den neuen Namen zurückgibt.
+      // zeigt immer value; Eingabe erst sichtbar, wenn der Aufrufer sie zurückgibt
       value = name,                                        // State ↓
       onValueChange = { it: String ->
          Alog.d("<-InputName", "onValueChange: $it")

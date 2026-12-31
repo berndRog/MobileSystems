@@ -34,32 +34,26 @@ fun CameraPickerHandler(
    // Der Scope endet beim Verlassen der Composition.
    val coroutineScope = rememberCoroutineScope()
 
-   // Späte Activity Results verwenden den aktuellen Speicher
-   // und die aktuellen Callbacks.
+   // späte Results nutzen aktuellen Speicher und Callbacks
    val currentImageFileStorage by rememberUpdatedState(imageFileStorage)
    val currentOnPhotoStored by rememberUpdatedState(onPhotoStored)
    val currentOnError by rememberUpdatedState(onError)
 
-   // Vorbereitung und Ergebnisverarbeitung haben nur kurzlebigen Zustand.
-   // Ihre Coroutines enden mit der Composition.
+   // kurzlebiger Zustand; Coroutines enden mit der Composition
    var isPreparing by remember { mutableStateOf(false) }
    var isProcessing by remember { mutableStateOf(false) }
 
-   // Saveable State verknüpft ein späteres Kameraergebnis mit
-   // dem noch offenen Pfad.
-   // Das Ergebnis von TakePicture enthält nur einen Boolean.
+   // Saveable: offener Pfad für das spätere Ergebnis (TakePicture liefert nur Boolean)
    var pendingCameraImagePath by rememberSaveable {
       mutableStateOf<String?>(null)
    }
 
-   // Busy ergibt sich aus Vorbereitung, ausstehender Aufnahme
-   // und Ergebnisverarbeitung.
+   // Busy: Vorbereitung, offene Aufnahme oder Verarbeitung
    val isBusy = isPreparing ||
       pendingCameraImagePath != null ||
       isProcessing
 
-   // Der Launcher verbindet die vorbereitete URI mit dem späteren
-   // Activity Result.
+   // Launcher verbindet URI und späteres Result
    val launcher = rememberLauncherForActivityResult(
       contract = ActivityResultContracts.TakePicture(),
    ) { success ->
@@ -67,8 +61,7 @@ fun CameraPickerHandler(
       // Während der Auswertung darf keine neue Aufnahme beginnen.
       isProcessing = true
 
-      // Die Ergebnisverarbeitung übernimmt den Pfad, bevor der gespeicherte
-      // Verweis gelöscht wird.
+      // Pfad übernehmen, dann Verweis löschen
       val imagePath = pendingCameraImagePath
       pendingCameraImagePath = null
 
@@ -76,11 +69,9 @@ fun CameraPickerHandler(
          try {
             if (success && imagePath != null) {
 
-               // Eine erfolgreiche Rückmeldung der Kamera reicht
-               // allein noch nicht aus.
+               // Erfolg der Kamera reicht nicht
                currentImageFileStorage
-                  // Die private Bilddatei muss existieren
-                  // und darf nicht leer sein.
+                  // Datei muss existieren und darf nicht leer sein
                   .confirmCameraImageFile(imagePath)
 
                   .onSuccess { confirmedImagePath ->
@@ -89,8 +80,7 @@ fun CameraPickerHandler(
                   }
 
                   .onFailure { throwable ->
-                     // Scheitert die Bestätigung, wird die vorläufige
-                     // Datei nach Möglichkeit gelöscht.
+                     // Bestätigung scheitert: vorläufige Datei löschen
                      currentImageFileStorage
                         .deleteImageFromAppStorage(imagePath)
                         .onFailure(currentOnError)
@@ -99,8 +89,7 @@ fun CameraPickerHandler(
             }
             else {
 
-               // Bei fehlgeschlagener oder abgebrochener Aufnahme
-               // entfällt die Bestätigung.
+               // Abbruch oder Fehler: ohne Bestätigung löschen
                currentImageFileStorage
                   .deleteImageFromAppStorage(imagePath)
                   .onFailure(currentOnError)
@@ -119,8 +108,7 @@ fun CameraPickerHandler(
 
       takePhoto = {
 
-         // Eine neue Aufnahme ist erst nach Abschluss
-         // des laufenden Vorgangs möglich.
+         // neue Aufnahme erst nach Abschluss
          if (!isBusy) {
             isPreparing = true
 
@@ -134,19 +122,16 @@ fun CameraPickerHandler(
                         return@launch
                      }
 
-                  // Der gespeicherte Pfad verbindet die Aufnahme mit ihrem
-                  // späteren Ergebnis.
+                  // Pfad merken für das spätere Ergebnis
                   pendingCameraImagePath = cameraImageFile.imagePath
 
                   try {
-                     // Die externe Kamera erhält die URI,
-                     // über die sie das Bild speichert.
+                     // Kamera speichert über diese URI
                      launcher.launch(cameraImageFile.contentUri)
                   }
                   catch (exception: Exception) {
 
-                     // Ist der Start fehlgeschlagen, verwerfen wir den Pfad
-                     // und versuchen, die Datei zu löschen.
+                     // Start scheitert: Pfad verwerfen, Datei löschen
                      pendingCameraImagePath = null
 
                      currentImageFileStorage

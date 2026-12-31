@@ -19,9 +19,7 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
  */
 class NavigationAnimations(private val _animationDuration: Int) {
 
-   // Vorwärtsnavigation:
-   // - Der neue Screen schiebt sich von rechts ins Bild.
-   // - Der bisherige Screen weicht nach links aus.
+   // vorwärts: neuer Screen von rechts, alter nach links
    val enterTransitionSpec: AnimatedContentTransitionScope<*>.() -> ContentTransform = {
       Alog.d("<-enterTransitionSpec", "slideHorizontally")
       slideInHorizontally(

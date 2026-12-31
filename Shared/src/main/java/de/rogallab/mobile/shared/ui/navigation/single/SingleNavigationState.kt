@@ -19,8 +19,7 @@ import java.util.Collections
 class SingleNavigationState internal constructor(
    internal val mutableBackStack: MutableList<NavKey>,
 ) {
-   // Die Backstack-Ansicht bleibt reaktiv und erlaubt über die öffentliche
-   // API keine Änderungen.
+   // reaktiv, über die API nur lesbar
    val backStack: List<NavKey> =
       Collections.unmodifiableList(mutableBackStack)
 

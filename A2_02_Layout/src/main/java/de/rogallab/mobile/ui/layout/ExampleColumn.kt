@@ -39,8 +39,7 @@ fun ExampleColumn(
       Box(modifier = Modifier
          .testTag("greenBox")
          .fillMaxWidth(fraction = 1f)
-         // weight erhält die Höhe, die nach den festen Boxen
-         // übrig bleibt.
+         // weight: Resthöhe nach den festen Boxen
          .weight(1f)
          .background(Color.Green)
       )

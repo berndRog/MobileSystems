@@ -21,8 +21,7 @@ class VisualRemovalDelegate<T>(
    // Vorgemerkte Einträge für Undo oder die spätere Löschung.
    private val _pendingItems = mutableMapOf<String, T>()
 
-   // Übernimmt die neue Quellliste. IDs endgültig gelöschter Einträge werden
-   // freigegeben, sobald sie auch in der Quellliste fehlen.
+   // neue Quellliste; IDs gelöschter Einträge freigeben, sobald sie fehlen
    override fun update(items: List<T>) {
       _items = items
 
@@ -33,8 +32,7 @@ class VisualRemovalDelegate<T>(
       }
    }
 
-   // Merkt die Entfernung vor. Eine weitere Anforderung für dieselbe ID
-   // wird abgelehnt, solange bereits ein Undo offen ist.
+   // Entfernung vormerken; gleiche ID mit offenem Undo abgelehnt
    override fun remove(item: T): Boolean {
       val id = _idOf(item)
       if (id in _pendingItems) return false
@@ -56,8 +54,7 @@ class VisualRemovalDelegate<T>(
    override fun pending(id: String): T? =
       _pendingItems[id]
 
-   // Beendet die Undo-Phase nach erfolgreicher Löschung. Die ausgeblendete ID
-   // kann sofort entfallen, falls der Eintrag auch in der Quellliste fehlt.
+   // Undo-Phase endet; ID entfällt, wenn auch in der Quellliste weg
    override fun commit(id: String) {
       _pendingItems.remove(id)
 
@@ -72,8 +69,7 @@ class VisualRemovalDelegate<T>(
       _hiddenIds.remove(id)
    }
 
-   // Die sichtbare Liste enthält nur Einträge aus der Quellliste
-   // ohne ausgeblendete ID.
+   // Quellliste ohne ausgeblendete IDs
    override fun visibleItems(): List<T> =
       _items.filterNot { item ->
          _idOf(item) in _hiddenIds

@@ -19,8 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// CountScreen2 hält den Zustand wie CountScreen1. Es liest und schreibt ihn
-// aber über by.
+// wie CountScreen1, aber Zugriff über by
 
 @Composable
 fun CountScreen2(
@@ -32,9 +31,7 @@ fun CountScreen2(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // by leitet Lesen und Schreiben an den State weiter. count verhält sich
-   // dadurch wie eine normale Variable. by braucht die Imports getValue und
-   // setValue.
+   // by: count wie normale Variable (Imports getValue, setValue)
    var count: Int by remember { mutableIntStateOf(initCount) }
 
    Column(

@@ -5,14 +5,12 @@ import de.rogallab.mobile.shared.domain.utilities.Alog
 
 private const val TAG = "<-AppNavigation"
 
-// Der angehängte NavKey wird zum aktuellen Ziel.
-// Dessen UI liefert der EntryProvider.
+// NavKey wird aktuelles Ziel; UI liefert der EntryProvider
 internal fun add(
    destination: NavKey,
    backStack: MutableList<NavKey>,
 ) {
-   // Der Backstack enthält nur NavKeys. UI und fachliche Daten
-   // bleiben außerhalb der Liste.
+   // Backstack nur mit NavKeys; UI und Daten außerhalb
    backStack.add(destination)
 
    logNavigationOperation("add", destination, backStack)

@@ -19,8 +19,7 @@ class MultiNavigator(
     * erhält alle Backstacks und den PopReason.
     */
    fun selectTab(key: TopLevelKey) {
-      // Beim Tabwechsel und bei erneuter Auswahl bleiben
-      // alle Backstacks erhalten.
+      // Tabwechsel und erneute Auswahl: alle Backstacks bleiben
       _navigationState.selectedTopLevelState.value = key
       logNavigationOperation("select tab", key, _navigationState.backStack)
    }
@@ -36,8 +35,7 @@ class MultiNavigator(
       from: NavKey,
       destination: NavKey,
    ): Boolean {
-      // Callbacks verdeckter Entries, inaktiver Owner oder früherer
-      // Visits werden abgelehnt.
+      // verdeckte Entries, inaktive Owner, alte Visits: abgelehnt
       if (!_navigationState.isActive(owner = owner, key = from)) return false
       add(
          destination = destination,
@@ -59,8 +57,7 @@ class MultiNavigator(
    ): Boolean {
       val stack = _navigationState.backStacks.getValue(owner)
 
-      // Nur der aktive Visit darf sich schließen.
-      // Sein Root Entry bleibt erhalten.
+      // nur der aktive Visit schließt sich; Root Entry bleibt
       if (!_navigationState.isActive(owner = owner, key = from) || stack.size <= 1) return false
 
       // Erst ein akzeptierter Pop übernimmt den neuen PopReason.
@@ -79,15 +76,13 @@ class MultiNavigator(
       // System Back setzt CANCEL auch am Root Entry des Start-Tabs.
       _navigationState.popReason = PopReason.CANCEL
 
-      // Solange der ausgewählte Backstack einen Detail-Entry hat,
-      // wird dieser entfernt.
+      // Detail-Entry vorhanden: entfernen
       if (_navigationState.backStack.size > 1) {
          remove(_navigationState.backStacks.getValue(_navigationState.selectedTopLevel))
          return true
       }
 
-      // Vom Root Entry eines anderen Tabs geht es zum Start-Tab.
-      // Alle Backstacks bleiben erhalten.
+      // Root eines anderen Tabs → Start-Tab; Backstacks bleiben
       if (_navigationState.selectedTopLevel != _navigationState.startTopLevel) {
          val from = _navigationState.selectedTopLevel
          _navigationState.selectedTopLevelState.value = _navigationState.startTopLevel
@@ -99,8 +94,7 @@ class MultiNavigator(
          return true
       }
 
-      // Am Root Entry des Start-Tabs entscheidet der Aufrufer
-      // über das Ende der Activity.
+      // Root des Start-Tabs: Aufrufer beendet die Activity
       return false
    }
 

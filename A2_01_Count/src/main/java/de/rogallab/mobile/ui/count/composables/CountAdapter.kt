@@ -15,8 +15,7 @@ import de.rogallab.mobile.ui.count.CountViewModel
 
 @Composable
 fun CountAdapter(
-   // viewModel() liefert dasselbe ViewModel, solange die Activity existiert.
-   // Das gilt auch nach einer Drehung des Geräts.
+   // dasselbe ViewModel, solange die Activity lebt (auch nach Drehung)
    viewModel: CountViewModel = viewModel(),
    modifier: Modifier
 ) {
@@ -25,8 +24,7 @@ fun CountAdapter(
    val nComp = remember { mutableIntStateOf(1) }
    SideEffect { Alog.c(tag, "Composition #${nComp.intValue++}") }
 
-   // Der Adapter sammelt den StateFlow nur, solange die App sichtbar ist.
-   // Jeder neue Wert löst eine Recomposition aus.
+   // sammelt nur, solange die App sichtbar ist; neuer Wert → Recomposition
    val count: Int
       by viewModel.stateFlow.collectAsStateWithLifecycle()
 

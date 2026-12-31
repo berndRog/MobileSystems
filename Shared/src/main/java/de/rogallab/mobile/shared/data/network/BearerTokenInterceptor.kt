@@ -22,13 +22,11 @@ class BearerTokenInterceptor(
          return chain.proceed(originalRequest)
       }
 
-      // Ein langlebiger Interceptor liest den aktuellen Sitzungswert erst dann,
-      // wenn ihm der Request keinen Authorization-Header vorgibt.
+      // Token erst lesen, wenn kein Authorization-Header vorgegeben ist
       val token = _accessToken()
          ?.takeIf { it.isNotBlank() }
 
-      // Ohne Token läuft der Request unverändert weiter.
-      // Ob anonymer Zugriff zulässig ist, entscheidet der Server.
+      // ohne Token unverändert; anonymen Zugriff prüft der Server
       if (token == null) {
          return chain.proceed(originalRequest)
       }

@@ -46,8 +46,7 @@ fun Throwable.userMessageOr(
       is NetworkRequestException -> R.string.error_network_request
    }
 
-   // Die allgemeine HTTP-Fehlermeldung setzt den Statuscode
-   // als Formatargument ein.
+   // allgemeine HTTP-Meldung mit Statuscode als Argument
    return if (networkException is HttpRequestException && resId == R.string.error_http_request) {
       stringProvider.getString(resId, networkException.code)
    } else {

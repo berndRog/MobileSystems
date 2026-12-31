@@ -17,9 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.rogallab.mobile.shared.domain.utilities.Alog
 
-// CountScreen3 ist zustandslos.
-// Stateholder oder CountAdapter liefern den Zustand (State)
-// Oder reagieren auf den Klick (Event ↑).
+// zustandslos: Stateholder oder CountAdapter liefern State ↓, nehmen Event ↑
 
 @Composable
 fun CountScreen3(

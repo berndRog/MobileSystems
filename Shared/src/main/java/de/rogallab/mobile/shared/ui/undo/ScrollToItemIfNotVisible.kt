@@ -31,10 +31,7 @@ fun <T, K> ScrollToItemIfNotVisible(
       }
 
       if (index >= 0) {
-         // Stabile Schlüssel stellen die Zuordnung
-         // zum richtigen Element sicher.
-         // Nach Entfernen oder Wiederherstellen kann derselbe Index
-         // bereits ein anderes Element bezeichnen.
+         // stabile Keys: nach Entfernen/Wiederherstellen zeigt der Index evtl. anderes Element
          val isVisible = listState.layoutInfo.visibleItemsInfo.any { itemInfo ->
             itemInfo.key == key
          }

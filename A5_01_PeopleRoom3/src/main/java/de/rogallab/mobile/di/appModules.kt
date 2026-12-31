@@ -36,8 +36,7 @@ fun appModule(dispatcherIo: CoroutineContext = Dispatchers.IO): Module = module 
 
    single<CoroutineContext>(named("dispatcherIo")) { dispatcherIo }
    single<CoroutineDispatcher>(named("dispatcherIo")) {
-      // Room erwartet einen CoroutineContext. Das ReadModel braucht daraus
-      // nur den Dispatcher.
+      // Room: CoroutineContext; ReadModel: nur Dispatcher
       requireNotNull(
          get<CoroutineContext>(named("dispatcherIo"))[ContinuationInterceptor]
             as? CoroutineDispatcher,

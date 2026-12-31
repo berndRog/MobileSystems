@@ -45,8 +45,7 @@ interface IVisualRemoval<T> {
     */
    fun restore(id: String)
 
-   // Liefert die aktuelle Quellliste ohne die vorübergehend
-   // ausgeblendeten Elemente.
+   // Quellliste ohne ausgeblendete Elemente
    fun visibleItems(): List<T>
 }
 

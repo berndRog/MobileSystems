@@ -37,8 +37,7 @@ class PersonViewModelMvvm(
       }
    }
 
-   // Save übernimmt nur die getrimmten Namen in das Formular.
-   // Ein Repository gibt es hier noch nicht.
+   // noch kein Repository: Save übernimmt nur getrimmte Namen
    fun save() {
       val person = _stateFlow.value.form.normalized().toPerson()
       Alog.d(TAG, "save: $person")
