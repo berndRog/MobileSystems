@@ -166,6 +166,7 @@ Die BottomNavigation steht nur auf den drei Listen. Einen Editor verlässt man �
 | --- | --- |
 | Kurstests | Beziehungen, Fremdschlüssel, JOINs, Repository, Use Case, Formular und Auto umwandeln, Editoren für Auto und Probefahrt |
 | `validation`-Pakete | Personen-Editor, Grenze der Namenslänge, Fehlerfälle, Cancellation, Retry, Grenze von acht Bildern, Listen, Beispieldaten, Navigation und State Restoration |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 Für den Einstieg eignen sich `UsedCarsRelationshipTest`, `ForeignKeyTest` und `TDriveUcSaveTest`. Die ersten beiden verwenden eine echte Room-Datenbank im Arbeitsspeicher. Der dritte braucht weder Android noch Room.
 

@@ -126,6 +126,7 @@ Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/
 | --- | --- |
 | Kurstests | Formular, Editor, Compose, Bildimport aus der Galerie und Navigation |
 | `validation`-Pakete | Repository mit Beobachtung der Liste, doppeltes Save, gescheiterter Import, Löschbestätigung, System Back und State Restoration |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 ```bash
 ./gradlew testDebugUnitTest

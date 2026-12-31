@@ -144,6 +144,7 @@ This is a teaching project. It avoids extra code for rare cases with harmless co
 | --- | --- |
 | Course tests | Mapping, validation, DAO, repository, ViewModel, Compose, image import and navigation |
 | `validation` packages | Error cases, cancellation, seed, delete confirmation, System Back and state restoration |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 Course tests are short and meant to be rebuilt. Validation tests protect the reference solution.
 

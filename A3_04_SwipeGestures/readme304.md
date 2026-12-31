@@ -124,6 +124,7 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 | --- | --- |
 | Course tests | Both swipe gestures, list, deletion, loading, converting form and person, navigation |
 | `validation` packages | Normalizing the input, failures while loading, saving and deleting, cancellation, retry, System Back and state restoration |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 `SwipeCourseTest` checks which intent each gesture triggers. Shared tests the technical part of `SwipeCard`.
 

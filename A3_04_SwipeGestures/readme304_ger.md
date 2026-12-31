@@ -124,6 +124,7 @@ Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/
 | --- | --- |
 | Kurstests | Beide Wischgesten, Liste, Löschen, Laden, Formular und Person umwandeln, Navigation |
 | `validation`-Pakete | Aufbereiten der Eingaben, Fehlerfälle beim Laden, Speichern und Löschen, Cancellation, Retry, System Back und State Restoration |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 `SwipeCourseTest` prüft, welchen Intent jede Geste auslöst. Die Technik von `SwipeCard` selbst prüft Shared.
 

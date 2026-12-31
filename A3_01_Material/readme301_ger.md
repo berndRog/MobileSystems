@@ -173,6 +173,7 @@ Der Pfeil in der TopAppBar speichert ebenfalls.
 | Kurstests | Formular und Person umwandeln, Validierung, Eingabe von Doppelnamen, Save, Laden |
 | Gerätetest | Anlegen, ungültige E-Mail, Cancel, Löschen in der Liste, kein Fokus und keine Meldung nach Save einer neuen Person |
 | `validation`-Pakete | Aufbereiten der Eingaben, zwei neue Personen nacheinander, Fehler beim Laden und Speichern, Retry, gesperrte Aktionen, Liste, Repository |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 `PersonViewModelTest` prüft das ViewModel ohne UI. `MaterialCourseTest` bedient die Oberfläche auf dem Gerät.
 

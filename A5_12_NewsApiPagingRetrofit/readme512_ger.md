@@ -138,6 +138,7 @@ Gradle schreibt den Schlüssel in `BuildConfig`. Er steckt damit in jeder APK un
 | `NewsPagingScreenTest` | Laden, Fehler, keine Treffer, Nachladen und Retry mit echtem `Pager` und gesteuertem Webservice |
 | `WebserviceContractTest` | Prüft mit einem MockWebServer, welche Requests die App wirklich sendet |
 | `NewsApiIntegrationTest` | Prüft die Bindings in Koin und eine Suche mit festen Antworten (HTTP 200 und 401): Header, Query, Mapping und Fehlermeldung |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 Alle Tests laufen ohne Schlüssel und ohne Internet.
 

@@ -131,6 +131,7 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 | --- | --- |
 | Course tests | Both swipe gestures, list, Undo without a write, loading, converting form and person, navigation |
 | `validation` packages | Normalizing the input, failures while loading, saving and deleting, cancellation, retry, System Back, state restoration, deletion after the Snackbar ends, scrolling after Undo, Undo after a rotation |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 `PeopleUndoCourseTest` checks that Undo needs no write. `PeopleUndoValidationTest` checks the deletion after the Snackbar ends and the failure case. `PeopleUndoRecreationTest` checks Undo, deletion and the failure case after a rotation.
 

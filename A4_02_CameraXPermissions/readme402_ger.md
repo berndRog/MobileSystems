@@ -103,6 +103,7 @@ Wie in A3_04 hält `AppNavigation` den `SnackbarHostState`. Jeder Adapter hat ei
 | --- | --- |
 | Unit-Tests | Foto speichern und alle Fehlerwege, Kamera nicht verfügbar, brauchbare Aufnahmen, `VideoUcFinish`, Viewer |
 | Android-Tests | Berechtigungsablauf ohne Systemdialog, Bedienknöpfe, doppelter Klick auf „Zurück zur Kamera“ |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 Die Unit-Tests brauchen keine Kamera. Nur die Grenze zur Hardware ist ersetzt.
 

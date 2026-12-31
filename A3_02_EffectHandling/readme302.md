@@ -151,6 +151,7 @@ The arrow in the TopAppBar also saves.
 | --- | --- |
 | Course tests | Success message, two new people in a row, list, converting form and person, Snackbar on the device, no focus and no message after saving a new person |
 | `validation` packages | Normalizing the input, failures while loading, saving and deleting, Retry, blocked actions, cancellation |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 `PersonEffectCourseTest` checks the effects of the ViewModel without a UI. `PersonSnackbarTest` checks the whole way to the visible Snackbar.
 

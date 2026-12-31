@@ -137,6 +137,7 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 | --- | --- |
 | Course tests | Create and Cancel with the return to the list, list, loading, converting form and person |
 | `validation` packages | Normalizing the input, failures while loading, saving and deleting, cancellation, retry, System Back, predictive Back, late callbacks of old visits, state restoration |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 `NavigationCourseTest` checks Create and Cancel in the whole app. Shared tests the technical part of back stack and navigator.
 

@@ -154,6 +154,7 @@ To start over, stop the API. Then delete `PeopleApi.db` including its `-wal` and
 | Course tests | Form, `PersonUcSave`, editor, list, Compose, image import and navigation |
 | `validation` packages | Mapping, delete question in German and English, name length limit, loading indicator and Retry in the `PeopleScreen`, order and failures while saving, cancellation, seeding, network messages, navigation and state restoration |
 | `WebserviceContractTest` | Uses a MockWebServer to check which requests the app really sends |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 No test needs the running API. Stop the API before the Android tests anyway. They start the app and with it the seeding.
 

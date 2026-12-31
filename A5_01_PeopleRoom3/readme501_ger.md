@@ -144,6 +144,7 @@ Das Projekt ist ein Lehrbeispiel. Es verzichtet auf zusätzlichen Code für selt
 | --- | --- |
 | Kurstests | Mapping, Validierung, DAO, Repository, ViewModel, Compose, Bildimport und Navigation |
 | `validation`-Pakete | Fehlerfälle, Cancellation, Seed, Löschbestätigung, System Back und State Restoration |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 Kurstests sind kurz und eignen sich zum Nachbauen. Validierungstests sichern die Musterlösung ab.
 

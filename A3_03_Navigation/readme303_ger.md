@@ -137,6 +137,7 @@ Warum der Backstack in Shared liegt, erklären die [Folien zur Navigation](../Te
 | --- | --- |
 | Kurstests | Create und Cancel mit Rückkehr zur Liste, Liste, Laden, Formular und Person umwandeln |
 | `validation`-Pakete | Aufbereiten der Eingaben, Fehlerfälle beim Laden, Speichern und Löschen, Cancellation, Retry, System Back, Predictive Back, späte Callbacks alter Visits, State Restoration |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 `NavigationCourseTest` prüft Create und Cancel in der ganzen App. Die Technik von Backstack und Navigator prüft Shared.
 

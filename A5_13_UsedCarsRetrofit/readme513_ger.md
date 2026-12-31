@@ -155,6 +155,7 @@ Für einen neuen Anfang stoppen Sie die API und löschen `UsedCarsApi.db` samt d
 | Kurstests | `CarUcSave`, ReadModels mit einem Request, `TDriveRepository` mit 400 und 409, Editoren für Person, Auto und Probefahrt |
 | `validation`-Pakete | Personen wie in A5_10, Listen-Screens mit Ladeanzeige und Retry, Mapping, Namenslänge, Netzwerkfehler, Seeding, Navigation und State Restoration |
 | `WebserviceContractTest` | Prüft mit festgelegten Antworten, welche Requests die App wirklich sendet |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 Kein Test braucht die laufende API. Die Android-Tests starten die App ohne Seeding.
 

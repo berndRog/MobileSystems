@@ -131,6 +131,7 @@ Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/
 | --- | --- |
 | Kurstests | Beide Wischgesten, Liste, Undo ohne Write, Laden, Formular und Person umwandeln, Navigation |
 | `validation`-Pakete | Aufbereiten der Eingaben, Fehlerfälle beim Laden, Speichern und Löschen, Cancellation, Retry, System Back, State Restoration, Löschen nach Ablauf der Snackbar, Scrollen nach Undo, Undo nach einer Drehung |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 `PeopleUndoCourseTest` prüft, dass Undo ohne Write auskommt. `PeopleUndoValidationTest` prüft das Löschen nach Ablauf und den Fehlerfall. `PeopleUndoRecreationTest` prüft Undo, Löschen und Fehlerfall nach einer Drehung.
 

@@ -151,6 +151,7 @@ Der Pfeil in der TopAppBar speichert ebenfalls.
 | --- | --- |
 | Kurstests | Erfolgsmeldung, zwei neue Personen nacheinander, Liste, Formular und Person umwandeln, Snackbar auf dem Gerät, kein Fokus und keine Meldung nach Save einer neuen Person |
 | `validation`-Pakete | Aufbereiten der Eingaben, Fehler beim Laden, Speichern und Löschen, Retry, gesperrte Aktionen, Cancellation |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 `PersonEffectCourseTest` prüft die Effects des ViewModels ohne UI. `PersonSnackbarTest` prüft den ganzen Weg bis zur sichtbaren Snackbar.
 

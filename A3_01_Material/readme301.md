@@ -173,6 +173,7 @@ The arrow in the TopAppBar also saves.
 | Course tests | Converting form and person, validation, typing double names, Save, loading |
 | Device test | Creating, invalid email, Cancel, deleting in the list, no focus and no message after saving a new person |
 | `validation` packages | Normalizing the input, two new people in a row, failures while loading and saving, Retry, blocked actions, list, repository |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 `PersonViewModelTest` checks the ViewModel without a UI. `MaterialCourseTest` operates the user interface on the device.
 

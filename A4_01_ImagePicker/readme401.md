@@ -126,6 +126,7 @@ The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleN
 | --- | --- |
 | Course tests | Form, editor, Compose, gallery import and navigation |
 | `validation` packages | Repository including list observation, repeated Save, failed import, delete confirmation, System Back and state restoration |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 ```bash
 ./gradlew testDebugUnitTest

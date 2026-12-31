@@ -154,6 +154,7 @@ Für einen neuen Anfang stoppen Sie die API. Löschen Sie dann `PeopleApi.db` sa
 | Kurstests | Formular, `PersonUcSave`, Editor, Liste, Compose, Bildimport und Navigation |
 | `validation`-Pakete | Mapping, Löschfrage auf Deutsch und Englisch, Grenze der Namenslänge, Ladeanzeige und Retry im `PeopleScreen`, Reihenfolge und Fehler beim Speichern, Cancellation, Seeding, Netzwerkmeldungen, Navigation und State Restoration |
 | `WebserviceContractTest` | Prüft mit einem MockWebServer, welche Requests die App wirklich sendet |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 Kein Test braucht die laufende API. Stoppen Sie die API trotzdem vor den Android-Tests. Diese starten die App und damit auch das Seeding.
 

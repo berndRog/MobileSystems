@@ -166,6 +166,7 @@ The bottom navigation appears only on the three lists. You leave an editor with 
 | --- | --- |
 | Course tests | Relationships, foreign keys, JOINs, repository, use case, converting form and car, editors for car and test drive |
 | `validation` packages | Person editor, name length limit, failures, cancellation, Retry, limit of eight images, lists, sample data, navigation and state restoration |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 `UsedCarsRelationshipTest`, `ForeignKeyTest` and `TDriveUcSaveTest` are a good start. The first two use a real Room database in memory. The third needs neither Android nor Room.
 

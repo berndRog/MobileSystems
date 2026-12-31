@@ -85,6 +85,7 @@ Jede Ansicht legt ihren eigenen `Scaffold` an. Die Activity wählt nur aus. Der 
 | --- | --- |
 | `PersonMappingsTest` | `Person` → `PersonDto` → `Person` behält ID und Namen |
 | `PeopleScreenTest` (Gerät) | Die Karte zeigt den Namen und meldet Klick und Löschen |
+| `KoinSetupTest` | Startet Koin mit den Modulen aus `MainApplication` und löst jedes ViewModel auf; fehlt eine Definition, schlägt der Test fehl |
 
 ```bash
 ./gradlew testDebugUnitTest

@@ -85,6 +85,7 @@ Each view creates its own `Scaffold`. The activity only chooses. The editor work
 | --- | --- |
 | `PersonMappingsTest` | `Person` → `PersonDto` → `Person` keeps ID and names |
 | `PeopleScreenTest` (device) | The card shows the name and reports click and delete |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 ```bash
 ./gradlew testDebugUnitTest

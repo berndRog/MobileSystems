@@ -138,6 +138,7 @@ Gradle writes the key to `BuildConfig`. It is therefore part of every APK and ca
 | `NewsPagingScreenTest` | Loading, errors, no hits, appending and retry with a real `Pager` and a controlled webservice |
 | `WebserviceContractTest` | Uses a MockWebServer to check which requests the app really sends |
 | `NewsApiIntegrationTest` | Checks the Koin bindings and a search with fixed responses (HTTP 200 and 401): header, query, mapping and error message |
+| `KoinSetupTest` | Starts Koin with the modules of `MainApplication` and resolves every ViewModel; a missing definition fails the test |
 
 All tests run without a key and without internet access.
 
