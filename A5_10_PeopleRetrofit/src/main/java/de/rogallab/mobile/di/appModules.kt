@@ -35,19 +35,19 @@ fun appModule(): Module = module {
    single<IPersonRepository> {
       PersonRepository(
          _webservice = get<IPersonWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>()
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
       )
    }
    single<IImageRepository> {
       ImageRepository(
          _webservice = get<IImageWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>()
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
       )
    }
    single<IPersonReadModel> {
       PersonReadModel(
          _webservice = get<IPersonWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>()
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
       )
    }
    factory<PersonUcSave> {
@@ -62,7 +62,7 @@ fun appModule(): Module = module {
       SeedApi(
          _personWeb = get<IPersonWebservice>(),
          _seed = get<Seed>(),
-         _personUcSave = get<PersonUcSave>()
+         _personUcSave = get<PersonUcSave>(),
       )
    }
    single<PersonValidator> { PersonValidator(context = androidContext()) }

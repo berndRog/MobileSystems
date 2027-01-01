@@ -62,31 +62,31 @@ fun appModule(): Module = module {
    single<IImageRepository> {
       ImageRepository(
          _webservice = get<IImageWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>()
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
       )
    }
    single<IPersonRepository> {
       PersonRepository(
          _webservice = get<IPersonWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>()
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
       )
    }
    single<IPersonReadModel> {
       PersonReadModel(
          _webservice = get<IPersonWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>()
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
       )
    }
    single<ICarRepository> {
       CarRepository(
          _webservice = get<ICarWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>()
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
       )
    }
    single<ICarReadModel> {
       CarReadModel(
          _webservice = get<ICarWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>()
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
       )
    }
    single<ITDriveRepository> {
@@ -99,7 +99,7 @@ fun appModule(): Module = module {
    single<ITDriveReadModel> {
       TDriveReadModel(
          _webservice = get<ITDriveWebservice>(),
-         _networkExceptionMapper = get<NetworkExceptionMapper>()
+         _networkExceptionMapper = get<NetworkExceptionMapper>(),
       )
    }
 
