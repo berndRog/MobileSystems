@@ -29,8 +29,7 @@ class RememberNavKeyTest {
       for (key in topLevelKeys) {
          val saved = encodeToSavedState(_serializer, key)
          assertSame(key, decodeFromSavedState(_serializer, saved))
-         // The JSON contains the concrete class name. Then we check
-         // the conversion back into the same key.
+         // JSON holds the class name; decode back into the same key
          val json = Json.encodeToString(_serializer, key)
          assertTrue(json.contains(key.javaClass.name))
          assertFalse(json.contains("index", ignoreCase = true))

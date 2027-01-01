@@ -50,8 +50,7 @@ class ReadModelModuleTest {
          modules(
             networkModule(Globals.baseUrl, isDebug = false, connectionPolicy = ConnectionPolicy.NONE),
             appModule(), effectModule(), utilitiesModule(),
-            // The test replaces the data sources. All other bindings are the
-            // production ones.
+            // only the data sources are replaced; other bindings are production
             module {
                single<INewsWebservice> { web }
                single<IArticleDao> { FakeArticleDao() }

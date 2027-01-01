@@ -40,8 +40,7 @@ import org.koin.core.context.stopKoin
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// The repositories use the Retrofit and Json setup from Shared.
-// A local HTTP server records the requests they send.
+// Retrofit and Json from Shared; local server records the requests
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class WebserviceContractTest {
@@ -141,8 +140,7 @@ class WebserviceContractTest {
       val request = takeRequest()
       assertEquals("PUT", request.method)
       assertEquals("/usedcarsapi/v1/people/p1", request.path)
-      // Shared Json omits null values.
-      // The API reads a missing field as no image.
+      // Shared Json omits null; API reads a missing field as no image
       assertFalse(jsonBody(request).containsKey("imageUrl"))
    }
 

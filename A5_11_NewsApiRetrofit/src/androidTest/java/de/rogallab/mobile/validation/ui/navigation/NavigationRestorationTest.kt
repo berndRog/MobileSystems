@@ -67,8 +67,7 @@ class NavigationRestorationTest {
          assertTrue(navigator.navigateTo(owner = ArticlesKey, from = ArticlesKey, destination = savedVisit))
          original = state
       }
-      // The factory rebuilds the state. The assertions compare the selection
-      // and the keys, not ViewModel instances.
+      // factory rebuilds the state; compare selection and keys, not ViewModels
       restoration.emulateSavedInstanceStateRestore()
       compose.runOnIdle {
          assertNotSame(original, state)

@@ -15,8 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// Checks saveable state restoration with the real keys of the app.
-// This is not a complete process death test.
+// saveable state restoration with real app keys; no full process death test
 @RunWith(AndroidJUnit4::class)
 class NavigationRestorationTest {
    @get:Rule val compose = createComposeRule()

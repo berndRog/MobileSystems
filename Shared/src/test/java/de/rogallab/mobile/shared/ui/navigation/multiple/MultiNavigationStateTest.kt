@@ -12,8 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// The test checks the state queries and the public
-// view of the back stacks.
+// state queries and public back stack view
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class MultiNavigationStateTest {

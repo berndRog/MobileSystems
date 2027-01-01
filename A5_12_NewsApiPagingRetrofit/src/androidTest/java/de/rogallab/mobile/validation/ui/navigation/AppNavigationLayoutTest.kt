@@ -52,8 +52,7 @@ import org.koin.core.context.loadKoinModules
 import org.koin.core.context.unloadKoinModules
 import org.koin.dsl.module
 
-// Real navigation and adapters; isolated data ports and inline HTML need no API
-// or web server.
+// real navigation and adapters; isolated data, inline HTML, no API or server
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
    @get:Rule val compose = createComposeRule()
@@ -344,8 +343,7 @@ class AppNavigationLayoutTest {
    @Test fun systemBackAtSavedRootReturnsToNews_thenFinishesActivity() {
       selectSaved()
       compose.onNodeWithText(_context.getString(R.string.articles_title)).assertIsDisplayed()
-      // Saved is not the start tab: Back at its root returns to News (start
-      // tab).
+      // Saved is not the start tab: Back at its root returns to News
       Espresso.pressBack()
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
       compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
@@ -388,8 +386,7 @@ class AppNavigationLayoutTest {
    @Test fun hostChangeRestartsCurrentMessageTimeout() {
       emitNews(NewsEffect.ShowError("Timeout handoff"))
       awaitMessage("Timeout handoff")
-      // Error duration is 10 s; use a saved-article success message for the
-      // short timeout.
+      // error shows 10 s; use a success message for the short timeout
       dismissMessage("Timeout handoff")
       selectSaved()
       emitSaved(ArticlesEffect.ShowMessage("Short timeout"))

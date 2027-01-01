@@ -54,12 +54,10 @@ class AppNavigationTest {
    }
 
    @org.junit.Before fun setUp() {
-      // The test replaces the REST access and the animation duration
-      // before it builds the UI.
+      // replace REST access and animation duration before building the UI
       loadKoinModules(_testModule)
       compose.setContent {
-         // The snackbar duration must not depend
-         // on the accessibility settings of the device.
+         // snackbar duration independent of accessibility settings
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme { AppNavigation() }
          }
@@ -75,8 +73,7 @@ class AppNavigationTest {
       openCreate()
       compose.onNodeWithText(_context.getString(R.string.firstname)).performTextInput("Ada")
       compose.onNodeWithText(_context.getString(R.string.lastname)).performTextInput("Lovelace")
-      // The form action must stay reachable in the remaining viewport
-      // while the keyboard is open.
+      // form action stays reachable above the open keyboard
       compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true).performScrollTo().performClick()
 
       val message = _context.getString(R.string.message_person_saved, "Ada Lovelace")

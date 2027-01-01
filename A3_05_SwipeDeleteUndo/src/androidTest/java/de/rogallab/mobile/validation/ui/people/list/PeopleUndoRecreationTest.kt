@@ -28,8 +28,7 @@ import org.koin.core.context.loadKoinModules
 import org.koin.core.context.unloadKoinModules
 import org.koin.dsl.module
 
-// Checks the Undo flow with the real activity. Its ViewModel survives
-// recreate(), but the composition with the Snackbar does not.
+// Undo with real activity: ViewModel survives recreate(), snackbar composition does not
 @RunWith(AndroidJUnit4::class)
 class PeopleUndoRecreationTest {
 
@@ -39,8 +38,7 @@ class PeopleUndoRecreationTest {
       single { AppTiming(delayRead = 0, delayWrite = 0, animationDuration = 10) }
    }
 
-   // The compose rule starts the activity. The test modules must be loaded
-   // before that, so this rule has the lower order.
+   // compose rule starts the activity: load test modules first (lower order)
    @get:Rule(order = 0)
    val koinRule = object : ExternalResource() {
       override fun before() = loadKoinModules(_testModule)

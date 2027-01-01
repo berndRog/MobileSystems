@@ -126,8 +126,7 @@ class SwipeCardTest {
       }
       composeRule.waitForIdle()
 
-      // The previous delete callback must not run again
-      // when the item returns.
+      // old delete callback must not run again when the item returns
       assertEquals(1, deleteCount)
 
       // A new swipe triggers the delete action again.

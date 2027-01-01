@@ -43,8 +43,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
-// Real ViewModel, Pager, PagingSource and screen; only the HTTP boundary is
-// controlled.
+// real ViewModel, Pager, PagingSource, screen; only HTTP controlled
 @RunWith(RobolectricTestRunner::class)
 // Keep Paging Compose's static UI context inside this Robolectric sandbox.
 @Config(
@@ -194,8 +193,7 @@ class NewsPagingScreenTest {
       clickArticle(_fixtures[6])
       assertEquals(_fixtures[5].url, _fixtures[6].url)
 
-      // In the app only a new search refreshes the list.
-      // The same search text starts again at the top.
+      // only a new search refreshes; same text starts at the top again
       _compose.onNodeWithTag("newsPagingList").performScrollToIndex(5)
       val reversed = _fixtures.reversed()
       _server["kotlin"] = reversed
@@ -299,8 +297,7 @@ class NewsPagingScreenTest {
    }
 
    private fun awaitPaging(condition: () -> Boolean) {
-      // Paging presents snapshot updates on Main; synchronize Compose before
-      // inspecting them.
+      // Paging updates on Main: sync Compose before checking
       try {
          _compose.waitUntil {
             _compose.waitForIdle()

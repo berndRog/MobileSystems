@@ -46,13 +46,11 @@ class AppBottomNavigationTest {
       compose.setContent { AppBottomNavigation(topLevelKeys = topLevelKeys, selectedTopLevel = _home) { clicks += it } }
 
       compose.onNodeWithText(label(_other)).performClick()
-      // waitForIdle waits for the scheduled work
-      // before the JUnit assertion reads the click list.
+      // waitForIdle before the JUnit assertion reads the clicks
       compose.waitForIdle()
 
       assertEquals(listOf(_other), clicks)
-      // The selection changes only when the caller
-      // passes a different key.
+      // selection changes only with a new key from the caller
       compose.onNodeWithText(label(_home)).assertIsSelected()
    }
    @Test fun configuredOrderIsRendered_andReselectOnlyReportsTheExistingKey() {

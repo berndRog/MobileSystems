@@ -115,8 +115,7 @@ class AppNavigationLayoutTest {
       compose.runOnIdle { assertEquals(listOf(_first), _stored) }
       toolbarBack()
       compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
-      // The same article is now available in the other tab. There it has no
-      // save button.
+      // same article in the other tab, there without save button
       selectSaved()
       awaitText("First article")
       assertStatusInset(R.string.articles_title)
@@ -209,8 +208,7 @@ class AppNavigationLayoutTest {
       compose.mainClock.autoAdvance = false
       compose.onNode(hasText(_context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
       compose.mainClock.advanceTimeBy(16)
-      // The outgoing list is still composed, but its tab is no longer
-      // selected.
+      // outgoing list still composed, its tab no longer selected
       emitNews(NewsEffect.NavigateToArticle(_second))
       checkTransition()
       compose.mainClock.autoAdvance = true

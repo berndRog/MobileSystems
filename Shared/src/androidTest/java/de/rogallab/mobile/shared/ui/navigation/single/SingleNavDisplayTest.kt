@@ -35,8 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// The test uses the production SingleNavDisplay and its
-// decorators with technical TestKeys.
+// production SingleNavDisplay and decorators with technical TestKeys
 @RunWith(AndroidJUnit4::class)
 class SingleNavDisplayTest {
    @get:Rule val compose = createComposeRule()

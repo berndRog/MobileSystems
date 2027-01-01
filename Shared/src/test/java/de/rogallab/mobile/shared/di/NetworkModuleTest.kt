@@ -38,8 +38,7 @@ import org.robolectric.shadows.ShadowLog
 import retrofit2.Retrofit
 import retrofit2.http.GET
 
-// MockWebServer receives the requests of the shared client.
-// The tests check only what a server or the log can observe.
+// MockWebServer receives the shared client requests; check only what server or log sees
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NetworkModuleTest {
@@ -104,8 +103,7 @@ class NetworkModuleTest {
    }
 
    @Test fun retrofit_usesTheJsonFromKoin() = runTest {
-      // A strict Json replaces the shared one. Retrofit must then reject
-      // the unknown field that the shared Json would ignore.
+      // strict Json instead of Shared: Retrofit rejects the unknown field
       val strictJson = Json { ignoreUnknownKeys = false }
       val koin = koin(overrides = arrayOf(module { single<Json> { strictJson } }))
       val webservice = koin.get<Retrofit>().create(ProbeWebservice::class.java)

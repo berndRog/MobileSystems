@@ -30,8 +30,7 @@ class MultiNavigatorTest {
    private val _home = topLevelKeys.first()
    private val _other = topLevelKeys.last()
 
-   // The back stacks follow the structure of rememberMultiNavigationState
-   // and use plain lists.
+   // back stacks like rememberMultiNavigationState, as plain lists
    private fun newState(selected: TopLevelKey = _home) = MultiNavigationState(topLevelKeys = topLevelKeys,
       backStacks = topLevelKeys.associateWith { mutableListOf<NavKey>(it) },
       selectedTopLevelState = mutableStateOf(selected),
@@ -58,8 +57,7 @@ class MultiNavigatorTest {
       val first = VisitKey(id = "a")
 
       assertTrue(navigator.navigateTo(owner = _home, from = _home, destination = first))
-      // The second click still starts from the list entry, although the
-      // detail already lies on top of it.
+      // second click still starts from the list entry, detail already on top
       assertFalse(navigator.navigateTo(owner = _home, from = _home, destination = VisitKey(id = "a")))
       assertEquals(listOf(_home, first), state.backStack)
    }
@@ -69,8 +67,7 @@ class MultiNavigatorTest {
       val navigator = MultiNavigator(state)
       navigator.selectTab(_other)
 
-      // The root entry still lies on top of its back stack.
-      // Its tab has become inactive meanwhile.
+      // root entry still on top of its back stack; tab now inactive
       assertFalse(navigator.navigateTo(owner = _home, from = _home, destination = VisitKey(id = "late")))
 
       topLevelKeys.forEach { assertEquals(listOf(it), state.stackFor(it)) }
@@ -172,8 +169,7 @@ class MultiNavigatorTest {
       assertEquals(PopReason.CANCEL, state.popReason)
       assertEquals(listOf(_home), state.backStack)
 
-      // At the root entry of the start tab the navigator reports false,
-      // so the caller can finish the Activity.
+      // root of the start tab: false, caller finishes the Activity
       assertFalse(navigator.onSystemBack())
       assertEquals(listOf(_home), state.backStack)
    }
@@ -253,8 +249,7 @@ class MultiNavigatorTest {
       assertEquals(PopReason.CANCEL, state.popReason)
       navigator.navigateTo(owner = _home, from = _home, destination = visit)
       navigator.navigateBack(owner = _home, from = visit, reason = PopReason.SAVE)
-      // System Back also sets CANCEL at the root entry
-      // before the navigator returns false.
+      // System Back sets CANCEL at the root before returning false
       assertFalse(navigator.onSystemBack())
       assertEquals(PopReason.CANCEL, state.popReason)
    }

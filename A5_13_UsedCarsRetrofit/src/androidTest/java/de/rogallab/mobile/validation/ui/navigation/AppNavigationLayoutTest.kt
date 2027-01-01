@@ -189,8 +189,7 @@ class AppNavigationLayoutTest {
    @Before fun setUp() {
       loadKoinModules(_overrides)
       compose.runOnUiThread {
-         // The test host uses the window settings of MainActivity and keeps its
-         // isolated content.
+         // test host: window settings of MainActivity, isolated content
          compose.activity.enableEdgeToEdge()
          compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
       }
@@ -221,8 +220,7 @@ class AppNavigationLayoutTest {
 
    @After fun tearDown() {
       unloadKoinModules(_overrides)
-      // Unloading also removes the replaced factories. Later test classes in
-      // the same process need the original ones.
+      // unloading removes replaced factories; later test classes need the originals
       loadKoinModules(effectModule())
    }
 
@@ -552,8 +550,7 @@ class AppNavigationLayoutTest {
          assertEquals(expectedWrites.dropLast(1), _data.completedWrites.toList())
          gate.complete(Result.success(Unit))
 
-         // Wait for the completed write, the return to the list and the visible
-         // Snackbar together.
+         // wait for write, return to list and visible snackbar together
          compose.waitUntil(timeoutMillis = 15_000, conditionDescription = "write, list return and snackbar for ${section.entityId}") {
             _data.completedWrites.size >= expectedWrites.size && fab.isDisplayed() && snackbar.isDisplayed()
          }
@@ -681,8 +678,7 @@ class AppNavigationLayoutTest {
          assertEquals(2, decoded.height)
          decoded.recycle()
          assertTrue(File(carPath).isFile)
-         // A controlled camera result checks that the path is used, without an
-         // external camera app.
+         // controlled camera result: path used, no external camera app
          compose.runOnIdle {
             personVm.onIntent(PersonIntent.CameraImageTaken(source.imagePath))
             carVm.onIntent(CarIntent.CameraImageTaken(source.imagePath))
@@ -709,8 +705,7 @@ class AppNavigationLayoutTest {
    }
 
    private fun awaitSnackbarGone(message: String) {
-      // The Snackbar survives navigation and may cover form actions at the
-      // bottom. The test waits until the message is gone before the next touch.
+      // snackbar survives navigation and may cover actions: wait until it is gone
       compose.waitUntil(15_000) {
          compose.onAllNodesWithText(message).fetchSemanticsNodes().isEmpty()
       }
@@ -771,8 +766,7 @@ class AppNavigationLayoutTest {
          block()
       }
       catch (throwable: Throwable) {
-         // The diagnosis captures the current window before ActivityScenario
-         // closes it.
+         // capture the window before ActivityScenario closes it
          runCatching {
             val ime = compose.runOnUiThread { _imeSnapshot() }
             android.util.Log.e(

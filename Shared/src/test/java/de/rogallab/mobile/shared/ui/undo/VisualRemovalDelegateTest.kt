@@ -73,13 +73,11 @@ class VisualRemovalDelegateTest {
       delegate.update(listOf(_ada, _grace))
       delegate.remove(_ada)
 
-      // The test delivers the new source list before commit
-      // confirms the deletion.
+      // new source list before commit confirms the deletion
       delegate.update(listOf(_grace))
       delegate.commit("p1")
 
-      // If the same ID appears again later, the entry must
-      // be visible again.
+      // same ID again later: entry visible again
       delegate.update(listOf(_ada, _grace))
       assertEquals(listOf(_ada, _grace), delegate.visibleItems())
    }

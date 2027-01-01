@@ -9,8 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// topLevelKeys provides the tab descriptions
-// and the mapping to the back stacks.
+// topLevelKeys: tab descriptions and back stack mapping
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class TopLevelKeyTest {

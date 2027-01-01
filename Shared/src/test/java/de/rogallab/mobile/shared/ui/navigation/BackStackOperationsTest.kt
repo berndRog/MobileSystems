@@ -19,8 +19,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import java.util.UUID
 
-// The shared back stack operations can be checked with plain lists
-// and technical keys.
+// back stack operations with plain lists and technical keys
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class BackStackOperationsTest {

@@ -21,8 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.time.Instant
 
-// RESTRICT keeps referenced rows. The repositories report the rejection
-// as Result.failure.
+// RESTRICT keeps referenced rows; repositories report Result.failure
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class ForeignKeyTest {

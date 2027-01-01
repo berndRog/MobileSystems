@@ -104,8 +104,7 @@ class AlogTest {
 
       val errorOutput = captureErrorOutput { Alog.e("Test", "failure", failure) }
 
-      // On a device System.err also ends up in Logcat. A second trace there
-      // would show the same throwable twice.
+      // on a device System.err also goes to Logcat: no second trace
       val log = ShadowLog.getLogsForTag("Test").single()
       assertSame(failure, log.throwable)
       assertEquals("", errorOutput)

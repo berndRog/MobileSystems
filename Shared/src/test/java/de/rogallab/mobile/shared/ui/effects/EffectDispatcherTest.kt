@@ -147,8 +147,7 @@ class EffectDispatcherTest {
    @Test fun launchMethods_deferToTheSuppliedScopeAndReturnCompletingJobs() = runTest {
       val effects = dispatcher(this)
       val cause = IllegalStateException("failed")
-      // join waits for the single send. So each assertion checks
-      // exactly the started job.
+      // join waits for the single send: each assertion checks the started job
       val sends = listOf<Pair<() -> Job, Event>>(
          { effects.launchEmit(Event.Navigate(1)) } to Event.Navigate(1),
          { effects.launchShowError(10, cause, "Ada", 3) } to Event.Error("res-10:Ada|3"),
@@ -282,8 +281,7 @@ class EffectDispatcherTest {
       val effects = dispatcher(this)
       var completedSends = 0
       val sender = launch {
-         // The count is enough for the buffer of this test configuration.
-         // The test checks the suspension; the exact capacity stays open.
+         // count exceeds this buffer; checks suspension, not exact capacity
          repeat(10_000) {
             effects.emit(Event.Navigate(it))
             completedSends++

@@ -254,8 +254,7 @@ class CameraViewModelTest {
       }
    }
 
-   // Only the hardware boundary is intercepted. Builders, callbacks and the
-   // use-case orchestration stay real. No camera device is needed.
+   // only the hardware boundary is faked; builders, callbacks, use cases real; no camera needed
    @Implements(ImageCapture::class)
    class CaptureShadow {
       data class Request(

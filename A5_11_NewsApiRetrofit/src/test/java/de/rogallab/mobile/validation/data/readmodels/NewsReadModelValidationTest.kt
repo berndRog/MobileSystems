@@ -38,8 +38,7 @@ class NewsReadModelValidationTest {
       assertSame(failure, failingReadModel(failure).search("kotlin").exceptionOrNull())
    }
 
-   // The ReadModel passes technical failures to the shared mapper.
-   // Shared tests the mapping itself.
+   // technical failures go to the shared mapper (tested in Shared)
    @Test fun technicalFailure_isClassifiedByTheMapper() = runTest {
       val failure = SocketTimeoutException("technical socket detail")
 

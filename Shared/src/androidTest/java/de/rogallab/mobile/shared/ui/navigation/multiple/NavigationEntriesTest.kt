@@ -32,8 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-// The test uses the production decorators and NavDisplay with
-// technical TestKeys.
+// production decorators and NavDisplay with technical TestKeys
 @RunWith(AndroidJUnit4::class)
 class NavigationEntriesTest {
    @get:Rule val compose = createComposeRule()
@@ -135,8 +134,7 @@ class NavigationEntriesTest {
       show()
       assertEntries(FirstKey to FirstKey)
       compose.runOnIdle {
-         // The owner-specific provider was already called before the
-         // second tab was selected.
+         // owner provider already called before the second tab was selected
          assertTrue(_provided.contains(SecondKey to SecondKey))
          assertEquals(listOf(FirstKey), _state.stackFor(FirstKey))
          assertEquals(listOf(SecondKey), _state.stackFor(SecondKey))

@@ -69,8 +69,7 @@ class SingleNavigationRestorationTest {
          assertFalse(state.isActive(RootKey))
          assertFalse(state.isActive(covered))
          assertTrue(state.isActive(current))
-         // PopReason starts with CANCEL after the restoration,
-         // because the back stack does not store it.
+         // PopReason is CANCEL after restoration (not saved)
          assertEquals(PopReason.CANCEL, state.popReason)
          assertFalse(navigator.navigateBack(from = old, reason = PopReason.SAVE))
          assertFalse(navigator.navigateBack(from = covered, reason = PopReason.SAVE))

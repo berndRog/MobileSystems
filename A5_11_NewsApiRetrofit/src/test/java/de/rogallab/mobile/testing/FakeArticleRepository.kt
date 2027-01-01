@@ -13,8 +13,7 @@ class FakeArticleRepository(
 ) : IArticleRepository {
    val articlesFlow = MutableStateFlow(articles)
 
-   // Like the Room repository, a failed observation emits one failure
-   // and then completes.
+   // like Room: failed observation emits one failure, then completes
    var observeFailure: Throwable? = null
    var saveResult: Result<Unit> = Result.success(Unit)
    var removeResult: Result<Unit> = Result.success(Unit)

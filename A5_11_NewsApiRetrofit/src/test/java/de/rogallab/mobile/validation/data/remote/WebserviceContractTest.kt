@@ -29,8 +29,7 @@ import org.koin.core.context.stopKoin
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// The ReadModel uses the Retrofit and Json setup from Shared.
-// MockWebServer records the HTTP requests it sends.
+// Retrofit and Json from Shared; MockWebServer records the requests
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class WebserviceContractTest {

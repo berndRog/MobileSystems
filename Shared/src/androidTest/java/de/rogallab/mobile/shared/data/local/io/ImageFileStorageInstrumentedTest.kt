@@ -98,10 +98,7 @@ class ImageFileStorageInstrumentedTest {
 
       assertTrue(confirmedResult.isSuccess)
 
-      // Android can expose the same private file under different paths,
-      // for example /data/user/0/... and /data/data/....
-      // The test therefore checks the returned file itself and compares
-      // no platform-dependent paths.
+      // same private file under different paths (/data/user/0, /data/data): check the file
       val confirmedFile = File(confirmedResult.getOrThrow())
       assertTrue(confirmedFile.isFile)
       assertEquals(File(cameraImage.imagePath).name, confirmedFile.name)

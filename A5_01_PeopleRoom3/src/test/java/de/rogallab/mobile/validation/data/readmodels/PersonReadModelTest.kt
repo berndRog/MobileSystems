@@ -64,8 +64,7 @@ class PersonReadModelTest {
          val actual = awaitItem().exceptionOrNull()
          assertTrue(actual is IllegalStateException)
          assertEquals(failure.message, actual?.message)
-         // Coroutine stack trace recovery may create a new exception
-         // and keep the original one as its cause.
+         // stack trace recovery may wrap the exception; original is the cause
          assertTrue(actual === failure || actual?.cause === failure)
          awaitComplete()
       }

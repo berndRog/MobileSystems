@@ -111,8 +111,7 @@ class TDriveEditorValidationTest {
       }
    }
 
-   // Room rejects a second test drive of the same car at the same start.
-   // The editor then shows the general save error.
+   // second test drive of the same car and start: Room rejects, editor shows save error
    @Test fun rejectedSaveKeepsTheInput() = runTest(main.testDispatcher) {
       _fixture.repository.createResult =
          Result.failure(IllegalStateException("UNIQUE constraint failed"))
