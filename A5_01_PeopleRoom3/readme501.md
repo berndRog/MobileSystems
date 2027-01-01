@@ -153,6 +153,10 @@ Course tests are short and meant to be rebuilt. Validation tests protect the ref
 ./gradlew connectedDebugAndroidTest
 ```
 
+## Teaching materials
+
+The teaching materials (in German) explain the topic across projects: [Room 3](../TeachingMaterials/05_Room3/README.md), [Koin](../TeachingMaterials/00_Grundlagen/Koin_ger.md), and [Testing](../TeachingMaterials/00_Grundlagen/Testing_ger.md).
+
 ## Learning path
 
 1. Assign `PersonForm`, `Person`, `PersonDto` and `PersonListItem` to their layers.

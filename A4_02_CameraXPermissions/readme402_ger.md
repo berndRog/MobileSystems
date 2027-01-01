@@ -120,6 +120,10 @@ Die Unit-Tests brauchen keine Kamera. Nur die Grenze zur Hardware ist ersetzt.
 4. Dauerhaft ablehnen, in den Einstellungen erlauben, zurück. Der Sucher erscheint.
 5. Mikrofon ablehnen, Video aufnehmen. Video ohne Ton.
 
+## Lehrmaterialien
+
+Die Lehrmaterialien erklären das Thema über mehrere Projekte hinweg: [Bilder, Kamera und Berechtigungen](../TeachingMaterials/04_Images_CameraX/README.md), [Koin](../TeachingMaterials/00_Grundlagen/Koin_ger.md) und [Testen](../TeachingMaterials/00_Grundlagen/Testing_ger.md).
+
 ## Lernpfad
 
 1. Verfolgen Sie den Ablauf der Berechtigungen beim ersten Start.

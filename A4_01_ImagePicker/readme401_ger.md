@@ -133,6 +133,10 @@ Weitere Erklärungen stehen in den [Lehrmaterialien zur Navigation](../TeachingM
 ./gradlew connectedDebugAndroidTest
 ```
 
+## Lehrmaterialien
+
+Die Lehrmaterialien erklären das Thema über mehrere Projekte hinweg: [Bilder, Kamera und Berechtigungen](../TeachingMaterials/04_Images_CameraX/README.md), [Koin](../TeachingMaterials/00_Grundlagen/Koin_ger.md) und [Testen](../TeachingMaterials/00_Grundlagen/Testing_ger.md).
+
 ## Lernpfad
 
 1. Verfolgen Sie ein Galeriebild vom Picker bis zum Pfad im Formular.

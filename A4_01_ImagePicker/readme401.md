@@ -133,6 +133,10 @@ The [navigation teaching materials](../TeachingMaterials/03_Navigation3/README.m
 ./gradlew connectedDebugAndroidTest
 ```
 
+## Teaching materials
+
+The teaching materials (in German) explain the topic across projects: [Images, camera and permissions](../TeachingMaterials/04_Images_CameraX/README.md), [Koin](../TeachingMaterials/00_Grundlagen/Koin_ger.md), and [Testing](../TeachingMaterials/00_Grundlagen/Testing_ger.md).
+
 ## Learning path
 
 1. Trace a gallery image from the picker to the path in the form.

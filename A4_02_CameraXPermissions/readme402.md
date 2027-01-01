@@ -120,6 +120,10 @@ The unit tests need no camera. Only the hardware boundary is replaced.
 4. Deny permanently, allow in the settings, return. The viewfinder appears.
 5. Deny the microphone, record a video. Video without sound.
 
+## Teaching materials
+
+The teaching materials (in German) explain the topic across projects: [Images, camera and permissions](../TeachingMaterials/04_Images_CameraX/README.md), [Koin](../TeachingMaterials/00_Grundlagen/Koin_ger.md), and [Testing](../TeachingMaterials/00_Grundlagen/Testing_ger.md).
+
 ## Learning path
 
 1. Follow the permission flow on the first start.

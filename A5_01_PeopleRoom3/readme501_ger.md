@@ -153,6 +153,10 @@ Kurstests sind kurz und eignen sich zum Nachbauen. Validierungstests sichern die
 ./gradlew connectedDebugAndroidTest
 ```
 
+## Lehrmaterialien
+
+Die Lehrmaterialien erklären das Thema über mehrere Projekte hinweg: [Room 3](../TeachingMaterials/05_Room3/README.md), [Koin](../TeachingMaterials/00_Grundlagen/Koin_ger.md) und [Testen](../TeachingMaterials/00_Grundlagen/Testing_ger.md).
+
 ## Lernpfad
 
 1. Ordnen Sie `PersonForm`, `Person`, `PersonDto` und `PersonListItem` ihren Schichten zu.
