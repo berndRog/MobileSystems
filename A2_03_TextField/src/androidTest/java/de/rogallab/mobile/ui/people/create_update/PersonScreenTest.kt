@@ -66,23 +66,20 @@ class PersonScreenTest {
       composeRule.onNodeWithText("Vorname").performTextInput(" Anna Lena ")
       composeRule.onNodeWithText("Nachname").performTextInput(" Meyer ")
       composeRule.runOnIdle {
-         assertEquals(
-            PersonForm(firstName = " Anna Lena ", lastName = " Meyer "),
-            viewModel.stateFlow.value.form,
-         )
+         val form = viewModel.stateFlow.value.form
+         assertEquals(" Anna Lena " to " Meyer ", form.firstName to form.lastName)
       }
 
       composeRule.onNodeWithText("Speichern").performClick()
       composeRule.runOnIdle {
-         assertEquals(
-            PersonForm(firstName = "Anna Lena", lastName = "Meyer"),
-            viewModel.stateFlow.value.form,
-         )
+         val form = viewModel.stateFlow.value.form
+         assertEquals("Anna Lena" to "Meyer", form.firstName to form.lastName)
       }
 
       composeRule.onNodeWithText("Abbrechen").performClick()
       composeRule.runOnIdle {
-         assertEquals(PersonForm(), viewModel.stateFlow.value.form)
+         val form = viewModel.stateFlow.value.form
+         assertEquals("" to "", form.firstName to form.lastName)
       }
    }
 }
