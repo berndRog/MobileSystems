@@ -14,7 +14,7 @@ import kotlin.time.Instant
 class TDriveUcSaveTest {
    private val _repository = FakeTDriveRepository()
    private val _save = TDriveUcSave(_repository = _repository)
-   // The golf is booked at 15:00.
+   // golf booked at 15:00
    private val _booked = TDrive(
       id = "d1",
       personId = "p1",

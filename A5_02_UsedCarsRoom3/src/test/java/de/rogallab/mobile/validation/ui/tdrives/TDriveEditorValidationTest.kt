@@ -51,7 +51,7 @@ class TDriveEditorValidationTest {
       runCurrent()
       val mode = editor.stateFlow.value.mode as TDriveEditorMode.LoadFailed
       assertTrue(mode.failure is TDriveLoadFailure.Failed)
-      // Input is blocked while the test drive is missing.
+      // input blocked while test drive missing
       editor.onIntent(TDriveIntent.CompletedChange(true))
       assertFalse(editor.stateFlow.value.form.isCompleted)
 
@@ -131,7 +131,7 @@ class TDriveEditorValidationTest {
    @Test fun bookedCarShowsTheBookedMessageAndKeepsTheInput() = runTest(main.testDispatcher) {
       val editor = _fixture.open().withValidInput()
       val form = editor.stateFlow.value.form
-      // Another person drives the same car 20 minutes later.
+      // other person, same car, 20 minutes later
       val start = form.toTDrive(TimeZone.currentSystemDefault()).start
       _fixture.repository.drives = listOf(
          TDrive("other", "p2", "c1", start + 20.minutes, isCompleted = false),
@@ -140,7 +140,7 @@ class TDriveEditorValidationTest {
       editor.effects.test {
          editor.onIntent(TDriveIntent.Save)
          val error = awaitItem() as TDriveEffect.ShowError
-         // 14:50 is booked, so the car is free from 15:21 local time.
+         // 14:50 booked → car free from 15:21 local time
          assertEquals(
             _fixture.strings.getString(R.string.error_tdrive_car_booked, "04.08.2026 15:21"),
             error.message,
@@ -169,7 +169,7 @@ class TDriveEditorValidationTest {
       runCurrent()
       assertNotNull(editor.stateFlow.value.peopleLoadFailure)
       assertFalse(editor.stateFlow.value.isPeopleLoading)
-      // The car selection loads independently.
+      // car selection loads independently
       assertEquals("c1", editor.stateFlow.value.cars.single().id)
 
       editor.onIntent(TDriveIntent.RetryPeople)
@@ -190,7 +190,7 @@ class TDriveEditorValidationTest {
       runCurrent()
       assertNotNull(editor.stateFlow.value.carsLoadFailure)
       assertFalse(editor.stateFlow.value.isCarsLoading)
-      // The person selection loads independently.
+      // person selection loads independently
       assertEquals("p1", editor.stateFlow.value.people.single().id)
 
       editor.onIntent(TDriveIntent.RetryCars)

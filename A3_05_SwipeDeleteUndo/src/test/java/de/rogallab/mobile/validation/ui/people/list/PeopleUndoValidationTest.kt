@@ -114,7 +114,7 @@ class PeopleUndoValidationTest {
       viewModel.onIntent(PeopleIntent.CommitRemove(_ada.id))
       runCurrent()
 
-      // The delete has started but is not finished. Only Grace can come back.
+      // delete started, not finished; only Grace can return
       assertTrue(_repository.removed.isEmpty())
       assertEquals(
          listOf(_grace.id),

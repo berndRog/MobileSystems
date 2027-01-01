@@ -44,7 +44,7 @@ class PeopleConfirmationStringTest {
             val configuration = Configuration(application.resources.configuration).apply {
                setLocale(Locale.forLanguageTag(language))
             }
-            // Use Android resources and the real provider, not a formatting fake.
+            // Android resources and real provider, no formatting fake
             val context = application.createConfigurationContext(configuration)
             val viewModel = PeopleViewModel(
                _readModel = object : IPersonReadModel {

@@ -96,7 +96,7 @@ class PersonViewModelNormalizationTest {
 
          viewModel.onIntent(PersonIntent.Save)
 
-         // The UI shows the normalized form before the queued write runs.
+         // UI shows normalized form before queued write
          val normalized = viewModel.stateFlow.value.form
          assertEquals("Anna  Lena", normalized.firstName)
          assertEquals("Meyer  Schmidt", normalized.lastName)
@@ -115,7 +115,7 @@ class PersonViewModelNormalizationTest {
    fun inputChanges_keepRawText() {
       val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
 
-      // Typed character by character: "Anna " and "0511 " keep their space.
+      // typed char by char: "Anna " and "0511 " keep space
       for (name in listOf("Anna Lena", "Meyer Schmidt")) {
          for (length in 0..name.length) {
             val input = name.take(length)

@@ -33,7 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 
-// Real Android resources resolve the messages in both languages.
+// real resources: messages in both languages
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -70,7 +70,7 @@ class NewsNetworkErrorTest {
             viewModel.onIntent(NewsIntent.Search)
             advanceUntilIdle()
 
-            // The UiState shows the local text, never the technical detail.
+            // UiState: local text, no technical detail
             val message = viewModel.stateFlow.value.loadFailure
             assertEquals(strings.getString(resource), message)
             assertFalse(message!!.contains(requireNotNull(failure.message)))
@@ -79,7 +79,7 @@ class NewsNetworkErrorTest {
             assertEquals(1, logs.size)
             assertSame(failure, logs.single().throwable)
 
-            // After a failure the user can search again.
+            // after failure: search possible again
             val article = Article(url = "https://example.test/a", title = "News")
             readModel.searchResult = Result.success(listOf(article))
             viewModel.onIntent(NewsIntent.Search)

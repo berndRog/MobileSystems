@@ -59,7 +59,7 @@ class PersonDaoTest {
          fail("ABORT must reject a duplicate primary key")
       }
       catch (_: SQLiteException) {
-         // Room reports the primary key conflict.
+         // Room reports primary key conflict
       }
 
       assertEquals(1, _dao.count())

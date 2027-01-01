@@ -100,7 +100,7 @@ class PeopleViewModelSwipeTest {
          }
 
          assertEquals(listOf(_ada.id), repository.removed)
-         // The list changes when the repository emits an updated list.
+         // list changes with updated list from repository
          assertEquals(listOf(_ada, _grace), viewModel.stateFlow.value.people)
          repository.people.value = Result.success(listOf(_grace))
          advanceUntilIdle()

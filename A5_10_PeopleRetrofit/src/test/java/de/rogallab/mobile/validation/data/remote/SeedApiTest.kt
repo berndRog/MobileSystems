@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Seed uses R.drawable ids. Robolectric provides the resources.
+// Seed uses R.drawable ids; Robolectric provides resources
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SeedApiTest {
@@ -51,7 +51,7 @@ class SeedApiTest {
 
       seedApi().seedPeople()
 
-      // The first person fails. No further upload follows.
+      // first person fails: no further upload
       assertEquals(1, _images.uploaded.size)
       assertTrue(_people.created.isEmpty())
    }
@@ -61,7 +61,7 @@ class SeedApiTest {
          override suspend fun countAll(): Int = throw ConnectException("offline")
       }
 
-      // The call returns normally. A thrown exception would fail the test.
+      // call returns normally; exception fails test
       seedApi(offline).seedPeople()
 
       assertTrue(_images.uploaded.isEmpty())

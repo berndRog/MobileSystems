@@ -48,7 +48,7 @@ class NavigationCourseTest {
          .performClick()
 
       compose.onNodeWithText(context.getString(R.string.people_list)).assertIsDisplayed()
-      // The application can seed other rows while the editor is open.
+      // app may seed other rows while editor open
       assertFalse(runBlocking {
          dao.observeAll().first().any { it.firstName == firstName && it.lastName == lastName }
       })

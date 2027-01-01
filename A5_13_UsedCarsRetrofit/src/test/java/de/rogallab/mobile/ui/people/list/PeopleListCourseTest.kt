@@ -48,7 +48,7 @@ class PeopleListCourseTest {
    @Test fun readsTheListWhenRequested() = runTest(main.testDispatcher) {
       val list = openList()
       runCurrent()
-      // The ViewModel waits for the Read intent of the adapter.
+      // ViewModel waits for Read intent of adapter
       assertEquals(0, _reads)
 
       list.onIntent(PeopleIntent.Read)

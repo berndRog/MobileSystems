@@ -66,7 +66,7 @@ class SeedDatabaseTest {
          assertEquals(it, _database.tDriveDao().findById(it.id))
       }
       _database.useReaderConnection { connection ->
-         // No row references a missing person or car.
+         // no row references missing person or car
          connection.usePrepared("PRAGMA foreign_key_check") { assertFalse(it.step()) }
          connection.usePrepared("PRAGMA foreign_keys") {
             assertTrue(it.step())

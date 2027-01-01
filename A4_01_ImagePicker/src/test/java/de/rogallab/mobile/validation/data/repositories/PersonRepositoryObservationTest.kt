@@ -43,7 +43,7 @@ class PersonRepositoryObservationTest {
       imagePath = "/images/ada.jpg",
    )
    private val _grace = PersonDto(id = "p2", firstName = "Grace", lastName = "Hopper")
-   // Build expected people independently from the production mapper.
+   // expected people without production mapper
    private val _adaItem = Person("Ada", "Lovelace", "ada@example.org", "+44 1234", "/images/ada.jpg", id = "p1")
    private val _graceItem = Person("Grace", "Hopper", id = "p2")
 
@@ -92,7 +92,7 @@ class PersonRepositoryObservationTest {
          val actual = awaitItem().exceptionOrNull()
          assertTrue(actual is IllegalStateException)
          assertEquals(failure.message, actual?.message)
-         // Coroutine stack trace recovery may wrap the original exception.
+         // stack trace recovery may wrap original exception
          assertTrue(actual === failure || actual?.cause === failure)
          awaitComplete()
       }

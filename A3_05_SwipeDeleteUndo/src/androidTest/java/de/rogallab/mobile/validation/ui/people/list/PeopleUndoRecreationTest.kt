@@ -98,7 +98,7 @@ class PeopleUndoRecreationTest {
       compose.runOnIdle { assertEquals(listOf("test-person"), _repository.removeCalls) }
    }
 
-   // The Snackbar stays visible in the editor. It must also come back there.
+   // Snackbar visible in editor, also after return
    @Test
    fun recreationInTheEditor_showsTheUndoSnackbarThere() {
       swipePersonAway()

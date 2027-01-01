@@ -87,7 +87,7 @@ class CarEditorCourseTest {
          listOf("/images/gallery1.jpg", "/images/gallery2.jpg", "/images/camera.jpg"),
          editor.stateFlow.value.form.imagePaths,
       )
-      // The first image is the primary image.
+      // first image = primary image
       assertEquals("/images/gallery1.jpg", editor.stateFlow.value.form.toCar().primaryImagePath)
    }
 }

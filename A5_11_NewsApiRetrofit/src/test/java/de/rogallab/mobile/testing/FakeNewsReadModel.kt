@@ -13,7 +13,7 @@ class FakeNewsReadModel : INewsReadModel {
       searchText: String,
       page: Int,
    ): Result<List<Article>> {
-      // Records the call and returns the configured result.
+      // records call, returns configured result
       searchRequests += SearchRequest(searchText, page)
       return searchResult
    }

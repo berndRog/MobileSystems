@@ -25,7 +25,7 @@ class TDriveReadModelTest {
 
    @After fun close() = _database.close()
 
-   // The JOIN adds the names of driver and car to every test drive.
+   // JOIN adds driver and car names to each test drive
    @Test fun listItemsJoinDriverAndCarNames() = runTest {
       _database.personDao().insert(listOf(
          personDto("seller", "Ada", "Lovelace"),

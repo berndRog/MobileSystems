@@ -50,7 +50,7 @@ class CarRepositoryTest {
       assertEquals(Unit, _repository.remove(_golf.id).getOrThrow())
 
       assertNull(_repository.findById(_golf.id).getOrThrow())
-      // A second remove finds no row and reports a failure.
+      // second remove: no row → failure
       assertEquals(true, _repository.remove(_golf.id).isFailure)
    }
 }

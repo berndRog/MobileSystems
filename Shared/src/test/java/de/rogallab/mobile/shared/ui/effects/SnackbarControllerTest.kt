@@ -145,7 +145,7 @@ class SnackbarControllerTest {
          hostVisible = false
       }
 
-      // The composition cancels the waiting job. This is no user decision.
+      // composition cancels waiting job; no user decision
       composeRule.runOnIdle {
          assertNull(hostState.currentSnackbarData)
          assertFalse(actionCalled)

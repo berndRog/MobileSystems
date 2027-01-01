@@ -45,7 +45,7 @@ class NetworkModuleTest {
    private val _server = MockWebServer()
    private val _apps = mutableListOf<KoinApplication>()
 
-   // OkHttp writes its log either to java.util.logging or to Logcat.
+   // OkHttp log: java.util.logging or Logcat
    private val _logs = mutableListOf<String>()
    private val _platformLogger = Logger.getLogger(OkHttpClient::class.java.name)
    private val _logCapture = object : Handler() {
@@ -129,7 +129,7 @@ class NetworkModuleTest {
       )
       val responseCookie = "session=fixture-response-cookie"
       val koin = koin()
-      // The test sets the log level itself. The app setting does not matter.
+      // test sets log level; app setting irrelevant
       koin.get<HttpLoggingInterceptor>().level = HttpLoggingInterceptor.Level.HEADERS
       _server.enqueue(
          MockResponse(code = 200, headers = headersOf("Set-Cookie", responseCookie)),
@@ -143,10 +143,10 @@ class NetworkModuleTest {
          assertEquals(responseCookie, response.header("Set-Cookie"))
       }
 
-      // The server receives the original values.
+      // server receives original values
       val recorded = _server.takeRequest()
       secrets.forEach { (name, value) -> assertEquals(value, recorded.headers[name]) }
-      // The log names every header but shows no secret value.
+      // log names every header, no secret value
       val output = httpLogs()
       (secrets.keys + "Set-Cookie").forEach { name ->
          assertTrue(name, output.any { it.startsWith("$name:", ignoreCase = true) })

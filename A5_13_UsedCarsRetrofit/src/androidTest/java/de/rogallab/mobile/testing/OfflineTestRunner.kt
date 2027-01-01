@@ -23,7 +23,7 @@ class OfflineTestRunner : AndroidJUnitRunner() {
 class OfflineTestApplication : Application() {
    override fun onCreate() {
       super.onCreate()
-      // UI tests supply their own read models and repositories.
+      // UI tests supply own read models and repositories
       startKoin {
          androidContext(this@OfflineTestApplication)
          modules(

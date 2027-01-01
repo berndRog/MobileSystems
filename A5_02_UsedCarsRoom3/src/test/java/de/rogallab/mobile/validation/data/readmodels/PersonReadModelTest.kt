@@ -34,7 +34,7 @@ class PersonReadModelTest {
       imagePath = "/images/ada.jpg",
    )
    private val _grace = PersonDto("p2", "Grace", "Hopper", null, null, null)
-   // The expected projection does not use the production mapper.
+   // expected projection without production mapper
    private val _adaItem = PersonListItem("p1", "Ada Lovelace", "ada@example.org", "+44 1234", "/images/ada.jpg")
    private val _graceItem = PersonListItem("p2", "Grace Hopper", null, null, null)
 

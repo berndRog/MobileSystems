@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
 class TDriveEditorCourseTest {
    @get:Rule val main = MainDispatcherRule()
    private val _fixture = TDriveEditorFixture()
-   // The editor shows local time. Room stores the instant.
+   // editor: local time; Room: instant
    private val _timeZone = TimeZone.currentSystemDefault()
    private val _start = LocalDateTime(2026, 8, 4, 14, 30)
    private val _drive = TDrive(
@@ -57,7 +57,7 @@ class TDriveEditorCourseTest {
    @Test fun savesANewTestDriveWithSelectedPersonAndCar() = runTest(main.testDispatcher) {
       val editor = _fixture.open()
       runCurrent()
-      // A new test drive suggests the next full hour.
+      // new test drive: next full hour suggested
       assertNotNull(DateTimeText.parseOrNull(editor.stateFlow.value.form.startInput))
       editor.onIntent(TDriveIntent.PersonChange("p1"))
       editor.onIntent(TDriveIntent.CarChange("c1"))

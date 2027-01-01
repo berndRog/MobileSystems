@@ -41,12 +41,12 @@ class NewsEffectIntegrationTest {
             val article = Article(url = "https://example.test/article", title = "Controlled article")
             withContext(Dispatchers.Main) { vm.onIntent(NewsIntent.Detail(article)) }
             assertEquals(NewsEffect.NavigateToArticle(article), vm.effects.first())
-            // A fake triggers the error without an API key or network access.
+            // fake triggers error: no API key, no network
             withContext(Dispatchers.Main) {
                vm.onIntent(NewsIntent.SearchTextChange("Kotlin"))
                vm.onIntent(NewsIntent.Search)
             }
-            // A search failure is part of the UiState and not an effect.
+            // search failure in UiState, not an effect
             val failed = vm.stateFlow.first { it.loadFailure != null }
             assertEquals(context.getString(R.string.error_news_load), failed.loadFailure)
          }

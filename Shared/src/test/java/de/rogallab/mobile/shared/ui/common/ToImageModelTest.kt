@@ -37,7 +37,7 @@ class ToImageModelTest {
       assertEquals(value, model.toString())
    }
 
-   // Coil loads online images from the unchanged URL string.
+   // Coil loads online images from unchanged URL
    @Test
    fun ui_webUrls_stayStrings() {
       for (value in listOf("http://localhost/1.jpg", "https://example.org/1.jpg")) {

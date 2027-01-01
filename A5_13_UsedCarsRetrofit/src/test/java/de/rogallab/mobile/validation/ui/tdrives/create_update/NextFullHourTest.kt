@@ -22,7 +22,7 @@ class NextFullHourTest {
    @Test fun halfPastElevenSuggestsMidnightOfTheNextDay() =
       assertEquals(LocalDateTime(2026, 10, 21, 0, 0), next("2026-10-20T21:30:00Z"))
 
-   // At 01:30 the next full hour is 03:00, because 02:00 does not exist.
+   // 01:30 → next full hour 03:00 (02:00 does not exist)
    @Test fun theMissingHourIsSkipped() =
       assertEquals(LocalDateTime(2026, 3, 29, 3, 0), next("2026-03-29T00:30:00Z"))
 }

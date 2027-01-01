@@ -84,7 +84,7 @@ class NewsApiIntegrationTest {
       body: String,
    ): INewsWebservice {
       val retrofit = GlobalContext.get().get<Retrofit>()
-      // Stop after the test header is set. Retrofit still parses the HTTP response.
+      // stop after test header; Retrofit still parses response
       val client = OkHttpClient.Builder()
          .addInterceptor(ApiKeyInterceptor(TEST_API_KEY))
          .addInterceptor { chain ->

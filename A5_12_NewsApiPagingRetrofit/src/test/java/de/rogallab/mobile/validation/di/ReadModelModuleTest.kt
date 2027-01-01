@@ -59,7 +59,7 @@ class ReadModelModuleTest {
       }
       val store = ViewModelStore()
       try {
-         // newsapi.org needs validated internet access.
+         // newsapi.org needs validated internet access
          assertEquals(ConnectionPolicy.INTERNET, ConnectionChecker.policyFor(Globals.baseUrl))
          val readModel = app.koin.get<INewsReadModel>()
          assertTrue(readModel is NewsReadModel)

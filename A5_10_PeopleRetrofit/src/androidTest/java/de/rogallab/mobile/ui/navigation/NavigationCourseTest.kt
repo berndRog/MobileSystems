@@ -29,7 +29,7 @@ class NavigationCourseTest {
    @get:Rule val compose = createComposeRule()
    private val _repository = RecordingRepository()
 
-   // The test replaces the REST access. It needs no running server.
+   // REST access replaced; no running server
    private val _testModule = module {
       single<IPersonRepository> { _repository }
       single<IPersonReadModel> { _repository }

@@ -61,13 +61,13 @@ class ForeignKeyTest {
       val first = TDrive("d1", _driver.id, _golf.id, start, isCompleted = false)
 
       assertTrue(repository.create(first).isSuccess)
-      // Another person books the same car at the same start.
+      // other person, same car, same start
       val sameTime = repository.create(first.copy(id = "d2", personId = _seller.id))
 
       assertTrue(sameTime.isFailure)
       assertEquals(1, _database.tDriveDao().count())
 
-      // The same car at another start is allowed.
+      // same car, other start: allowed
       val otherTime = repository.create(
          first.copy(id = "d3", personId = _seller.id, start = Instant.parse("2026-08-04T14:00:00Z")),
       )

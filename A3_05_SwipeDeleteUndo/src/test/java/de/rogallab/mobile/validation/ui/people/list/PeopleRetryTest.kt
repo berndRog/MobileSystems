@@ -47,7 +47,7 @@ class PeopleRetryTest {
       assertFalse(viewModel.stateFlow.value.isLoading)
       assertEquals(1, observations)
 
-      // A new repository value must not silently clear a failed attempt.
+      // new repository value keeps failed attempt visible
       source.peopleFlow.value = Result.success(listOf(ada))
       advanceUntilIdle()
       assertEquals(_strings.getString(R.string.error_people_observe), viewModel.stateFlow.value.loadFailure)

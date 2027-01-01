@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class KoinSetupTest {
-   // Keep ViewModel jobs queued so resolution does not read data.
+   // ViewModel jobs queued: resolution reads no data
    @get:Rule val mainDispatcherRule = MainDispatcherRule()
    private val _viewModels = ViewModelStore()
    private lateinit var _koin: Koin
@@ -40,7 +40,7 @@ class KoinSetupTest {
       val application = ApplicationProvider.getApplicationContext<Application>()
       _koin = startKoin {
          androidContext(application)
-         // Keep this module list in sync with MainApplication.
+         // module list as in MainApplication
          modules(appModule())
          modules(effectModule())
          modules(utilitiesModule())

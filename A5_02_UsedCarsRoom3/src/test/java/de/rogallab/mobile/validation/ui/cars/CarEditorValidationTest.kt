@@ -44,7 +44,7 @@ class CarEditorValidationTest {
       runCurrent()
       val mode = editor.stateFlow.value.mode as CarEditorMode.LoadFailed
       assertTrue(mode.failure is CarLoadFailure.Failed)
-      // Input is blocked while the car is missing.
+      // input blocked while car missing
       editor.onIntent(CarIntent.ManufacturerChange("Audi"))
       assertEquals("", editor.stateFlow.value.form.manufacturer)
 
@@ -135,7 +135,7 @@ class CarEditorValidationTest {
       runCurrent()
       assertNotNull(editor.stateFlow.value.peopleLoadFailure)
       assertFalse(editor.stateFlow.value.isPeopleLoading)
-      // The editor itself stays usable.
+      // editor stays usable
       assertEquals(CarEditorMode.Ready, editor.stateFlow.value.mode)
 
       editor.onIntent(CarIntent.RetryPeople)
@@ -179,7 +179,7 @@ class CarEditorValidationTest {
       editor.onIntent(CarIntent.GalleryImagesSelected(uris))
       runCurrent()
       assertEquals(MAX_CAR_IMAGE_COUNT, editor.stateFlow.value.form.imagePaths.size)
-      // Only the free places are copied.
+      // only free places copied
       assertEquals(MAX_CAR_IMAGE_COUNT, copies)
 
       editor.onIntent(CarIntent.CameraImageTaken("/images/camera.jpg"))

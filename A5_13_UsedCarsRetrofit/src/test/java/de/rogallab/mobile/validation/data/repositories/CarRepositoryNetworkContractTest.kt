@@ -83,7 +83,7 @@ class CarRepositoryNetworkContractTest {
    }
 
    @Test fun failedWrites_preserveTheFailureContract() = runTest {
-      // Fail the initial write request, without exercising image or rollback algorithms.
+      // fail first write; no image or rollback logic
       val failures = listOf(
          HttpException(Response.error<Unit>(503, "unavailable".toResponseBody())),
          NetworkTimeoutException("technical timeout"),

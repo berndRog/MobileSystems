@@ -105,7 +105,7 @@ class PersonEditorValidationTest {
    }
 
    @Test fun failedImportAndCancelKeepThePersistedImageReference() = runTest(main.testDispatcher) {
-      // The persisted reference is a server URL. Cancel must not touch it.
+      // persisted reference = server URL; Cancel keeps it
       val saved = Person(id = "p1", firstName = "Ada", lastName = "Lovelace",
          imagePath = "http://127.0.0.1:5081/peopleapi/v1/images/original.jpg")
       _fixture.repository.findResult = Result.success(saved)

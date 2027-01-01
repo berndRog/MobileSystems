@@ -5,7 +5,7 @@ import de.rogallab.mobile.domain.repositories.ITDriveRepository
 
 class FakeTDriveRepository : ITDriveRepository {
    var find: suspend (String) -> Result<TDrive?> = { Result.success(null) }
-   // Stored test drives for findByCarId.
+   // stored test drives for findByCarId
    var drives: List<TDrive> = emptyList()
    var findByCarIdResult: Result<Unit> = Result.success(Unit)
    var createResult: Result<Unit> = Result.success(Unit)

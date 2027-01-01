@@ -56,7 +56,7 @@ class PeopleViewModelEffectTest {
       assertEquals(1, observations)
       assertFalse(viewModel.stateFlow.value.isLoading)
 
-      // A later repository value must not clear the error before RetryLoad.
+      // later repository value keeps error until RetryLoad
       val ada = Person(firstName = "Ada", lastName = "Lovelace", id = "person-1")
       source.peopleFlow.value = Result.success(listOf(ada))
       advanceUntilIdle()

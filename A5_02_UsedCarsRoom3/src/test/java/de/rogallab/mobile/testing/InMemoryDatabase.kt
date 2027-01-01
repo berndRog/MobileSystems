@@ -10,7 +10,7 @@ import de.rogallab.mobile.data.local.dtos.PersonDto
 import de.rogallab.mobile.data.local.dtos.TDriveDto
 import kotlin.time.Instant
 
-// Room checks foreign keys and indices like on the device.
+// Room checks foreign keys and indices as on device
 fun inMemoryDatabase(): AppDatabase =
    Room.inMemoryDatabaseBuilder<AppDatabase>(
       ApplicationProvider.getApplicationContext<Context>(),

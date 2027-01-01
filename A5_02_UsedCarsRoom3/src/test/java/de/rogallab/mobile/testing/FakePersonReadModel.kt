@@ -11,7 +11,7 @@ class FakePersonReadModel(
    people: List<PersonSelectItem> = emptyList(),
 ) : IPersonReadModel {
    val selectItems = MutableStateFlow(Result.success(people))
-   // The first observations fail while this value is greater than zero.
+   // observations fail while value > 0
    var failingObservations = 0
    var observations = 0
       private set

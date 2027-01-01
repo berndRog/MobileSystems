@@ -159,7 +159,7 @@ class NavigationEntriesTest {
    }
 
    @Test fun equalKeysInDifferentStacksKeepTheProviderOfTheirActualOwner() {
-      // With identical content keys, check the decorated list directly.
+      // identical content keys: check decorated list directly
       show(render = false)
       val shared = visit("same")
       change {

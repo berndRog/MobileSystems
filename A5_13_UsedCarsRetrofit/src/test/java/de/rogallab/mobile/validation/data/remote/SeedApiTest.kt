@@ -83,7 +83,7 @@ class SeedApiTest {
 
    @Test fun testDrivesAreRelativeToTheLocalDay() {
       val berlin = TimeZone.of("Europe/Berlin")
-      // 23:30 UTC is already 00:30 on the next day in Berlin.
+      // 23:30 UTC = 00:30 next day in Berlin
       val now = Instant.parse("2026-12-17T23:30:00Z")
 
       val tDrives = Seed(_storage).createsTestDriveDtos(now = now, timeZone = berlin)

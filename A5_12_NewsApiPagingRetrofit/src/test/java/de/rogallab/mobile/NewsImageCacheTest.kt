@@ -89,7 +89,7 @@ class NewsImageCacheTest {
          assertEquals(DataSource.DISK, (loader.execute(networkDisabled) as SuccessResult).dataSource)
          assertEquals(2, requests.get())
 
-         // A URL without a disk entry is not guaranteed offline content.
+         // URL without disk entry: no guaranteed offline content
          val missing = networkDisabled.newBuilder()
             .data("http://127.0.0.1:${server.address.port}/not-cached.png")
             .build()

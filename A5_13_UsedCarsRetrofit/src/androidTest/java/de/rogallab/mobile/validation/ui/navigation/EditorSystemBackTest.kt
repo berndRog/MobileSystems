@@ -108,7 +108,7 @@ class EditorSystemBackTest {
       title: Int,
       createKey: () -> NavKey,
    ) {
-      // Given: an earlier visit ended with SAVE, and a new editor is ready.
+      // Given: earlier visit ended with SAVE, new editor ready
       setContent()
       compose.runOnIdle {
          _navigator.selectTab(owner)
@@ -127,7 +127,7 @@ class EditorSystemBackTest {
       // When
       Espresso.pressBack()
 
-      // Then: NavDisplay pops the visit without the Cancel intent.
+      // Then: NavDisplay pops visit without Cancel intent
       compose.onNodeWithText("List $owner").assertIsDisplayed()
       compose.runOnIdle {
          assertEquals(listOf(owner), _state.backStack)
@@ -186,7 +186,7 @@ class EditorSystemBackTest {
       }
    }
 
-   // The offline runner has no network. New editors only read empty selections.
+   // offline runner: no network; new editors read empty selections
    private object EmptyPeople : IPersonRepository, IPersonReadModel {
       override suspend fun selectListItems() = Result.success(emptyList<PersonListItem>())
       override suspend fun selectSelectItems() = Result.success(emptyList<PersonSelectItem>())

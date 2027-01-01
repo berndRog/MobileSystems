@@ -34,12 +34,12 @@ class KoinSetupTest {
 
    @Before
    fun setUp() {
-      // Queue observation until teardown cancels it.
+      // observation queued until teardown cancels it
       Dispatchers.setMain(StandardTestDispatcher())
       val application = ApplicationProvider.getApplicationContext<Application>()
       _koin = startKoin {
          androidContext(application)
-         // Keep this module list in sync with MainApplication.
+         // module list as in MainApplication
          modules(appModule())
          modules(databaseModulePerson(Globals.databaseName))
       }.koin

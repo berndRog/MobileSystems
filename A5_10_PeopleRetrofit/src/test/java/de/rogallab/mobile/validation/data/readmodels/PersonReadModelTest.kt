@@ -29,7 +29,7 @@ class PersonReadModelTest {
 
       val items = _model.selectListItems().getOrThrow()
 
-      // Only the server sorts. The app keeps its order.
+      // server sorts; app keeps order
       assertEquals(listOf(zulu.toPersonListItem(), alpha.toPersonListItem()), items)
       assertEquals(listOf("getAll"), _web.calls)
    }

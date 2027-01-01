@@ -55,7 +55,7 @@ class EditorSystemBackTest {
       single { AppTiming(0, 0) }
    }
 
-   // Other tests unload definitions. Load the production modules again.
+   // other tests unload definitions: reload production modules
    @Before fun setUp() = loadKoinModules(listOf(appModule(), effectModule(), _timingModule))
 
    @After fun tearDown() {
@@ -64,7 +64,7 @@ class EditorSystemBackTest {
    }
 
    @Test fun systemBackInReadyPopsTheEditorWithCancel() {
-      // Given: an earlier visit ended with SAVE, and a new editor is ready.
+      // Given: earlier visit ended with SAVE, new editor ready
       setContent()
       compose.runOnIdle {
          val saved = PersonKey()
@@ -82,7 +82,7 @@ class EditorSystemBackTest {
       // When
       Espresso.pressBack()
 
-      // Then: NavDisplay pops the visit without the Cancel intent.
+      // Then: NavDisplay pops visit without Cancel intent
       compose.onNodeWithText("List").assertIsDisplayed()
       compose.runOnIdle {
          assertEquals(listOf(PeopleKey), _state.backStack)

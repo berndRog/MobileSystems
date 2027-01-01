@@ -63,7 +63,7 @@ class AppNavigationInstrumentedTest {
       val viewerBack = compose.onNodeWithText(_context.getString(R.string.action_back_to_camera))
       val onBack = requireNotNull(viewerBack.fetchSemanticsNode().config[SemanticsActions.OnClick].action)
 
-      // An exiting entry can still dispatch a second click.
+      // exiting entry can still dispatch second click
       compose.runOnIdle {
          assertTrue(onBack())
          assertTrue(onBack())

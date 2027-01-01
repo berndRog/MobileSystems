@@ -80,7 +80,7 @@ class SingleNavigationRestorationTest {
          assertEquals(listOf(RootKey, covered), state.backStack)
          assertTrue(state.isActive(covered))
          assertEquals(PopReason.SAVE, state.popReason)
-         // The restored root stays active after every restored visit is closed.
+         // restored root active after all restored visits closed
          assertTrue(navigator.navigateBack(from = covered.copy()))
          assertEquals(listOf(RootKey), state.backStack)
          assertTrue(state.isActive(RootKey))

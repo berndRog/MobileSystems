@@ -111,7 +111,7 @@ class PeopleViewModelSwipeTest {
          }
 
          assertEquals(listOf(_ada.id), repository.removed)
-         // The list changes when the read model emits a new projection.
+         // list changes with new projection from read model
          assertEquals(listOf(_adaItem, _graceItem), viewModel.stateFlow.value.listItems)
          readModel.itemsFlow.value = Result.success(listOf(_graceItem))
          advanceUntilIdle()

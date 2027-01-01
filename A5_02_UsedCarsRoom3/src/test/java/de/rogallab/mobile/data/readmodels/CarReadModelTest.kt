@@ -23,7 +23,7 @@ class CarReadModelTest {
 
    @After fun close() = _database.close()
 
-   // The LEFT JOIN adds the seller name and keeps a car without seller.
+   // LEFT JOIN adds seller name, keeps car without seller
    @Test fun listItemsJoinTheSellerName() = runTest {
       _database.personDao().insert(personDto("p1", "Ada", "Lovelace"))
       _database.carDao().insert(listOf(

@@ -65,7 +65,7 @@ class PersonViewModelTest {
       val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
       val name = "Anna Lena"
 
-      // Check every keystroke, including "Anna " before the next letter.
+      // every keystroke, also "Anna " before next letter
       for (length in 0..name.length) {
          val input = name.take(length)
          viewModel.onIntent(PersonIntent.FirstNameChange(input))
@@ -80,7 +80,7 @@ class PersonViewModelTest {
       val viewModel = PersonViewModel(null, _repository, _stringProvider, _validator, AppTiming(0, 0))
       val name = "Meyer Schmidt"
 
-      // The space in "Meyer " must survive until the second name follows.
+      // space in "Meyer " kept until second name
       for (length in 0..name.length) {
          val input = name.take(length)
          viewModel.onIntent(PersonIntent.LastNameChange(input))

@@ -212,7 +212,7 @@ class AppNavigationTest {
       var createGate: CompletableDeferred<Result<Unit>>? = null
       @Volatile var createStarted = false
 
-      // Each read returns the current server state.
+      // each read: current server state
       override suspend fun selectListItems(): Result<List<PersonListItem>> =
          Result.success(_people.map {
             PersonListItem(it.id, it.fullName, it.email, it.phone, it.imagePath)

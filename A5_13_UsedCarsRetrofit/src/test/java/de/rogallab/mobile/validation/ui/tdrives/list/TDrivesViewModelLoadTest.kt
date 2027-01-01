@@ -34,7 +34,7 @@ class TDrivesViewModelLoadTest {
    private fun row(id: String, driver: String) = TDriveListItem(id, driver, "Golf", kotlin.time.Instant.parse("2026-10-20T15:00:00Z"), false)
    private val _repository = FakeTDriveRepository()
 
-   // Each read waits for its own gate. The test completes them in any order.
+   // one gate per read; completion in any order
    private val _gates = mutableListOf<CompletableDeferred<Result<List<TDriveListItem>>>>()
    private val _readModel = object : ITDriveReadModel {
       override suspend fun selectListItems(): Result<List<TDriveListItem>> =
@@ -59,7 +59,7 @@ class TDrivesViewModelLoadTest {
 
       _gates[1].complete(Result.success(listOf(_grace)))
       runCurrent()
-      // The cancelled first read must not overwrite the newer result.
+      // cancelled first read keeps newer result
       _gates[0].complete(Result.failure(IllegalStateException("late failure")))
       runCurrent()
 
@@ -99,7 +99,7 @@ class TDrivesViewModelLoadTest {
          _gates[1].complete(Result.failure(IllegalStateException("offline")))
          runCurrent()
 
-         // The delete succeeded. Only the success message appears.
+         // delete succeeded: only success message
          assertTrue(awaitItem() is TDrivesEffect.ShowMessage)
          expectNoEvents()
       }

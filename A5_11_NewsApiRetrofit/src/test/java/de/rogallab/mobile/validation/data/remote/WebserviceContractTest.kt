@@ -36,7 +36,7 @@ class WebserviceContractTest {
    private val _server = MockWebServer()
    private lateinit var _koin: Koin
 
-   // A synthetic key. The test needs no real NewsAPI access.
+   // synthetic key; no real NewsAPI access
    private val _apiKey = "fixture-not-a-real-api-key"
 
    @Before fun setUp() {
@@ -81,7 +81,7 @@ class WebserviceContractTest {
       assertEquals("publishedAt", url.queryParameter("sortBy"))
       assertEquals(Globals.language, url.queryParameter("language"))
       assertEquals(_apiKey, request.headers["X-Api-Key"])
-      // The key travels only in the header.
+      // key only in header
       assertFalse(url.toString().contains(_apiKey))
    }
 
@@ -99,7 +99,7 @@ class WebserviceContractTest {
       }""")
 
       val articles = result.getOrThrow()
-      // The article without URL is dropped.
+      // article without URL dropped
       assertEquals(2, articles.size)
       val story = articles[0]
       assertEquals("https://example.test/story", story.url)

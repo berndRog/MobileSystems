@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-// The test uses only the TestKeys defined in Shared.
+// only TestKeys from Shared
 @RunWith(AndroidJUnit4::class)
 class AppBottomNavigationTest {
 

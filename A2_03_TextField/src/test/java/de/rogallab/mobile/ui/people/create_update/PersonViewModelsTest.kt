@@ -40,7 +40,7 @@ class PersonViewModelsTest {
    }
    @Test fun mvvm_acceptsEveryPrefixOfDoubleNames() {
       val viewModel = PersonViewModelMvvm()
-      // Includes the separator-only intermediate values "Anna " and "Meyer ".
+      // includes intermediate values "Anna " and "Meyer "
       for (name in listOf("Anna Lena", "Meyer Schmidt", "  Anna  Lena  ")) {
          for (length in 0..name.length) {
             val input = name.take(length)

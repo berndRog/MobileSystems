@@ -278,7 +278,7 @@ class AppNavigationLayoutTest {
             android.os.SystemClock.sleep(16)
             send(android.view.MotionEvent.ACTION_MOVE, _rootView.width * 0.5f * step / 12)
          }
-         // The gesture is still open: the list is already visible as a preview.
+         // gesture still open: list visible as preview
          compose.waitUntil(5_000) {
             compose.onAllNodesWithTag(section.fabTag).fetchSemanticsNodes().isNotEmpty()
          }
@@ -291,7 +291,7 @@ class AppNavigationLayoutTest {
          }
       }
       finally {
-         // A failed check must not leave a pressed pointer on the device.
+         // failed check: no pressed pointer left on device
          send(android.view.MotionEvent.ACTION_UP, if (cancel) 1f else _rootView.width * 0.5f)
       }
       automation.waitForIdle(100, 3_000)
@@ -579,7 +579,7 @@ class AppNavigationLayoutTest {
          clickSave(imeVisible = false)
          compose.waitUntil(15_000) { _data.startedWrites.size == index + 1 }
          compose.onNodeWithContentDescription(text(R.string.action_save)).assertIsNotEnabled()
-         // The form may stay visible below the progress, but Cancel is blocked.
+         // form may stay visible below progress; Cancel blocked
          compose.onAllNodes(hasText(text(R.string.action_cancel)) and isEnabled())
             .assertCountEquals(0)
          assertProgressBelowToolbar(section.editTitle)
@@ -727,7 +727,7 @@ class AppNavigationLayoutTest {
       imeVisible: Boolean,
       focusedField: SemanticsNodeInteraction? = null,
    ) {
-      // Android updates IME insets independently of the Compose test clock.
+      // IME insets independent of Compose test clock
       fun settledViewport(): Rect? {
          val ime = compose.runOnUiThread { _imeSnapshot() }
          if (ime.visible != imeVisible || (ime.current > 0) != imeVisible ||

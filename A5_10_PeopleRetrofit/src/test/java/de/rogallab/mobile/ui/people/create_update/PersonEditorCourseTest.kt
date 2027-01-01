@@ -84,7 +84,7 @@ class PersonEditorCourseTest {
       editor.effects.test {
          editor.onIntent(PersonIntent.Save)
          assertEquals(PersonEffect.Saved("Ada Lovelace"), awaitItem())
-         // The copied gallery image is uploaded. The person stores the URL.
+         // copied gallery image uploaded; person stores URL
          assertEquals(listOf("/images/copied.jpg"), _fixture.images.uploaded)
          assertEquals(FakeImageRepository.IMAGE_URL, _fixture.repository.updated.single().imagePath)
          assertTrue(_fixture.repository.created.isEmpty())

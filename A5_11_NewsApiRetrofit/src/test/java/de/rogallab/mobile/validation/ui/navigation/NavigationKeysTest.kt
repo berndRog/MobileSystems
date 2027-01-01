@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Checks the keys of this app and how their visit identity is restored.
+// app keys and restored visit identity
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NavigationKeysTest {
@@ -41,7 +41,7 @@ class NavigationKeysTest {
 
    @Test fun topLevelKeysSerializeWithoutUiData_andRestoreToTheSameObject() {
       val json = Json.encodeToString(NewsKey.serializer(), NewsKey)
-      // Icons and labels are getters. They are not serialized with the key.
+      // icons and labels are getters; not serialized
       assertEquals("{}", json)
       assertEquals("{}", Json.encodeToString(ArticlesKey.serializer(), ArticlesKey))
       assertSame(NewsKey, Json.decodeFromString(NewsKey.serializer(), json))
@@ -56,7 +56,7 @@ class NavigationKeysTest {
       assertNotEquals(first, second)
       assertNotEquals(first.entryId, second.entryId)
       assertNotEquals(first, saved)
-      // Two visits can contain the same article.
+      // two visits may contain same article
       assertEquals(first.article, second.article)
    }
 

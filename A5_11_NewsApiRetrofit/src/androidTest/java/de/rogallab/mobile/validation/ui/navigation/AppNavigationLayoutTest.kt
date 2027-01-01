@@ -43,7 +43,7 @@ import org.koin.core.context.loadKoinModules
 import org.koin.core.context.unloadKoinModules
 import org.koin.dsl.module
 
-// Checks navigation and adapters with controlled data and local HTML.
+// navigation and adapters: controlled data, local HTML
 @RunWith(AndroidJUnit4::class)
 class AppNavigationLayoutTest {
    @get:Rule val compose = createComposeRule()
@@ -152,7 +152,7 @@ class AppNavigationLayoutTest {
    }
 
    @Test fun searchScaffoldKeepsSnackbarAndBottomNavigationAboveIme_withSingleStatusInset() {
-      // Only typing: a search would close the keyboard.
+      // typing only: search would close keyboard
       compose.onNodeWithTag("newsSearchField").performTextInput("Kotlin")
       awaitImeVisible()
       emitNews(NewsEffect.ShowError("Keyboard message"))
@@ -306,11 +306,11 @@ class AppNavigationLayoutTest {
    @Test fun systemBackAtSavedRootReturnsToNews_thenFinishesActivity() {
       selectSaved()
       compose.onNodeWithText(_context.getString(R.string.articles_title)).assertIsDisplayed()
-      // System Back at the root of the second tab returns to the first tab.
+      // root of second tab: System Back → first tab
       Espresso.pressBack()
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
       compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
-      // At the root of the first tab, System Back finishes the activity.
+      // root of first tab: System Back finishes activity
       assertRootBackFinishesActivity()
    }
 
@@ -349,7 +349,7 @@ class AppNavigationLayoutTest {
    @Test fun hostChangeRestartsCurrentMessageTimeout() {
       emitNews(NewsEffect.ShowError("Timeout handoff"))
       awaitMessage("Timeout handoff")
-      // A success message has the short display time this test needs.
+      // success message: short display time
       dismissMessage("Timeout handoff")
       selectSaved()
       emitSaved(ArticlesEffect.ShowMessage("Short timeout"))

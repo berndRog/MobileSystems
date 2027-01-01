@@ -14,7 +14,7 @@ class FakeCarReadModel(
 ) : ICarReadModel {
    val itemsFlow = MutableStateFlow(Result.success(items))
    val selectItems = MutableStateFlow(Result.success(cars))
-   // The first select observations fail while this value is greater than zero.
+   // select observations fail while value > 0
    var failingObservations = 0
    var observations = 0
       private set

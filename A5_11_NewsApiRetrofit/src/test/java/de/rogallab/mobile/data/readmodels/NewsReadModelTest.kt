@@ -34,7 +34,7 @@ class NewsReadModelTest {
       }
       val readModel = NewsReadModel(webservice, NetworkExceptionMapper())
 
-      // The fake records the request. One of its articles has no URL.
+      // fake records request; one article without URL
       val result = readModel.search("  kotlin  ", page = 2)
 
       assertTrue(result.isSuccess)

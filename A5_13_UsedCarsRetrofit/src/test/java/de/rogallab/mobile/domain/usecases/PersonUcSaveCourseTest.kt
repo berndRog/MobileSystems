@@ -26,7 +26,7 @@ class PersonUcSaveCourseTest {
 
       assertTrue(result.isSuccess)
       assertEquals(listOf("/images/ada.jpg"), _images.uploaded)
-      // The person request carries the URL returned by the upload.
+      // person request carries upload URL
       assertEquals(FakeImageRepository.IMAGE_URL, _people.created.single().imagePath)
    }
 

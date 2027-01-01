@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 // real ViewModel, Pager, PagingSource, screen; only HTTP controlled
 @RunWith(RobolectricTestRunner::class)
-// Keep Paging Compose's static UI context inside this Robolectric sandbox.
+// Paging Compose UI context stays in Robolectric sandbox
 @Config(
    sdk = [35],
    application = Application::class,
@@ -69,11 +69,11 @@ class NewsPagingScreenTest {
          title = "Android " + index.toString().padStart(3, '0'),
       )
    }
-   // Search text -> articles on the server.
+   // search text → articles on server
    private val _server = ConcurrentHashMap(mapOf("kotlin" to _fixtures, "android" to _androidFixtures))
-   // A gate holds the first page of a search until the test completes it.
+   // gate holds first page until test completes it
    private val _gates = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
-   // The first page of these searches fails once.
+   // first page of these searches fails once
    private val _failingSearches = ConcurrentHashMap.newKeySet<String>()
    private val _failNextPage = AtomicInteger()
    private val _requests = CopyOnWriteArrayList<Int>()
@@ -197,7 +197,7 @@ class NewsPagingScreenTest {
       _compose.onNodeWithTag("newsPagingList").performScrollToIndex(5)
       val reversed = _fixtures.reversed()
       _server["kotlin"] = reversed
-      // Like a real request, the first page arrives in a later frame.
+      // first page in later frame, like real request
       val gate = CompletableDeferred<Unit>()
       _gates["kotlin"] = gate
       search("kotlin")

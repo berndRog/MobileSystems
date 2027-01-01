@@ -33,7 +33,7 @@ class KoinSetupTest {
       val application = ApplicationProvider.getApplicationContext<Application>()
       _koin = startKoin {
          androidContext(application)
-         // Keep this module list in sync with MainApplication.
+         // module list as in MainApplication
          modules(appModule())
          modules(utilitiesModule())
          modules(imageStorageModule(Globals.imageDirectoryName))

@@ -12,7 +12,7 @@ import de.rogallab.mobile.shared.ui.effects.EffectDelegate
 import de.rogallab.mobile.ui.people.create_update.PersonValidator
 import de.rogallab.mobile.ui.people.create_update.PersonViewModel
 
-// The editor uses the real PersonUcSave with contract-conform fakes.
+// real PersonUcSave with contract-conform fakes
 class EditorFixture {
    val repository = FakePersonRepository()
    val images = FakeImageRepository()

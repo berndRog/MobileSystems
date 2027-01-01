@@ -189,7 +189,7 @@ class AppNavigationLayoutTest {
    }
 
    @Test fun searchScaffoldKeepsSnackbarAndBottomNavigationAboveIme_withSingleStatusInset() {
-      // Only typing: a search would close the keyboard.
+      // typing only: search would close keyboard
       compose.onNodeWithTag("newsSearchField").performTextInput("Kotlin")
       awaitImeVisible()
       emitNews(NewsEffect.ShowError("Keyboard message"))
@@ -245,7 +245,7 @@ class AppNavigationLayoutTest {
       compose.mainClock.autoAdvance = false
       compose.onNode(hasText(_context.getString(R.string.nav_saved)) and hasClickAction()).performClick()
       compose.mainClock.advanceTimeBy(16)
-      // The outgoing list is still composed, but no longer owns navigation.
+      // outgoing list still composed, no longer owns navigation
       emitNews(NewsEffect.NavigateToArticle(_second))
       checkTransition()
       compose.mainClock.autoAdvance = true
@@ -347,7 +347,7 @@ class AppNavigationLayoutTest {
       Espresso.pressBack()
       compose.onNodeWithTag("newsSearchField").assertIsDisplayed()
       compose.onNodeWithTag("bottomNavigationBar").assertIsDisplayed()
-      // Only Back at the start tab's root finishes the activity.
+      // only Back at start tab root finishes activity
       assertRootBackFinishesActivity()
    }
 

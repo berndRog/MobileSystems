@@ -45,7 +45,7 @@ class PersonValidatorTest {
 
    @Test
    fun validatePhone_requiresAtLeastSevenDigits() {
-      // Separators do not count as digits.
+      // separators are no digits
       assertNotNull(_validator.validatePhone("0511 12"))
       assertNull(_validator.validatePhone("0511 123"))
    }

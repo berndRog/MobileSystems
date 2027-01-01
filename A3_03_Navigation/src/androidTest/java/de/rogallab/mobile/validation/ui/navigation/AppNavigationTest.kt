@@ -82,11 +82,11 @@ class AppNavigationTest {
    }
 
    @org.junit.Before fun setUp() {
-      // Override the repository and demonstration timing before creating the UI.
+      // override repository and timing before UI
       loadKoinModules(_testModule)
       compose.setContent {
          _rootView = LocalView.current
-         // Keep timeout tests independent of the device's recommended accessibility duration.
+         // timeout independent of accessibility duration
          CompositionLocalProvider(LocalAccessibilityManager provides null) {
             AppTheme { AppNavigation() }
          }
@@ -103,7 +103,7 @@ class AppNavigationTest {
       openCreate()
       compose.onNodeWithText(_context.getString(R.string.firstname)).performTextInput("Ada")
       compose.onNodeWithText(_context.getString(R.string.lastname)).performTextInput("Lovelace")
-      // Keep the IME open: the form must scroll its actions into the remaining viewport.
+      // IME open: form scrolls actions into remaining viewport
       compose.onNodeWithText(_context.getString(R.string.action_save), useUnmergedTree = true).performScrollTo().performClick()
 
       val message = _context.getString(R.string.message_person_saved, "Ada Lovelace")
@@ -299,7 +299,7 @@ class AppNavigationTest {
          .performScrollTo().assertIsDisplayed()
       compose.onNodeWithText(_context.getString(R.string.action_cancel), useUnmergedTree = true)
          .performScrollTo().assertIsDisplayed()
-      // The toolbar uses only Material 3's single status-bar inset.
+      // toolbar: only Material 3 status-bar inset
       val status = ViewCompat.getRootWindowInsets(_rootView)
          ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
       val titleTop = compose.onNodeWithText(_context.getString(R.string.person_create))
@@ -387,7 +387,7 @@ class AppNavigationTest {
             send(MotionEvent.ACTION_MOVE, _rootView.width * 0.5f * step / 12)
             assertTrue(hostCount() <= 1)
          }
-         // The gesture is still open: the list is already visible as a preview.
+         // gesture still open: list visible as preview
          compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("peopleCreateFab").fetchSemanticsNodes().isNotEmpty()
          }
@@ -400,7 +400,7 @@ class AppNavigationTest {
          }
       }
       finally {
-         // A failed check must not leave a pressed pointer on the device.
+         // failed check: no pressed pointer left on device
          send(MotionEvent.ACTION_UP, if (cancel) 1f else _rootView.width * 0.5f)
       }
       automation.waitForIdle(100, 3_000)

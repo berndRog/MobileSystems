@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// A person can sell cars (1:n) and drive cars (m:n over TDrive).
+// person sells cars (1:n), drives cars (m:n via TDrive)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class UsedCarsRelationshipTest {
@@ -56,11 +56,11 @@ class UsedCarsRelationshipTest {
          tDriveDto("d2", _driver.id, _passat.id, start = "2026-08-05T09:00:00Z"),
       ))
 
-      // The driver sells nothing but has driven both cars (m:n).
+      // driver sells nothing, drove both cars (m:n)
       assertTrue(_database.personDao().findByIdWithCars(_driver.id).isEmpty())
       val driven = _database.personDao().findWithTestDriveCars(_driver.id)
       assertEquals(setOf(_golf.id, _passat.id), driven.getValue(_driver).map(CarDto::id).toSet())
-      // The seller has driven nothing.
+      // seller drove nothing
       assertTrue(_database.personDao().findWithTestDriveCars(_seller.id).isEmpty())
    }
 }

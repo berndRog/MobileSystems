@@ -56,11 +56,11 @@ class NetworkErrorPresentationTest {
    private val _strings = StringProvider(_context)
    private val _person = Person(id = "p1", firstName = "Ada", lastName = "Lovelace")
 
-   // The logs are read from ShadowLog. MainDispatcherRule disables them.
+   // logs from ShadowLog; MainDispatcherRule disables them
    @Before fun setUp() { Alog.set(useAndroidLog = true) }
    @After fun tearDown() { _store.clear(); _fixture.close(); ShadowLog.clear() }
 
-   // Network failures get a specific text. Other failures use the fallback.
+   // network failure: own text; others: fallback
    private fun failures(fallback: Int): List<Pair<Throwable, Int>> = listOf(
       NetworkTimeoutException("technical socket detail") to SharedR.string.error_network_timeout,
       HttpRequestException(401, "technical credentials") to SharedR.string.error_http_unauthorized,
@@ -76,7 +76,7 @@ class NetworkErrorPresentationTest {
          _strings.getString(resource, (failure as HttpRequestException).code)
       else _strings.getString(resource)
 
-   // Each failure is logged exactly once and keeps its cause.
+   // each failure logged once, cause kept
    private fun assertLoggedOnce(tag: String, failure: Throwable) {
       val logs = ShadowLog.getLogsForTag(tag).filter { it.type == Log.ERROR }
       assertEquals(1, logs.size)

@@ -58,7 +58,7 @@ class EditorSystemBackTest {
    private lateinit var _navigator: MultiNavigator
    private var _cancelledCount = 0
 
-   // Other tests unload definitions. Load the production modules again.
+   // other tests unload definitions: reload production modules
    @Before fun setUp() = loadKoinModules(listOf(appModule(), effectModule()))
 
    @Test fun systemBackInReadyPopsThePersonEditorWithCancel() =
@@ -87,7 +87,7 @@ class EditorSystemBackTest {
       title: Int,
       createKey: () -> NavKey,
    ) {
-      // Given: an earlier visit ended with SAVE, and a new editor is ready.
+      // Given: earlier visit ended with SAVE, new editor ready
       setContent()
       compose.runOnIdle {
          _navigator.selectTab(owner)
@@ -106,7 +106,7 @@ class EditorSystemBackTest {
       // When
       Espresso.pressBack()
 
-      // Then: NavDisplay pops the visit without the Cancel intent.
+      // Then: NavDisplay pops visit without Cancel intent
       compose.onNodeWithText("List $owner").assertIsDisplayed()
       compose.runOnIdle {
          assertEquals(listOf(owner), _state.backStack)

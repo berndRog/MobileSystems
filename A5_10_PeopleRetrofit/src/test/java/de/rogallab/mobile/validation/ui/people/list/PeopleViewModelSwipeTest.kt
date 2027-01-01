@@ -120,7 +120,7 @@ class PeopleViewModelSwipeTest {
          }
 
          assertEquals(listOf(_ada.id), repository.removed)
-         // The successful delete starts a new read of the server list.
+         // successful delete → new read of server list
          assertEquals(2, readModel.reads)
          assertEquals(listOf(_graceItem), viewModel.stateFlow.value.listItems)
       }

@@ -35,7 +35,7 @@ class GalleryImageIntegrationTest {
       var copiedPath: String? = null
       val viewModelStore = ViewModelStore()
       try {
-         // A real content URI provides the JPEG without launching the picker.
+         // real content URI provides JPEG; no picker
          val bitmap = Bitmap.createBitmap(3, 2, Bitmap.Config.ARGB_8888)
          bitmap.eraseColor(android.graphics.Color.BLUE)
          File(source.imagePath).outputStream().use { output ->

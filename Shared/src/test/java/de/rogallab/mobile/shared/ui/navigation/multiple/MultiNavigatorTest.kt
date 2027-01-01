@@ -16,12 +16,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import java.util.UUID
 
-// The tests check navigation rules by the back stack state.
+// navigation rules via back stack state
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class MultiNavigatorTest {
 
-   // Two visits of the same entity differ by their entryId.
+   // two visits of same entity differ by entryId
    private data class VisitKey(
       val id: String,
       val entryId: String = UUID.randomUUID().toString(),

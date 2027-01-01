@@ -120,7 +120,7 @@ class SwipeCardTest {
       composeRule.waitForIdle()
       assertEquals(1, deleteCount)
 
-      // Undo restores the item with the same LazyColumn key.
+      // Undo restores item with same LazyColumn key
       composeRule.runOnIdle {
          visibleIds.value = listOf("first", "second")
       }
@@ -129,7 +129,7 @@ class SwipeCardTest {
       // old delete callback must not run again when the item returns
       assertEquals(1, deleteCount)
 
-      // A new swipe triggers the delete action again.
+      // new swipe → delete action again
       composeRule.onNodeWithTag("cardSwipe_first")
          .performTouchInput { swipeLeft() }
       composeRule.waitForIdle()

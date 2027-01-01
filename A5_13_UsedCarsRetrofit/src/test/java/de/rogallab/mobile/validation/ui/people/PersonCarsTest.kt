@@ -44,7 +44,7 @@ class PersonCarsTest {
       _fixture.carReadModel.sellerCars = { Result.success(listOf(_golf)) }
       val editor = _fixture.open(id = _ada.id)
       runCurrent()
-      // Given: unsaved input in the form.
+      // Given: unsaved input in form
       editor.onIntent(PersonIntent.FirstNameChange("Anna Lena"))
       val form = editor.stateFlow.value.form
       assertTrue(_fixture.carReadModel.sellerRequests.isEmpty())
@@ -98,19 +98,19 @@ class PersonCarsTest {
          runCurrent()
 
          editor.effects.test {
-            // Given: the cars are still loading when Save starts.
+            // Given: cars still loading when Save starts
             editor.onIntent(PersonIntent.CarsRequested)
             runCurrent()
             editor.onIntent(PersonIntent.Save)
             assertEquals(PersonEditorMode.Saving, editor.stateFlow.value.mode)
 
-            // When: the cars arrive during Save, then Save fails.
+            // When: cars arrive during Save, then Save fails
             cars.complete(Result.success(listOf(_golf)))
             runCurrent()
             expectNoEvents()
             write.complete(Result.failure(IllegalStateException("write failed")))
 
-            // Then: only the save error appears, no late ShowCars.
+            // Then: only save error, no late ShowCars
             assertTrue(awaitItem() is PersonEffect.ShowError)
             assertEquals(PersonEditorMode.Ready, editor.stateFlow.value.mode)
             assertEquals(listOf(_golf), editor.stateFlow.value.cars)

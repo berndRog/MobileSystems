@@ -104,7 +104,7 @@ class NewsViewModelTest {
    @Test
    fun secondSearch_replacesTheRunningFirstSearch() =
       runTest(mainDispatcherRule.testDispatcher) {
-         // Each gate holds one search until the test releases it.
+         // one gate per search until test releases it
          val first = Article(url = "https://example.test/first", title = "First")
          val second = Article(url = "https://example.test/second", title = "Second")
          val gates = mapOf(
@@ -124,7 +124,7 @@ class NewsViewModelTest {
          viewModel.searchFor("second")
          runCurrent()
 
-         // The cancelled first search changes neither hits nor loading.
+         // cancelled first search: hits and loading unchanged
          gates.getValue("first").complete(Result.success(listOf(first)))
          advanceUntilIdle()
          assertTrue(viewModel.stateFlow.value.isLoading)

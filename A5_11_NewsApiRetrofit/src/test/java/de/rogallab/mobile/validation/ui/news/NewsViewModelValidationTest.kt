@@ -57,7 +57,7 @@ class NewsViewModelValidationTest {
    @Test
    fun blankSearch_keepsTheRunningSearch() =
       runTest(mainDispatcherRule.testDispatcher) {
-         // The gate holds the first search until the test releases it.
+         // gate holds first search until test releases it
          val gate = CompletableDeferred<Result<List<Article>>>()
          val readModel = object : INewsReadModel {
             override suspend fun search(

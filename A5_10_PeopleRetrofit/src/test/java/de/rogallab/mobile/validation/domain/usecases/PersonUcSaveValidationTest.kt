@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Robolectric provides android.util.Log for the logged deletion failure.
+// Robolectric: android.util.Log for deletion failure
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class PersonUcSaveValidationTest {
@@ -35,7 +35,7 @@ class PersonUcSaveValidationTest {
       imagePath = "/images/ada.jpg",
    )
 
-   // The wrappers record the order of upload, person request and deletion.
+   // wrappers record order: upload, person request, deletion
    private val _recordingPeople = object : IPersonRepository by _people {
       override suspend fun create(person: Person): Result<Unit> {
          _events += "create"
@@ -74,7 +74,7 @@ class PersonUcSaveValidationTest {
       _people.createResult = Result.success(Unit)
       _save(_ada, isNew = true).getOrThrow()
 
-      // The second attempt uploads the kept file again.
+      // second attempt uploads kept file again
       assertEquals(listOf("/images/ada.jpg", "/images/ada.jpg"), _images.uploaded)
       assertEquals(listOf<String?>("/images/ada.jpg"), _storage.deletedPaths)
    }
