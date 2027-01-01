@@ -173,4 +173,4 @@ Kein Test braucht die laufende API. Stoppen Sie die API trotzdem vor den Android
 6. Erklären Sie, warum A5_01 keinen Use Case braucht und A5_10 einen.
 7. Ändern Sie eine Person in `People.http` der PeopleApi. Wann sieht die App die Änderung?
 
-Weitere Erklärungen stehen in den [Lehrmaterialien zu Retrofit](../TeachingMaterials/05_Retrofit/README.md) und im [Vergleich von Room und Retrofit](../TeachingMaterials/11_ArchitectureComparison/RoomVsRetrofit.md).
+Weitere Erklärungen stehen in den [Lehrmaterialien zu Retrofit](../TeachingMaterials/06_Retrofit/README.md) und im [Vergleich von Room und Retrofit](../TeachingMaterials/06_Retrofit/RoomVsRetrofit.md).

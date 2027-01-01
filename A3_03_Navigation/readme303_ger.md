@@ -120,7 +120,7 @@ Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
 
 Die Übergänge laufen absichtlich in Zeitlupe: `Globals.animationDuration` steht auf 5000 ms. So lassen sich die Animationen und die Vorschau der Back-Geste gut verfolgen. Spätere Projekte verwenden kürzere Werte.
 
-Warum der Backstack in Shared liegt, erklären die [Folien zur Navigation](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md).
+Warum der Backstack in Shared liegt, erklären die [Lehrmaterialien zur Navigation](../TeachingMaterials/03_Navigation3/README.md).
 
 ## Bewusst akzeptierte Einschränkungen
 

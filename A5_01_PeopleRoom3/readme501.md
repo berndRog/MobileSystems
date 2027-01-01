@@ -126,7 +126,7 @@ The Flow from Room reaches the `PeopleViewModel` through the read model. After a
 
 Each adapter owns its Scaffold with TopAppBar and SnackbarHost. Only the active entry shows a SnackbarHost. The shared state lives in `AppNavigation`, so a message survives the change between editor and list.
 
-The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md) (in German) explain more.
+The [navigation teaching materials](../TeachingMaterials/03_Navigation3/README.md) (in German) explain more.
 
 ## Deliberately accepted limitations
 

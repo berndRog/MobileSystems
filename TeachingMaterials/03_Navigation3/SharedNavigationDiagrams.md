@@ -145,7 +145,7 @@ sequenceDiagram
    end
 ```
 
-Die Animation führt keine Persistenz, Bildbereinigung oder fachlichen Aktionen aus. News-Save kann weiterhin ohne Pop offen bleiben.
+Die Animation führt keine Persistenz und keine fachlichen Aktionen aus. Das Speichern eines Artikels in A5_11 und A5_12 schließt keinen Screen.
 
 ## 8 – System Back über Tabgrenzen
 
@@ -205,7 +205,7 @@ flowchart LR
    class K,S,B,R,H,T,C,V,F,G nav
 ```
 
-Beschädigte Daten oder fehlende Key-Klassen werfen weiterhin Fehler. StateRestorationTester ist kein vollständiger Process-Death-Nachweis. ViewModels und Paging-Seiten sind nicht allein durch den gespeicherten Backstack dauerhaft persistiert.
+Beschädigte Daten oder fehlende Key-Klassen werfen einen Fehler. StateRestorationTester ist kein vollständiger Process-Death-Nachweis. ViewModels und Paging-Seiten sind nicht allein durch den gespeicherten Backstack dauerhaft persistiert.
 
 ## 11 – Technische und fachliche Navigation
 
@@ -213,7 +213,7 @@ Beschädigte Daten oder fehlende Key-Klassen werfen weiterhin Fehler. StateResto
 flowchart LR
    subgraph APP[Anwendung: fachlich]
       U[Benutzeraktion]
-      V[ViewModel: Validierung / Persistenz / Bildsession]
+      V[ViewModel: Validierung / Persistenz]
       E[Navigationseffect]
       A[Adapter / AppNavigation]
       U --> V --> E --> A

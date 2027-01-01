@@ -173,4 +173,4 @@ No test needs the running API. Stop the API before the Android tests anyway. The
 6. Explain why A5_01 needs no use case and A5_10 needs one.
 7. Change a person with `People.http` of the PeopleApi. When does the app see the change?
 
-Further explanations are in the [teaching materials on Retrofit](../TeachingMaterials/05_Retrofit/README.md) and in the [comparison of Room and Retrofit](../TeachingMaterials/11_ArchitectureComparison/RoomVsRetrofit.md).
+Further explanations are in the [teaching materials on Retrofit](../TeachingMaterials/06_Retrofit/README.md) and in the [comparison of Room and Retrofit](../TeachingMaterials/06_Retrofit/RoomVsRetrofit.md).

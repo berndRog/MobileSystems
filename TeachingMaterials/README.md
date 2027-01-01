@@ -1,30 +1,27 @@
 # TeachingMaterials
 
-Nicht die Persistenzschicht muss reaktiv sein. Die Benutzeroberfläche muss reaktiv auf Änderungen ihres UiState reagieren.
+Die Lehrmaterialien erklären die Themen des Kurses über mehrere Apps hinweg. Die READMEs der Apps beschreiben jeweils ein Projekt im Detail. Die Nummern der Ordner folgen den Kapiteln der Foliensätze.
 
-## Einstieg
+| Ordner | Kapitel | Apps |
+|---|---|---|
+| [00_Grundlagen](00_Grundlagen/README.md) | alle | Glossar, Koin, Testen |
+| [02_MVI_StateFlow](02_MVI_StateFlow/README.md) | 2 und 3 | A2_01 bis A3_01, Editor ab A4_01 |
+| [03_Navigation3](03_Navigation3/README.md) | 3 | A3_03 bis A3_05, alle späteren Apps |
+| [04_Images_CameraX](04_Images_CameraX/README.md) | 4 | A4_01, A4_02 |
+| [05_Room3](05_Room3/README.md) | 5 | A5_01, A5_02 |
+| [06_Retrofit](06_Retrofit/README.md) | 5 | A5_10 bis A5_13, [Vergleich mit Room](06_Retrofit/RoomVsRetrofit.md) |
 
-- [Themen- und Quellenindex](SourceIndex.md)
-- [Retrofit](05_Retrofit/README.md): [Diagramme](05_Retrofit/Diagrams.md), [Didaktik](05_Retrofit/Didactics.md), [Folien](05_Retrofit/Slides.md)
-- [MVI und StateFlow](01_MVI_StateFlow/README.md)
-- [Navigation 3](03_Navigation3/README.md)
-- [Room und Retrofit](11_ArchitectureComparison/RoomVsRetrofit.md)
+Der [Themen- und Quellenindex](SourceIndex.md) nennt zu jedem Thema das Referenzprojekt, die Quellen und die wichtigsten Tests.
 
-Nur Themen mit vorhandenem Inhalt besitzen ein Verzeichnis. Andere Themen sind im SourceIndex erfasst.
+> **Leitgedanke:** Nicht die Datenquelle muss reaktiv sein. Die Oberfläche reagiert auf Änderungen ihres UiState.
 
-## Verbindliche Pflege bei jedem weiteren Arbeitspaket
+## Pflege
 
-Bei jedem weiteren Arbeitspaket ist zu prüfen, ob vorhandene Codebeispiele, Diagramme, didaktische Erläuterungen oder Quellenreferenzen betroffen sind.
+Ändert sich die Implementierung, gehören die Lehrmaterialien dazu:
 
-Wenn sich die Implementierung ändert:
+1. Betroffene Seiten finden.
+2. Code-Ausschnitte an den tatsächlichen Quellcode anpassen.
+3. Diagramme und Erläuterungen prüfen.
+4. Links und Einträge im SourceIndex aktualisieren.
 
-1. Betroffene Lehrmaterialien identifizieren.
-2. Codebeispiele an den tatsächlichen Quellcode anpassen.
-3. Diagramme entsprechend aktualisieren.
-4. Didaktische Erläuterungen überprüfen.
-5. Quellenreferenzen aktualisieren.
-6. Den Bearbeitungsstatus dokumentieren.
-
-Keine veralteten Codebeispiele als aktuelle Referenz belassen. Die Navigationsmaterialien referenzieren die implementierte Shared-Struktur; bei weiteren Änderungen Quellen und Diagramme entsprechend pflegen.
-
-Die Git-Historie bewahrt frühere Versionen. Historische Zwischenstände werden nicht zusätzlich im aktuellen Lehrmaterialverzeichnis dupliziert. Verworfene Entwürfe mit separaten SnapshotStores oder Room als REST-Cache sind keine aktuelle Zielarchitektur.
+Code-Ausschnitte zeigen den aktuellen Stand. Auslassungen sind mit `...` markiert. Frühere Fassungen bewahrt die Git-Historie. Sie werden hier nicht zusätzlich abgelegt.

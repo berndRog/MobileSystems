@@ -112,7 +112,7 @@ The arrow in the TopAppBar saves. After a load failure it cancels.
 | `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
 | `ShowMessage`, `ShowError` | Snackbar |
 
-The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md) (in German) explain more.
+The [navigation teaching materials](../TeachingMaterials/03_Navigation3/README.md) (in German) explain more.
 
 ## Deliberately accepted limitations
 

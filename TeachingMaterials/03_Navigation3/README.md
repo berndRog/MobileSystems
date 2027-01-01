@@ -8,7 +8,8 @@ In jeder Anwendung bleiben nur NavigationKeys.kt und comp/AppNavigation.kt. Dort
 
 - [Architektur und öffentliche Verträge](SharedNavigationDesign.md)
 - [Diagramme](SharedNavigationDiagrams.md)
-- [Folientexte zur Single Navigation](Slides_SharedSingleNavigation_ger.md)
+- [Architektur: State, Navigator und Display](SingleNavigation_Architecture.svg)
+- [Guard und Visit-Identität](SingleNavigation_VisitGuard.svg)
 
 ## Lernpfad
 

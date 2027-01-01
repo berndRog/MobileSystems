@@ -12,7 +12,7 @@ Navigationstechnik liegt zentral in Shared. Konkrete NavKeys, fachliche Paramete
 | single | SingleNavigationState, SingleNavigator, SingleNavDisplay |
 | multiple | MultiNavigationState, MultiNavigator, MultiNavDisplay, NavigationEntries, RememberNavKey, TopLevelKey, AppBottomNavigation |
 
-Genau 13 technische Kotlin-Dateien. Die fünf migrierten Referenzen enthalten unter ui/navigation nur NavigationKeys.kt und comp/AppNavigation.kt. A5_13 ist nicht migriert und wird hier nicht verändert.
+Genau 13 technische Kotlin-Dateien. Jede Anwendung enthält unter ui/navigation nur NavigationKeys.kt und comp/AppNavigation.kt.
 
 Single und Multiple bleiben getrennte Varianten. Es gibt keine generische State-/Navigator-Basisklasse, kein künstliches INavigator, keine Aliases und keine lokalen Kompatibilitäts-Wrapper.
 
@@ -24,7 +24,7 @@ Single und Multiple bleiben getrennte Varianten. Es gibt keine generische State-
 - onSystemBack poppt mit CANCEL und liefert am Root false, ohne den PopReason zu verändern.
 - SingleNavDisplay erhält navState, onSystemBack, animationDuration, modifier und entryProvider explizit.
 
-Die Anwendung liefert einen statischen StartKey. Shared kennt PeopleKey und PersonKey nicht. Read/CancelRead und sämtliche fachliche Datenbeschaffung bleiben außerhalb der technischen Navigation.
+Die Anwendung liefert einen statischen StartKey. Shared kennt PeopleKey und PersonKey nicht. Read und die gesamte fachliche Datenbeschaffung bleiben außerhalb der technischen Navigation.
 
 ## Multiple: öffentlicher Vertrag
 
@@ -32,7 +32,7 @@ Die Anwendung liefert einen statischen StartKey. Shared kennt PeopleKey und Pers
 - MultiNavigationState liefert topLevelKeys, selectedTopLevel, startTopLevel, stackFor, backStack und isActive(owner, key). Die erste konfigurierte Wurzel ist die Startdestination.
 - MultiNavigator erhält bei Push/Pop sowohl den ursprünglichen Owner als auch den auslösenden Visit. Die Zielklasse bestimmt den Owner nicht.
 - Tabwechsel und Reselect erhalten alle Historien. System Back poppt zuerst im ausgewählten Stack, wechselt an einer fremden Tab-Wurzel zum erhaltenen Start-Stack und liefert erst an dessen Root false.
-- Die Multiple-System-Back-Regel setzt wie bisher CANCEL auch am Start-Root. Sie wird bewusst nicht an die Single-Regel angeglichen.
+- Die Multiple-System-Back-Regel setzt CANCEL auch am Start-Root. Sie wird bewusst nicht an die Single-Regel angeglichen.
 - MultiNavDisplay erhält Konfiguration und entryProviderFor(owner) explizit. AppBottomNavigation erhält nur topLevelKeys, Auswahl und Callback.
 
 TopLevelKey ist eine offene NavKey-Schnittstelle mit icon und labelRes. Konkrete Implementierungen bleiben in separaten App-Modulen. Shared enthält keine konkreten App-Resources.
@@ -51,7 +51,7 @@ Navigation-3-Runtime 1.2.2 verwendet unter Android NavKeySerializer mit konkrete
 
 rememberSerializable speichert die typisierte Top-Level-Auswahl über TopLevelKeyStateSerializer. Ein lesbarer, aber nicht konfigurierter TopLevelKey oder Detail-Key fällt auf die erste konfigurierte Wurzel zurück. Beschädigte Daten beziehungsweise fehlende konkrete Key-Klassen werden nicht pauschal verschluckt.
 
-rememberNavBackStack speichert jede Historie unabhängig. Shared-TestKeys prüfen die Technik; zusätzlich prüfen alle fünf Anwendungen mit echten App-Keys die öffentliche Factory und Navigatoren über die Modulgrenze.
+rememberNavBackStack speichert jede Historie unabhängig. Shared-TestKeys prüfen die Technik; zusätzlich prüfen die Anwendungen mit echten App-Keys die öffentliche Factory und Navigatoren über die Modulgrenze.
 
 StateRestorationTester weist Saveable-State-Restore nach, keinen vollständigen Process Death. Wiederhergestellte Backstacks persistieren weder ViewModel-Instanzen noch sämtliche zuvor im Speicher befindlichen Paging-Seiten.
 
@@ -67,7 +67,7 @@ Listen-ViewModels bleiben oberhalb des Displays; Detail-ViewModels werden innerh
 
 ## Back, Animationen und Scaffold
 
-Beide Displays verwenden LocalActivity und den bisherigen expliziten Back-Callback. Liefert der Navigator false, kann der Callback die Activity beenden. Bei einer einzigen Root-Szene kann der interne NavDisplay-Back-Handler inaktiv sein; dann bleibt die reguläre Activity-Back-Verarbeitung zuständig. Es wurde keine zusätzliche BackHandler-Infrastruktur eingeführt.
+Beide Displays verwenden LocalActivity und einen expliziten Back-Callback. Liefert der Navigator false, kann der Callback die Activity beenden. Bei einer einzigen Root-Szene kann der interne NavDisplay-Back-Handler inaktiv sein; dann bleibt die reguläre Activity-Back-Verarbeitung zuständig. Es gibt keine zusätzliche BackHandler-Infrastruktur.
 
 NavigationAnimations erhält die Animationsdauer explizit. Vorwärts-, SAVE-, CANCEL- und Predictive-Transitionen bleiben erhalten. Die Animation führt keine Persistenz und kein fachliches Closing aus.
 
@@ -79,7 +79,7 @@ Lokale Scaffolds, Toolbar, BottomNavigation-Slot, FAB, Insets und IME bleiben in
 
 Shared exportiert die bereits vorhandenen Compose-BOM-, UI-, Animation- und Navigation-3-Runtime-Typen über api. Navigation-3-UI, Lifecycle-ViewModel-Navigation-3 und Activity Compose bleiben bestehende Implementierungsabhängigkeiten. Die vorhandene Serialization-/Compose-/Material-Infrastruktur genügt.
 
-Robolectric-Compose-Tests verwenden den vorhandenen UI-JUnit4-Alias als testImplementation. Versionen, Convention-Plugins und projektübergreifende Skripte wurden nicht für die Konsolidierung geändert.
+Robolectric-Compose-Tests verwenden den vorhandenen UI-JUnit4-Alias als testImplementation.
 
 Shared ist kein eigenständiger Gradle-Build. Seine Tasks werden über einen vorhandenen Anwendungs-Build mit :Shared: aufgerufen.
 
@@ -87,33 +87,33 @@ Shared ist kein eigenständiger Gradle-Build. Seine Tasks werden über einen vor
 
 Gemeinsame Helfer, State-/Navigator-/Display-/Restoration-Technik und BottomNavigation werden in Shared geprüft. Fachliche Pfade, echte App-Key-Restoration, Effects, Snackbar/Scaffold/IME und Paging bleiben in den Anwendungen.
 
-Caller müssen konfigurierte TopLevelKeys verwenden. MultiNavigator führt für unbekannte Auswahl-/Owner-Keys keine zusätzliche Eingabevalidierung ein; ein ungültiger Key kann am getValue-Zugriff scheitern. Die vorhandenen Anwendungen liefern ausschließlich ihre statischen konfigurierten Keys. Diese bestehende API-Voraussetzung wurde nicht funktional geändert.
+Caller müssen konfigurierte TopLevelKeys verwenden. MultiNavigator führt für unbekannte Auswahl-/Owner-Keys keine zusätzliche Eingabevalidierung ein; ein ungültiger Key kann am getValue-Zugriff scheitern. Die vorhandenen Anwendungen liefern ausschließlich ihre statischen konfigurierten Keys.
 
 Wertgleiche Keys in unterschiedlichen Ownern behalten getrennte Provider und Stores. Das Rendern derselben vollständigen Content-/Visit-Identität gleichzeitig als zwei sichtbare Szenen ist keine Zusicherung; Anwendungen erzeugen neue Visit-IDs. Der entsprechende technische Test prüft bewusst die dekorierte Entry-Liste.
 
-## Didaktik und Folientexte
+## Kernaussagen
 
-### Folie 1 – Eine Technik, verschiedene Datenquellen
+### 1 – Eine Technik, verschiedene Datenquellen
 
 Room, Retrofit und Paging verwenden dieselbe passende Navigationsvariante. Shared kennt keine Datenquelle und startet keine fachlichen Reads. Reaktivität der Datenquelle und Navigation sind getrennte Verantwortlichkeiten.
 
-### Folie 2 – Owner und Visit
+### 2 – Owner und Visit
 
 Owner bezeichnet die Historie, entryId den Besuch. Eine fachlich andere Destination kann im ursprünglichen Stack bleiben. Nur ausgewählter Owner und aktiver vollständiger Visit dürfen navigieren.
 
-### Folie 3 – Tabwechsel beendet keinen Besuch
+### 3 – Tabwechsel beendet keinen Besuch
 
 Jeder Stack behält dauerhaft eigene Decorators. Verdeckte Entries behalten Stores und Saveable State. Pop beendet einen Besuch; ein neuer Visit beginnt mit einem frischen Store.
 
-### Folie 4 – Modulgrenzen tatsächlich testen
+### 4 – Modulgrenzen tatsächlich testen
 
 TestKeys prüfen technische Regeln. Sie ersetzen nicht Restoration mit konkreten App-Keys, deren generierte Serializer in einem anderen Modul liegen. Gespeichert wird ein Key, niemals dessen Tab-Index.
 
-### Folie 5 – Closing vor Navigation
+### 5 – Closing vor Navigation
 
-Validierung und Save/Cancel laufen beim Feature. In A5_01 sendet das ViewModel dafür den Effect Saved oder Cancelled an den Adapter. Eine Bildsession gibt es dort nicht. Andere Projekte schließen vorher noch ihre Bildsession ab. Der Navigator prüft anschließend den Callback und verändert den Stack. PopReason steuert ausschließlich die Darstellung.
+Validierung und Save/Cancel laufen beim Feature. In A5_01 sendet das ViewModel dafür den Effect Saved oder Cancelled an den Adapter. Der Navigator prüft anschließend den Callback und verändert den Stack. PopReason steuert ausschließlich die Darstellung.
 
-### Folie 6 – Kleine öffentliche API, klare interne Mutation
+### 6 – Kleine öffentliche API, klare interne Mutation
 
 Öffentlich sind konfigurierte Factories, lesende Abfragen und bewachte Operationen. Veränderbare Stacks bleiben intern. Single und Multiple benötigen keine gemeinsame Basisklasse.
 

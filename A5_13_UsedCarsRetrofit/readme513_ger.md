@@ -173,4 +173,4 @@ Kein Test braucht die laufende API. Die Android-Tests starten die App ohne Seedi
 5. Erklären Sie, warum `TDriveUcSave` aus A5_02 hier fehlt.
 6. Ändern Sie eine Person im Web-Client. Wann sieht die Android-App die Änderung?
 
-Weitere Erklärungen stehen in den [Lehrmaterialien zu Retrofit](../TeachingMaterials/05_Retrofit/README.md) und im [Vergleich von Room und Retrofit](../TeachingMaterials/11_ArchitectureComparison/RoomVsRetrofit.md).
+Weitere Erklärungen stehen in den [Lehrmaterialien zu Retrofit](../TeachingMaterials/06_Retrofit/README.md) und im [Vergleich von Room und Retrofit](../TeachingMaterials/06_Retrofit/RoomVsRetrofit.md).

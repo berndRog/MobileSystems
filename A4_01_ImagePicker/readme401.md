@@ -109,7 +109,7 @@ The repository observes the database as a Flow. After every write the list shows
 | `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
 | `ShowError(message)` | Snackbar while the visit is active |
 
-The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md) (in German) explain more.
+The [navigation teaching materials](../TeachingMaterials/03_Navigation3/README.md) (in German) explain more.
 
 ## Deliberately accepted limitations
 

@@ -112,7 +112,7 @@ Der Pfeil in der TopAppBar speichert. Nach einem Ladefehler bricht er ab.
 | `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
 | `ShowMessage`, `ShowError` | Snackbar |
 
-Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md).
+Weitere Erklärungen stehen in den [Lehrmaterialien zur Navigation](../TeachingMaterials/03_Navigation3/README.md).
 
 ## Bewusst akzeptierte Einschränkungen
 

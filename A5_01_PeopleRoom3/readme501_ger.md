@@ -126,7 +126,7 @@ Der Flow aus Room läuft über das ReadModel zum `PeopleViewModel`. Nach einem W
 
 Jeder Adapter besitzt sein Scaffold mit TopAppBar und SnackbarHost. Nur der aktive Entry zeigt einen SnackbarHost. Der gemeinsame Zustand liegt in `AppNavigation`. Eine Meldung übersteht deshalb den Wechsel zwischen Editor und Liste.
 
-Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md).
+Weitere Erklärungen stehen in den [Lehrmaterialien zur Navigation](../TeachingMaterials/03_Navigation3/README.md).
 
 ## Bewusst akzeptierte Einschränkungen
 

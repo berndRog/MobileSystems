@@ -207,28 +207,38 @@ Person ──────────────────▶ PersonForm ─�
 ```
 
 ```kotlin
-// Room → Formular: null wird zu "", weil ein TextField einen Text braucht.
+// Ein Textfeld braucht einen String. Aus null wird deshalb ein leerer Text.
 fun Person.toPersonForm(): PersonForm = PersonForm(
-   id = id, firstName = firstName, lastName = lastName,
-   email = email.orEmpty(), phone = phone.orEmpty(), imagePath = imagePath,
-)
-
-// Beim Save: Leerzeichen am Rand entfernen, E-Mail und Telefon bereinigen.
-fun PersonForm.normalized(): PersonForm = copy(
-   firstName = firstName.trim(),
-   lastName = lastName.trim(),
-   email = sanitizeEmailInput(email.trim()),
-   phone = sanitizePhoneInput(phone.trim()),
-)
-
-// Nach der Validierung: Formular → Person. "" wird zu null.
-fun PersonForm.toPerson(): Person = Person(
-   id = id, firstName = firstName, lastName = lastName,
-   email = email.toNullableInput(), phone = phone.toNullableInput(),
+   id = id,
+   firstName = firstName,
+   lastName = lastName,
+   email = email.orEmpty(),
+   phone = phone.orEmpty(),
    imagePath = imagePath,
 )
 
-fun String.toNullableInput(): String? = trim().takeUnless(String::isEmpty)
+// Erst Save entfernt Leerzeichen an den Rändern.
+// Während der Eingabe würde das bei Doppelnamen stören.
+fun PersonForm.normalized(): PersonForm = copy(
+      firstName = firstName.trim(),
+      lastName = lastName.trim(),
+      email = sanitizeEmailInput(email.trim()),
+      phone = sanitizePhoneInput(phone.trim()),
+   )
+
+// Save ruft dieses Mapping erst nach der Validierung auf.
+fun PersonForm.toPerson(): Person = Person(
+   id = id,
+   firstName = firstName,
+   lastName = lastName,
+   email = email.toNullableInput(),
+   phone = phone.toNullableInput(),
+   imagePath = imagePath,
+)
+
+// Ein leeres optionales Feld wird in der Domain zu null.
+fun String.toNullableInput(): String? =
+   trim().takeUnless(String::isEmpty)
 ```
 
 **Warum erst beim Save trimmen?** Würde man bei jedem Tastendruck trimmen, könnte man „Anna Lena“ nicht eintippen. Das Leerzeichen nach „Anna“ wäre sofort weg. In A2_04 ist das schon so gelöst. In A3_01 werden zusätzlich E-Mail und Telefon bereinigt.

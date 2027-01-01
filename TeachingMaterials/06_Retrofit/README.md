@@ -48,4 +48,18 @@ HTTP kennt nur Anfrage und Antwort. Ein Aufruf mit Retrofit liefert genau eine A
 | Alte Suche beenden | `cancel` | `flatMapLatest` |
 | Retry | Sucht noch einmal | Wiederholt die gescheiterte Seite |
 
-Weiter: [Diagramme](Diagrams.md), [Erläuterungen](Didactics.md), [Folientexte](Slides.md), [Vergleich mit Room](../11_ArchitectureComparison/RoomVsRetrofit.md).
+## Viertes Beispiel: Beziehungen über REST
+
+[A5_13_UsedCarsRetrofit](../../A5_13_UsedCarsRetrofit/readme513_ger.md) verbindet Oberfläche und Editoren aus [A5_02](../../A5_02_UsedCarsRoom3/readme502_ger.md) mit dem Datenzugriff aus A5_10.
+
+| Thema | A5_02 mit Room | A5_13 mit REST |
+|---|---|---|
+| Listen | Flow mit JOIN im DAO | Ein Request auf fertige Zeilen vom Server |
+| Neu laden | Room meldet jede Änderung | Wenn die Liste aktiv wird und nach dem Löschen |
+| Auto speichern | Ein Write | Bilder hochladen, dann das Auto, koordiniert durch `CarUcSave` |
+| 30 Minuten zwischen Probefahrten | `TDriveUcSave` in der App | Der Server |
+| Löschen mit Bezügen | Room lehnt ab (`RESTRICT`) | Der Server lehnt mit HTTP 409 ab |
+
+Ein JOIN gehört auf den Server. Die App lädt nicht alle Tabellen, um sie selbst zu verbinden.
+
+Weiter: [Diagramme](Diagrams.md), [Erläuterungen](Didactics.md), [Folientexte](Slides.md), [Vergleich mit Room](RoomVsRetrofit.md).

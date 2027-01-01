@@ -109,7 +109,7 @@ Das Repository beobachtet die Datenbank als Flow. Nach jedem Write zeigt die Lis
 | `Cancelled` | `navigateBack(…, PopReason.CANCEL)` |
 | `ShowError(message)` | Snackbar, solange der Visit aktiv ist |
 
-Weitere Erklärungen stehen in den [Folien zur Navigation](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md).
+Weitere Erklärungen stehen in den [Lehrmaterialien zur Navigation](../TeachingMaterials/03_Navigation3/README.md).
 
 ## Bewusst akzeptierte Einschränkungen
 

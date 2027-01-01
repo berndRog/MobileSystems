@@ -13,7 +13,21 @@ Das Glossar gilt für deutschsprachige Quellcodekommentare und Lehrmaterialien i
 | EffectHandler, EffectDelegate | Technische Bezeichner. Der EffectHandler sammelt Effects und reicht sie weiter. Der EffectDelegate stellt den Transport bereit. |
 | Repository, ReadModel, UseCase | Ein Repository kapselt den Datenzugriff im Rahmen seines Vertrags. Ein ReadModel liefert Leseprojektionen. Ein Use Case bündelt eine Anwendungsoperation. Exakte Typnamen wie `PersonUcUpdate` bleiben erhalten. |
 | Dependency Injection, Scope, Callback, Lifecycle | Abhängigkeiten übergeben, einen Gültigkeitsbereich festlegen, einen Callback ausführen und einen Lifecycle beobachten. Der Kontext bestimmt, welchen Scope der Text meint. |
+| Adapter, Screen | Der Adapter verbindet ViewModel, Android-Technik und Screen. Er sammelt UiState und Effects. Der Screen ist zustandslos: Er erhält den UiState (`State ↓`) und meldet Intents (`Event ↑`). |
+| MVI, Unidirektionaler Datenfluss | Model-View-Intent. Intents gehen zum ViewModel, der neue UiState geht zum Screen. Daten fließen nur in eine Richtung. |
+| Form, Entity, DTO, ListItem | Die Form hält Rohwerte der Eingabe. Die Entity ist das geprüfte Objekt der Domain. Das DTO ist eine Tabellenzeile oder ein JSON-Objekt. Ein ListItem enthält nur die Werte für eine Liste. |
+| Validator, EditorMode | Der Validator liefert `null` oder eine Fehlermeldung. Der `EditorMode` beschreibt, was der Editor gerade tut (Loading, LoadFailed, Ready, ImportingImage, Saving), und legt die erlaubten Aktionen fest. |
+| Result, `resultOf` | Ein `Result` enthält einen Wert oder einen erwartbaren Fehler. `resultOf` aus Shared macht aus einer Exception ein `Result.failure` und wirft eine `CancellationException` weiter. |
 | Snapshot, One-Shot Read | Ein Snapshot ist ein Datenstand zu einem bestimmten Zeitpunkt. Ein One-Shot Read liefert ein einzelnes Ergebnis. Ein Compose Snapshot hat eine eigene Bedeutung für beobachtbare Zustandszugriffe. |
+
+## Koin
+
+| Fachbegriff | Verwendung und Bedeutung |
+|---|---|
+| Modul, Definition | Ein Koin-Modul sammelt Definitionen. Eine Definition sagt, wie Koin ein Objekt eines Typs erzeugt. |
+| `single`, `factory`, `viewModel` | `single` liefert ein Objekt für die ganze App, `factory` bei jeder Anfrage ein neues. `viewModel` legt ein ViewModel im passenden `ViewModelStore` ab. |
+| `get`, `koinViewModel`, `koinInject` | `get<T>()` holt im Modul eine andere Definition. `koinViewModel<T>()` und `koinInject<T>()` holen in einem Composable ein ViewModel oder ein anderes Objekt. |
+| Qualifier, `parametersOf` | Ein Qualifier wie `named("personEffect")` unterscheidet zwei Definitionen desselben Typs. `parametersOf` übergibt Werte wie eine ID an die Definition. |
 
 ## Jetpack Compose
 
@@ -50,10 +64,16 @@ Das Glossar gilt für deutschsprachige Quellcodekommentare und Lehrmaterialien i
 | Fachbegriff | Verwendung und Bedeutung |
 |---|---|
 | Room, Retrofit, DAO, DTO, Mapping | Room vermittelt Datenbankzugriffe über DAOs. Retrofit setzt HTTP-Schnittstellen um. DTOs übertragen Daten zwischen Schichten oder Systemen. Mapping bildet diese Daten auf ein anderes Modell ab. |
+| Entity (Room), `@Dao`, `@Database` | `@Entity` beschreibt eine Tabelle, `@Dao` ihre Abfragen, `@Database` die Datenbank mit allen Tabellen. Room erzeugt die Implementierung mit KSP. |
+| Fremdschlüssel, `RESTRICT`, Index | Ein Fremdschlüssel verweist auf eine Zeile einer anderen Tabelle. `RESTRICT` verhindert das Löschen einer Zeile, auf die noch verwiesen wird. Ein eindeutiger Index verbietet doppelte Werte. |
+| JOIN, LEFT JOIN, Multimap | Ein JOIN liest Zeilen aus mehreren Tabellen. Der LEFT JOIN behält auch Zeilen ohne Partner. Eine Multimap (`Map<PersonDto, List<CarDto>>`) fasst die Zeilen je Schlüssel zusammen. |
+| Type Converter, Callback, Migration | Ein Type Converter übersetzt Typen, die SQLite nicht kennt, etwa `Instant`. Ein Callback wie `SeedDatabase` läuft beim Anlegen der Datenbank. Eine Migration passt ein vorhandenes Schema an. Die Lehrprojekte haben keine. |
 | Paging, PagingSource, Pager, LoadState | Paging lädt Daten seitenweise. Die PagingSource liefert die Seiten. Der Pager koordiniert die Generation. LoadState beschreibt den Ladezustand. |
 | Request, Response, Endpoint | Der Request ist die Anfrage, die Response die Antwort und der Endpoint die angesprochene Schnittstelle. Für konkrete HTTP-Methoden und Statuscodes die Originalschreibweise verwenden. |
 | Cache, Retry | Ein Cache hält wiederverwendbare Daten. Retry wiederholt eine fehlgeschlagene Operation. Im erklärenden Satz passen „zwischenspeichern“ und „erneut versuchen“. |
-| Editor-Session | Bearbeitung einer Bildauswahl von der Übernahme der Originalpfade bis zum Speichern oder Verwerfen. Abgewählt, zur Löschung vorgesehen und tatsächlich gelöscht beschreiben verschiedene Zustände. |
+| Privater Bildpfad | Pfad einer Bilddatei im privaten Verzeichnis der App. Formular und Datenbank speichern nur diesen Pfad. Die Datei hat einen eigenen Lebenslauf. |
+| Photo Picker, Runtime Permission | Der Photo Picker des Systems wählt Bilder ohne Berechtigung. Eine Runtime Permission wie `CAMERA` fragt die App zur Laufzeit an. Der Nutzer kann sie ablehnen oder dauerhaft ablehnen. |
+| CameraX, Preview, ImageCapture, VideoCapture | CameraX bindet die Kamera an einen Lifecycle. Preview zeigt den Sucher, ImageCapture nimmt Fotos auf, VideoCapture mit dem Recorder Videos. |
 | MediaStore, Content-URI, FileProvider | MediaStore verwaltet freigegebene Medien. Eine Content-URI verweist auf Inhalte eines Providers. Der FileProvider stellt ausgewählte Dateien über Content-URIs bereit. |
 
 ## Tests
@@ -63,6 +83,9 @@ Das Glossar gilt für deutschsprachige Quellcodekommentare und Lehrmaterialien i
 | Unit-Test, Android-Test, Integrationstest, Regressionstest | Die Bezeichnung benennt die Testebene beziehungsweise das Prüfziel. Android-Tests laufen hier instrumentiert auf einem Gerät oder AVD. |
 | Test-Fixture, Testhost, Test-Runner, Testisolation | Die Fixture stellt Testdaten und Abhängigkeiten bereit. Der Testhost nimmt die Test-UI auf. Der Test-Runner führt Tests aus. Testisolation begrenzt Seiteneffekte zwischen Fällen. |
 | Fake, Mock, Gate | Ein Fake ist eine einfache kontrollierbare Ersatzimplementierung. Ein Mock stellt eine Schnittstelle nach und erlaubt es, beobachtete Aufrufe gegen Erwartungen zu prüfen. Ein Gate hält einen Ablauf an einem definierten Zustand an, bis der Test ihn freigibt. |
+| Kurstest, Validierungstest | Ein Kurstest ist kurz und zum Nachbauen gedacht. Ein Validierungstest im Paket `validation` sichert die Musterlösung mit Fehlerfällen und Grenzen ab. |
+| Robolectric, In-Memory-Datenbank | Robolectric simuliert Android auf der JVM. Eine In-Memory-Datenbank ist eine echte Room-Datenbank ohne Datei. |
+| Test-Dispatcher, Turbine | Ein Test-Dispatcher wie `StandardTestDispatcher` lässt den Test Coroutines schrittweise ausführen. Turbine prüft die Werte eines Flow der Reihe nach. |
 | Assertion, Timeout | Eine Assertion prüft eine beobachtete Eigenschaft. Ein Timeout begrenzt die Wartezeit. Die Synchronisation sorgt dafür, dass der Test zum vorgesehenen Zeitpunkt prüft. |
 
 „Keller“, „Lager“ oder „Schmuck“ sind für Backstack, Store und Decorator missverständlich. „Aufhängende Funktion“ und „Stornierung“ passen für Suspend Function und Cancellation nicht. Im Zweifel die API-Schreibweise beibehalten und die konkrete Aufgabe auf Deutsch erklären.

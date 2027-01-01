@@ -120,7 +120,7 @@ The arrow in the TopAppBar saves. After a load failure it cancels.
 
 The transitions run in slow motion on purpose: `Globals.animationDuration` is 5000 ms. This makes the animations and the preview of the Back gesture easy to follow. Later projects use shorter values.
 
-The [navigation slides](../TeachingMaterials/03_Navigation3/Slides_SharedSingleNavigation_ger.md) (in German) explain why the back stack lives in Shared.
+The [navigation teaching materials](../TeachingMaterials/03_Navigation3/README.md) (in German) explain why the back stack lives in Shared.
 
 ## Deliberately accepted limitations
 
