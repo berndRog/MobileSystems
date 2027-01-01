@@ -29,16 +29,20 @@ Die Skripte bestimmen Pfade über `$PSScriptRoot`; andere Arbeitsverzeichnisse s
 
 ## Was die einzelnen Skripte tun
 
-| Skript | Zweck | Ausgaben |
+| Bash-Datei | PowerShell-Entsprechung | Zweck und Ausgaben |
 | --- | --- | --- |
-| [assembleDebug.ps1](assembleDebug.ps1) | Entfernt lokale App-Konfigurationscaches und baut danach Debug-Apps. | Buildausgaben und vollständiges Gradle-Log; globaler Abhängigkeitscache bleibt erhalten. |
-| [testDebugUnitTest.ps1](testDebugUnitTest.ps1) | Führt `:Shared:testDebugUnitTest` und `:PeopleData:testDebugUnitTest` je einmal sowie `:testDebugUnitTest` je App aus. | Bestätigte XML-Snapshots und Logs; der führende Doppelpunkt vermeidet erneute Shared-Tests. |
-| [connectedDebugAndroidTest.ps1](connectedDebugAndroidTest.ps1) | Führt Gerätetests für Shared und PeopleData je einmal sowie für Apps mit Android-Testquellen aus. | Derselbe Berichtsvertrag; erhält Alt-XML zur ausdrücklichen Cache-Bestätigung. |
-| [runDebugChecks.ps1](runDebugChecks.ps1) | Koordiniert Build → lokale Tests → Android-Tests und stoppt beim ersten Fehler. | Eindeutiges Laufverzeichnis, vollständiges Log, Zeit- und bestätigtes Testprotokoll. |
-| [buildOutputHelpers.ps1](buildOutputHelpers.ps1) | Kompakter Fortschritt, vollständiges stdout-/stderr-Logging und reine Konsolenausgabe vorhandener Fehler. | Das Einbinden startet keine Prüfung. |
-| [testReportHelpers.ps1](testReportHelpers.ps1) | Steuert Planung, Ausgangsbestand, Task-Ausführung und Berichtsereignisse. | Ruft die gemeinsame [debugTestsReport.py](../scripts/debugTestsReport.py) auf; keine doppelte XML-/Zähllogik. |
-| [create-app-project.ps1](create-app-project.ps1) | Erstellt eine Starter-App aus vorhandenen Vorlagen. | Neues App-Verzeichnis im Repository. |
-| [exportZip.ps1](exportZip.ps1) | Exportiert den aktuellen gespeicherten Dateistand. | ZIP-Archiv; keine Quellcodeänderung. |
+| [assembleDebug.sh](../scripts/assembleDebug.sh) | [assembleDebug.ps1](assembleDebug.ps1) | Entfernt die lokalen Konfigurationscaches der Apps, baut danach alle Debug-Apps und schreibt ein vollständiges Gradle-Log. |
+| [testDebugUnitTest.sh](../scripts/testDebugUnitTest.sh) | [testDebugUnitTest.ps1](testDebugUnitTest.ps1) | Führt lokale JVM-Tests für Shared und PeopleData je einmal und für jede App aus; erzeugt Gradle-Berichte und Logs. |
+| [connectedDebugAndroidTest.sh](../scripts/connectedDebugAndroidTest.sh) | [connectedDebugAndroidTest.ps1](connectedDebugAndroidTest.ps1) | Führt Gerätetests für Shared und PeopleData je einmal und für Apps mit Android-Testquellen aus; die Berichtsauswertung unterscheidet sich je Plattform. |
+| [runDebugChecks.sh](../scripts/runDebugChecks.sh) | [runDebugChecks.ps1](runDebugChecks.ps1) | Koordiniert Build → lokale Tests → Android-Tests mit Zeit- und Testprotokoll. |
+| [buildOutputHelpers.sh](../scripts/buildOutputHelpers.sh) | [buildOutputHelpers.ps1](buildOutputHelpers.ps1) | Definiert kompakte Fortschritts-/Statusausgabe, vollständiges Gradle-Logging und Konsolenausgabe im Fehlerfall. Das Einbinden startet keine Prüfung. |
+| [testReportHelpers.sh](../scripts/testReportHelpers.sh) | [testReportHelpers.ps1](testReportHelpers.ps1) | Steuert Planung, Task-Ausführung, Journalereignisse und Snapshot-Aufbewahrung über den gemeinsamen Python-Berichtsvertrag. |
+| [debugTestsReport.py](../scripts/debugTestsReport.py) | Gemeinsam | Die Python-Befehle `plan`, `event`, `prepare`, `finish` und `summary` bilden den gemeinsamen Berichtsvertrag für Bash und PowerShell; keine Shell dupliziert XML-/Zähllogik. |
+| [tests/test_debug_checks.py](../scripts/tests/test_debug_checks.py) | Prüft auf Unix auch PowerShell, sofern `pwsh` vorhanden ist | Regressionstests mit simuliertem Gradle und temporären Projekten; keine echten App-Builds oder Android-Tests. |
+| [create-app-project.sh](../scripts/create-app-project.sh) | [create-app-project.ps1](create-app-project.ps1) | Erstellt eine Starter-App; Bash und PowerShell wählen aktuell unterschiedliche Zielverzeichnisse. |
+| [createStandAlone.sh](../scripts/createStandAlone.sh) | [createStandAlone.ps1](createStandAlone.ps1) | Kopiert eine vorhandene App mit benötigter Infrastruktur in ein separates Standalone-Projekt. |
+| [deleteCaches.sh](../scripts/deleteCaches.sh) | [deleteCaches.ps1](deleteCaches.ps1) | Lokale Wartung: stoppt Gradle und entfernt rekursiv die Verzeichnisse `build`, `.gradle` und `.kotlin`. |
+| [exportZip.sh](../scripts/exportZip.sh) | [exportZip.ps1](exportZip.ps1) | Exportiert gespeicherte Projektdateien als ZIP; Bash delegiert an den PowerShell-Exporter. |
 
 ## Bauen und testen
 
@@ -121,6 +125,36 @@ Die Erstellung erfolgt zunächst in einem temporären Geschwisterordner. Fehler 
 ~~~
 
 Quell-/Konfigurationsdateien und Gradle-Links versionieren; `local.properties` bleibt lokal.
+
+## Eine App als Standalone-Projekt exportieren
+
+~~~bash
+bash ./scripts/createStandAlone.sh A5_01_PeopleRoom3
+bash ./scripts/createStandAlone.sh A5_01_PeopleRoom3 --destination "/Pfad außerhalb MobileSystems/PeopleDemo"
+bash ./scripts/createStandAlone.sh --help
+~~~
+
+~~~powershell
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 A5_01_PeopleRoom3
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 A5_01_PeopleRoom3 -Destination "C:\Exports\PeopleDemo"
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 --help
+~~~
+
+Beide Fassungen kopieren eine vorhandene App, Shared, build-logic, Gradle-Infrastruktur, Wrapper, ProGuard-Konfiguration und Moduldokumentation in ein neues Projekt mit `app/`, `shared/` und bei Einbindung von `PeopleData` mit `peopledata/`. Sie materialisieren Verknüpfungen und passen die kopierten Settings, Builddateien und die Application-ID an. Unerwartete Quellkonfigurationen brechen die exakten Ersetzungen ab. Build-/Cache-/IDE-Ausgaben, lokale SDK-Einstellungen und weitere aufgeführte temporäre Dateien werden ausgeschlossen. Das Ergebnis ist ein Projektordner.
+
+Standardziel ist ein gleichnamiges Geschwisterverzeichnis von MobileSystems. Ein eigenes Ziel bezieht sich relativ auf das Arbeitsverzeichnis des Aufrufers; sein Elternverzeichnis muss außerhalb von MobileSystems existieren. Vorhandene Ziele werden niemals überschrieben. Den kopierten Stamm in Android Studio öffnen und SDK-Pfade/ignorierte Zugangsdaten lokal einrichten. Fehlende Projektargumente liefern 2; normale Validierungs-/Kopierfehler liefern 1.
+
+## Lokale Cache-Wartung
+
+~~~bash
+bash ./scripts/deleteCaches.sh
+~~~
+
+~~~powershell
+pwsh -NoProfile -File ./scripts_powershell/deleteCaches.ps1
+~~~
+
+Beide Fassungen ermitteln den Projektstamm aus ihrem Skriptort. Sie stoppen den Gradle-Daemon und entfernen dort die Ordner `build`, `.gradle` und `.kotlin`. Sie überspringen Verzeichnislinks und `App_Data`. Enthält ein Cache `*.db` oder `App_Data`, bleibt er erhalten. Die Cache-Wartung ist ein eigener Aufruf.
 
 ## Projekt als ZIP exportieren
 

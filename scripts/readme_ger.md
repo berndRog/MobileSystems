@@ -2,7 +2,7 @@
 
 [English](readme.md) | Deutsch
 
-Diese Skripte bauen und testen die eigenständigen Android-Apps, erstellen Projekte oder exportieren das Repository. Der Projektstamm ist kein gemeinsamer Gradle-Build aller Apps. Build- und Testskripte verarbeiten Verzeichnisse nach dem Muster `A[0-9]*_*` nacheinander; jede App bindet `Shared` ein. Diese Dokumentation beschreibt die aktuellen Bash- und PowerShell-Implementierungen auf `scaffold` einschließlich ihrer verbleibenden Unterschiede.
+Diese Skripte bauen und testen die eigenständigen Android-Apps, erstellen Projekte oder exportieren das Repository. Der Projektstamm ist kein gemeinsamer Gradle-Build aller Apps. Build- und Testskripte verarbeiten Verzeichnisse nach dem Muster `A[0-9]*_*` nacheinander; jede App bindet `Shared` ein. Diese Dokumentation beschreibt die aktuellen Bash- und PowerShell-Implementierungen einschließlich ihrer verbleibenden Unterschiede.
 
 ## Voraussetzungen und Aufruf
 
@@ -13,7 +13,7 @@ Diese Skripte bauen und testen die eigenständigen Android-Apps, erstellen Proje
 - `ANDROID_HOME` setzen oder passende app-lokale `local.properties` bereitstellen. SDK-Pfade und Zugangsdaten bleiben rechnerabhängig. Lokale JVM-/Robolectric-Tests benötigen kein verbundenes Gerät, verwenden aber weiterhin die Android-Buildkonfiguration.
 - Instrumentierte Android-Tests benötigen einen gestarteten Emulator oder ein autorisiertes USB-/Netzwerkgerät, das über die SDK-Werkzeuge erreichbar ist. Bei Bedarf ein Gerät ausdrücklich auswählen.
 - **Python 3** wird für Testskripte/Koordinatoren beider Plattformen und für Skript-Regressionstests benötigt. Bash ruft `python3` auf; PowerShell ermittelt `python3` oder `python` im `PATH` und prüft auf Python 3. `debugTestsReport.py` verwendet nur die Standardbibliothek. Die reinen Buildskripte benötigen kein Python.
-- `createStandAlone.sh` benötigt zusätzlich `rsync`; eine PowerShell-Entsprechung existiert nicht. Der Bash-ZIP-Einstieg benötigt zusätzlich `pwsh` ab 7.4 und Git.
+- Für den Standalone-Export mit Bash ist `rsync` nötig. Für den Export mit PowerShell genügt `pwsh` ab 7.0. Der Bash-ZIP-Einstieg benötigt `pwsh` ab 7.4 und Git.
 
 Die Beispiele starten im Projektstamm:
 
@@ -47,11 +47,11 @@ PowerShell-Entsprechungen liegen unter `scripts_powershell/`; Hilfsdateien sind 
 | [runDebugChecks.sh](runDebugChecks.sh) | [runDebugChecks.ps1](../scripts_powershell/runDebugChecks.ps1) | Koordiniert Build → lokale Tests → Android-Tests mit Zeit- und Testprotokoll. |
 | [buildOutputHelpers.sh](buildOutputHelpers.sh) | [buildOutputHelpers.ps1](../scripts_powershell/buildOutputHelpers.ps1) | Definiert kompakte Fortschritts-/Statusausgabe, vollständiges Gradle-Logging und Konsolenausgabe im Fehlerfall. Das Einbinden startet keine Prüfung. |
 | [testReportHelpers.sh](testReportHelpers.sh) | [testReportHelpers.ps1](../scripts_powershell/testReportHelpers.ps1) | Steuert Planung, Task-Ausführung, Journalereignisse und Snapshot-Aufbewahrung über den gemeinsamen Python-Berichtsvertrag. |
-| [debugTestsReport.py](debugTestsReport.py) | Keine | Die Python-Befehle `plan`, `event`, `prepare`, `finish` und `summary` bilden den gemeinsamen Berichtsvertrag für Bash und PowerShell; keine Shell dupliziert XML-/Zähllogik. |
+| [debugTestsReport.py](debugTestsReport.py) | Gemeinsam | Die Python-Befehle `plan`, `event`, `prepare`, `finish` und `summary` bilden den gemeinsamen Berichtsvertrag für Bash und PowerShell; keine Shell dupliziert XML-/Zähllogik. |
 | [tests/test_debug_checks.py](tests/test_debug_checks.py) | Prüft auf Unix auch PowerShell, sofern `pwsh` vorhanden ist | Regressionstests mit simuliertem Gradle und temporären Projekten; keine echten App-Builds oder Android-Tests. |
 | [create-app-project.sh](create-app-project.sh) | [create-app-project.ps1](../scripts_powershell/create-app-project.ps1) | Erstellt eine Starter-App; Bash und PowerShell wählen aktuell unterschiedliche Zielverzeichnisse. |
-| [createStandAlone.sh](createStandAlone.sh) | Keine | Kopiert eine vorhandene App mit benötigter Infrastruktur in ein separates Standalone-Projekt. |
-| [deleteCaches.sh](deleteCaches.sh) | Keine | Lokale Wartung: stoppt Gradle und entfernt rekursiv die Verzeichnisse `build`, `.gradle` und `.kotlin`. |
+| [createStandAlone.sh](createStandAlone.sh) | [createStandAlone.ps1](../scripts_powershell/createStandAlone.ps1) | Kopiert eine vorhandene App mit benötigter Infrastruktur in ein separates Standalone-Projekt. |
+| [deleteCaches.sh](deleteCaches.sh) | [deleteCaches.ps1](../scripts_powershell/deleteCaches.ps1) | Lokale Wartung: stoppt Gradle und entfernt rekursiv die Verzeichnisse `build`, `.gradle` und `.kotlin`. |
 | [exportZip.sh](exportZip.sh) | [exportZip.ps1](../scripts_powershell/exportZip.ps1) | Exportiert gespeicherte Projektdateien als ZIP; Bash delegiert an den PowerShell-Exporter. |
 
 ## Bauen und testen
@@ -175,13 +175,27 @@ bash ./scripts/createStandAlone.sh A5_01_PeopleRoom3 --destination "/Pfad außer
 bash ./scripts/createStandAlone.sh --help
 ~~~
 
-Dieses Bash-/rsync-Werkzeug kopiert eine vorhandene App, Shared, build-logic, Gradle-Infrastruktur, Wrapper, ProGuard-Konfiguration und Moduldokumentation in ein neues Projekt mit `app/`, `shared/` und bei Einbindung von `PeopleData` mit `peopledata/`. Es materialisiert Verknüpfungen und passt die kopierten Settings-/Builddateien sowie die Application-ID an; Originaldateien bleiben unverändert. Unerwartete Quellkonfigurationen brechen die exakten Ersetzungen ab. Build-/Cache-/IDE-Ausgaben, lokale SDK-Einstellungen und weitere aufgeführte temporäre Dateien werden ausgeschlossen. Das Skript erstellt kein ZIP und startet Gradle nicht.
+~~~powershell
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 A5_01_PeopleRoom3
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 A5_01_PeopleRoom3 -Destination "C:\Exports\PeopleDemo"
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 --help
+~~~
 
-Standardziel ist ein gleichnamiges Geschwisterverzeichnis von MobileSystems. Ein eigenes Ziel bezieht sich relativ auf das Arbeitsverzeichnis des Aufrufers; sein Elternverzeichnis muss außerhalb von MobileSystems existieren. Vorhandene Ziele werden niemals überschrieben. Den kopierten Stamm in Android Studio öffnen und SDK-Pfade/ignorierte Zugangsdaten lokal einrichten. Fehlende Projektargumente liefern 2; normale Validierungs-/Kopierfehler liefern 1. Eine PowerShell-Entsprechung existiert nicht.
+Beide Fassungen kopieren eine vorhandene App, Shared, build-logic, Gradle-Infrastruktur, Wrapper, ProGuard-Konfiguration und Moduldokumentation in ein neues Projekt mit `app/`, `shared/` und bei Einbindung von `PeopleData` mit `peopledata/`. Sie materialisieren Verknüpfungen und passen die kopierten Settings, Builddateien und die Application-ID an. Unerwartete Quellkonfigurationen brechen die exakten Ersetzungen ab. Build-/Cache-/IDE-Ausgaben, lokale SDK-Einstellungen und weitere aufgeführte temporäre Dateien werden ausgeschlossen. Das Ergebnis ist ein Projektordner.
+
+Standardziel ist ein gleichnamiges Geschwisterverzeichnis von MobileSystems. Ein eigenes Ziel bezieht sich relativ auf das Arbeitsverzeichnis des Aufrufers; sein Elternverzeichnis muss außerhalb von MobileSystems existieren. Vorhandene Ziele werden niemals überschrieben. Den kopierten Stamm in Android Studio öffnen und SDK-Pfade/ignorierte Zugangsdaten lokal einrichten. Fehlende Projektargumente liefern 2; normale Validierungs-/Kopierfehler liefern 1.
 
 ## Lokale Cache-Wartung
 
-`deleteCaches.sh` gehört nicht zu `runDebugChecks`. Es enthält einen fest eingetragenen lokalen Repository-Pfad, ruft `./gradlew --stop` auf und entfernt dort rekursiv die Verzeichnisse `build`, `.gradle` und `.kotlin`. Pfad und Umfang vor der Nutzung prüfen; dies ist kein portabler, SDK-unabhängiger Starter und es gibt keine PowerShell-Entsprechung.
+~~~bash
+bash ./scripts/deleteCaches.sh
+~~~
+
+~~~powershell
+pwsh -NoProfile -File ./scripts_powershell/deleteCaches.ps1
+~~~
+
+Beide Fassungen ermitteln den Projektstamm aus ihrem Skriptort. Sie stoppen den Gradle-Daemon und entfernen dort die Ordner `build`, `.gradle` und `.kotlin`. Sie überspringen Verzeichnislinks und `App_Data`. Enthält ein Cache `*.db` oder `App_Data`, bleibt er erhalten. Die Cache-Wartung ist ein eigener Aufruf.
 
 ## Das Projekt als ZIP exportieren
 

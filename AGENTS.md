@@ -74,6 +74,12 @@ Bericht unter `Arbeitsauftraege/Berichte/` ab.
   Vorbild sind die Module in Shared. Diese Typangaben sind Lehrinhalt und
   werden beim Vereinfachen nicht entfernt.
 
+## Skriptkonventionen
+
+Jedes Skript gibt es für Bash (`scripts/`) und PowerShell
+(`scripts_powershell/`) mit gleichem Verhalten. Änderungen erfolgen in beiden
+Fassungen. Gemeinsame Python-Skripte brauchen keine zweite Fassung.
+
 ## Sprachkonventionen
 
 - Kommentare im produktiven Code (`src/main`) stehen in einfachem Deutsch. Das
@@ -83,7 +89,7 @@ Bericht unter `Arbeitsauftraege/Berichte/` ab.
   Verben. Vermeide Substantivketten und lange zusammengesetzte Wörter.
 - Verwende etablierte englische Fachbegriffe unverändert und mit demselben
   deutschen Artikel. Maßgeblich ist das
-  [technische Glossar](TeachingMaterials/00_Architecture/TechnicalGlossary_ger.md).
+  [technische Glossar](TeachingMaterials/00_Grundlagen/TechnicalGlossary_ger.md).
   Beispiele sind der Intent, der Effect, der UiState, das ViewModel, der
   Adapter, der Screen, der Entry, der Visit, der Backstack, der Use Case,
   das Repository, das ReadModel, der Flow, die Coroutine und die Snackbar.

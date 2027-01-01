@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd /Users/rogallab/1Projects/Android_Projekte/2627/MobileSystems
+
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+cd -- "$repo_root"
 
 ./gradlew --stop
 
-find . -type d \( \
-   -name "build" -o \
-   -name ".gradle" -o \
-   -name ".kotlin" \
-\) -prune -exec rm -rf {} +
-
+# Datenbanken und App_Data können auch innerhalb eines Cache-Ordners liegen.
+find . \( -name 'App_Data' -o -name '*.db' \) -prune -o \
+   -type d \( -name 'build' -o -name '.gradle' -o -name '.kotlin' \) \
+   -prune -exec bash -c '
+      set -e
+      for cache do
+         protected=$(find "$cache" \( -name "App_Data" -o -name "*.db" \) -print -quit)
+         if [[ -n $protected ]]; then
+            printf "Cache mit geschützten Daten übersprungen: %s\n" "$cache" >&2
+         else
+            rm -rf -- "$cache"
+         fi
+      done
+   ' bash {} +

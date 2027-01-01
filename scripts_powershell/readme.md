@@ -6,6 +6,7 @@ These scripts build/test independent Android apps, create a starter app, or expo
 
 ## Requirements and invocation
 
+- Standalone export with Bash needs `rsync`. The PowerShell version copies with PowerShell.
 - **PowerShell 7.0 or later** (`pwsh`), not Windows PowerShell 5.1. ZIP export requires **7.4 or later** and Git in `PATH`.
 - `runDebugChecks.ps1` resolves the application `pwsh` through `PATH`, supporting regular installations and global .NET-tool launchers. Keep the installation/tool directory in `PATH`; a missing launcher produces a clear error before any phase starts.
 - **Python 3** for `testDebugUnitTest.ps1`, `connectedDebugAndroidTest.ps1`, and `runDebugChecks.ps1`. The report helper resolves `python3`, then `python`, and verifies version 3. Only the standard library is used; build-only, generator and ZIP scripts do not need Python.
@@ -29,16 +30,20 @@ Scripts resolve paths from `$PSScriptRoot`; another working directory is fine. Q
 
 ## What each script does
 
-| Script | Purpose | Outputs |
+| Bash file | PowerShell counterpart | Purpose and outputs |
 | --- | --- | --- |
-| [assembleDebug.ps1](assembleDebug.ps1) | Clears app-local configuration caches, then builds debug apps. | Build outputs and full Gradle log; global dependency cache stays intact. |
-| [testDebugUnitTest.ps1](testDebugUnitTest.ps1) | Runs `:Shared:testDebugUnitTest` and `:PeopleData:testDebugUnitTest` once each, plus `:testDebugUnitTest` for each app. | Confirmed XML snapshots and logs; the leading colon avoids rerunning Shared. |
-| [connectedDebugAndroidTest.ps1](connectedDebugAndroidTest.ps1) | Runs Shared's and PeopleData's device tasks once each, plus apps with Android test sources. | Same report protocol; preserves old XML for explicit cache confirmation. |
-| [runDebugChecks.ps1](runDebugChecks.ps1) | Coordinates build → local tests → Android tests, stopping at first failure. | Unique run directory, full log, timing and confirmed-test summary. |
-| [buildOutputHelpers.ps1](buildOutputHelpers.ps1) | Compact progress, complete stdout/stderr logging and console-only failure replay. | No checks started by import. |
-| [testReportHelpers.ps1](testReportHelpers.ps1) | Drives planning, baseline capture, task execution and report events. | Calls the common [debugTestsReport.py](../scripts/debugTestsReport.py); no duplicate XML/counting logic. |
-| [create-app-project.ps1](create-app-project.ps1) | Creates a starter app from existing templates. | New app directory inside the repository. |
-| [exportZip.ps1](exportZip.ps1) | Exports current saved project files. | ZIP archive; no source changes. |
+| [assembleDebug.sh](../scripts/assembleDebug.sh) | [assembleDebug.ps1](assembleDebug.ps1) | Clears each app's local configuration cache, then builds every debug app; writes a full Gradle log. |
+| [testDebugUnitTest.sh](../scripts/testDebugUnitTest.sh) | [testDebugUnitTest.ps1](testDebugUnitTest.ps1) | Runs JVM tests for Shared and PeopleData once each, and for every app; generates Gradle reports and logs. |
+| [connectedDebugAndroidTest.sh](../scripts/connectedDebugAndroidTest.sh) | [connectedDebugAndroidTest.ps1](connectedDebugAndroidTest.ps1) | Runs device tests for Shared and PeopleData once each, and for apps with Android test sources; report handling differs by platform. |
+| [runDebugChecks.sh](../scripts/runDebugChecks.sh) | [runDebugChecks.ps1](runDebugChecks.ps1) | Coordinates build → local tests → Android tests, with timing and test summaries. |
+| [buildOutputHelpers.sh](../scripts/buildOutputHelpers.sh) | [buildOutputHelpers.ps1](buildOutputHelpers.ps1) | Defines compact progress/status output, full Gradle logging, and console replay on failure. Importing it starts no checks. |
+| [testReportHelpers.sh](../scripts/testReportHelpers.sh) | [testReportHelpers.ps1](testReportHelpers.ps1) | Drives planning, task execution, journal events and snapshot retention through the shared Python report protocol. |
+| [debugTestsReport.py](../scripts/debugTestsReport.py) | Shared | Python commands `plan`, `event`, `prepare`, `finish`, and `summary` implement the shared report contract for Bash and PowerShell; neither shell duplicates the XML/counting logic. |
+| [tests/test_debug_checks.py](../scripts/tests/test_debug_checks.py) | Tests PowerShell too when `pwsh` is available on Unix | Regression tests with fake Gradle and temporary projects; no real app builds or Android tests. |
+| [create-app-project.sh](../scripts/create-app-project.sh) | [create-app-project.ps1](create-app-project.ps1) | Creates a starter app; Bash and PowerShell currently choose different target directories. |
+| [createStandAlone.sh](../scripts/createStandAlone.sh) | [createStandAlone.ps1](createStandAlone.ps1) | Copies an existing app and its required infrastructure into a separate standalone project. |
+| [deleteCaches.sh](../scripts/deleteCaches.sh) | [deleteCaches.ps1](deleteCaches.ps1) | Local maintenance: stops Gradle and removes `build`, `.gradle`, and `.kotlin` directories recursively. |
+| [exportZip.sh](../scripts/exportZip.sh) | [exportZip.ps1](exportZip.ps1) | Exports saved project files as ZIP; Bash delegates to the PowerShell exporter. |
 
 ## Build and test
 
@@ -121,6 +126,36 @@ Generation starts in a temporary sibling directory. Failures and normal cancella
 ~~~
 
 Commit the generated source/configuration files and Gradle links; keep `local.properties` local.
+
+## Export one app as a standalone project
+
+~~~bash
+bash ./scripts/createStandAlone.sh A5_01_PeopleRoom3
+bash ./scripts/createStandAlone.sh A5_01_PeopleRoom3 --destination "/path outside MobileSystems/PeopleDemo"
+bash ./scripts/createStandAlone.sh --help
+~~~
+
+~~~powershell
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 A5_01_PeopleRoom3
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 A5_01_PeopleRoom3 -Destination "C:\Exports\PeopleDemo"
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 --help
+~~~
+
+Both versions copy an existing app, Shared, build-logic, Gradle infrastructure, wrapper, ProGuard configuration, and module documentation into a new project with `app/`, `shared/`, and `peopledata/` if the app includes `PeopleData`. They materialize links and adjust the copied settings, build files, and application ID. Unexpected source configuration aborts the exact replacements. They exclude build output, caches, IDE metadata, local SDK settings, and other listed transient files. The result is a project directory.
+
+The default destination is a same-named sibling of MobileSystems. A custom destination is relative to the caller's working directory; its parent must exist outside MobileSystems. Existing destinations are never overwritten. Open the copied root in Android Studio and set up SDK paths/ignored credentials locally. Missing project arguments return 2; normal validation/copy errors return 1.
+
+## Local cache maintenance
+
+~~~bash
+bash ./scripts/deleteCaches.sh
+~~~
+
+~~~powershell
+pwsh -NoProfile -File ./scripts_powershell/deleteCaches.ps1
+~~~
+
+Both versions find the project root from their own locations. They stop the Gradle daemon and remove `build`, `.gradle`, and `.kotlin` directories under that root. They skip directory links and `App_Data`. A cache containing `*.db` or `App_Data` stays in place. Run cache maintenance separately.
 
 <a id="projekt-als-zip-exportieren"></a>
 

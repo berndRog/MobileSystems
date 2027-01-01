@@ -2,7 +2,7 @@
 
 English | [Deutsch](readme_ger.md)
 
-These scripts build and test the independent Android apps, create projects, or export the repository. The repository root is not an aggregate Gradle build. Build and test runners process directories matching `A[0-9]*_*` sequentially; each app includes `Shared`. This document describes the current Bash and PowerShell implementations on `scaffold`, including their remaining differences.
+These scripts build and test the independent Android apps, create projects, or export the repository. The repository root is not an aggregate Gradle build. Build and test runners process directories matching `A[0-9]*_*` sequentially; each app includes `Shared`. This document describes the current Bash and PowerShell implementations, including their remaining differences.
 
 ## Requirements and invocation
 
@@ -13,7 +13,7 @@ These scripts build and test the independent Android apps, create projects, or e
 - Set `ANDROID_HOME` or provide suitable app-local `local.properties`. SDK paths and credentials remain machine-specific. Local JVM/Robolectric tests need no connected device, but still use the Android build configuration.
 - Instrumented Android tests need a running emulator or an authorized USB/network device accessible through the SDK tools. Select a device explicitly when necessary.
 - **Python 3** is required by both platforms' test runners/coordinators and by script regression tests. Bash calls `python3`; PowerShell resolves `python3` or `python` in `PATH` and verifies that it is Python 3. `debugTestsReport.py` uses only the standard library. The build-only runners need no Python.
-- `createStandAlone.sh` additionally needs `rsync`; there is no PowerShell counterpart. The Bash ZIP entry point additionally needs `pwsh` 7.4+ and Git.
+- Standalone export with Bash needs `rsync`. Standalone export with PowerShell needs `pwsh` 7.0+. The Bash ZIP entry point needs `pwsh` 7.4+ and Git.
 
 Examples start in the repository root:
 
@@ -33,7 +33,7 @@ pwsh -NoProfile -File .\scripts_powershell\connectedDebugAndroidTest.ps1
 pwsh -NoProfile -File .\scripts_powershell\runDebugChecks.ps1
 ~~~
 
-The runners determine the repository root from their own locations, so the caller may use another working directory. Quote paths containing spaces. `deleteCaches.sh` is a local maintenance exception described below. Further PowerShell documentation is available [here](../scripts_powershell/readme.md).
+The runners determine the repository root from their own locations, so the caller may use another working directory. Quote paths containing spaces. Further PowerShell documentation is available [here](../scripts_powershell/readme.md).
 
 ## What each script does
 
@@ -47,11 +47,11 @@ PowerShell counterparts are in `scripts_powershell/`; helper files are not stand
 | [runDebugChecks.sh](runDebugChecks.sh) | [runDebugChecks.ps1](../scripts_powershell/runDebugChecks.ps1) | Coordinates build → local tests → Android tests, with timing and test summaries. |
 | [buildOutputHelpers.sh](buildOutputHelpers.sh) | [buildOutputHelpers.ps1](../scripts_powershell/buildOutputHelpers.ps1) | Defines compact progress/status output, full Gradle logging, and console replay on failure. Importing it starts no checks. |
 | [testReportHelpers.sh](testReportHelpers.sh) | [testReportHelpers.ps1](../scripts_powershell/testReportHelpers.ps1) | Drives planning, task execution, journal events and snapshot retention through the shared Python report protocol. |
-| [debugTestsReport.py](debugTestsReport.py) | None | Python commands `plan`, `event`, `prepare`, `finish`, and `summary` implement the shared report contract for Bash and PowerShell; neither shell duplicates the XML/counting logic. |
+| [debugTestsReport.py](debugTestsReport.py) | Shared | Python commands `plan`, `event`, `prepare`, `finish`, and `summary` implement the shared report contract for Bash and PowerShell; neither shell duplicates the XML/counting logic. |
 | [tests/test_debug_checks.py](tests/test_debug_checks.py) | Tests PowerShell too when `pwsh` is available on Unix | Regression tests with fake Gradle and temporary projects; no real app builds or Android tests. |
 | [create-app-project.sh](create-app-project.sh) | [create-app-project.ps1](../scripts_powershell/create-app-project.ps1) | Creates a starter app; Bash and PowerShell currently choose different target directories. |
-| [createStandAlone.sh](createStandAlone.sh) | None | Copies an existing app and its required infrastructure into a separate standalone project. |
-| [deleteCaches.sh](deleteCaches.sh) | None | Local maintenance: stops Gradle and removes `build`, `.gradle`, and `.kotlin` directories recursively. |
+| [createStandAlone.sh](createStandAlone.sh) | [createStandAlone.ps1](../scripts_powershell/createStandAlone.ps1) | Copies an existing app and its required infrastructure into a separate standalone project. |
+| [deleteCaches.sh](deleteCaches.sh) | [deleteCaches.ps1](../scripts_powershell/deleteCaches.ps1) | Local maintenance: stops Gradle and removes `build`, `.gradle`, and `.kotlin` directories recursively. |
 | [exportZip.sh](exportZip.sh) | [exportZip.ps1](../scripts_powershell/exportZip.ps1) | Exports saved project files as ZIP; Bash delegates to the PowerShell exporter. |
 
 ## Build and test
@@ -175,13 +175,27 @@ bash ./scripts/createStandAlone.sh A5_01_PeopleRoom3 --destination "/path outsid
 bash ./scripts/createStandAlone.sh --help
 ~~~
 
-This Bash/rsync utility copies an existing app, Shared, build-logic, Gradle infrastructure, wrapper, ProGuard configuration, and module documentation into a new project with `app/`, `shared/`, and `peopledata/` if the app includes `PeopleData`. It materializes links and adjusts the copied settings/build files and application ID; original files stay untouched. Unexpected source configuration aborts the exact replacements. It excludes build/cache/IDE output, local SDK settings and other listed transient files. It does not create a ZIP or run Gradle.
+~~~powershell
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 A5_01_PeopleRoom3
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 A5_01_PeopleRoom3 -Destination "C:\Exports\PeopleDemo"
+pwsh -NoProfile -File ./scripts_powershell/createStandAlone.ps1 --help
+~~~
 
-The default destination is a same-named sibling of MobileSystems. A custom destination is relative to the caller's working directory; its parent must exist outside MobileSystems. Existing destinations are never overwritten. Open the copied root in Android Studio and set up SDK paths/ignored credentials locally. Missing project arguments return 2; normal validation/copy errors return 1. There is no PowerShell counterpart.
+Both versions copy an existing app, Shared, build-logic, Gradle infrastructure, wrapper, ProGuard configuration, and module documentation into a new project with `app/`, `shared/`, and `peopledata/` if the app includes `PeopleData`. They materialize links and adjust the copied settings, build files, and application ID. Unexpected source configuration aborts the exact replacements. They exclude build output, caches, IDE metadata, local SDK settings, and other listed transient files. The result is a project directory.
+
+The default destination is a same-named sibling of MobileSystems. A custom destination is relative to the caller's working directory; its parent must exist outside MobileSystems. Existing destinations are never overwritten. Open the copied root in Android Studio and set up SDK paths/ignored credentials locally. Missing project arguments return 2; normal validation/copy errors return 1.
 
 ## Local cache maintenance
 
-`deleteCaches.sh` is not part of `runDebugChecks`. It contains a hard-coded local repository path, calls `./gradlew --stop`, and recursively removes `build`, `.gradle`, and `.kotlin` directories there. Inspect its path and scope before using it; it is not a portable SDK-independent runner and has no PowerShell counterpart.
+~~~bash
+bash ./scripts/deleteCaches.sh
+~~~
+
+~~~powershell
+pwsh -NoProfile -File ./scripts_powershell/deleteCaches.ps1
+~~~
+
+Both versions find the project root from their own locations. They stop the Gradle daemon and remove `build`, `.gradle`, and `.kotlin` directories under that root. They skip directory links and `App_Data`. A cache containing `*.db` or `App_Data` stays in place. Run cache maintenance separately.
 
 ## Export the project as ZIP
 
